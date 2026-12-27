@@ -46,4 +46,4 @@ Write `resolution.json` in the folder `resolved`:
       "senses": [ { "title": "…", "kind": "idea", "about": "…", "sources": ["<source id>"] } ] } ] }
 ```
 
-End with `{"note":"<how many groups>, <how many questions>"}`.
+End with `{"note":{"en":"<n> groups, <n> questions","fr":"<n> groupes, <n> questions"}}`.

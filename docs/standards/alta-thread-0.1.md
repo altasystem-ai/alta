@@ -249,7 +249,8 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
   or a file the engine writes is replaced, and a link in `result/` is not a file of the result.
 - **One retry.** An answer the engine cannot keep (no answer, a last line that is `invalid`, a text that looks like a
   secret, an empty reply, a turn the format refuses such as `done` with no new file) is asked once more, the message
-  saying why; a second one closes the thread as `failed` with that reason. A turn not answered within its wait (and five
+  saying why; a second one closes the thread as `failed` with that reason. A turn the server could not keep (a full
+  disk) closes it as `failed` too: a thread is never left waiting for a turn nobody runs. A turn not answered within its wait (and five
   seconds of grace) closes it as `expired`.
 - **The closing message.** When a thread closes, the opener gets one last message with the result (its files copied
   to `<work>/threads/<thread id>/result/`); its answer is kept in `turns/close.md`. It gets none when it closed the

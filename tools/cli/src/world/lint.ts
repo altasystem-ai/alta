@@ -48,6 +48,7 @@ async function prepare(run: LintRun): Promise<(d: LintDoc, env: Env) => void> {
   else if (root) ({ game: base, fragments: repoFragments } = repoGame(root, checkedReal));
   // The branches of the games being checked that the base does not have: a new branch is known to its guide and scenes.
   const extra = setGames.flatMap(d => (Array.isArray(d.doc?.branches) ? d.doc.branches : []));
+  const alone = !base;
   if (!base && setGames.length === 1) base = setGames[0].doc as Game;
   else if (base && Array.isArray(base.branches)) {
     const ids = new Set(base.branches.map(b => b.id));
@@ -65,6 +66,7 @@ async function prepare(run: LintRun): Promise<(d: LintDoc, env: Env) => void> {
   const packNames = (self: any) => docs.filter(d => d.kind === "universe" && d.doc !== self).flatMap(d => [d.doc?.manifest?.id, d.doc?.manifest?.name]).filter(Boolean);
 
   return (d, env) => {
+    if (d.kind === "quests" || d.kind === "chart" || (d.kind === "game" && !alone)) env.gameAround = gameAll ?? game;
     if (d.kind === "quests" || d.kind === "chart") env.game = game;
     else if (d.kind !== "game" && d.kind && WORLD_KINDS.has(d.kind)) env.game = gameAll;
     // A quest's `from` names a chart of the build's catalog or one checked with it (the chart wins over the catalog's);

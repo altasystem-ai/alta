@@ -30,15 +30,18 @@ export function folder(path) { mkdirSync(path, { recursive: true }); return path
 export const sha = s => createHash("sha256").update(s).digest("hex");
 export const extOf = p => extname(p).slice(1).toLowerCase();
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -73,7 +76,7 @@ export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 10
 /** The run's space: the step's `space`, else ALTA_SPACE, else default. */
 export function spaceOf(input) {
   const s = input?.space ?? process.env.ALTA_SPACE ?? "default";
-  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`);
+  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`, `Pas un identifiant d'espace : ${s}`);
   return s;
 }
 
@@ -84,7 +87,7 @@ export function spaceOf(input) {
  */
 export function memoryHome(input) {
   const given = process.env.FLOW_MEMORY_HOME;
-  if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`); return given; }
+  if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`, `FLOW_MEMORY_HOME doit être un chemin absolu : ${given}`); return given; }
   const space = spaceOf(input);
   return space === "default" ? join(homedir(), "Alta Memory") : join(homedir(), `Alta Memory (${space})`);
 }
@@ -94,21 +97,22 @@ export function memoryHome(input) {
  * folder of it, or on an external drive. Its real path, or a reason.
  */
 export function ownerFolder(raw, what) {
-  if (typeof raw !== "string" || !raw.trim()) return { why: `No ${what} was named.` };
+  const no = (en, fr) => ({ why: { en, fr } });
+  if (typeof raw !== "string" || !raw.trim()) return no(`No ${what.en} was named.`, `Aucun ${what.fr} n'est nommé.`);
   const given = raw.trim().replace(/^~(?=\/|$)/, homedir());
-  if (!isAbsolute(given)) return { why: `The ${what} must be an absolute path: ${given}` };
+  if (!isAbsolute(given)) return no(`The ${what.en} must be an absolute path: ${given}`, `Le ${what.fr} doit être un chemin absolu : ${given}`);
   let real;
-  try { real = realpathSync(given); } catch { return { why: `The ${what} does not exist (an external drive not plugged in?): ${given}` }; }
-  if (!statSync(real).isDirectory()) return { why: `The ${what} is not a folder: ${given}` };
+  try { real = realpathSync(given); } catch { return no(`The ${what.en} does not exist (an external drive not plugged in?): ${given}`, `Le ${what.fr} n'existe pas (un disque externe non branché ?) : ${given}`); }
+  if (!statSync(real).isDirectory()) return no(`The ${what.en} is not a folder: ${given}`, `Le ${what.fr} n'est pas un dossier : ${given}`);
   const home = realpathSync(homedir());
   const rel = relative(home, real);
   const inHome = rel && !rel.startsWith("..") && !isAbsolute(rel);
   if (inHome) {
-    if (rel.split(sep)[0].startsWith(".")) return { why: `The ${what} is in a hidden folder of the home: ${given}` };
+    if (rel.split(sep)[0].startsWith(".")) return no(`The ${what.en} is in a hidden folder of the home: ${given}`, `Le ${what.fr} est dans un dossier caché du dossier personnel : ${given}`);
     return { path: real };
   }
   if (/^\/(Volumes|media|mnt|run\/media)\/[^/]+/.test(real) || process.env.FLOW_MEMORY_HOME) return { path: real };
-  return { why: `The ${what} must be inside the home folder or on an external drive: ${given}` };
+  return no(`The ${what.en} must be inside the home folder or on an external drive: ${given}`, `Le ${what.fr} doit être dans le dossier personnel ou sur un disque externe : ${given}`);
 }
 
 /**
@@ -120,7 +124,7 @@ export async function locked(home, fn) {
   for (let i = 0; ; i++) {
     try { closeSync(openSync(file, "wx")); break; } catch {
       try { if (Date.now() - statSync(file).mtimeMs > 2 * 60 * 60_000) rmSync(file, { force: true }); } catch { /* gone: try again */ }
-      if (i > 1800) fail("The memory is held by another run for more than an hour.");
+      if (i > 1800) fail("The memory is held by another run for more than an hour.", "La mémoire est tenue par une autre exécution depuis plus d'une heure.");
       await new Promise(r => setTimeout(r, 2000));
     }
   }
@@ -684,19 +688,24 @@ export function partOfClaim(parts) {
  * something else than the readings), or the words are missing. To run under the lock of the memory.
  */
 export function settleFact(home, { page, text, decision, said }, at) {
-  if (!["keep", "drop", "correct"].includes(decision)) return { problem: "the decision is not keep, drop or correct" };
+  if (!["keep", "drop", "correct"].includes(decision)) return { problem: { en: "the decision is not keep, drop or correct", fr: "la décision n'est pas keep, drop ou correct" } };
   const words = line(said ?? "", 400);
-  if (decision === "correct" && !words) return { problem: "the words to keep in its place are missing" };
+  if (decision === "correct" && !words) return { problem: { en: "the words to keep in its place are missing", fr: "les mots à garder à sa place manquent" } };
   for (const f of claimFiles(home)) {
     const i = f.claims.findIndex(c => c.fact?.page === page && norm(c.fact.text) === norm(text));
     if (i < 0) continue;
     const c = f.claims[i], word = decision === "keep" ? "confirmed" : decision === "drop" ? "refuted" : "corrected";
-    const next = { ...c, ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
+    // What the owner said is false stays so: only the owner's own words in its place change it. Kept, it would be
+    // told as true; left out, the text of the page would say it again with nothing against it.
+    if (c.review === "refuted" && decision !== "correct") return { problem: { en: "the owner said this is false: only words to keep in its place change it", fr: "le propriétaire a dit que ceci est faux : seuls des mots à garder à sa place le changent" } };
+    // Kept or said again by the owner, a claim a reading had ended holds again: the owner's word is the last one.
+    const { ended: _ended, ...held } = c;
+    const next = { ...(decision === "drop" ? c : held), ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
       review: decision === "drop" ? "refuted" : "confirmed", reviews: [...(c.reviews ?? []), { by: "owner", verdict: word, at }] };
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
     return { source: f.id, id: c.id, review: next.review };
   }
-  return { problem: "no claim of the memory gave this fact" };
+  return { problem: { en: "no claim of the memory gave this fact", fr: "aucune affirmation de la mémoire n'a donné ce fait" } };
 }
 
 /** A claim kept as the owner's own decision, commitment or preference. */
@@ -800,6 +809,7 @@ export function synthesisProblems(x) {
   if (x.evolution !== undefined && typeof x.evolution !== "string") p.push("evolution is not a text");
   if (x.evolution?.length > 2500) p.push("evolution is longer than 2500 characters");
   if (x.changes !== undefined && (typeof x.changes !== "object" || Array.isArray(x.changes) || Object.values(x.changes).some(v => typeof v !== "string"))) p.push("changes is not { <source id>: text }");
+  if (x.ended !== undefined && (typeof x.ended !== "object" || x.ended === null || Array.isArray(x.ended) || Object.values(x.ended).some(v => typeof v !== "string"))) p.push("ended is not { <claim>: <claim> }");
   return p;
 }
 
@@ -900,14 +910,17 @@ export function brainSource(space) {
 // brain receives the words of a fact before anything else: so each fact says in its own words who said it, and
 // whether it was said, understood by a reader, or contested. The register stays the fine record (the quote, who
 // read, who reviewed) and the only place that knows which fact is which claim. Nobody is given words by guess: what a
-// voice nobody named said is not written, nor what two readings of three rejected, nor what the owner refuted.
+// voice nobody named said is not written, nor what two readings of three rejected. What the owner refuted is written
+// as the owner's word that it is false: the text of a page or of a source may still say it, and an agent reads both.
 
 /** The seven kinds of a claim in the five of a fact of the brain. What a reader understood is always a belief. */
 export const FACT_KIND = { fact: "fact", event: "event", decision: "commitment", commitment: "commitment", preference: "preference", belief: "belief", idea: "belief" };
 /** How a fact says who speaks, in the language of the memory. */
 const SAYS = {
-  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: " },
-  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : " },
+  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: ", refuted: "The owner said this is false: ",
+    ended: (day, by) => `No longer current since ${day}, ended by: ${by} Before: ` },
+  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : ", refuted: "Le propriétaire a dit que ceci est faux : ",
+    ended: (day, by) => `Plus d'actualité depuis le ${day}, terminé par : ${by} Avant : ` },
 };
 /** What the owner typed or confirmed: the only facts whose provenance is this word alone. */
 export const OWNER_SAID = "user_said";
@@ -922,21 +935,82 @@ export const OWNER_SAID = "user_said";
  * - provenance: `<source> · <owner | people/<slug> | none> · <said | understood | contested>`; `user_said` alone once
  *   the owner confirmed or corrected.
  * - kind: what was understood, or is contested, is a belief, whatever the reader called it.
- * - none: refuted by the owner, rejected by two readings of three, said by a voice nobody named, an AI's own words
+ * - refuted by the owner: the owner's word that it is false ("the owner said this is false"), `user_said`, a fact.
+ * - none: rejected by two readings of three, said by a voice nobody named, an AI's own words
  *   the owner did not accept.
  */
-export function factOf(c, source, personSlug = () => undefined, lang = "en") {
+export function factOf(c, source, personSlug = () => undefined, lang = "en", ender) {
   const says = SAYS[lang] ?? SAYS.en, kind = FACT_KIND[c.kind], words = line(c.text, 400);
-  if (!kind || !words || c.review === "refuted" || c.review === "rejected") return undefined;
-  if (c.review === "confirmed") return { text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" };
-  const stated = c.basis === "stated";
-  const owner = stated && (c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)));
-  const person = stated && c.speaker === "person" && c.person ? line(c.person, 80) : "";
-  if (stated && !owner && !person) return undefined;
-  const who = owner ? says.owner : person ? says.person(person) : says.understood;
-  const holder = owner ? "owner" : person ? personSlug(person) ?? "none" : "none";
-  const state = c.review === "disputed" ? "contested" : stated ? "said" : "understood";
-  return { text: `${state === "contested" ? says.contested : ""}${who}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" };
+  if (!kind || !words || c.review === "rejected") return undefined;
+  if (c.review === "refuted") return { text: `${says.refuted}${words}`, kind: "fact", provenance: OWNER_SAID, origin: "user_said" };
+  // Ended by a later claim: still told, as what was said before, with what ended it and since when.
+  const past = f => (ender ? { ...f, text: `${says.ended(ender.date, plainEnd(ender.text))}${f.text}`, provenance: `${f.provenance.replace(/ · (said|understood|contested)$/, "")} · ended` } : f);
+  if (c.review === "confirmed") return past({ text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" });
+  const who = saidBy(c);
+  if (c.basis === "stated" && !who) return undefined;
+  const person = who === "person" ? line(c.person, 80) : "";
+  const holder = who === "owner" ? "owner" : person ? personSlug(person) ?? "none" : "none";
+  const state = c.review === "disputed" ? "contested" : c.basis === "stated" ? "said" : "understood";
+  return past({ text: `${state === "contested" ? says.contested : ""}${who === "owner" ? says.owner : person ? says.person(person) : says.understood}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" });
+}
+/** Who said a claim word for word: `owner` (their words, or an AI's the owner accepted), `person` (a named one), or nobody (``). */
+export const saidBy = c => (c.basis !== "stated" ? "" : c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)) ? "owner" : c.speaker === "person" && c.person ? "person" : "");
+/** The words of the claim that ended another, inside the fact of the one it ended: short, one sentence closed. */
+const plainEnd = t => { const w = line(t, 200).replace(/[.…!?\s]+$/, ""); return `${w}.`; };
+/** The name of a claim across the memory: its source and its id. */
+export const claimRef = (source, id) => `${source}/${id}`;
+
+/**
+ * The claims that end another one, by their name: `Map<ref, { text, date }>`. A claim ends another only while it
+ * holds: said word for word by the owner or a named person, and neither rejected nor said false since.
+ */
+export function enders(home) {
+  const days = new Map(sources(home).map(s => [s.id, s.created])), out = new Map();
+  for (const f of claimFiles(home)) for (const c of f.claims) if (canEnd(c)) out.set(claimRef(f.id, c.id), { text: c.text, date: c.date ?? days.get(f.id) ?? "" });
+  return out;
+}
+const canEnd = c => c.review !== "rejected" && c.review !== "refuted" && Boolean(line(c.text ?? "", 400)) && (c.review === "confirmed" || Boolean(saidBy(c)));
+const ownerWord = c => c.review === "confirmed" || saidBy(c) === "owner";
+
+/**
+ * The claims about each page, as given to the agent that writes its synthesis, to say which one ends another:
+ * `Map<entity id, [{ id, date, who, text }]>`, the 150 latest of a page. Only the claims that are told (neither
+ * rejected nor said false) and not ended yet; `who`: `owner`, a person's name, or `nobody` (understood by a reader).
+ */
+export function pageClaims(home, all = entities(home)) {
+  const names = nameIndex(all), days = new Map(sources(home).map(s => [s.id, s.created])), out = new Map();
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    if (!e || c.review === "rejected" || c.review === "refuted" || c.ended || !FACT_KIND[c.kind] || !line(c.text ?? "", 400)) continue;
+    if (!out.has(e.id)) out.set(e.id, []);
+    const who = saidBy(c);
+    out.get(e.id).push({ id: claimRef(f.id, c.id), date: c.date ?? days.get(f.id) ?? "", who: ownerWord(c) ? "owner" : who === "person" ? line(c.person, 80) : "nobody", text: line(c.text, 400) });
+  }
+  for (const [id, list] of out) out.set(id, list.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(-150));
+  return out;
+}
+
+/**
+ * Keeps what the agent that wrote a page said of its claims: `ended` is `{ <older claim>: <the later claim that ends
+ * it> }`, by the names given in the page's file. Kept only when both were given, the later one is not earlier in
+ * time, it was said word for word by the owner or a named person (what a reader understood ends nothing), and it
+ * does not end the owner's own word with somebody else's. The older claim keeps `ended: { by, at }`. Returns how
+ * many were kept and how many left out. To run under the lock of the memory.
+ */
+export function keepEndings(home, given, ended, at = now()) {
+  if (!ended || typeof ended !== "object" || Array.isArray(ended)) return { kept: 0, left: 0 };
+  const known = new Map((Array.isArray(given) ? given : []).map(c => [c.id, c])), files = new Map(claimFiles(home).map(f => [f.id, f]));
+  const find = ref => { const cut = String(ref).lastIndexOf("/"), f = files.get(String(ref).slice(0, cut)); return f ? { f, i: f.claims.findIndex(c => c.id === String(ref).slice(cut + 1)) } : undefined; };
+  let kept = 0, left = 0;
+  for (const [older, later] of Object.entries(ended).slice(0, 20)) {
+    const a = known.get(older), b = known.get(later), x = a && b && older !== later ? find(older) : undefined, y = x ? find(later) : undefined;
+    const old = x?.f.claims[x.i], next = y?.f.claims[y.i];
+    if (!old || !next || old.ended || next.ended?.by === older || b.date < a.date || !canEnd(next) || (ownerWord(old) && !ownerWord(next))) { left++; continue; }
+    x.f.claims[x.i] = { ...old, ended: { by: later, at } };
+    writeJson(join(home, "state/claims", `${x.f.id}.json`), { ...x.f.file, claims: x.f.claims });
+    kept++;
+  }
+  return { kept, left };
 }
 
 /** The rows of the table of facts of a page of the brain: `[{ row, text, active }]` (a row struck is not active). */
@@ -960,6 +1034,7 @@ function header(meta) {
  * sources that feed a page (their text, as it was said: `origin: "tool_output"`), then the pages. Nothing is read
  * from the brain and nothing is written.
  */
+const FALSE_HEADING = "## Said false by the owner", SOURCE_TEXT_HEADING = "## The source, as it was said";
 export function brainPages(home, lang) {
   const w = WORDS[lang], sw = SOURCE_WORDS[lang];
   const all = entities(home), { moments } = momentsOf(home, all);
@@ -967,20 +1042,32 @@ export function brainPages(home, lang) {
   const paged = Object.values(all).filter(e => hasPage(e, moments[e.id] ?? [])).sort((a, b) => a.id.localeCompare(b.id));
   const out = [], fed = new Set();
   for (const e of paged) for (const m of moments[e.id]) if (records.has(m.source)) fed.add(m.source);
+  // What the owner said is false, on the page of its source and on the page it is about: said before the text, which
+  // may still say it.
+  const names = nameIndex(all), falseOn = new Map(), says = SAYS[lang] ?? SAYS.en;
+  const isFalse = (key, words) => { if (!falseOn.has(key)) falseOn.set(key, []); if (!falseOn.get(key).includes(words) && falseOn.get(key).length < 50) falseOn.get(key).push(words); };
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    if (c.review !== "refuted" || !line(c.text, 400)) continue;
+    isFalse(`source:${f.id}`, line(c.text, 400));
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    if (e) isFalse(`page:${e.id}`, line(c.text, 400));
+  }
+  const falseLines = key => (falseOn.get(key) ?? []).map(t => `- ${says.refuted}${plain(t, 400)}`);
   for (const id of [...fed].sort()) {
     const s = records.get(id);
     let text = "";
     try { text = readFileSync(join(home, s.text ?? s.file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""); } catch { /* a photo, a sound: its page says what it is */ }
     out.push({ slug: sourceSlug(s), kind: "source", title: s.title, origin: "tool_output",
-      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", facts_backstop: false, kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${text.trim() || sw[s.kind]}\n` });
+      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", facts_backstop: false, kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${falseLines(`source:${id}`).length ? `${FALSE_HEADING}\n\n${falseLines(`source:${id}`).join("\n")}\n\n${SOURCE_TEXT_HEADING}\n\n` : ""}${text.trim() || sw[s.kind]}\n` });
   }
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
-    const names = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
-    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases: names, alta_kind: e.kind, facts_backstop: false,
+    const aliases = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
+    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases, alta_kind: e.kind, facts_backstop: false,
       ...(mine ? { whose: mine.is, whose_person: mine.person ? line(mine.person, 80) : undefined, whose_by: mine.by } : {}) }), ""];
     if (e.about) parts.push(plain(e.about, 400), "");
     if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(plain(mine.person, 80)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
+    if (falseLines(`page:${e.id}`).length) parts.push(FALSE_HEADING, "", ...falseLines(`page:${e.id}`), "");
     if (syn) {
       parts.push("## Executive Summary", "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
       if (syn.evolution?.trim()) parts.push("## How it changed", "", inert(syn.evolution.trim()), "");
@@ -1000,7 +1087,7 @@ export function brainPages(home, lang) {
 
 const FENCES = ["facts", "takes"];
 /** The headings this script writes above the timeline, and the one of the table of facts. */
-const OURS = new Set(["executive summary", "how it changed", "facts"]);
+const OURS = new Set(["executive summary", "how it changed", "facts", "said false by the owner", "the source, as it was said"]);
 const MOMENT = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*/;
 /** The moments of a text of timeline: `[{ date, text, ours }]`, each a line and the indented lines under it. `ours`: its source is a page of a source of the memory. */
 function momentsIn(text) {
@@ -1052,8 +1139,29 @@ export function logLine(home, text) {
   writeText(file, `${existsSync(file) ? readFileSync(file, "utf8") : ""}- ${now().slice(0, 16).replace("T", " ")} · ${text}\n`);
 }
 
-/** What names the moments a synthesis was written from: a source that says something else since makes it due again. */
-const momentsKey = (list, e) => sha(JSON.stringify([list.map(m => [m.source, m.date, m.said, m.speaker ?? "", m.whose ?? "", m.person ?? ""]), whoseOf(e, list) ?? ""]));
+/**
+ * What names what a synthesis was written from: its moments and what the owner said is false about the page. A source
+ * that says something else since, or a word of the owner since, makes it due again.
+ */
+const momentsKey = (list, e, saidFalse = []) => sha(JSON.stringify([list.map(m => [m.source, m.date, m.said, m.speaker ?? "", m.whose ?? "", m.person ?? ""]), whoseOf(e, list) ?? "", ...(saidFalse.length ? [saidFalse] : [])]));
+
+/**
+ * What the owner said is false, by page: `Map<entity id, [words]>`, thirty a page at most. A refuted claim counts for
+ * the page it is `about`; one that is about no page of the memory counts for every page its source speaks of, since
+ * nothing says which one it meant.
+ */
+export function falseByPage(home, all = entities(home), moments = momentsOf(home, all).moments) {
+  const names = nameIndex(all), fedBy = new Map(), out = new Map();
+  for (const [id, list] of Object.entries(moments)) for (const m of list) { if (!fedBy.has(m.source)) fedBy.set(m.source, new Set()); fedBy.get(m.source).add(id); }
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    const words = line(c.text ?? "", 400);
+    if (c.review !== "refuted" || !words) continue;
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    for (const id of e ? [e.id] : fedBy.get(f.id) ?? []) { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(words)) out.get(id).push(words); }
+  }
+  for (const [id, list] of out) out.set(id, list.sort().slice(0, 30));
+  return out;
+}
 
 /**
  * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
@@ -1065,24 +1173,25 @@ export function planPages(home, out, only) {
   if (budget(home).choice === "stop") { writeJson(join(out, "items.json"), { items: [] }); return { items: 0, waiting: 0, stopped: true }; }
   const all = entities(home), { moments } = momentsOf(home, all);
   const records = new Map(sources(home).map(s => [s.id, s]));
-  const due = [];
+  const saidFalse = falseByPage(home, all, moments), told = pageClaims(home, all), due = [];
   for (const e of Object.values(all)) {
     const list = moments[e.id] ?? [];
     if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
     const syn = synthesis(home, e.id);
-    if (syn?.of !== momentsKey(list, e)) due.push({ e, list, syn, fresh: list.length - (syn?.moments ?? 0) });
+    const no = saidFalse.get(e.id) ?? [];
+    if (syn?.of !== momentsKey(list, e, no)) due.push({ e, list, syn, no, fresh: list.length - (syn?.moments ?? 0) });
   }
   due.sort((a, b) => b.fresh - a.fresh || a.e.id.localeCompare(b.e.id));
   const items = [];
-  for (const { e, list, syn } of due.slice(0, 100)) {
+  for (const { e, list, syn, no } of due.slice(0, 100)) {
     // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
     const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
     const mine = whoseOf(e, list);
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), moments: list.length, shown: shown.length,
       path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}),
         ...(m.whose ? { whose: m.whose, ...(m.person ? { person: m.person } : {}) } : {}) })),
-      ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
-    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e) });
+      ...(no.length ? { false: no } : {}), ...((told.get(e.id)?.length ?? 0) > 1 ? { claims: told.get(e.id) } : {}), ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
+    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e, no) });
   }
   writeJson(join(out, "items.json"), { items });
   return { items: items.length, waiting: Math.max(0, due.length - 100) };
@@ -1093,7 +1202,7 @@ export const itemId = id => (/^[a-z][a-z0-9-]{0,31}$/.test(id) ? id : `p-${sha(i
 /** Keeps the syntheses the agents wrote in this run (`folders`: { <item>: folder }); returns { kept, refused: [why] }. */
 export function keepSyntheses(home, listDir, folders) {
   const items = readJsonOr(join(listDir ?? "", "items.json"), { items: [] }).items ?? [];
-  let kept = 0;
+  let kept = 0, ended = 0;
   const refused = [];
   for (const it of items) {
     const dir = folders?.[it.id];
@@ -1101,10 +1210,12 @@ export function keepSyntheses(home, listDir, folders) {
     const x = readJsonOr(join(dir, "synthesis.json"), undefined);
     const problems = synthesisProblems(x);
     if (problems.length) { refused.push(`${it.entity}: ${problems[0]}`); continue; }
+    const ends = keepEndings(home, readJsonOr(join(listDir ?? "", it.file ?? ""), {}).claims, x.ended);
+    ended += ends.kept;
     writeJson(join(home, "state/syntheses", `${it.entity}.json`), { today: x.today.trim(), evolution: (x.evolution ?? "").trim(), changes: x.changes ?? {}, moments: it.moments, of: it.of, at: now() });
     kept++;
   }
-  return { kept, refused };
+  return { kept, refused, ended };
 }
 
 // ---- The event, said to the owner's server (alta-event-0.1 §6) ----
@@ -1130,7 +1241,7 @@ function server() {
  */
 export async function emit(name, data, { id, space } = {}) {
   const s = server();
-  if (!s) return { ok: false, error: "no server of this machine is running" };
+  if (!s) return { ok: false, error: { en: "no server of this machine is running", fr: "aucun serveur de cette machine ne tourne" } };
   try {
     const r = await fetch(`${s.url}/api/events`, {
       method: "POST", signal: AbortSignal.timeout(30_000),
@@ -1140,9 +1251,10 @@ export async function emit(name, data, { id, space } = {}) {
     let body = {};
     try { body = await r.json(); } catch { /* none */ }
     if (r.status === 201) return { ok: true, id: body.event?.id };
-    return { ok: false, error: `the server answered ${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}` };
+    const answer = `${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}`;
+    return { ok: false, error: { en: `the server answered ${answer}`, fr: `le serveur a répondu ${answer}` } };
   } catch (e) {
-    return { ok: false, error: `the server of this machine does not answer (${e.name})` };
+    return { ok: false, error: { en: `the server of this machine does not answer (${e.name})`, fr: `le serveur de cette machine ne répond pas (${e.name})` } };
   }
 }
 
@@ -1158,9 +1270,9 @@ const clock = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math
 
 /** Why the words cannot be transcribed on this machine, or undefined. */
 export function localMissing() {
-  if (!tool("ffmpeg")) return "ffmpeg is not installed (Homebrew: brew install ffmpeg)";
-  if (!tool("whisper-cli")) return "whisper-cli is not installed (the machine part of Alta OS installs it)";
-  try { if (!statSync(WHISPER_MODEL()).isFile()) throw new Error(); } catch { return "the voice model is not there (install the chart local-transcription)"; }
+  if (!tool("ffmpeg")) return { en: "ffmpeg is not installed (Homebrew: brew install ffmpeg)", fr: "ffmpeg n'est pas installé (Homebrew : brew install ffmpeg)" };
+  if (!tool("whisper-cli")) return { en: "whisper-cli is not installed (the machine part of Alta OS installs it)", fr: "whisper-cli n'est pas installé (la partie machine d'Alta OS l'installe)" };
+  try { if (!statSync(WHISPER_MODEL()).isFile()) throw new Error(); } catch { return { en: "the voice model is not there (install the chart local-transcription)", fr: "le modèle de voix n'est pas là (installer le chart local-transcription)" }; }
   return undefined;
 }
 
@@ -1168,7 +1280,7 @@ export function localMissing() {
 export function wavOf(file, dir, name) {
   const wav = join(dir, `${name}.wav`);
   const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], { timeout: 60 * 60_000 });
-  return r.code === 0 ? { wav } : { why: "its sound could not be read" };
+  return r.code === 0 ? { wav } : { why: { en: "its sound could not be read", fr: "son contenu sonore n'a pas pu être lu" } };
 }
 
 /**
@@ -1183,7 +1295,10 @@ export function transcribeLocal(file, dir, name) {
   const base = join(dir, name);
   try {
     const w = run(tool("whisper-cli"), ["-m", WHISPER_MODEL(), "-f", a.wav, "-l", "auto", "-oj", "-of", base, "-np"], { timeout: 6 * 60 * 60_000 });
-    if (w.code !== 0) return { why: `whisper-cli failed (${w.err.trim().split("\n").pop()?.slice(0, 120) ?? w.code})` };
+    if (w.code !== 0) {
+      const last = w.err.trim().split("\n").pop()?.slice(0, 120) ?? w.code;
+      return { why: { en: `whisper-cli failed (${last})`, fr: `whisper-cli a échoué (${last})` } };
+    }
     const j = readJson(`${base}.json`);
     const lines = [];
     for (const seg of j.transcription ?? []) {
@@ -1193,7 +1308,7 @@ export function transcribeLocal(file, dir, name) {
     }
     return { text: lines.join("\n"), speakers: 1, engine: "local", ...(typeof j.result?.language === "string" ? { language: j.result.language } : {}) };
   } catch (e) {
-    return { why: `the transcription could not be read (${e.name})` };
+    return { why: { en: `the transcription could not be read (${e.name})`, fr: `la transcription n'a pas pu être lue (${e.name})` } };
   } finally {
     rmSync(a.wav, { force: true });
     rmSync(`${base}.json`, { force: true });
@@ -1223,11 +1338,11 @@ export function scribeText(answer) {
  */
 export async function transcribeElevenLabs(file, dir, name) {
   const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) return { why: "the secret ELEVENLABS_API_KEY is not set" };
+  if (!key) return { why: { en: "the secret ELEVENLABS_API_KEY is not set", fr: "le secret ELEVENLABS_API_KEY manque" } };
   // The sound alone is sent, as a small file: a video's picture never leaves the machine.
   const small = join(dir, `${name}.m4a`);
   const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "aac", "-b:a", "48k", small], { timeout: 60 * 60_000 });
-  if (r.code !== 0) return { why: "its sound could not be read" };
+  if (r.code !== 0) return { why: { en: "its sound could not be read", fr: "son contenu sonore n'a pas pu être lu" } };
   try {
     const form = new FormData();
     form.append("model_id", process.env.FLOW_SCRIBE_MODEL ?? "scribe_v2");
@@ -1236,11 +1351,11 @@ export async function transcribeElevenLabs(file, dir, name) {
     form.append("timestamps_granularity", "word");
     form.append("file", new Blob([readFileSync(small)]), `${name}.m4a`);
     const res = await fetch(`${process.env.FLOW_ELEVENLABS_URL ?? "https://api.elevenlabs.io"}/v1/speech-to-text`, { method: "POST", headers: { "xi-api-key": key }, body: form, signal: AbortSignal.timeout(2 * 60 * 60_000) });
-    if (!res.ok) return { why: `ElevenLabs answered ${res.status}` };
+    if (!res.ok) return { why: { en: `ElevenLabs answered ${res.status}`, fr: `ElevenLabs a répondu ${res.status}` } };
     const j = await res.json();
     return { ...scribeText(j), engine: "elevenlabs", ...(typeof j.language_code === "string" ? { language: j.language_code } : {}) };
   } catch (e) {
-    return { why: `ElevenLabs did not answer (${e.name})` };
+    return { why: { en: `ElevenLabs did not answer (${e.name})`, fr: `ElevenLabs n'a pas répondu (${e.name})` } };
   } finally {
     rmSync(small, { force: true });
   }
@@ -1258,7 +1373,7 @@ export async function transcribeElevenLabs(file, dir, name) {
 // shortest wait (the tests shorten it). `{ json }` or `{ why }`.
 export const plaud = (args, timeout = 120_000) => {
   const bin = tool("plaud");
-  if (!bin) return { why: "Plaud's program (plaud) is not installed" };
+  if (!bin) return { why: { en: "Plaud's program (plaud) is not installed", fr: "le programme de Plaud (plaud) n'est pas installé" } };
   const least = Number(process.env.FLOW_PLAUD_WAIT_MS ?? 2000) || 0;
   let r;
   for (let turn = 0; turn < 5; turn++) {
@@ -1271,9 +1386,12 @@ export const plaud = (args, timeout = 120_000) => {
   if (r.code !== 0) {
     // What Plaud says of the failure is its line with a code in brackets (a mark may stand before it), not the id of the request that ends its answer.
     const lines = (r.err || r.out).trim().split("\n"), said = (lines.find(l => /^[^\[\w]*\[[A-Z_]+\]/.test(l)) ?? lines.pop()).replace(/^[^\[\w]+/, "");
-    return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
+    const signedOut = /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out));
+    if (signedOut) return { why: { en: "Plaud is not connected (plaud login)", fr: "Plaud n'est pas connecté (plaud login)" } };
+    const command = `plaud ${args.slice(0, 2).join(" ")}`;
+    return { why: { en: `${command} failed: ${line(said, 160)}`, fr: `${command} a échoué : ${line(said, 160)}` } };
   }
-  try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
+  try { return { json: JSON.parse(r.out) }; } catch { return { why: { en: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON`, fr: `plaud ${args.slice(0, 2).join(" ")} n'a pas répondu en JSON` } }; }
 };
 
 /** The recordings of the account whose transcript is ready: `{ recordings: [{ id, key, ms }] }` or `{ why }`. 5000 at most. Plaud gives a state to few recordings (1: done, another number: at work or failed) and none to most, which have their transcript: only another number is not ready. */
@@ -1334,7 +1452,7 @@ export function plaudSegments(id) {
   if (got.why) return { why: got.why };
   const contents = Array.isArray(got.json.contents) ? got.json.contents : [];
   const part = contents.find(c => c?.content_type === "TRANSCRIPT" && typeof c.content_id === "string");
-  if (!part) return { why: "Plaud has no transcript of this recording" };
+  if (!part) return { why: { en: "Plaud has no transcript of this recording", fr: "Plaud n'a pas de transcription de cet enregistrement" } };
   const items = [];
   let cursor;
   for (let page = 0; page < 200; page++) {
@@ -1350,11 +1468,11 @@ export function plaudSegments(id) {
 
 /** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */
 export function transcribePlaud(recording) {
-  if (!recording.ready) return { why: "Plaud has not finished its transcript" };
+  if (!recording.ready) return { why: { en: "Plaud has not finished its transcript", fr: "Plaud n'a pas fini sa transcription" } };
   const got = plaudSegments(recording.id);
   if (got.why) return got;
   const t = plaudText(got.items);
-  return t.text ? { ...t, engine: "plaud" } : { why: "Plaud heard no word" };
+  return t.text ? { ...t, engine: "plaud" } : { why: { en: "Plaud heard no word", fr: "Plaud n'a entendu aucune parole" } };
 }
 
 // ---- Who speaks: the sound of a recording, listened to on this machine (the module owner-voice) ----

@@ -101,7 +101,7 @@ async function main() {
 
     const genres = await c.call("world_genres");
     expect(genres.structuredContent.genres.some(g => g.genre === "quest-pack") && genres.structuredContent.genres.some(g => g.genre === "onboarding"), "world_genres lists quest-pack and onboarding");
-    const guide = await c.call("docs", { name: "guides/onboarding-axe" });
+    const guide = await c.call("docs", { name: "site/guides/onboarding/variant" });
     expect(!guide.isError && guide.structuredContent.text.includes("alta.onboarding"), "docs reads the onboarding guide");
 
     // 1. The quest pack: skeleton, then the author's own texts, then check.

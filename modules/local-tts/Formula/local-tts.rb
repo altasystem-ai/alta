@@ -9,7 +9,7 @@ class LocalTts < Formula
   depends_on "jq"
 
   def install
-    cd "packages/local-tts" do
+    cd "modules/local-tts" do
       libexec.install "tts-synth.sh", "scripts", "config"
     end
     bin.install_symlink libexec/"tts-synth.sh" => "tts-synth"

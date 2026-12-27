@@ -48,6 +48,7 @@ function useCatalog(source: SpaceCatalogSource, space: string, project?: string)
   const [error, setError] = useState<unknown>();
   useEffect(() => {
     let gone = false;
+    setCharts(undefined); setError(undefined);
     source.catalog(space, project).then(c => { if (!gone) setCharts(c); }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
   }, [source, space, project]);

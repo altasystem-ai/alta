@@ -124,7 +124,7 @@ Open the address it prints and press <kbd>L</kbd>: your quests are in the journa
 | `title` and `summary` in English and French | A text in one language only |
 | Copy `requires`, `giver` and `reward.skills` from a quest that works | A typo in them |
 
-Known limits: `alta lint` does not yet verify that `requires`, `act`, `giver` and `reward.skills` name things that exist. A misspelled `requires` locks the quest forever without an error, so read those fields twice. A pack adds to a branch that exists; a branch of your own reaches players through a [chart](/guides/quest-pack).
+A misspelled `requires` locks the quest forever. `alta lint` warns about it, and about an `act`, a `giver` or a skill of `reward.skills` that does not exist: read the warnings, not only the errors. A pack adds to a branch that exists; a branch of your own reaches players through a [chart](/guides/quest-pack).
 
 ## Go further
 

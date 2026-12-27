@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/sources/repair.ts"><code>core/quests/sources/repair.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): an entity of a repairable kind in `error` or `degraded` opens one repair quest, proven by the map itself (check `entity`, never declarable). `incomplete` opens none in v1: it is missing configuration, already covered by the campaign. Life cycle (the core's record() writes the incidents): the entity heals → the quest is done, 40 xp once per incident, and it stays shown as done for 24 h; a relapse within 24 h is the same incident (no second xp); the entity leaves the map → the quest is removed, without xp.
+Repair quests generated from the map: an entity of a repairable kind in `error` or `degraded` opens one repair quest, proven by the map itself (check `entity`, never declarable). `incomplete` opens none in v1: it is missing configuration, already covered by the campaign. Life cycle (the core's record() writes the incidents): the entity heals → the quest is done, 40 xp once per incident, and it stays shown as done for 24 h; a relapse within 24 h is the same incident (no second xp); the entity leaves the map → the quest is removed, without xp.
 
 **Standards that cite this file**: No standard page cites this file yet.
 
@@ -22,7 +22,7 @@ const REPAIR_BRANCH = "_repair"
 
 ### `REPAIRABLE` <Badge type="info" text="const" />
 
-Kinds that can be repaired (PLAN-V2 §2.1).
+Kinds that can be repaired.
 
 ```ts
 const REPAIRABLE: readonly EntityKind[]

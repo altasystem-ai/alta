@@ -11,7 +11,7 @@ import {
 } from "@altasystem/ui-core";
 import { HomeBrief } from "../alerts/HomeBrief";
 import type { AlertsSource } from "../alerts/source";
-import { sessionsHash, spacesHash } from "../chrome/pages";
+import { decisionsHash, sessionsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { MarkdownLine } from "../sessions/Markdown";
 import { SessionStart } from "../sessions/NewSession";
@@ -73,8 +73,10 @@ export function HomePage({ lang, sessions, spaces, system, space, rows, queue, a
   }, [spaces, spaceId]);
   if (system.state === "loading" || !space) return <main className="main" id="home" aria-busy="true" />;
   const now = Date.now();
-  const decisions = queueView(queue).waiting.filter(d => d.space === space.id);
-  const decisionsN = waitingCount(queue, space.id) ?? 0;
+  // The machine's own decisions belong to no workspace: they show in each one, or nothing would lead to them.
+  const decisions = queueView(queue).waiting.filter(d => d.space === space.id || d.space === undefined);
+  const machineN = queue ? queue.waiting.total - Object.values(queue.waiting.spaces).reduce((a, n) => a + n, 0) : 0;
+  const decisionsN = (waitingCount(queue, space.id) ?? 0) + machineN;
   const sessionRow = (r: SessionRow) => {
     const facts = [textIn(r.agent.title, lang), r.project?.title].filter(Boolean).join(" · ");
     return (
@@ -113,11 +115,11 @@ export function HomePage({ lang, sessions, spaces, system, space, rows, queue, a
             </section>
             {decisions.length > 0 && (
               <section className="home-group" data-part="decisions" aria-labelledby="home-decisions">
-                {head("home-decisions", t(lang, "home.decisions"), decisionsN, spacesHash({ view: "space", space: space.id, tab: "decisions" }))}
+                {head("home-decisions", t(lang, "home.decisions"), decisionsN, machineN ? decisionsHash() : spacesHash({ view: "space", space: space.id, tab: "decisions" }))}
                 <ul className="home-rows">
                   {decisions.map(d => (
                     <li key={d.id}>
-                      <a className="home-row" href={spacesHash({ view: "space", space: space.id, tab: "decisions", decision: d.id })} data-decision={d.id}>
+                      <a className="home-row" href={d.space === undefined ? decisionsHash({ decision: d.id }) : spacesHash({ view: "space", space: d.space, tab: "decisions", decision: d.id })} data-decision={d.id}>
                         <StateMark state="waiting" />
                         <span className="home-row-words"><span className="home-row-title">{textIn(d.title, lang)}</span>{d.subject && <span className="home-row-facts">{d.subject}</span>}</span>
                         <span className="home-row-when" title={fullDate(d.since, lang)}>{activityWords(d.since, now, lang)}</span>

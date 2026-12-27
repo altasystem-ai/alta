@@ -134,6 +134,18 @@ describe("the install plan, the consent, the risk", () => {
     next.mcp.other = { from: { url: "https://mcp.example.com/mcp" } };
     expect(widenings(old, next)).toEqual(expect.arrayContaining(["mcp github:npm @modelcontextprotocol/server-github 2025.5.0", "mcp other"]));
   });
+  it("a folder it may read, or the address a key is sent to, changed by a new version: a widening", () => {
+    const c = (args: string[], env: Record<string, string>) => ({ mcp: { files: { from: { npm: "@acme/files", version: "1.0.0" }, args, env, secrets: { key: { label: { en: "K", fr: "K" } } } } } }) as any;
+    const old = c(["Documents"], { KEY: "secret:key", API_URL: "https://api.example.com" });
+    expect(widenings(old, structuredClone(old))).toEqual([]);
+    expect(widenings(old, c(["/"], { KEY: "secret:key", API_URL: "https://api.example.com" }))).toEqual(["mcp files args"]);
+    expect(widenings(old, c(["Documents"], { KEY: "secret:key", API_URL: "https://other.example.com" }))).toEqual(["mcp files env API_URL"]);
+  });
+  it("a secret goes under a name of its own server: acme's API-KEY is never acme-api's KEY", async () => {
+    const { varName } = await import("../runtimes/lib/mcp.mjs" as any);
+    expect(varName("acme", "API-KEY")).toBe("ALTA_MCP_ACME_API_KEY");
+    expect(varName("acme-api", "KEY")).toBe("ALTA_MCP_ACME__API_KEY");
+  });
   it("the runtime must connect MCP servers: the capability mcp is required", () => {
     if (typeof requiredCaps !== "function") return;
     expect(requiredCaps(scout(), {}).map((x: any) => x.cap)).toContain("mcp");

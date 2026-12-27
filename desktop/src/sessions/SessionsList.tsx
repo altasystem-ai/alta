@@ -31,11 +31,15 @@ export function SessionsList({ lang, source, space, agents, projects, inProject 
   const [more, setMore] = useState(false);
   /** Later pages are shown: the list stays as read (reading its head again would drop them). */
   const extended = useRef(false);
+  /** The list shown now (its space and its filters): a page asked for another one is dropped when it comes. */
+  const asked = useRef(0);
   const shown = agentsOf([...agents, ...seen]);
   const filter = shown.find(a => agentKey(a) === agent);
   useEffect(() => {
     let gone = false;
     extended.current = false;
+    asked.current++;
+    setMore(false);
     const q = { ...(filter ? { agent: { chart: filter.chart, agent: filter.agent } } : {}), ...(project ? { project } : {}), n: LIST_N };
     const read = () => {
       if (extended.current) return;
@@ -51,11 +55,13 @@ export function SessionsList({ lang, source, space, agents, projects, inProject 
   const readMore = async () => {
     if (!page?.next || more) return;
     setMore(true); extended.current = true;
+    const mine = asked.current;
     try {
       const p = await source.list(space.id, { ...(filter ? { agent: { chart: filter.chart, agent: filter.agent } } : {}), ...(project ? { project } : {}), n: LIST_N, cursor: page.next });
+      if (mine !== asked.current) return;
       setPage({ sessions: [...page.sessions, ...p.sessions], support: p.support, ...(p.next ? { next: p.next } : {}) });
       setSeen(s => agentsOf(s, p.sessions));
-    } catch (e) { setError(e); } finally { setMore(false); }
+    } catch (e) { if (mine === asked.current) setError(e); } finally { if (mine === asked.current) setMore(false); }
   };
   const now = Date.now();
   const groups = page ? sessionGroups(page.sessions, now) : undefined;

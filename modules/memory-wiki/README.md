@@ -177,6 +177,8 @@ most a subject, within a quarter of what a day may read. A source is marked once
   a kept one again (the same sentence, or quoted words inside a quote already kept or holding one) is left out, and so
   is a claim with no quote found in the source; the reader is given the claims already kept (`kept`) and asked not to
   say them again. A claim kept before is never changed, with what a second reading and the owner said of it.
+- A conversation that went on and is imported again is read whole, and kept the same way: what was kept of it stays, and
+  only what is new is added.
 - A second reading takes such a source again for the added claims only.
 - A source that was itself read again does not make a subject move: one look does not start the next.
 - Played with a real model on a trial memory (0.6.4): the sources chosen were the right ones and nothing kept was
@@ -326,7 +328,8 @@ else. So each fact says in its own words who said it, and whether it was said, u
 | `confirmed` by the owner | `The owner confirmed: …` | `user_said` |
 | corrected by the owner | `The owner said: …`, with the owner's words | `user_said` |
 | said by a voice nobody named, an AI's own words the owner did not accept | no fact | |
-| `rejected` by two readings of three, `refuted` by the owner | no fact; the one that was written is forgotten | |
+| `refuted` by the owner | `The owner said this is false: …`, a `fact` | `user_said` |
+| `rejected` by two readings of three | no fact; the one that was written is forgotten | |
 
 - The words are in the language of the memory (English, French). `<source>` is the slug of the page of the source.
   The kinds: `fact` → `fact`, `event` → `event`, `decision` and `commitment` → `commitment`, `preference` →
@@ -343,11 +346,31 @@ else. So each fact says in its own words who said it, and whether it was said, u
 - The flow `settle-fact` takes the owner's word on one fact seen on a page: its inputs are `page` (the slug of the
   page), `row` (the number of the row in the table of facts of the page), `decision` (`keep`, `drop` or `correct`)
   and `said` (the right words, for `correct`). It reads the row in the brain, finds the claim that gave that fact by
-  its words, writes the owner's word in the register, then the step `facts` writes the brain. `keep`: the claim is
-  `confirmed`. `drop`: `refuted`, the fact is forgotten. `correct`: the words given take the place of the claim
+  its words, writes the owner's word in the register, then the steps `brain` and `facts` write the brain. `keep`:
+  the claim is `confirmed`. `drop`: `refuted`, the fact becomes the owner's word that it is false. `correct`: the words given take the place of the claim
   (`corrected: { from, at }` keeps the first ones), as the owner's own. The fact is written again, so its row
-  changes. A claim that was corrected counts as asked and not right in the measure. A row that is not an active
+  changes. A claim that was corrected counts as asked and not right in the measure. What the owner said is false
+  stays so: `keep` and `drop` on it are refused, `correct` puts the owner's words in its place.
+- What the owner refuted is not only taken away. The text of a page (its summary, its timeline) and the text of a
+  source may still say it, and an agent reads them. So the fact says it is false, and the page it is about and the
+  page of its source say it before their text, under `## Said false by the owner` (the flows `settle-fact` and
+  `check-claims` write the pages again before the facts).
+- The text of the page is then written again without it. What the owner said is false about a page is part of what
+  its synthesis was written from: a new word makes the synthesis due, and the agent that writes it is given the
+  sentences (`false` in the page's file) and told never to write them as true. A refuted claim counts for the page
+  it is `about`; one that names no page counts for the pages its source speaks of. `settle-fact` does it in the same
+  run, for the pages its word changes (steps `synthesize` and `publish`, before `brain`); a word given elsewhere
+  (`check-claims`) is taken at the next import. A row that is not an active
   fact, or a fact no claim of the memory gave (an agent's, the owner's own), is refused and nothing is changed.
+- A later claim may end an older one ("lives in Saint-Malo", then "moved to Nantes"). The agent that writes the
+  synthesis of a page is given the claims about it (`claims` in the page's file: `id` as `<source>/<claim>`, `date`,
+  `who`, `text`) and says which ones a later one ends (`ended: { <older>: <later> }` in `synthesis.json`). It is
+  kept only when the later one was said word for word by the owner or a named person (what a reader understood
+  ends nothing), is not earlier in time, and does not end the owner's own word with somebody else's. The older
+  claim keeps `ended: { by, at }`, and its fact is written again as what was said before: "No longer current since
+  <day>, ended by: <the later claim> Before: <the fact as it was>", provenance `… · ended`. It holds while the later
+  claim holds: rejected or said false, it ends nothing and the older fact is told as said again. `keep` or `correct`
+  of the owner on an ended fact takes the ending away: the owner's word is the last one.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
   The claims of a source that has no page in the brain are counted in the note and in `facts.json` (`absent`,
   `pageless`), and so are the claims a voice nobody named said (`unheld`).

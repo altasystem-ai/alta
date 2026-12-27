@@ -19,4 +19,4 @@ Write the document with `knowledge.write`, kind `ai-visibility`, `about: ["posit
   document before already said it);
 - what an answer obtained through an API may differ from the assistant's app, and that a change shows over weeks.
 
-Write the same text in `report/report.md`. End with `{"note":"<cited> of <asked> answers cite the brand"}`.
+Write the same text in `report/report.md`. End with `{"note":{"en":"<cited> of <asked> answers cite the brand","fr":"<cited> réponses sur <asked> citent la marque"}}`.

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "spirit-guide",
-  "version": "0.1.7",
+  "version": "0.1.10",
   "displayName": {
     "en": "Spirit guide",
     "fr": "Guide spirituel"
@@ -155,8 +155,8 @@
         "fr": "Une pratique tient quand quelqu'un en reparle chaque jour : une courte proposition le matin, un moment pour regarder la journée le soir, et les nouvelles et pleines lunes comme repères."
       },
       "changes": {
-        "en": "Its file is written in the new, shorter format. What it does stays the same.",
-        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+        "en": "Its practices can also be installed alone, as the plugin inner-practices.",
+        "fr": "Ses pratiques peuvent aussi être installées seules, avec le plugin inner-practices."
       }
     }
   }

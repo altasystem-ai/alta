@@ -147,9 +147,9 @@ test.describe("Home and the menu", () => {
     await expect(running.locator(".home-row-when")).toHaveText("now");
     // The decisions that wait in the workspace, as its queue counts them, and the way to all of them.
     const decisions = home.locator('[data-part="decisions"]');
-    await expect(decisions.locator("h2")).toHaveText("Decisions 2");
-    await expect(decisions.locator("a.home-row")).toHaveCount(2);
-    await expect(decisions.locator(".home-all")).toHaveAttribute("href", "#spaces/bakery/decisions");
+    await expect(decisions.locator("h2")).toHaveText("Decisions 3");
+    await expect(decisions.locator("a.home-row")).toHaveCount(3);
+    await expect(decisions.locator(".home-all")).toHaveAttribute("href", "#decisions");
     await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveText("2");
     // The latest events, and the way to the day's activity.
     const activity = home.locator('[data-part="activity"]');
@@ -171,8 +171,11 @@ test.describe("Home and the menu", () => {
     // A row of Home opens its session; "See all" its page.
     await page.locator('a.nav-item[href="#home"]').click();
     await expect(home.locator('[data-part="running"] h2')).toHaveText("Running 2");
+    // A decision of the machine belongs to no workspace: Home shows it too, and leads where all of them are.
+    await expect(home.locator('[data-part="decisions"] a[href^="#decisions/"]')).toHaveCount(1);
+    await expect(home.locator('[data-part="decisions"] a[href^="#spaces/bakery/decisions/"]')).toHaveCount(2);
     await home.locator('[data-part="decisions"] .home-all').click();
-    await expect(page.locator('#space .space-body[data-tab="decisions"]')).toBeVisible();
+    await expect(page.locator("#decisions h1")).toHaveText("Decisions");
     await page.goBack();
     await home.locator('a.home-row[data-session="demo-cart-vat"]').click();
     await expect(page).toHaveURL(/#sessions\/id\/demo-cart-vat\?space=bakery$/);
@@ -186,7 +189,7 @@ test.describe("Home and the menu", () => {
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
     await demo(page, "home");
     await expect(page.locator("#home h1")).toHaveText("Par quoi commencer ?");
-    await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 2", "Au brief de 12:00 4", "En cours 1", "Activité récente"]);
+    await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 3", "Au brief de 12:00 4", "En cours 1", "Activité récente"]);
     const nav = page.locator("aside.sidebar nav");
     await expect(nav.locator(".nav-new-name")).toHaveText("Nouvelle session");
     await expect(nav.locator("a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations", "Mémoire", "Équipe", "Réglages"]);

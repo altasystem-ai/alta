@@ -210,6 +210,17 @@ describe("the words", () => {
       "Réparations automatiques depuis le dernier résumé : 2 réussies.\n- Point du matin · Ollama répond : modèle téléchargé à nouveau à 14:02, fonctionne à nouveau.\n- Point du matin · Ollama répond : redémarré à 14:02, fonctionne à nouveau.");
   });
 
+  it("a line of another space takes the words of that space's instance, in the inbox and in a message", async () => {
+    const asked: unknown[] = [];
+    const lookup = (id: string, space?: string) => (asked.push([id, space]), space === "lune" ? { chart: { title: { en: "Morning brief", fr: "Point du matin" } } } : null);
+    expect(tell.chartWords("c", "lune", lookup).chart.en).toBe("Morning brief");
+    expect(tell.chartWords("c", undefined, lookup).chart).toBeNull();
+    const line = { verb: "repair", at, chart: "c", result: "fixed", kind: "service.restart" };
+    const per = (c: string, space?: string) => ({ ...words, proof: () => null, chart: { en: `${c} of ${space ?? "default"}`, fr: c } });
+    expect(tell.inbox([line, { ...line, space: "lune" }], { words: per, zone: "UTC" }).map((x: any) => x.text.en)).toEqual(["c of lune: restarted at 14:02, works again.", "c of default: restarted at 14:02, works again."]);
+    expect(tell.summaryText([{ ...line, space: "lune" }], "en", { words: per, zone: "UTC" })).toContain("c of lune");
+  });
+
   it("lastRepair: the last line naming a repair of each object, a known kind only", () => {
     const m = tell.lastRepairs([
       { object: "o1", at, repair: "r", kind: "service.restart", result: "ran" },

@@ -18,6 +18,6 @@ describe("a step's outcome", () => {
     expect(parseAnswer('Checked.\n{\n  "verdict": "yes",\n  "comment": "all good"\n}', true)).toEqual({ ok: true, verdict: "yes", comment: "all good" });
     expect(parseAnswer('Done.\n```json\n{\n  "note": "written"\n}\n```', false)).toEqual({ ok: true, note: "written" });
     expect(parseAnswer('{"verdict":"no","comment":"use u"}', true)).toEqual({ ok: true, verdict: "no", comment: "use u" });
-    expect(parseAnswer("no json here", true)).toEqual({ ok: false, error: "the answer gives no verdict" });
+    expect(parseAnswer("no json here", true)).toEqual({ ok: false, error: { en: "the answer gives no verdict", fr: "la réponse ne donne pas de verdict" } });
   });
 });

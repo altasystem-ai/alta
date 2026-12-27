@@ -19,7 +19,7 @@ Conventions for every entry:
 | 3 | PlanCard | `alta-plan-card` | a part's `plan` (the executor's `PlanCard`) | yes |
 | 4 | Agreement | `alta-agreement` | the owner's yes on a plan; the consent step ("What this asks for") | yes |
 | 5 | RunProgress | `alta-run-progress` | a part's `apply`, and its job | yes |
-| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed|ready|alive`, `signins.*.proof` | yes |
+| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed`, `proofs.ready`, `proofs.alive`, `signins.*.proof` | yes |
 | 7 | SignIn | `alta-signin` | `signins.<id>` (`use`, `args.tool`, `args.flow`) | yes |
 | 8 | SecretField | `alta-secret-field` | a secret input of an executor; never a chart value | yes |
 | 9 | ChoiceGroup + ResourceGate | `alta-choice-group`, `alta-resource-gate` | `values.<id>` of kind `choice`, `Choice.resources`, `Choice.off` | yes |
@@ -813,13 +813,14 @@ graph element.
 - `alta-flow-step`: the panel of one step. Without a run: who does it, repeated for each item, after, reads, writes,
   on failure, time limit, service and cost, then its code or brief with line numbers and whether it is approved. With a
   run: a tab per item with its state, the facts above, the comments, the files read and written (a click shows one),
-  and the answer form when it asks (yes/no with a note, a text, or files). Attributes `flow`, `step` (`@start` for what
+  and the answer form when it asks (yes/no with a note, a text, or files; a pick has a button that asks the page to
+  open it where its items are shown). Attributes `flow`, `step` (`@start` for what
   the person gives), `run`, `item`; props `source`, `detail`, `runDetail`, `canWrite`, `close()`; Escape closes.
   States `closed | loading | ready | error`. Events `alta-flow-step-close`, `alta-flow-step-item { item }`,
-  `alta-flow-answer { run, key, summary }`.
+  `alta-flow-answer { run, key, summary }`, `alta-flow-pick { run, key }`.
 - `alta-flow-start`: the start form from the flow's `inputs` (files, text, choices), a title, the engine; the files to
   approve first, each readable. Files are sent first (`upload`: their paths are the inputs). A 409 is said in words and
-  reads the flow again: not approved yet, the folder changed since it was shown (the new list, to read and approve
+  reads the flow again (what is approved is the folder as it was shown): not approved yet, the folder changed since it was shown (the new list, to read and approve
   again), the engine not available; a 400 lists the server's problems. Attribute `flow`; prop `source`. States `loading | ready |
   starting | blocked | readonly | error`. Events `alta-run-open { run, flow }`, `alta-flow-start-cancel`.
 
@@ -893,19 +894,18 @@ chart is the first listed, not added, addable chart with a `why`. A card of Disc
 already connected, dashed when connected while adding the chart), else in one grey line why this machine cannot take
 it (`off`, the server's sentence), else what it connects, its size or the service it goes through; a legend under the
 cards says what the chips mean. A card of Added says its state, one of Updates the versions and whether the update
-waits for the next automatic one, waits for an agreement (it asks for more) or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
+waits for the next automatic one, waits for an agreement (it asks for more), was left by going back or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
 cannot be added. Icons are read with the token (`SystemSource.file`) and shown from a blob.
 
 **States.** Host: `loading | ready | error`, `data-tab`. `card`: `data-soon`, `data-off`; `line`: `data-line="off |
-signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | asks | pinned"`; `mac-word`:
+signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | asks | pinned | left"`; `mac-word`:
 `data-health`.
 
 **Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
 card of Added or Updates), `alta-chart-system` (the link to System, under Added), `alta-chart-tab` `{ tab }`,
 `alta-chart-filter` `{ category }`.
 
-**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
-"Add to Nova"), `tab` (`added`, `updates`; none: Discover), `category`.
+**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `tab` (`added`, `updates`; none: Discover), `category`.
 
 **Accessibility.** The tabs are a `tablist` (arrow keys move between them); the filters are a group of toggle buttons
 (`aria-pressed`); the search is a labelled search field; a card that cannot be added is `aria-disabled`; each chip
@@ -935,12 +935,12 @@ settings) and its needs (their provider, with "Change"); "Comes with"
 names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
 the guard made, newest first ("Updated by itself" for an upgrade the automatic updates made). "Version" has the
 automatic-updates switch: on unless the release is pinned; while it is on, the server upgrades the chart when the
-catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`, the catalog read first).
+catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`, the catalog read first), except the version its owner went back from (`left`).
 A newer version is a row of its own ("Available"): how it comes, and "Update", which updates now; a version that asks for
 more than the one installed only comes this way. No button while the updates are off. While the server runs the steps of the update (`driven`), the state says so.
 
 **States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
-change | rollback | repair"`; `row`: `data-update="due | asks | pinned"`.
+change | rollback | repair"`; `row`: `data-update="due | asks | pinned | left"`.
 
 **Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-update` `{ chart }` (the page shows
 what the new version asks for, `chartUpdatePlan`, then updates, `chartUpdate`), `alta-chart-updates` `{ chart, on }` (the

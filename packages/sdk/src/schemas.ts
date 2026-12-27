@@ -111,7 +111,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
       id: str({ pattern: STEP_ID }),
       kind: { enum: [...STEP_KINDS, ...(app.kinds ?? [])] },
       title: ref("text"), hint: ref("text"), ask: ref("text"), cta: ref("text"), lead: ref("text"),
-      os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), optional: { type: "boolean" },
+      os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), host: nullable({ enum: [...HOST_CONDS] }), optional: { type: "boolean" },
       check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS, ...(app.types ?? [])] } }, ["type"], {
         allOf: [
           // `tool` (a sign-in tool of core/runs/signin.ts), or `mind` (its first name, claude or codex): one of them.
@@ -601,6 +601,7 @@ const DOCUMENT_HEADER: Schema = obj({
 // is the reference (an id used twice).
 const MEMORY_LINE = (maxLength: number) => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength });
 const MEMORY_TEXT = () => str({ maxLength: MEMORY_TEXT_MAX });
+const MEMORY_SAID = (): Schema => ({ anyOf: [str({ pattern: "\\S", maxLength: MEMORY_TEXT_MAX }), obj({ en: str({ pattern: "\\S", maxLength: MEMORY_TEXT_MAX }), fr: str({ pattern: "\\S", maxLength: MEMORY_TEXT_MAX }) }, ["en", "fr"], CLOSED)] });
 const MEMORY_COUNT = (): Schema => ({ type: "integer", minimum: 0 });
 const CLOSED = { additionalProperties: false };
 const MEMORY: Schema = obj({
@@ -614,7 +615,7 @@ const MEMORY: Schema = obj({
   stopped: { const: true },
   followed: arr(obj({
     id: MEMORY_LINE(200), title: MEMORY_LINE(MEMORY_TITLE_MAX), on: { type: "boolean" }, looked: str({ format: "date-time" }), arrived: str({ format: "date-time" }),
-    taken: MEMORY_COUNT(), waiting: MEMORY_COUNT(), problem: MEMORY_TEXT(),
+    taken: MEMORY_COUNT(), waiting: MEMORY_COUNT(), problem: MEMORY_SAID(),
   }, ["id", "title", "on", "taken", "waiting"], CLOSED), { maxItems: MAX_MEMORY_FOLLOWED }),
   questions: arr(obj({ statement: MEMORY_TEXT(), why: MEMORY_TEXT() }, ["statement"], CLOSED), { maxItems: MAX_MEMORY_QUESTIONS }),
 }, ["schema", "at", "counts"], CLOSED);

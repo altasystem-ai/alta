@@ -213,7 +213,7 @@ export function terminalPieces(text: string): { text: string; link?: boolean }[]
 /**
  * What the chip and the brief progress say of a run going: its percentage, the minutes left, its parts (the card's
  * phases), the one going now, and its line: the title of the phase going (the run's one state, `runNow`), else the
- * last line of its log in words. `ended`: the run is over (its proof is being read, or passed): no longer working.
+ * last line of its log in words (English only, `activity`). `ended`: the run is over (its proof is being read, or passed): no longer working.
  */
 export interface RunGlance { percent?: number; minutes?: number; parts: SubStep[]; now?: string; line: string; ended: boolean }
 export function runGlance(s: RunS | undefined, elapsedMs: number, lang = "en"): RunGlance {
@@ -222,5 +222,5 @@ export function runGlance(s: RunS | undefined, elapsedMs: number, lang = "en"): 
   const percent = ended ? 100 : now.percent;
   const parts = subSteps(s?.plan?.card, s?.run?.progress, lang, ended);
   if (ended) return { percent, minutes: undefined, parts, line: "", ended };
-  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: now.title, line: now.title ?? activity(s?.run), ended };
+  return { percent, minutes: minutesLeftOf(elapsedMs, percent), parts, now: now.title, line: now.title ?? activity(s?.run, lang), ended };
 }

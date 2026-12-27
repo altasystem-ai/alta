@@ -303,7 +303,7 @@ export interface StepSource {
   /** The step is marked `agreeable` in its flow. */
   agreeable?: boolean;
   since: string;
-  /** The step waits for a block (`note: "block:<key>"`, RFC 0021 §7): the block's item stands for it. */
+  /** The step waits for a block (its `block`, RFC 0021 §7): the block's item stands for it. */
   waitsForBlock?: string;
 }
 /** A todo of the machine's document (alta-system-1 §6), with the scope of its release as the document writes it: a

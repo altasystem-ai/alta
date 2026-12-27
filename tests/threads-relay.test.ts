@@ -82,6 +82,18 @@ describe("a thread from the lead to a member", () => {
     expect(s.docs[0]).toMatchObject({ space: "default", doc: { title: "Which bread this week?", kind: "thread.result", source: "thread", by: "engine", thread } });
   });
 
+  it("a turn that cannot be written closes the thread as failed: it is not left waiting", async () => {
+    const s = setup({ writer: [({ text }: any) => {
+      const id = /\((th-[a-z0-9]{12})\)/.exec(text)![1], turn = join(S.threadDir("default", id, s.home), "turns/2.md");
+      mkdirSync(turn);   // a folder where the answer goes
+      return DONE();
+    }] });
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "Bread", text: "Which one?" });
+    await s.relay.idle();
+    expect(threadOf(s, thread)).toMatchObject({ state: "closed", result: { state: "failed" } });
+    expect(s.events.at(-1)).toMatchObject({ name: "thread.closed", data: { result: "failed", reason: expect.stringMatching(/^the turn could not be kept \(E/) } });
+  });
+
   it("a files task: done once a new file is in the result folder; the files reach the opener's folder", async () => {
     const s = setup({
       writer: [
@@ -263,6 +275,22 @@ describe("what a thread can never do", () => {
       return DONE();
     }] });
     s.relay.open(LEAD_CTX, { to: "role:member", subject: "Hi", text: "Hi" });
+    await s.relay.idle();
+    expect(inner).toMatchObject({ code: "InChain" });
+  });
+
+  it("an agent that answers in two threads at once is still in the first when the second ends", async () => {
+    let inner: any, second!: () => void;
+    const ended = new Promise<void>(r => { second = r; });
+    const s = setup({ writer: [async () => {
+      await ended;
+      try { s.relay.open(WRITER_CTX, { to: "role:lead", subject: "Back", text: "A question" }); inner = "opened"; } catch (e) { inner = e; }
+      return DONE();
+    }, DONE()] });
+    s.relay.open(LEAD_CTX, { to: "role:member", subject: "First", text: "Hi" });
+    const b = s.relay.open(LEAD_CTX, { to: "role:member", subject: "Second", text: "Hi" });
+    while (threadOf(s, b.thread).state !== "closed") await new Promise(r => setTimeout(r, 5));
+    second();
     await s.relay.idle();
     expect(inner).toMatchObject({ code: "InChain" });
   });

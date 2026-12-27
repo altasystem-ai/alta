@@ -16,7 +16,7 @@ concurrency:
 
 env:
   # The alta command line, pinned. Change it in a pull request of its own, reviewed by a moderator.
-  ALTA_CLI_VERSION: "0.3.0"
+  ALTA_CLI_VERSION: "0.18.0"
 
 jobs:
   checks:
@@ -65,8 +65,8 @@ jobs:
       - name: Text audit (file types and heuristics; findings name the file and the rule, never the text)
         run: |
           if [ ! -s "$RUNNER_TEMP/dirs.txt" ]; then echo "no chart changed"; exit 0; fi
-          xargs node base/tools/audit-text.mjs --summary < "$RUNNER_TEMP/dirs.txt" >> "$GITHUB_STEP_SUMMARY"
-          xargs node base/tools/audit-text.mjs --fail-on error < "$RUNNER_TEMP/dirs.txt"
+          xargs node base/tools/audit-text.mjs --publishers head --summary < "$RUNNER_TEMP/dirs.txt" >> "$GITHUB_STEP_SUMMARY"
+          xargs node base/tools/audit-text.mjs --publishers head --fail-on error < "$RUNNER_TEMP/dirs.txt"
 
   locality:
     # Charts that say "local" or "local-first": installed against the fake programs in a container with no network,

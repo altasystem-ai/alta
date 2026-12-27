@@ -6,10 +6,10 @@ import { graphGet } from "./meta.mjs";
 
 const input = step();
 const out = folder(input.writes.meta);
-const acc = readJson(fileIn(input.reads.accounts, "accounts.json") ?? fail("accounts.json is missing."));
+const acc = readJson(fileIn(input.reads.accounts, "accounts.json") ?? fail("accounts.json is missing.", "accounts.json manque."));
 const ig = (acc.instagram ?? []).filter(a => /^\d{5,25}$/.test(String(a.userId ?? ""))).slice(0, 10);
 const fb = (acc.facebook ?? []).filter(a => /^\d{5,25}$/.test(String(a.pageId ?? ""))).slice(0, 10);
-if (!ig.length && !fb.length) { writeJson(join(out, "meta.json"), { error: "no Instagram or Facebook account with its id in the block accounts", instagram: [], facebook: [] }); done("no Instagram or Facebook account"); }
+if (!ig.length && !fb.length) { writeJson(join(out, "meta.json"), { error: "no Instagram or Facebook account with its id in the block accounts", instagram: [], facebook: [] }); done("no Instagram or Facebook account", "aucun compte Instagram ni Facebook"); }
 const token = secret("INSTAGRAM_TOKEN");
 const since = Math.floor((Date.now() - 30 * 864e5) / 1000);
 const flat = data => Object.fromEntries((data ?? []).map(x => [x.name, x.values?.[0]?.value ?? x.total_value?.value ?? null]));
@@ -40,4 +40,4 @@ for (const a of fb) {
 }
 writeJson(join(out, "meta.json"), { at: new Date().toISOString(), instagram, facebook });
 const n = [...instagram, ...facebook].reduce((s, x) => s + (x.posts?.length ?? 0), 0);
-done(`${n} Instagram and Facebook posts read`);
+done(`${n} Instagram and Facebook posts read`, `${n} publications Instagram et Facebook lues`);

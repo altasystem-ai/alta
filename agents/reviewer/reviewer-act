@@ -16,8 +16,8 @@ exactly three kinds of file and nothing else:
         exit 1 when a line is FAIL. Run before every merge, after alta-os-check
   selftest  offline tests in a temp tree: only the intended file changes; traversal, symlinks, bad names, multi-line
             inbox text, oversize content and unknown verbs are refused
-Defaults: report_dir ~/.openclaw/workspace/memory, repo ~/alta_system/{{OWNER_SLUG}}-system/{{OWNER_OS_REPO}} (runtime
-checkout). Overrides (tests and other owners): $ALTA_REVIEWER_REPORT_DIR, $ALTA_OS_REPO.
+Defaults: report_dir ~/.openclaw/workspace/memory, repo the owner's OS repo (engine/lib/alta_owner.py:
+$ALTA_OS_REPO, then ~/.config/alta/system.toml). Overrides: $ALTA_REVIEWER_REPORT_DIR, $ALTA_OS_REPO.
 Content limit 256 KB, inbox line limit 2000 characters, no control characters (tab allowed in content).
 Markers: DONE, OK, REFUSE, FAIL. Exit 0 done/ok, 1 failure, 2 refused or usage.
 Inbox lines are left uncommitted in the runtime checkout; main or the Architect commits them (the Reviewer commits only
@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))   # Alta OS: <root>/engine, <root>/agents
 DATE_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
 INBOX = ("questions", "ideas")
 MAX_CONTENT = 256 * 1024
@@ -44,23 +45,26 @@ def report_dir():
     return os.path.expanduser(os.environ.get("ALTA_REVIEWER_REPORT_DIR") or "~/.openclaw/workspace/memory")
 
 
+def owner_lib():
+    """engine/lib/alta_owner.py, the one place that knows the owner's OS repo and its records."""
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, os.path.join(ROOT, "engine", "lib"))
+    try:
+        import alta_owner
+    finally:
+        sys.path.pop(0)
+    return alta_owner
+
+
 def repo_dir():
-    return os.path.expanduser(os.environ.get("ALTA_OS_REPO") or "~/alta_system/{{OWNER_SLUG}}-system/{{OWNER_OS_REPO}}")
+    env = os.environ.get("ALTA_OS_REPO")
+    return os.path.expanduser(env) if env else owner_lib().os_repo(os.path.join(ROOT, "engine"))
 
 
 def inbox_dir():
-    """Resolve the owner's inbox; keep the legacy fallback when no records inbox exists."""
-    sys.dont_write_bytecode = True
-    engine = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
-    if os.path.isfile(os.path.join(engine, "engine", "lib", "alta_owner.py")):
-        engine = os.path.join(engine, "engine")   # Alta OS layout
-    sys.path.insert(0, os.path.join(engine, "lib"))
-    try:
-        from alta_owner import records_path
-    finally:
-        sys.path.pop(0)
+    """The owner's inbox: with the Architect's records when they hold one, else <repo>/architect/inbox."""
     repo = repo_dir()
-    rec = records_path(repo, "inbox")
+    rec = owner_lib().records_path(repo, "inbox")
     return rec if os.path.isdir(rec) else os.path.join(repo, "architect", "inbox")
 
 
@@ -72,8 +76,7 @@ def cmd_premerge(args):
     import subprocess
     if len(args) != 2 or not BRANCH_RE.match(args[0]) or not SHA_RE.match(args[1]):
         raise Refuse("usage: reviewer-act premerge <type/YYYY-MM-DD-slug> <40-hex sha>")
-    hook = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))),
-                        "engine", "scripts", "run", "alta-hook")   # Alta OS layout: <root>/engine
+    hook = os.path.join(ROOT, "engine", "scripts", "run", "alta-hook")
     if not os.path.exists(hook):
         hook = os.path.expanduser("~/.local/bin/alta-hook")
     r = subprocess.run([hook, "run", "agent-reviewer", "pre-merge-checks", args[0], args[1]], capture_output=True,

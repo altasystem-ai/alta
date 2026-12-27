@@ -12,7 +12,7 @@ import { ROLE_HEX, S } from "../app/state";
 import { markSeen, seen } from "../app/save";
 import { registry } from "../app/registry";
 import * as fx from "../fx";
-import { avatar, cam, positions } from "../world/scene";
+import { avatar, cam, centre, positions } from "../world/scene";
 import { guide, guideOn, say } from "./guide";
 import { playScene, type ShotPlay, type StageHost } from "../features/cinematics/player";
 import { asCinematics, outroKey, speedOf } from "../features/cinematics/catalog";
@@ -75,7 +75,8 @@ const host: StageHost = {
   spot(entity) {
     const p = placeOf(entity);
     if (!p) return null;
-    return { x: innerWidth / 2 + (p.x - cam.x) * cam.zoom, y: innerHeight / 2 + (p.y - cam.y) * cam.zoom, label: p.label };
+    const c = centre();
+    return { x: c.x + (p.x - cam.x) * cam.zoom, y: c.y + (p.y - cam.y) * cam.zoom, label: p.label };
   },
   media,
 };

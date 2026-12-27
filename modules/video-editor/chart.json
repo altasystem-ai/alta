@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "video-editor",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "displayName": {
     "en": "Video editing",
     "fr": "Montage vidéo"
@@ -357,8 +357,8 @@
         "fr": "Des vidéos verticales courtes montées à partir des images de l'équipe, avec des sous-titres incrustés et un volume égal, rendues sur cette machine ; rien ne part vers un autre agent avant que le propriétaire la garde."
       },
       "changes": {
-        "en": "Its file is written in the new, shorter format. What it does stays the same.",
-        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+        "en": "A rush whose words could not be transcribed is tried again, and a rush is always recorded, also after an indexing that stopped halfway.",
+        "fr": "Un rush dont les paroles n'ont pas pu être transcrites est essayé de nouveau, et un rush est toujours consigné, même après une indexation interrompue."
       }
     },
     "alta.os": {

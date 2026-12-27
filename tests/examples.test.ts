@@ -1,7 +1,7 @@
 // DX0, the standards' test bench (PLAN-V4 §4.2): every example of examples/ is run against the validator of its
 // standard, today, without any feature behind it. What a standard cannot say yet lives in examples/_wanted/ and is
 // checked to still fail (or be silently accepted) for the reason written in examples/_wanted/cases.json; each case
-// carries a gap id (G01, G02, ...) from the maintainers' list of format gaps. The guides of docs/guides/ only show code taken from these files.
+// carries a gap id (G01, G02, ...) from the maintainers' list of format gaps.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,6 +20,7 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { checkMissionRequest, missionsByKey, type Mission } from "../core/missions/missions";
 import { EXECUTOR_IDS } from "../core/runs/executors";
 import { ENTITY_KINDS, type WorldState } from "../core/worldmodel/types";
+import { check } from "../tools/cli/src/check";
 import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
@@ -209,6 +210,14 @@ describe("examples/mission", () => {
 
 // ---------------------------------------------------------------- charts the store shows
 
+describe("alta lint examples", () => {
+  it("says no error: each example passes the check its author would run", async () => {
+    const r = await check([EX], { cwd: ROOT });
+    expect(r.files.length).toBeGreaterThan(50);
+    expect(r.files.flatMap(f => f.problems.map(p => `${f.path}: ${JSON.stringify(p)}`))).toEqual([]);
+  }, 60_000);
+});
+
 describe("examples/chart-* the store shows (alta.chart/0.2, alta.catalog/0.2)", () => {
   for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/teaser-editor (Alta agent)", "chart-agent/teaser-editor", videoEditor]] as const)
     it(`${name}: its quests and scene have no unknown keys`, () => {
@@ -335,7 +344,7 @@ describe("examples/_wanted: each case still fails for the reason it gives", () =
 
 // ---------------------------------------------------------------- any example, found by its file name
 // An author adds files under examples/ (outside _wanted/) and runs `npx vitest run tests/examples.test.ts`: each file
-// is checked by the validator its name calls for (docs/guides/README.md, "Valider").
+// is checked by the validator its name calls for.
 
 const found = files(EX).map(f => f.slice(ROOT.length + 1)).filter(f => !f.startsWith("examples/_wanted/") && f.endsWith(".json"));
 const packDirs = found.filter(f => f.endsWith("/art.json")).map(f => f.slice(0, -"/art.json".length));
@@ -365,36 +374,12 @@ describe("every file of examples/, by its name", () => {
   it("all the examples together still make a valid game", () => expect(checkGame(all).filter(m => !(/needs alta\.game\/0\.3$/.test(m) && v3.has(m.split("/")[0])))).toEqual([]));
 });
 
-// ---------------------------------------------------------------- the guides show only what the examples hold
-
-const guides = files(join(ROOT, "docs/guides"), /\.md$/);
-const pointer = (o: any, ptr: string) => ptr.split("/").filter(Boolean).map(s => s.replace(/~1/g, "/").replace(/~0/g, "~")).reduce((x, k) => x?.[k], o);
-
-describe("docs/guides", () => {
-  it("the six guides of pass 1 and the index exist", () => {
-    for (const g of ["README.md", "quetes.md", "univers.md", "onboarding-axe.md", "cinematique-mission.md", "article-store.md", "publier-depuis-git.md"])
-      expect(existsSync(join(ROOT, "docs/guides", g)), g).toBe(true);
-  });
-  for (const g of guides) it(`${g.slice(ROOT.length + 1)}: each json block is taken from a file of examples/`, () => {
-    const md = readFileSync(g, "utf8");
-    const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)];
-    const tagged = [...md.matchAll(/<!-- example: (examples\/[^#\s]+)(#\S*)? -->\n```json\n([\s\S]*?)```/g)];
-    expect(tagged.length, "every json block is preceded by <!-- example: path#pointer -->").toBe(blocks.length);
-    for (const [, path, ptr, body] of tagged) {
-      const want = pointer(json(path), (ptr ?? "#").slice(1));
-      expect(want, `${path}${ptr ?? ""}`).toBeDefined();
-      expect(JSON.parse(body), `${path}${ptr ?? ""}`).toEqual(want);
-    }
-    for (const [, path] of md.matchAll(/`(examples\/[A-Za-z0-9_./-]+)`/g)) expect(existsSync(join(ROOT, path)), path).toBe(true);
-  });
-});
-
 describe("purity of the bench's own files", () => {
   // The generic word of one setting is not said outside universes/ (tests/purity.test.ts); the bench follows it too.
   const banned = ["plan" + "et", "plan" + "ets", "plan" + "ète", "plan" + "ètes", "plan" + "ete", "plan" + "etes"];
-  it("docs/guides, examples and GAPS.md never use it", () => {
+  it("examples/ never uses it", () => {
     const hits: string[] = [];
-    for (const f of [...files(join(ROOT, "docs/guides")), ...files(EX), join(ROOT, "docs/standards/GAPS.md")].filter(f => existsSync(f))) {
+    for (const f of files(EX)) {
       const ws = words(readFileSync(f, "utf8"));
       for (const b of banned) if (ws.includes(b)) hits.push(`${f.slice(ROOT.length + 1)}: ${b}`);
     }

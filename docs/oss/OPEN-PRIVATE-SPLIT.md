@@ -1,9 +1,8 @@
 # What is open and what stays private
 
-**Decided on 2026-12-06**: `cloud/` and `marketing/` stay private; the rest is open, as proposed below. Nothing has been
-moved: the public snapshot (D1) leaves the private folders out, with the list in
+**Decided on 2026-12-06**: `cloud/` and `marketing/` stay private; the rest is open, as proposed below. The public snapshot (D1) leaves the private folders out, with the list in
 [DECISIONS.md](DECISIONS.md#d1-how-the-repository-becomes-public). The table "What breaks if `cloud/` is cut out"
-below is what the snapshot has to fix. The decision is recorded in
+below is what the snapshot had to fix: the private files it names are not in this repository. The decision is recorded in
 [DECISIONS.md](DECISIONS.md#d2-what-is-open-and-what-stays-private).
 
 ## The proposal
@@ -29,7 +28,6 @@ below is what the snapshot has to fix. The decision is recorded in
 
 - `docs/shots/*.png`: screenshots of a real machine; at least one shows a personal account name. Replace them with
   demo-state captures (`./play.sh --demo`) or keep them private.
-- `docs/guides/**`: internal French author guides; check they say nothing the docs site does not already say.
 - `docs/SIGNING.md`: names the signing setup of the desktop app; check it holds no identifier that should stay
   private.
 - Every `README.md` under `modules/`, `engine/` and `agents/`: written for the team.

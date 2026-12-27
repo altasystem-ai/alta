@@ -1,10 +1,9 @@
 // The charts repository template (registry/): its layout, its example charts, its workflows under the repository's
-// workflow rules, its pull request rules (tools/check-pr.mjs), pointer checkouts, and the index signature.
+// workflow rules, its pull request rules (tools/check-pr.mjs), pointer checkouts, and the page of the site.
 // Everything runs on temporary copies; git runs only on a temporary repository, through file:// addresses.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-ignore: plain ESM script
@@ -16,13 +15,15 @@ import { checkPr, publisherOf, changedFiles, compareVersions, readCodeowners, st
 // @ts-ignore: plain ESM script
 import { checkoutOne, pointerProblems } from "../registry/tools/checkout-sources.mjs";
 // @ts-ignore: plain ESM script
-import { signIndex, verifyIndex, publicRaw, PAYLOAD_TYPE } from "../registry/tools/sign-index.mjs";
+import { pluginId } from "../registry/tools/read-chart.mjs";
+// @ts-ignore: plain ESM script
+import { completeModeration } from "../registry/tools/audit-text.mjs";
 import { check } from "../tools/cli/src/check";
 // alta lint as it ships: with World's scope (the charts carry an alta.world extension).
 import "../tools/cli/src/world/index";
-import { verifyIndex as machineVerifyIndex } from "../tools/cli/src/repos";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
+import { pluginChartId } from "../core/plugins/chart";
 import { treeDigest } from "../packages/sdk/src/index";
 import { readTree } from "../packages/sdk/src/node";
 
@@ -46,7 +47,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/keep-archives.mjs", "tools/needs.mjs",
+      "index-key.pub", "pages/index.html", "pages/404.html", "pages/_headers", "sources/README.md", "tools/check-pr.mjs", "tools/read-chart.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/keep-archives.mjs", "tools/check-pages.mjs", "tools/point-alta.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);
@@ -212,9 +213,23 @@ describe("check-pr: what a pull request may change, and by whom", () => {
   it("never lets a published version change, nor a chart be deleted", () => {
     const { base, head } = pr();
     writeFileSync(join(head, "charts/note-keeper/agents/keeper/AGENTS.md"), "# Changed\n");
-    expect(rules(checkPr({ base, head, author: "example-publisher" }))).toEqual(["pr.version"]);
+    expect(rules(checkPr({ base, head, author: "example-publisher" }))).toEqual(["pr.version", "pr.changes"]);
     rmSync(join(head, "charts/evening-walk"), { recursive: true });
     expect(rules(checkPr({ base, head, author: "example-publisher" }))).toContain("pr.delete");
+  });
+
+  it("a publisher whose listed version can no longer be read waits for a moderator: nothing says the new one is another version", () => {
+    const { dir, base, head } = pr();
+    const pointer = (commit: string) => JSON.stringify({ git: "https://example.org/n.git", commit, sha256: "a".repeat(64) });
+    for (const [side, c] of [[base, "1"], [head, "2"]]) {
+      rmSync(join(side, "charts/note-keeper"), { recursive: true });
+      writeFileSync(join(side, "sources/note-keeper.json"), pointer(c.repeat(40)));
+      writeFileSync(join(side, "CODEOWNERS"), "/publishers/ @the-moderator\n/sources/note-keeper.json @example-publisher\n");
+    }
+    const checkouts = join(dir, "co"), baseCheckouts = join(dir, "base-co");
+    cpSync(join(REG, "charts/note-keeper"), join(checkouts, "note-keeper"), { recursive: true });
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts, baseCheckouts }))).toEqual(["pr.base-unread"]);
+    expect(rules(checkPr({ base, head, author: "the-moderator", checkouts, baseCheckouts }))).toEqual([]);
   });
 
   it("checks a new chart: reserved and taken ids, its publisher file, privacy and origin", () => {
@@ -302,45 +317,62 @@ describe("a pointer, end to end: checkout at its commit, check-pr, then alta rep
     const bad = await buildIndex(staged, { checkouts, commit: "6".repeat(40) }, ROOT);
     expect(bad.problems.join("\n")).toMatch(/tree digest/);
   });
+
+  it("lists an Agent Plugin alone: fetched, checked, audited and indexed from its plugin.json", async () => {
+    const { dir, base, head } = pr();
+    const src = join(dir, "publisher-repo");
+    mkdirSync(join(src, "tides/skills/tide-table"), { recursive: true });
+    writeFileSync(join(src, "tides/plugin.json"), JSON.stringify({ $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", name: "tides", version: "1.0.0", description: "Reads a tide table.", author: { name: "Example publisher" }, license: "MIT" }));
+    writeFileSync(join(src, "tides/skills/tide-table/SKILL.md"), "---\nname: tide-table\ndescription: Reads a tide table.\n---\n\n# The tide table\n\nSay the next high tide.\n");
+    const git = (...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: src, encoding: "utf8" }).trim();
+    git("init", "-q"); git("add", "."); git("commit", "-q", "-m", "plugin");
+    const sha256 = treeDigest(readTree(join(src, "tides")));
+    const ptr = { git: `file://${src}`, commit: git("rev-parse", "HEAD"), path: "tides", sha256 };
+    const checkouts = join(dir, "checkouts");
+    const before = process.env.ALTA_TEST_GIT;
+    process.env.ALTA_TEST_GIT = "1";
+    try {
+      expect(checkoutOne("tides", ptr, checkouts)).toEqual([]);
+      expect(checkoutOne("nothing", { ...ptr, path: "tides/skills" }, checkouts).join()).toMatch(/no chart\.json, and no plugin\.json/);
+    } finally { if (before === undefined) delete process.env.ALTA_TEST_GIT; else process.env.ALTA_TEST_GIT = before; }
+
+    writeFileSync(join(head, "sources/tides.json"), JSON.stringify(ptr));
+    expect(rules(checkPr({ base, head, author: "someone-else", checkouts }))).toEqual(["pr.publisher-login"]);
+    const r = checkPr({ base, head, author: "example-publisher", checkouts });
+    expect(r.problems).toEqual([]);
+    expect(r.charts).toMatchObject([{ id: "tides", version: "1.0.0", publisher: "example-publisher" }]);
+    expect(completeModeration(head, { checkouts }).moderation["tides@1.0.0"].audit.status).toBe("pass");
+
+    // A file named otherwise, and the same version with other files, are refused as they are for a chart.
+    cpSync(join(head, "sources/tides.json"), join(head, "sources/waves.json"));
+    cpSync(join(checkouts, "tides"), join(checkouts, "waves"), { recursive: true });
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts }))).toEqual(["pr.id"]);
+    rmSync(join(head, "sources/waves.json"));
+    writeFileSync(join(base, "sources/tides.json"), JSON.stringify({ ...ptr, commit: "1".repeat(40) }));
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts, baseCheckouts: checkouts }))).toContain("pr.version");
+    rmSync(join(base, "sources/tides.json"));
+
+    const staged = join(dir, "stage");
+    stage(r, { base, head }, staged);
+    edit(join(staged, "sources/tides.json"), (p) => { p.git = "https://git.example.org/example-publisher/tides"; });
+    const built = await buildIndex(staged, { checkouts, commit: "6".repeat(40), now: "2026-12-06T00:00:00Z" }, ROOT);
+    expect(built.problems).toEqual([]);
+    expect(built.index!.charts.tides).toMatchObject({ versions: [{ version: "1.0.0" }] });
+  });
+
+  it("gives a plugin the id the index build gives its chart", () => {
+    for (const n of ["tides", "Tide Tables", "claude-notes", "9lives", "a", "x".repeat(60)]) expect(pluginId(n)).toBe(pluginChartId(n));
+  });
 });
 
-describe("the index signature", () => {
-  it("signs index.json as a DSSE envelope with Ed25519 and verifies it; a changed index or another key does not verify", () => {
-    const { privateKey } = generateKeyPairSync("ed25519");
-    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
-    const pub = publicRaw(privateKey).toString("base64");
-    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1" }));
-    const env = signIndex(index, pem, "community-2027");
-    expect(env.payloadType).toBe(PAYLOAD_TYPE);
-    expect(env.signatures[0].keyid).toBe("community-2027");
-    expect(verifyIndex(index, env, pub)).toBe(true);
-    expect(verifyIndex(Buffer.from("{}"), env, pub)).toBe(false);
-    const other = publicRaw(generateKeyPairSync("ed25519").privateKey).toString("base64");
-    expect(verifyIndex(index, env, other)).toBe(false);
-    expect(() => signIndex(index, generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "pem", type: "pkcs8" }), "x")).toThrow(/Ed25519/);
+describe("what index.yml publishes", () => {
+  it("signs the index with `alta repo sign`, the signature `alta repo update` checks, and the key goes by a file", () => {
+    const index = read(".github/workflows/index.yml");
+    expect(index).toMatch(/alta" repo sign site\/index\.json --key "\$key"/);
+    expect(index).toMatch(/trap 'rm -f "\$key"' EXIT/);
   });
 
-  it("the index the workflow signs is the one `alta repo update` accepts, whatever its size", () => {
-    const { privateKey } = generateKeyPairSync("ed25519");
-    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
-    const entry = { name: "x", url: "https://example.org/index.json", added: "2026-12-06T00:00:00Z", key: { alg: "ed25519" as const, public: publicRaw(privateKey).toString("base64") } };
-    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1", generatedAt: "2026-12-06T00:00:00Z", repo: { id: "community" }, pad: "x".repeat(200_000) }));
-    const sig = Buffer.from(JSON.stringify(signIndex(index, pem, "community-2027"), null, 2));
-    expect(sig.length).toBeLessThan(64 * 1024);   // what the client reads of a signature
-    expect(machineVerifyIndex(index, sig, entry)).toMatchObject({ ok: true, state: "verified" });
-    expect(machineVerifyIndex(Buffer.from("{}"), sig, entry).ok).toBe(false);
-  });
-
-  it("reads the key from a file, never from an argument value", () => {
-    const dir = tmp("sign");
-    const { privateKey } = generateKeyPairSync("ed25519");
-    writeFileSync(join(dir, "key.pem"), privateKey.export({ format: "pem", type: "pkcs8" }), { mode: 0o600 });
-    writeFileSync(join(dir, "index.json"), "{}\n");
-    const tool = join(REG, "tools/sign-index.mjs");
-    execFileSync(process.execPath, [tool, join(dir, "index.json"), "--key-file", join(dir, "key.pem"), "--keyid", "k1"]);
-    const pub = execFileSync(process.execPath, [tool, "--print-public", "--key-file", join(dir, "key.pem")], { encoding: "utf8" }).trim();
-    expect(Buffer.from(pub, "base64").length).toBe(32);
-    expect(execFileSync(process.execPath, [tool, join(dir, "index.json"), "--verify", join(dir, "index.json.sig"), "--public", pub], { encoding: "utf8" })).toMatch(/^verified/);
-    expect(read("tools/sign-index.mjs")).not.toMatch(/--key\s+<value>|--private-key/);
+  it("the page's script and style are the ones its headers allow", () => {
+    expect(execFileSync(process.execPath, [join(REG, "tools/check-pages.mjs")], { encoding: "utf8" })).toContain("are allowed");
   });
 });

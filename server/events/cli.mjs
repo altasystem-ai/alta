@@ -8,6 +8,7 @@
 //                                   is kept in the journal and given to Inngest where it is installed (waited for a
 //                                   few seconds; kept for later when Inngest does not answer). `--space`: the space it
 //                                   happened in (RFC 0020 §7), else ALTA_SPACE of the environment, else none.
+//                                   An event the engine computes itself (flow., agent., approval., ...) is refused.
 //   alta-event list [name] [-n 20] [--space <id>] [--json]   the latest events of the journal (a name, or the start
 //                                   of one: `agent`; `--space`: of one space only)
 //   alta-event names                the catalog, then the events of the charts installed here: each name and its facts
@@ -34,6 +35,7 @@ switch (cmd) {
   case "emit": {
     const [name, ...pairs] = rest;
     if (!name) fail("emit <name> [key=value ...]", 2);
+    if (E.saidByEngine(name)) fail(`${name} is said by the engine only`);
     const data = {};
     for (const p of pairs) {
       const i = p.indexOf("=");

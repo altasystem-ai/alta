@@ -2,7 +2,7 @@
   "$comment": "When kept articles or fixes were sent to the branch a Lovable project syncs with (blog-daily, seo-audit), the builder shows them but the site online does not change: this flow asks the owner (a pick of one item: publish), then publishes the project through Lovable's API (a workspace API key, Business plan) only when the owner kept it.",
   "schema": "alta.flow/0.1",
   "id": "site-publish",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": { "en": "Put the Lovable site online", "fr": "Mettre en ligne le site Lovable" },
   "summary": {
     "en": "After kept articles or fixes reach the Lovable project, asks the owner, then publishes the project so the site online shows them.",

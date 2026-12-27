@@ -1,7 +1,8 @@
 // What the owner wants from an installed chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056): once the
 // chart is Ready, a conversation opens with the agent the chart names (the machine's main agent when it names none).
 // The agent asks and writes a draft; after each of its answers the draft is checked here (`alta-output save`) before it is
-// kept in one file of the owner's, the chart's preferences, which the chart's automations follow. Without an answer the chart works with its defaults.
+// kept in one file of the owner's, the chart's preferences, which the chart's automations follow. An hour it changes is an
+// answer of the chart instead (hours.mjs). Without an answer the chart works with its defaults.
 //
 //   personalized(id, space)         { chart, space, text, path, saved, editions?, notes? } of an installed chart that
 //                                   declares it, or null: the owner's words, and what each edition of its output (§9b)
@@ -27,6 +28,8 @@ import { engineEnv, engineRoot } from "../lib/alta-os.mjs";
 import { runProgram } from "../exec/proc.mjs";
 import { namedSpace, preferencesPathOf } from "../runtimes/render-input.mjs";
 import { isProjectScope } from "../spaces/paths.mjs";
+
+import { hoursOf, setHours } from "./hours.mjs";
 
 const { sooner } = await core("flows/run.ts");
 
@@ -142,7 +145,32 @@ export async function reminder(session) {
   given.delete(session);
   let when = null;
   try { when = statSync(f.path).mtime; } catch { /* nothing kept */ }
-  return G.goalReminder({ draft: draftOf(f), now: when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.` });
+  return G.goalReminder({ draft: draftOf(f), now: (when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.`) + PZ.hoursNow(hoursOf(f)) });
+}
+
+/** A draft kept or not, and what is said of it: the hours it changes (`answers`), and the rest through `alta-output save`. */
+async function settle(f, draft) {
+  const raw = readFileSync(draft, "utf8"), hours = hoursOf(f), t = PZ.takeHours(raw, hours);
+  if (t.problems.length) return { ok: false, answer: t.problems.map(x => `- ${x}`).join("\n") };
+  const asked = Object.keys(t.answers).length > 0;
+  let said = "";
+  if (!asked || t.rest) {
+    if (asked) writeText(draft, t.rest);
+    const r = await altaOutput(f, "save");
+    said = (r.stdout || r.stderrTail.join("\n")).trim();
+    if (r.code !== 0) { if (asked) writeText(draft, raw); return { ok: false, answer: said }; }
+  }
+  if (!asked) return { ok: true, answer: said };
+  try {
+    await setHours(f.id, f.scope, t.answers);
+    for (const x of pieces(draft)) rmSync(x, { recursive: true, force: true });
+    const lines = Object.entries(t.answers).map(([id, x]) => `  ${id}: ${x}, was ${hours.find(h => h.id === id)?.now}. Its automations run at that hour from now on.`);
+    return { ok: true, answer: [said, "HOURS CHANGED:", ...lines].filter(Boolean).join("\n") };
+  } catch (e) {
+    const why = `the hour is NOT changed: ${e.message}`;
+    console.error(`chart ${f.id}: ${why}`);
+    return said ? { ok: true, answer: `${said}\nBut ${why}. Tell the owner so.` } : { ok: false, answer: why };
+  }
 }
 
 /** How many drafts in a row are checked before the owner's next words: an agent that keeps writing ends there. */
@@ -151,14 +179,14 @@ const given = new Map();
 export async function checked(session) {
   const f = settledBy(session), draft = f && draftOf(f);
   if (!f || !existsSync(draft)) return undefined;
-  const r = await altaOutput(f, "save"), ok = r.code === 0;
+  const { ok, answer } = await settle(f, draft);
   const n = (given.get(session) ?? 0) + 1;
   given.set(session, n);
   if (!ok && n >= CHECKS_MAX) {
     for (const x of [draft, draft.replace(/\.md$/, ".blocks")]) rmSync(x, { recursive: true, force: true });
     console.error(`chart ${f.id}: its agent wrote ${n} drafts in a row and the last does not hold; what was kept stays`);
   }
-  return n > CHECKS_MAX ? undefined : G.goalChecked({ ok, answer: r.stdout || r.stderrTail.join("\n"), draft, then: PZ.THEN, last: n === CHECKS_MAX });
+  return n > CHECKS_MAX ? undefined : G.goalChecked({ ok, answer, draft, then: PZ.THEN, last: n === CHECKS_MAX });
 }
 
 const store = async () => (await import("../sessions/index.mjs")).sessions;
@@ -178,7 +206,7 @@ async function start(f, key) {
   const language = renderValues(f.scope).language;
   const form = await altaOutput(f, "show", "--draft");
   if (form.code !== 0) throw new Error(`alta-output: ${form.stderrTail.at(-1) ?? "no answer"}`);
-  const context = PZ.openingContext({ title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", draft: draftOf(f), form: form.stdout, language });
+  const context = PZ.openingContext({ title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", draft: draftOf(f), form: [form.stdout.trim(), PZ.hoursForm(hoursOf(f, language))].filter(Boolean).join("\n\n"), language });
   let ended = false;
   const done = (ok, _why, until) => {
     running.delete(key);

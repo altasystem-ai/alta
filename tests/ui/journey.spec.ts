@@ -16,6 +16,12 @@ const row = (page: Page, step: string, quest?: string) =>
   page.locator(`alta-journey > [data-part="list"] > [data-part="step"]${quest ? `[data-quest="${quest}"]` : ""}[data-step="${step}"]`);
 const current = (page: Page) => page.locator('alta-journey > [data-part="list"] > [data-part="step"][aria-current="step"] [data-part="step-title"]');
 const play = (page: Page) => page.locator('alta-journey > [data-part="play"]');
+// The step to do now is played brief: its one action, or its choices settled by "Continue".
+const act = (page: Page) => play(page).locator('[data-part="action"]').click();
+const choose = async (page: Page, words: string) => {
+  await play(page).locator('[data-part="choice"]', { hasText: words }).click();
+  await play(page).locator('[data-part="continue"]').click();
+};
 
 test("the journey: the chart's consent, a step played under it, the need's answer kept in the release, then Change", async ({ page }) => {
   test.setTimeout(90_000);
@@ -32,11 +38,11 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await expect(row(page, "value-name")).toContainText("Name your assistant");
   // The consent: what the chart asks for, then an explicit yes, kept in the release.
   await expect(play(page).locator('[data-part="consent-text"]')).toContainText("Asked by Alta OS");
-  await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').click();
+  await act(page);
   await expect(row(page, "consent", "core.wake")).toHaveAttribute("data-state", "done", { timeout: 10_000 });
   // The current step is played in the chain under the list: Install, the run, the proof from the server.
   for (const [step, next, n] of [["part-base", "Install OpenClaw", 4], ["part-machine", "Choose the model", 5]] as const) {
-    await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').first().click();
+    await act(page);
     await expect(row(page, step)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
     await expect(current(page)).toHaveText(next);
     await expect(progress).toHaveText(`${n} of 18`);
@@ -44,7 +50,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   // The need, in the guide's words (alta.onboarding/0.3 `choices`): kept in the release, never in the save.
   await expect(play(page).locator('[data-part="choice"]')).toHaveCount(3);
   await expect(play(page)).not.toContainText("My Claude subscription");
-  await play(page).locator('[data-part="choice"]', { hasText: "A ChatGPT subscription" }).click();
+  await choose(page, "A ChatGPT subscription");
   await expect(row(page, "signin-need-codex")).toHaveAttribute("data-state", "current", { timeout: 10_000 });
   await expect(row(page, "signin-need-claude")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__journeyFake.state.release.picked)).toEqual({ mind: "codex" });
@@ -122,9 +128,9 @@ test("a step proven before the person did anything here says it is already in pl
   }
   await expect(current(page)).toHaveText("What the setup asks for");
   // The person's own answers (the consent, the need): done, never "already in place".
-  await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').click();
+  await act(page);
   await expect(row(page, "consent", "core.wake")).toHaveAttribute("data-state", "done", { timeout: 10_000 });
-  await play(page).locator('[data-part="choice"]', { hasText: "A Claude subscription" }).click();
+  await choose(page, "A Claude subscription");
   for (const step of ["consent", "need-mind"]) {
     await expect(row(page, step, "core.wake")).toHaveAttribute("data-state", "done", { timeout: 5000 });
     await expect(row(page, step, "core.wake")).not.toHaveAttribute("data-already", "");

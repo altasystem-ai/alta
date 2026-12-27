@@ -22,8 +22,9 @@ import { readChartFolder } from "../packages/sdk/src/node";
 // @ts-expect-error a script of the chart, plain JavaScript
 import { chatgptMessages, claudeMessages, eachOfArray } from "../modules/memory-wiki/flows/import-sources/scripts/exports.mjs";
 // @ts-expect-error a script of the chart, plain JavaScript
-import { brainPages, dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
+import { brainPages, dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, settleFact, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
 import { chartAt } from "./helpers/charts";
+import { errorOf, noteOf, saidEnOf } from "./helpers/said-en";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
@@ -57,6 +58,10 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "brain.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    // Where the owner says a claim is false, the pages are written again before the facts: they say it before their text.
+    for (const f of ["check-claims", "settle-fact"]) for (const n of ["brain.mjs", "view.mjs"]) expect(script(f, n), `${f} ${n}`).toBe(script("import-sources", n));
+    expect(script("settle-fact", "publish.mjs")).toBe(script("import-sources", "publish.mjs"));
+    for (const f of ["answer-questions", "settle-fact"]) expect(readFileSync(join(MODULE, "flows", f, "briefs/synthesize.md"), "utf8"), f).toBe(readFileSync(join(MODULE, "flows/import-sources/briefs/synthesize.md"), "utf8"));
     for (const f of ["answer-questions", "review-claims", "arbitrate-claims", "check-claims", "settle-fact"]) expect(script(f, "facts.mjs"), f).toBe(script("import-sources", "facts.mjs"));
     expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
     for (const n of ["access.mjs", "archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
@@ -85,14 +90,14 @@ describe("the day a Plaud recording was made", () => {
 });
 
 describe("a folder macOS holds or refuses", () => {
-  it("is said with what to do, in the owner's language, instead of an import that waits or finds nothing", async () => {
+  it("is said with what to do, in the two languages, instead of an import that waits or finds nothing", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { closedFolder } = await import("../modules/memory-wiki/flows/import-sources/scripts/access.mjs");
     const dir = mkdtempSync(join(tmpdir(), "alta-memory-access-")), held = join(dir, "held");
     writeFileSync(held, "#!/bin/sh\nexec sleep 20\n"); chmodSync(held, 0o755);
-    expect(await closedFolder(dir, "fr")).toBeUndefined();
-    expect(await closedFolder(join(dir, "gone"), "fr")).toMatch(/^macOS ne donne pas accès à ce dossier\. Autoriser Alta OS/);
-    expect(await closedFolder(dir, "en", { bin: held, wait: 200 })).toMatch(/^macOS asks for access to this folder and got no answer\. Allow Alta OS/);
+    expect(await closedFolder(dir)).toBeUndefined();
+    expect((await closedFolder(join(dir, "gone"))).fr).toMatch(/^macOS ne donne pas accès à ce dossier\. Autoriser Alta OS/);
+    expect((await closedFolder(dir, { bin: held, wait: 200 })).en).toMatch(/^macOS asks for access to this folder and got no answer\. Allow Alta OS/);
     rmSync(dir, { recursive: true });
   });
 });
@@ -237,8 +242,7 @@ describe("a third reading: another model settles what the first two do not agree
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0005", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("pick gives the claims alone among claims agreed on, settle keeps what two of three say and the better words, and a model does not arbitrate its own reading", async () => {
@@ -412,8 +416,11 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     // While two readings disagree the fact says it first, and is a belief.
     expect(factOf(c({ review: "disputed" }), src)).toEqual({ text: "Contested, two readings disagree: The owner said: The boat is sold.", kind: "belief", provenance: `${src} · owner · contested`, origin: "tool_output" });
     expect(factOf(c({ basis: "interpreted", review: "disputed" }), src).provenance).toBe(`${src} · none · contested`);
-    // Rejected by two readings of three, refuted by the owner: nothing.
-    expect([factOf(c({ review: "rejected", proposed: { by: "m", text: "x", kind: "idea" } }), src), factOf(c({ review: "refuted" }), src)]).toEqual([undefined, undefined]);
+    // Rejected by two readings of three: nothing. Refuted by the owner: the owner's word that it is false, whatever
+    // the claim was, since the text of a page or of a source may still say it.
+    expect(factOf(c({ review: "rejected", proposed: { by: "m", text: "x", kind: "idea" } }), src)).toBeUndefined();
+    expect(factOf(c({ review: "refuted", kind: "decision" }), src)).toEqual({ text: `The owner said this is false: ${c().text}`, kind: "fact", provenance: "user_said", origin: "user_said" });
+    expect(factOf(c({ review: "refuted" }), src, undefined, "fr")?.text).toBe(`Le propriétaire a dit que ceci est faux : ${c().text}`);
     // The owner's word: confirmed, or said again in the owner's own words.
     expect(factOf(c({ review: "confirmed", basis: "interpreted", speaker: "assistant" }), src)).toEqual({ text: "The owner confirmed: The boat is sold.", kind: "commitment", provenance: "user_said", origin: "user_said" });
     expect(factOf(c({ review: "confirmed", corrected: { from: "x", at: "t" } }), src).text).toBe("The owner said: The boat is sold.");
@@ -437,10 +444,9 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     const withFake = [join(ROOT, "tests/fakes/bin"), dirname(process.execPath)].join(":");
     const step = (flow: string, file: string, id: string, inputs: Record<string, string>, path = withFake) => {
       const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000, env: env(path),
-        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0007", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en", ...inputs }, reads: {}, writes: { facts: join(work, id, "facts"), word: join(work, id, "word") }, comments: [], dir: work }) });
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0007", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en", ...inputs }, reads: {}, writes: { facts: join(work, id, "facts"), word: join(work, id, "word"), held: join(work, id, "held") }, comments: [], dir: work }) });
       const last = r.stdout.trim().split("\n").pop() ?? "";
-      let note = "";
-      try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+      const note = noteOf(last);
       return { code: r.status, note, last: last + r.stderr };
     };
     const run = (flow: string, id: string, path = withFake) => step(flow, "facts.mjs", id, {}, path);
@@ -489,36 +495,48 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     keep([{ ...kept[0], review: "disputed" }, { ...kept[1], review: "rejected", proposed: { by: "Third Model 3", text: "Selling the car in March is considered.", kind: "idea" } }, { ...kept[2], review: "refuted" }, { ...kept[3], speaker: "person", person: "Nadia" }, kept[4]]);
     const second = run("arbitrate-claims", "second");
     expect(second.code, second.last).toBe(0);
-    expect(second.note).toBe("in the source alta-memory of the brain: 1 facts added, 1 written again, 2 forgotten, 1 unchanged; 0 claims give no fact");
+    expect(second.note).toBe("in the source alta-memory of the brain: 1 facts added, 2 written again, 1 forgotten, 1 unchanged; 0 claims give no fact");
     // Contested: said first, and a belief. The old row is struck and says by which.
     expect(rows(orion)[0]).toMatch(/^\| 1 \| ~~The owner said: A call to the bank \\\| on Monday\.~~ \| commitment .* \| superseded by #3 \|$/);
     expect(rows(orion)[2]).toBe("| 3 | Contested, two readings disagree: The owner said: A call to the bank \\| on Monday. | belief | 1.0 | world | medium | 2024-06-01 |  | sources/note/2024/note-aaaa · owner · contested |  |");
-    // Rejected, refuted: forgotten. A person with no page is named in the words.
-    expect(rows(slug).map(l => l.split(" | ").slice(1, 2)[0])).toEqual(["~~The owner said: The car is sold in March.~~", "~~The owner said: The garden is done.~~", "Nadia said: Somebody is tired."]);
+    // Rejected: forgotten. Refuted: the owner's word that it is false takes its place. A person with no page is named in the words.
+    expect(rows(slug).map(l => l.split(" | ").slice(1, 2)[0])).toEqual(["~~The owner said: The car is sold in March.~~", "~~The owner said: The garden is done.~~", "The owner said this is false: The garden is done.", "Nadia said: Somebody is tired."]);
+    expect(rows(slug)[2]).toMatch(/\| fact \| .* \| user_said \|/);
     expect(rows(slug)[0]).toContain("forgotten: memory withdrawn");
-    expect(rows(slug)[2]).toContain("sources/note/2024/note-aaaa · none · said");
-    expect(facts()).toEqual([`${orion}#5`, "", "", `${slug}#6`, `${orion}#4`]);
+    expect(rows(slug)[3]).toContain("sources/note/2024/note-aaaa · none · said");
+    expect(facts()).toEqual([`${orion}#5`, "", `${slug}#6`, `${slug}#7`, `${orion}#4`]);
     // The text and the reviews of a claim are not touched by the writing of its fact.
     expect(json(file).claims.map((c: any) => [c.id, c.review])).toEqual([["a", "disputed"], ["b", "rejected"], ["c", "refuted"], ["d", "none"], ["e", "none"]]);
-    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 3 unchanged; 2 claims give no fact");
+    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact");
 
     // A fact of the page that no reading wrote (an agent's, the owner's own) is left as it is.
     spawnSync(process.execPath, [join(ROOT, "tests/fakes/bin/gbrain"), "call", "remember", JSON.stringify({ fact: "Orion is a boat.", entity: orion, provenance: "an agent", source_id: "alta-memory" })], { env: env(dirname(process.execPath)) });
-    expect(run("import-sources", "stranger").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 3 unchanged;/);
+    expect(run("import-sources", "stranger").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 4 unchanged;/);
     expect(rows(orion).at(-1)).toContain("| 4 | Orion is a boat. |");
 
     // The claims of a source that has no page in the brain are not written, and the note says how many.
     put(join(memory, "raw/note/2024/note-cccc.md"), text);
     put(join(memory, "raw/note/2024/note-cccc.json"), { schema: "memory-wiki.source/1", id: "note-cccc", kind: "note", title: "Another walk", created: "2024-06-02", dated: "source", text: "raw/note/2024/note-cccc.md", chars: text.length, state: "extracted", author: "owner" });
     put(join(memory, "state/claims/note-cccc.json"), { schema: "memory-wiki.claims/1", source: "note-cccc", claims: [{ ...claim("f", "The garden is done.", "fact"), source: "note-cccc" }] });
-    expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 3 unchanged; 2 claims give no fact; 1 claims of 1 sources that have no page in the brain are not written");
+    expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact; 1 claims of 1 sources that have no page in the brain are not written");
     rmSync(join(memory, "state/claims/note-cccc.json"));
+
+    // A write gbrain accepted and had not finished when it answered: its receipt says what was done, and the claim
+    // keeps its fact as for any other.
+    put(join(home, ".gbrain-fake-slow"), "");
+    const quick = json(file).claims;
+    keep([...quick, claim("g", "The fence is painted.", "fact")]);
+    const slow = run("import-sources", "slow");
+    expect(slow.note, slow.last).toMatch(/: 1 facts added, 0 written again, 0 forgotten, 4 unchanged;/);
+    expect(json(file).claims.at(-1).fact).toMatchObject({ page: slug, text: "The owner said: The fence is painted." });
+    rmSync(join(home, ".gbrain-fake-slow"));
+    keep(quick);
 
     // A claim that is now about a page of the brain moves there: forgotten on the page of its source, added on the other.
     keep(json(file).claims.map((c: any) => (c.id === "d" ? { ...c, about: "Orion" } : c)));
-    expect(run("review-claims", "moved").note).toMatch(/: 1 facts added, 0 written again, 1 forgotten, 2 unchanged;/);
+    expect(run("review-claims", "moved").note).toMatch(/: 1 facts added, 0 written again, 1 forgotten, 3 unchanged;/);
     expect(rows(orion).at(-1)).toContain("| 5 | Nadia said: Somebody is tired. |");
-    expect(rows(slug)[2]).toContain("~~Nadia said: Somebody is tired.~~");
+    expect(rows(slug)[3]).toContain("~~Nadia said: Somebody is tired.~~");
 
     // The owner's word on one fact, by its page and its row (the flow settle-fact): the register first, then the brain.
     // A row that is not there, a row struck, a fact no claim gave, a decision that is none, words missing: refused,
@@ -536,19 +554,101 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     expect(settle("fix", { page: orion, row: "3", decision: "correct", said: "The bank is called on Tuesday." }).last).toContain("row 3 of projects/orion: kept in the owner's words");
     const fixed = json(file).claims[0];
     expect([fixed.text, fixed.review, fixed.corrected.from, fixed.reviews.at(-1).verdict]).toEqual(["The bank is called on Tuesday.", "confirmed", "A call to the bank | on Monday.", "corrected"]);
-    expect(run("settle-fact", "fixed").note).toMatch(/: 0 facts added, 1 written again, 0 forgotten, 2 unchanged;/);
+    expect(run("settle-fact", "fixed").note).toMatch(/: 0 facts added, 1 written again, 0 forgotten, 3 unchanged;/);
     expect(rows(orion).at(-1)).toBe("| 6 | The owner said: The bank is called on Tuesday. | commitment | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
     expect(rows(orion)[2]).toContain("~~Contested, two readings disagree:");
     // A claim the owner had to say again was not right as written: the measure counts it asked, not right.
     expect(json(join(memory, "state/measure.json")).all).toEqual({ asked: 2, right: 0 });
-    // Kept: what was understood becomes the owner's confirmed word. Left out: forgotten.
-    expect(settle("keep", { page: orion, row: "2", decision: "keep" }).last).toContain("row 2 of projects/orion: kept as true");
-    expect(settle("drop", { page: orion, row: "5", decision: "drop" }).last).toContain("row 5 of projects/orion: left out");
-    expect(run("settle-fact", "settled").note).toMatch(/: 0 facts added, 1 written again, 1 forgotten, 1 unchanged;/);
-    expect(rows(orion).at(-1)).toBe("| 7 | The owner confirmed: The owner likes walks. | preference | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
+    // Kept: what was understood becomes the owner's confirmed word. Left out: the owner's word that it is false.
+    // A word that changes what is said false about a page gives that page, and only it, to the agent that writes its
+    // text again, with the sentence said false; another word gives none.
+    put(join(memory, "state/extractions/note-aaaa.json"), { schema: "memory-wiki.extraction/1", id: "note-aaaa", summary: "x", mentions: [{ name: "Orion", kind: "project", said: "Somebody is tired." }, { name: "Vega", kind: "project", said: "The car is sold." }] });
+    put(join(memory, "state/settings.json"), { daily: "none" });
+    expect(settle("keep", { page: orion, row: "2", decision: "keep" }).last).toContain("row 2 of projects/orion: kept as true, 0 pages to write again");
+    expect(json(join(work, "keep/held/items.json")).items).toEqual([]);
+    expect(settle("drop", { page: orion, row: "5", decision: "drop" }).last).toContain("row 5 of projects/orion: said false, 1 pages to write again");
+    expect(json(join(work, "drop/held/items.json")).items.map((i: any) => i.entity)).toEqual(["orion"]);
+    // With it, what was said false before and names no page: it counts for the pages its source speaks of.
+    expect(json(join(work, "drop/held/orion.json")).false).toEqual(["Somebody is tired.", "The garden is done."]);
+    expect(run("settle-fact", "settled").note).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 2 unchanged;/);
+    expect(rows(orion).join("\n")).toContain("| The owner said this is false: Somebody is tired. | fact |");
+    expect(rows(orion).at(-1)).toBe("| 8 | The owner confirmed: The owner likes walks. | preference | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
     expect(rows(orion)[4]).toContain("~~Nadia said: Somebody is tired.~~");
     expect(json(file).claims.map((c: any) => c.review)).toEqual(["confirmed", "rejected", "refuted", "refuted", "confirmed"]);
-    expect(run("settle-fact", "quiet").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 2 unchanged; 3 claims give no fact$/);
+    expect(run("settle-fact", "quiet").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact$/);
+    // What the owner said is false stays so: neither kept (it would be told as true) nor left out (the text would say
+    // it again with nothing against it).
+    for (const decision of ["keep", "drop"]) expect(settle("again", { page: orion, row: "7", decision }).last).toMatch(/the owner said this is false: only words to keep in its place change it/);
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it("a later claim ends an older one: the agent that writes the page says it, the older fact is told as what was said before", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-ends-")), memory = join(home, "Alta Memory"), work = join(home, "work"), out = join(work, "pages");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+    mkdirSync(out, { recursive: true });
+    const source = (id: string, day: string) => {
+      put(join(memory, `raw/note/2024/${id}.md`), "# A note\n\nWords.\n");
+      put(join(memory, `raw/note/2024/${id}.json`), { schema: "memory-wiki.source/1", id, kind: "note", title: "A note", created: day, dated: "source", text: `raw/note/2024/${id}.md`, chars: 16, state: "extracted", author: "owner" });
+      put(join(memory, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: "x", mentions: [{ name: "Nadia", kind: "person", said: "Spoken of." }] });
+    };
+    const claim = (src: string, id: string, text: string, more: Record<string, unknown> = {}) => ({ id, source: src, text, kind: "fact", speaker: "owner", basis: "stated", quote: text, about: "Nadia", reader: { model: "First Model 1", brief: "extract/5" }, review: "none", ...more });
+    const file = (src: string) => join(memory, "state/claims", `${src}.json`);
+    const keep = (src: string, claims: unknown[]) => put(file(src), { schema: "memory-wiki.claims/1", source: src, claims });
+    source("note-old", "2024-01-10");
+    source("note-new", "2024-09-12");
+    keep("note-old", [claim("note-old", "a", "Nadia lives in Saint-Malo."), claim("note-old", "b", "Nadia works at the harbour.")]);
+    keep("note-new", [claim("note-new", "a", "Nadia moved to Nantes."), claim("note-new", "b", "Nadia may stop working at the harbour.", { speaker: "assistant", basis: "interpreted" }), claim("note-new", "c", "Nadia sold her boat.", { speaker: "person", person: "Ada Lovelace" })]);
+    put(join(memory, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: { nadia: { id: "nadia", kind: "person", title: "Nadia", about: "", names: ["nadia"] } } });
+    put(join(memory, "state/settings.json"), { daily: "none" });
+
+    // The agent is given the claims about the page, in the order of time, each with who said it.
+    expect(planPages(memory, out).items).toBe(1);
+    expect(json(join(out, "nadia.json")).claims.map((c: any) => [c.id, c.date, c.who])).toEqual([["note-old/a", "2024-01-10", "owner"], ["note-old/b", "2024-01-10", "owner"],
+      ["note-new/a", "2024-09-12", "owner"], ["note-new/b", "2024-09-12", "nobody"], ["note-new/c", "2024-09-12", "Ada Lovelace"]]);
+    // Kept: an older claim ended by a later one somebody said. Left out: ended by what a reader understood, the
+    // owner's word ended by somebody else's, a later one ended by an earlier one, a claim that was not given.
+    expect(synthesisProblems({ today: "x", ended: ["note-old/a"] })).toEqual(["ended is not { <claim>: <claim> }"]);
+    put(join(work, "syn/synthesis.json"), { today: "Lives in Nantes.", ended: { "note-old/a": "note-new/a", "note-old/b": "note-new/b", "note-new/a": "note-old/a", "note-new/c": "note-none/z" } });
+    expect(keepSyntheses(memory, out, { nadia: join(work, "syn") })).toMatchObject({ kept: 1, ended: 1 });
+    expect(json(file("note-old")).claims.map((c: any) => c.ended?.by)).toEqual(["note-new/a", undefined]);
+    expect(json(file("note-new")).claims.some((c: any) => c.ended)).toBe(false);
+    put(join(work, "syn/synthesis.json"), { today: "Lives in Nantes.", ended: { "note-old/b": "note-new/c" } });
+    expect(keepSyntheses(memory, out, { nadia: join(work, "syn") }).ended).toBe(0);
+    // A claim that is ended is not given again to be ended.
+    expect(planPages(memory, out).items).toBe(0);
+
+    // In the brain: the older fact is written again as what was said before, with what ended it and since when.
+    const person = "people/nadia", slugOf = (id: string) => `sources/note/2024/${id}`;
+    put(join(home, ".gbrain-fake-sources.json"), { "alta-memory": { path: join(memory, "brain"), federated: true } });
+    put(join(home, ".gbrain-fake-pages.json"), { "alta-memory": Object.fromEntries([person, slugOf("note-old"), slugOf("note-new")].map(p => [p, { content: `---\ntype: "page"\n---\n# Page\n`, revision: "r1" }])) });
+    put(join(memory, "state/brain.json"), { schema: "memory-wiki.brain/1", source: "alta-memory", pages: { [person]: "h", [slugOf("note-old")]: "h", [slugOf("note-new")]: "h" } });
+    const facts = (id: string, language = "en") => {
+      const r = spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/facts.mjs")], { encoding: "utf8", cwd: work, timeout: 30_000, env: { PATH: [join(ROOT, "tests/fakes/bin"), dirname(process.execPath)].join(":"), HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0011", flow: { id: "import-sources", version: "0.1.0" }, step: id, round: 1, inputs: { language }, reads: {}, writes: { facts: join(work, id) }, comments: [], dir: work }) });
+      return noteOf(r.stdout.trim().split("\n").pop() ?? "") + r.stderr;
+    };
+    const rows = () => ((json(join(home, ".gbrain-fake-pages.json"))["alta-memory"][person]?.content ?? "") as string).split("\n").filter(l => /^\| \d/.test(l));
+    expect(facts("first")).toMatch(/: 5 facts added, 0 written again, 0 forgotten, 0 unchanged;/);
+    const ended = rows().find(l => l.includes("Saint-Malo"))!;
+    expect(ended).toContain("| No longer current since 2024-09-12, ended by: Nadia moved to Nantes. Before: The owner said: Nadia lives in Saint-Malo. | fact |");
+    expect(ended).toContain(`| ${slugOf("note-old")} · owner · ended |`);
+    expect(facts("again")).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 5 unchanged;/);
+    // The claim that ended it is said false: it ends nothing any more, and the older fact is told as said.
+    const later = json(file("note-new"));
+    keep("note-new", later.claims.map((c: any) => (c.id === "a" ? { ...c, review: "refuted" } : c)));
+    expect(facts("lifted")).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 3 unchanged;/);
+    expect(rows().at(-1)).toContain(`| The owner said: Nadia lives in Saint-Malo. | fact | 1.0 | world | medium | 2024-01-10 |  | ${slugOf("note-old")} · owner · said |`);
+    keep("note-new", json(file("note-new")).claims.map((c: any) => (c.id === "a" ? { ...c, review: "none" } : c)));
+    expect(facts("back")).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 3 unchanged;/);
+    expect(rows().at(-1)).toContain("| No longer current since 2024-09-12, ended by: Nadia moved to Nantes. Before: The owner said: Nadia lives in Saint-Malo. |");
+    // In French, the same.
+    expect(facts("fr", "fr")).toMatch(/: 0 facts added, 5 written again, 0 forgotten, 0 unchanged;/);
+    expect(rows().join("\n")).toContain("| Plus d'actualité depuis le 2024-09-12, terminé par : Nadia moved to Nantes. Avant : Le propriétaire a dit : Nadia lives in Saint-Malo. |");
+    // The owner keeps the ended fact as true: their word is the last one, and nothing ends it any more.
+    const kept = json(file("note-old")).claims[0];
+    expect(settleFact(memory, { page: kept.fact.page, text: kept.fact.text, decision: "keep" }, "2024-10-01T00:00:00Z")).toMatchObject({ review: "confirmed" });
+    expect(json(file("note-old")).claims[0].ended).toBeUndefined();
     rmSync(home, { recursive: true, force: true });
   });
 });
@@ -560,8 +660,7 @@ describe("a second reading: another model says of each claim whether the source 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0002", flow: { id: "review-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("a claim with no quote of a long source goes with the part its time is in", () => {
@@ -801,8 +900,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // As the engine asks (server/flows/execute.mjs): a step that ends well wrote something new under each folder it names.
     if (r.status === 0) for (const [n, dir] of Object.entries(writes)) expect(existsSync(dir) && readdirSync(dir, { recursive: true, withFileTypes: true }).some(e => e.isFile() && statSync(join(e.parentPath, e.name)).mtimeMs >= began), `${flow}/${stepId} wrote nothing new under ${n}`).toBe(true);
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last, err: r.stderr, out: writes };
   };
   /** The same, without stopping this process: the step calls the server this test holds. */
@@ -816,8 +914,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     child.stderr.on("data", d => { err += d; });
     child.on("close", code => {
       const last = stdout.trim().split("\n").pop() ?? "";
-      let note = "";
-      try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+      const note = noteOf(last);
       resolve({ code, note, last, err, out: writes });
     });
     child.stdin.end(JSON.stringify(input));
@@ -959,6 +1056,22 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(planPages(kept, out).items).toBe(0);
     say("Moved to Nantes.");
     expect(planPages(kept, out).items).toBe(1);
+    // What the owner said is false about the page makes its synthesis due again, and the agent is given the sentence;
+    // written without it, the page is not due any more. A claim about another page of the memory does not count.
+    expect(keepSyntheses(kept, out, { marc: join(home, "due-syn") }).kept).toBe(1);
+    const claims = (list: unknown[]) => put(join(kept, "state/claims", `${id}.json`), { schema: "memory-wiki.claims/1", source: id, claims: list });
+    const claim = (n: string, text: string, more: Record<string, unknown>) => ({ id: n, source: id, text, kind: "fact", speaker: "unknown", basis: "interpreted", review: "none", ...more });
+    claims([claim("a", "Marc lives in Lyon.", { about: "Marc" }), claim("b", "Rain is coming.", {})]);
+    expect(planPages(kept, out).items).toBe(0);
+    claims([claim("a", "Marc lives in Lyon.", { about: "Marc", review: "refuted" }), claim("b", "Rain is coming.", {})]);
+    expect(planPages(kept, out).items).toBe(1);
+    expect(JSON.parse(readFileSync(join(out, "marc.json"), "utf8")).false).toEqual(["Marc lives in Lyon."]);
+    expect(keepSyntheses(kept, out, { marc: join(home, "due-syn") }).kept).toBe(1);
+    expect(planPages(kept, out).items).toBe(0);
+    // A claim said false that names no page of the memory counts for the pages its source speaks of.
+    claims([claim("a", "Marc lives in Lyon.", { about: "Marc", review: "refuted" }), claim("b", "Rain is coming.", { review: "refuted" })]);
+    expect(planPages(kept, out).items).toBe(1);
+    expect(JSON.parse(readFileSync(join(out, "marc.json"), "utf8")).false).toEqual(["Marc lives in Lyon.", "Rain is coming."]);
     rmSync(out, { recursive: true });
   });
 
@@ -1111,11 +1224,11 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(note({ page: "media/books/the-book", said: "A second one." }).code).toBe(0);
     expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toHaveLength(2);
     // Nothing is kept without a sentence, with one too long, on a page the memory did not write, or on the page of a source.
-    expect(note({ page: "media/books/the-book", said: " " }).last).toBe("No sentence was given: nothing was kept.");
-    expect(note({ page: "media/books/the-book", said: "x".repeat(501) }).last).toBe("The sentence is longer than 500 characters: nothing was kept.");
-    expect(note({ page: "people/nobody", said: "A sentence." }).last).toBe("people/nobody is not a page of the memory: nothing was kept.");
+    expect(errorOf(note({ page: "media/books/the-book", said: " " }).last)).toBe("No sentence was given: nothing was kept.");
+    expect(errorOf(note({ page: "media/books/the-book", said: "x".repeat(501) }).last)).toBe("The sentence is longer than 500 characters: nothing was kept.");
+    expect(errorOf(note({ page: "people/nobody", said: "A sentence." }).last)).toBe("people/nobody is not a page of the memory: nothing was kept.");
     const aSource = Object.keys(held).find(k => k.startsWith("sources/"))!;
-    expect(note({ page: aSource, said: "A sentence." }).last).toBe(`${aSource} is not a page of the memory: nothing was kept.`);
+    expect(errorOf(note({ page: aSource, said: "A sentence." }).last)).toBe(`${aSource} is not a page of the memory: nothing was kept.`);
     // The page written again keeps them.
     expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged");
     // What the brain and the owner added to a page (its tables of facts and of takes) stays when the page is written again.
@@ -1154,10 +1267,10 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const kept = json(join(home, ".gbrain-fake-sources.json"));
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
     const archived = brain();
-    expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was written.*gbrain sources restore alta-memory$/)]);
+    expect([archived.code, errorOf(archived.last)]).toEqual([1, expect.stringMatching(/is archived: nothing was written.*gbrain sources restore alta-memory$/)]);
     // A source of the same name that is another folder (the whole memory, with its archive) is never written into.
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { path: memory, federated: true } }));
-    expect(brain().last).toMatch(/is the folder .*Alta Memory, not .*Alta Memory\/brain: nothing was written\.$/);
+    expect(errorOf(brain().last)).toMatch(/is the folder .*Alta Memory, not .*Alta Memory\/brain: nothing was written\.$/);
     const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
     expect(said(inSpace("trial"))).toMatch(/is searched with the rest of the brain.*nothing was written\./);
@@ -1195,7 +1308,20 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const written = new Map(brainPages(memory, "en").map((x: any) => [x.slug, x.content]));
     expect(written.get("ideas/elan-os-method")).toContain("- **2023-08-16**");
     expect(written.get("projects/elan-os-system")).toContain("- **2025-03-02**");
-    expect(play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] }).last).toBe("No question waits for an answer.");
+    // What the owner said is false is said before the text of the page it is about and of its source, in the words
+    // of the memory: the text may still say it, and an agent reads the text.
+    const of = /\[\[(sources\/[^\]]+)\]\]/.exec(written.get("ideas/elan-os-method"))![1], sid = of.split("/").pop()!;
+    put(join(memory, "state/claims", `${sid}.json`), { schema: "memory-wiki.claims/1", source: sid, claims: [
+      { id: "x1", source: sid, text: "The method is sold to a publisher.", kind: "decision", speaker: "assistant", basis: "interpreted", review: "refuted", about: entities["elan-os-method"].title },
+      { id: "x2", source: sid, text: "The method has ten steps.", kind: "fact", speaker: "owner", basis: "stated", review: "refuted" },
+      { id: "x3", source: sid, text: "The method is taught.", kind: "fact", speaker: "owner", basis: "stated", review: "none", about: entities["elan-os-method"].title }] });
+    const said = new Map<string, string>(brainPages(memory, "fr").map((x: any) => [x.slug, x.content]));
+    expect(said.get("ideas/elan-os-method")).toContain("## Said false by the owner\n\n- Le propriétaire a dit que ceci est faux : The method is sold to a publisher.\n\n");
+    expect(said.get("ideas/elan-os-method")).not.toContain("ten steps");
+    expect(said.get(of)).toMatch(/^---\n[\s\S]*?\n---\n\n## Said false by the owner\n\n- Le propriétaire a dit que ceci est faux : The method is sold to a publisher\.\n- Le propriétaire a dit que ceci est faux : The method has ten steps\.\n\n## The source, as it was said\n\n/);
+    expect(said.get("projects/elan-os-system")).not.toContain("Said false");
+    rmSync(join(memory, "state/claims", `${sid}.json`));
+    expect(errorOf(play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] }).last)).toBe("No question waits for an answer.");
   });
 
   it("the next import: a question answered before is applied, never asked again; the notes reach the agents", () => {
@@ -1299,7 +1425,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // Plaud refuses readings that come too fast: one refused for good is said with Plaud's own words, not the id of the request.
     put(join(home, ".plaud-fake-refusals"), 9);
     const refused = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud"] } });
-    expect(state().plaud.problem).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
+    expect(saidEnOf(state().plaud.problem)).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
     expect(refused.code).toBe(0);
     expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("4");
     // Refused twice, then answered: the reading waited and went on, nothing is lost.
@@ -1339,7 +1465,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // The page of the memory shows them: the look itself wrote its document again.
     const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/state.json"));
     expect(checkMemory(view)).toEqual([]);
-    expect(view.followed.map((f: any) => [f.id, f.on, f.problem])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
+    expect(view.followed.map((f: any) => [f.id, f.on, f.problem?.en])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
     spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);
   });
 
@@ -1443,8 +1569,7 @@ describe("the owner's word: a claim kept is confirmed, a claim left is refuted, 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0003", flow: { id: "check-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("shows the owner's decisions first, writes the owner's word once, and counts by group", () => {
@@ -1519,8 +1644,7 @@ describe("the subjects that moved: older sources that name them are read again, 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0004", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("pick marks them once, lots names the subject, gather adds to what was kept, the second reading takes the added claims only", async () => {
@@ -1621,6 +1745,22 @@ describe("the subjects that moved: older sources that name them are read again, 
     // Marked once for a subject, and a source read again does not make a subject move.
     const second = stepOf(home, work, "reread-topics", "pick.mjs", "pick2", { writes: ["picked"] });
     expect(second.note).toMatch(/^0 subjects moved, 0 older sources/);
+
+    // The source went on (a conversation exported again) and is read whole: what was kept stays with the owner's word
+    // and its fact, the same words add nothing, the new ones are added.
+    const file = join(memory, "state/claims/note-old1.json"), held = json(file), fact = { page: "projects/atlas", id: "7", text: "x", kind: "event", provenance: "p" };
+    put(file, { ...held, claims: [{ ...held.claims[0], fact }, held.claims[1]] });
+    put(join(memory, "raw/note/2023/note-old1.md"), `${old}[00:20] Speaker 1: The boat is sold.\n`);
+    const { reread: _r, ...grown } = rec();
+    put(join(memory, "raw/note/2023/note-old1.json"), { ...grown, state: "texted" });
+    const more = stepOf(home, work, "import-sources", "lots.mjs", "lots2", { writes: ["lots"] });
+    put(join(work, "agent2/lot-001/extract.json"), { reader: { model: "first model-1" }, sources: [{ id: "note-old1", summary: "The chapter, and the boat.", mentions: [{ name: "Boat", kind: "project", said: "It is sold.", quote: "The boat is sold" }],
+      claims: [{ text: "The chapter was read by Marc.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" }, { text: "The boat is sold.", kind: "event", speaker: "unknown", basis: "stated", quote: "The boat is sold" }] }] });
+    const went = stepOf(home, work, "import-sources", "gather.mjs", "gather2", { writes: ["mentions"], reads: { lots: more.out.lots, extracted: { "lot-001": join(work, "agent2/lot-001") } } });
+    expect(went.code, went.last).toBe(0);
+    expect(json(file).claims.map((c: any) => [c.text, c.review, c.fact?.id ?? ""])).toEqual([["Marc read the chapter.", "confirmed", "7"], ["The Atlas launch moves to May.", "none", ""], ["The boat is sold.", "none", ""]]);
+    const whole = json(join(memory, "state/extractions/note-old1.json"));
+    expect([whole.summary, whole.mentions.map((m: any) => m.name)]).toEqual(["The chapter, and the boat.", ["Marc", "Atlas", "Boat"]]);
     rmSync(home, { recursive: true, force: true });
   });
 });

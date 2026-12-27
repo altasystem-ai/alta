@@ -44,7 +44,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const parse = text => R.parseAnswer(text, !!step.verdict);
     // What runs is the run's copy of the flow, as it was when the run took it: a file changed there since never runs.
     const changed = changedInRun(run.id);
-    if (changed.length) return { ok: false, final: true, error: `the run's copy of the flow changed since it was taken (${changed.slice(0, 5).join(", ")}): it does not run; npx alta-flow retry ${run.id} --flow <folder> takes the flow again, approved` };
+    if (changed.length) return { ok: false, final: true, error: { en: `the run's copy of the flow changed since it was taken (${changed.slice(0, 5).join(", ")}): it does not run; npx alta-flow retry ${run.id} --flow <folder> takes the flow again, approved`, fr: `la copie du flow gardée par l'exécution a changé depuis (${changed.slice(0, 5).join(", ")}) : elle ne se lance pas ; npx alta-flow retry ${run.id} --flow <dossier> reprend le flow, approuvé` } };
     const input = R.scriptInput(flow, run, key, dir);
     // What a try cut short wrote (`cutAt`: its account at its limit) is the step's work too. Folder times may be kept to the
     // second: a file written in the second the step began counts as written by it.
@@ -60,7 +60,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
       const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal, attempt: r.attempt });
       return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) : await ask());
     }
-    return { ok: false, error: `${key}: a person's step is not done by the engine` };
+    return { ok: false, error: { en: `${key}: a person's step is not done by the engine`, fr: `${key} : l'étape d'une personne n'est pas faite par le moteur` } };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e) };
   }
@@ -76,7 +76,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
 export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) {
   const r = run.steps[key];
   const node = PH.phoneNode(step.phone, run.inputs ?? {}, itemOf(flow, step, r, dir));
-  if (!node) return { ok: false, final: true, error: `${key}: the phone to drive is not named (phone.node)` };
+  if (!node) return { ok: false, final: true, error: { en: `${key}: the phone to drive is not named (phone.node)`, fr: `${key} : le téléphone à piloter n'est pas nommé (phone.node)` } };
   let covers;
   if (step.phone.covers) {
     const at = input.reads?.[step.phone.covers];
@@ -84,15 +84,15 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
     let doc = null;
     try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { /* missing or not JSON: coversOf says what is wrong */ }
     const got = file ? PH.coversOf(doc) : { problem: "nothing to read" };
-    if (got.problem) return { ok: false, final: true, error: `${key}: the texts the owner agreed (${step.phone.covers}) cannot be read: ${got.problem}` };
+    if (got.problem) return { ok: false, final: true, error: { en: `${key}: the texts the owner agreed (${step.phone.covers}) cannot be read: ${got.problem}`, fr: `${key} : les textes acceptés (${step.phone.covers}) ne peuvent pas être lus : ${got.problem}` } };
     covers = { texts: got.texts };
   }
   let files;
   if (step.phone.files) {
     const got = phoneFiles(filesOfRead(flow, step.phone.files, input.reads?.[step.phone.files]), run.id);
-    if (got.error) return { ok: false, final: true, error: `${key}: the files for the phone (${step.phone.files}): ${got.error}` };
+    if (got.error) return { ok: false, final: true, error: { en: `${key}: the files for the phone (${step.phone.files}): ${got.error}`, fr: `${key} : les fichiers pour le téléphone (${step.phone.files}) : ${got.error}` } };
     const serial = serialOf(node);
-    if (!serial) return { ok: false, final: true, error: `${key}: the phone ${node} is not linked to this machine: link it (phone.link) before a step puts files on it` };
+    if (!serial) return { ok: false, final: true, error: { en: `${key}: the phone ${node} is not linked to this machine: link it (phone.link) before a step puts files on it`, fr: `${key} : le téléphone ${node} n'est pas relié à cette machine : le relier (phone.link) avant qu'une étape y mette des fichiers` } };
     files = { serial, list: got.files };
   }
   const now = Date.now();
@@ -104,17 +104,17 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
     startedAt: new Date(now).toISOString(), expires: new Date(now + timeoutMs).toISOString(),
   };
   const lent = lend(lease, { now });
-  if (lent.error) return { ok: false, error: `${key}: ${lent.error}` };
+  if (lent.error) return { ok: false, error: { en: `${key}: ${lent.error.en}`, fr: `${key} : ${lent.error.fr}` } };
   let outcome, held;
   try {
     if (files) {
       const put = await pushFiles(files.serial, files.list, { signal });
       journalPush(lease, put);
-      if (!put.ok) return { ok: false, error: `${key}: the files did not reach the phone: ${put.error}` };
+      if (!put.ok) return { ok: false, error: { en: `${key}: the files did not reach the phone: ${put.error}`, fr: `${key} : les fichiers ne sont pas arrivés sur le téléphone : ${put.error}` } };
     }
     outcome = await ask();
   } finally { held = takeBack(lease); }
-  if (held?.stopped) return { ok: false, final: true, error: `${key}: the phone stopped: ${held.stopped.reason}` };
+  if (held?.stopped) return { ok: false, final: true, error: { en: `${key}: the phone stopped: ${held.stopped.reason}`, fr: `${key} : le téléphone s'est arrêté : ${held.stopped.reason}` } };
   return outcome;
 }
 
@@ -171,7 +171,7 @@ function wroteSince(outcome, input, since) {
   if (!outcome?.ok) return outcome;
   const fresh = d => (filesIn(d) ?? []).some(f => writtenSince(join(d, f), since));
   const stale = Object.entries(input.writes ?? {}).filter(([, d]) => !fresh(d)).map(([name]) => name);
-  return stale.length ? { ok: false, error: `the step wrote nothing new under ${stale.join(", ")}` } : outcome;
+  return stale.length ? { ok: false, error: { en: `the step wrote nothing new under ${stale.join(", ")}`, fr: `l'étape n'a rien écrit de nouveau sous ${stale.join(", ")}` } } : outcome;
 }
 
 /**
@@ -238,7 +238,7 @@ function listsWritten(flow, step, dir, outcome) {
     if (w !== step.id) continue;
     let doc;
     try { doc = JSON.parse(readFileSync(join(dir, "work", name, F.LIST_FILE), "utf8")); }
-    catch { return { ok: false, error: `the step wrote no list under ${name}: ${F.LIST_FILE} is missing or is not JSON` }; }
+    catch { return { ok: false, error: { en: `the step wrote no list under ${name}: ${F.LIST_FILE} is missing or is not JSON`, fr: `l'étape n'a pas écrit de liste sous ${name} : ${F.LIST_FILE} manque ou n'est pas du JSON` } }; }
     const got = F.listItems(doc);
     if (got.problem) return { ok: false, error: `${name}: ${got.problem}` };
     items[name] = got.items;
@@ -262,7 +262,7 @@ export function answerOf(step, answer) {
     if (!Array.isArray(answer.items) || pickProblemOf(step, answer)) return { ok: false, error: pickProblemOf(step, answer) ?? "no items to choose among" };
     return { ...P.pickOutcome(step, answer.items, answer), by: answer.by ? String(answer.by) : "human" };
   }
-  return { ok: true, note: answer.note ? String(answer.note).slice(0, 300) : step.ask === "files" ? "files given" : "text given", by: answer.by ? String(answer.by) : "human" };
+  return { ok: true, note: answer.note ? String(answer.note).slice(0, 300) : step.ask === "files" ? { en: "files given", fr: "fichiers donnés" } : { en: "text given", fr: "texte donné" }, by: answer.by ? String(answer.by) : "human" };
 }
 
 /** Why a person's answer cannot be taken (null: it can). */

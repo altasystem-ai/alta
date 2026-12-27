@@ -11,11 +11,11 @@ const AREA = /^[\p{L}0-9 '’.-]{2,60}$/u;
 
 const input = step();
 const out = folder(input.writes.companies);
-const q = readJson(fileIn(input.reads.query, "query.json") ?? fail("query/query.json is missing: the step query writes it."));
+const q = readJson(fileIn(input.reads.query, "query.json") ?? fail("query/query.json is missing: the step query writes it.", "query/query.json manque : c'est l'étape query qui l'écrit."));
 const tags = (Array.isArray(q.tags) ? q.tags : []).filter(t => Array.isArray(t) && KEY.test(t[0]) && VALUE.test(t[1])).slice(0, 6);
 const areas = (Array.isArray(q.areas) ? q.areas : []).map(a => String(a).trim()).filter(a => AREA.test(a)).slice(0, 3);
-if (!tags.length) fail("The query names no kind of company (OpenStreetMap tags, such as office=company): complete the block targets.");
-if (!areas.length) fail("The query names no town or region: complete the block targets.");
+if (!tags.length) fail("The query names no kind of company (OpenStreetMap tags, such as office=company): complete the block targets.", "La recherche ne nomme aucun type d'entreprise (étiquettes OpenStreetMap, comme office=company) : compléter le bloc targets.");
+if (!areas.length) fail("The query names no town or region: complete the block targets.", "La recherche ne nomme ni ville ni région : compléter le bloc targets.");
 const max = Math.min(MAX_COMPANIES, Math.max(1, Number(q.max) || 10));
 const avoid = new Set((Array.isArray(q.avoid) ? q.avoid : []).map(siteHost).filter(Boolean));
 
@@ -52,5 +52,5 @@ for (const area of areas) {
 }
 const companies = [...found.values()].slice(0, max);
 writeJson(join(out, "companies.json"), { at: new Date().toISOString(), tags: tags.map(t => t.join("=")), areas, companies, notes });
-if (!companies.length && notes.length === areas.length) fail(`OpenStreetMap could not be read: ${notes.join("; ")}`);
-done(companies.length ? `${companies.length} new compan${companies.length === 1 ? "y" : "ies"} with a site` : "No new company with a site in these areas: widen the block targets");
+if (!companies.length && notes.length === areas.length) fail(`OpenStreetMap could not be read: ${notes.join("; ")}`, `OpenStreetMap n'a pas pu être lu : ${notes.join("; ")}`);
+done(...(companies.length ? [`${companies.length} new compan${companies.length === 1 ? "y" : "ies"} with a site`, `${companies.length} ${companies.length > 1 ? "nouvelles entreprises" : "nouvelle entreprise"} avec un site`] : ["No new company with a site in these areas: widen the block targets", "Aucune nouvelle entreprise avec un site dans ces zones : élargir le bloc targets"]));

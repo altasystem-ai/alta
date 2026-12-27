@@ -210,7 +210,7 @@ interface MemorySourceText extends Omit<MemorySource, "text"> { says: string; cu
 A source looked at on its own: whether it is on, the last look, the last arrival, what was taken and what waits.
 
 ```ts
-interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: string }
+interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: Said }
 ```
 
 ### `MemoryQuestion` <Badge type="info" text="interface" />

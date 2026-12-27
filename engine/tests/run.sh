@@ -138,6 +138,8 @@ run "test_alta_output.py"                          $WITH_OWNER $PY -I -m unittes
 run "test_alta_manifest.py"                        $PY -I -m unittest discover -s $E/tests -p test_alta_manifest.py
 run "test_decision_cache.py"                       $WITH_OWNER $PY -I -m unittest discover -s $E/tests -p test_decision_cache.py
 run "test_precommit_index.py"                      $PY -I -m unittest discover -s $E/tests -p test_precommit_index.py
+run "guard-selftest.sh (the hooks and the privacy guard)" zsh $E/scripts/checks/guard-selftest.sh
+run "agent-prepush-test.sh (where an agent's repository may be pushed)" zsh $E/scripts/checks/agent-prepush-test.sh --quiet
 run "test_platform_linux.py"                       $PY -I $E/tests/test_platform_linux.py
 run "test-alta-git-host.sh"                        zsh $E/tests/test-alta-git-host.sh
 run "test-alta-package-ready.sh"                   zsh $E/tests/test-alta-package-ready.sh
@@ -150,8 +152,6 @@ run "test_alta_hear.py (the words of a video)"     $PY -I $E/tests/test_alta_hea
 run "alta-database: the owner's Postgres (test_alta_database.py)" $PY -I $E/tests/test_alta_database.py
 run "alta-knowledge-meaning: a space's search by meaning (test_alta_knowledge_meaning.py)" $PY -I $E/tests/test_alta_knowledge_meaning.py
 run "test-alta-backup-dump.sh"                     zsh $E/tests/test-alta-backup-dump.sh
-run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-path-at-merge.sh
-run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E
 run "test_target.py (the server names the machine)"     $PY -I $E/tests/test_target.py $E
 run "alta-instructions selftest (the main agent's rules, checked and put back)" $PY -I $E/scripts/run/alta-instructions selftest
@@ -162,10 +162,13 @@ run "test_bootstrap_runtime_home.py (the runtime's home)"    $PY -I $E/tests/tes
 run "test_other_runtime.py (an agent that is not OpenClaw)"    $PY -I $E/tests/test_other_runtime.py $E
 run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
 run "export-automations selftest (private jobs redacted)" zsh $E/scripts/sync/export-automations.sh --selftest
+for x in run/{alta-hook,alta-guard,alta-prefs,alta-event,pulse.py,task-dispatch.py} checks/state-watch.py install/alta-relink; do
+  run "${x:t} selftest"                            $WITH_OWNER $PY -I $E/scripts/$x selftest
+done
+for x in state-act intake-act; do run "$x selftest"  $WITH_OWNER $PY -I $E/tools/daemon-memory/$x selftest; done
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh
 run "test-sort-data-collection.sh"                 zsh $E/tests/test-sort-data-collection.sh
 run "test-alta-backup-r2.sh"                       zsh $E/tests/test-alta-backup-r2.sh
-run "test-transient-automations.sh"                zsh $E/tests/test-transient-automations.sh
 run "improve selftest"                             zsh $E/tests/improve/selftest.sh
 run "alta-map tests (views/galaxy/tests)"          $PY -I $E/views/galaxy/tests/test_alta_map.py
 run "modules: index + selftests"                   env ALTA_ENGINE=$E zsh $ROOT/modules/tests/run.sh

@@ -23,4 +23,4 @@ already published or left in an earlier review).
    only what the block says.
 
 A pick needs one item at least: when there is no draft to review, write nothing and end with
-`{"refused":"No draft to review."}`. Otherwise end with `{"note":"<n> drafts"}`.
+`{"refused":{"en":"No draft to review.","fr":"Aucun brouillon à relire."}}`. Otherwise end with `{"note":{"en":"<n> drafts","fr":"<n> brouillons"}}`.

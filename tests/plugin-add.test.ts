@@ -45,6 +45,9 @@ describe("a plugin installed alone", () => {
     expect(seen.body).toMatchObject({ id: "friends", risk: "medium", left: [] });
     expect(existsSync(kept("friends"))).toBe(false);
     expect((await post("/api/charts/plugin", { source, write: true })).status).toBe(200);
+    // It has no category, and a library still shows it: nothing else would bring it.
+    const rows = (await (await fetch(`${srv!.base}/api/charts`, { headers: H })).json() as any).charts;
+    expect(rows.find((c: any) => c.id === "friends")).toMatchObject({ listed: true, categories: [] });
     const t = await post("/api/charts/template", { id: "friends", partial: true });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     const steps = t.body.plan.install.steps.map((s: any) => [s.id, s.run?.args ?? s.run?.macos?.args]);
@@ -62,6 +65,7 @@ describe("a plugin installed alone", () => {
   it("goes to the agent chosen, which stays while it has it", async () => {
     // An agent of the machine: a chart with one, installed.
     const agent = Object.keys(JSON.parse(readFileSync(join(import.meta.dirname, "../examples/chart-agent/people-notes/chart.json"), "utf8")).agents)[0];
+    const name = { en: "Notes", fr: "Carnet" };
     cpSync(join(import.meta.dirname, "../examples/chart-agent/people-notes"), kept("people-notes"), { recursive: true });
     const file = join(kept("people-notes"), "chart.json"), desk = JSON.parse(readFileSync(file, "utf8"));
     for (const p of Object.values(desk.plugins) as any[]) p.names = { skills: { "note-a-person": "desk-note" }, servers: { memory: "desk-memory" } };
@@ -73,12 +77,15 @@ describe("a plugin installed alone", () => {
     expect(ideas.titles.main).toEqual({ en: "Main agent", fr: expect.any(String) });
     const t = await post("/api/charts/template", { id: "birthdays", values: { "to-agent": agent } });
     const steps = t.body.plan.install.steps.map((s: any) => s.id);
-    expect(t.body.plan.install.steps.find((s: any) => s.id === "part-main-agent")).toMatchObject({ run: { do: "agent.create", args: { agent: "main-agent", chart: "birthdays", host: agent } }, title: { en: `Give it to the agent ${agent}` } });
+    expect(t.body.plan.install.steps.find((s: any) => s.id === "part-main-agent")).toMatchObject({ run: { do: "agent.create", args: { agent: "main-agent", chart: "birthdays", host: agent } }, title: { en: `Give it to the agent ${name.en}`, fr: `Le donner à l'agent ${name.fr}` } });
     expect(JSON.stringify(t.body.plan.install.steps.find((s: any) => s.id === "part-main-agent").check)).toContain(`"agent":"${agent}"`);
     expect(steps.indexOf("value-to-agent")).toBeLessThan(steps.findIndex((s: string) => s.startsWith("part-")));
     expect((await post("/api/charts/template", { id: "birthdays", values: { "to-agent": "nobody" } })).body.refused.reason).toBe("AgentMissing");
     expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": "nobody" } })).body.reason).toBe("AgentMissing");
     expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": agent } })).status).toBe(200);
+    // Its page and its removal say the agent's name, never the runtime's.
+    const list = await (await fetch(`${srv!.base}/api/charts`, { headers: H })).json();
+    expect(list.charts.find((c: any) => c.id === "birthdays").valueNames).toEqual({ "to-agent": name });
     // Upgraded without saying which: the same agent; with another one: refused.
     expect((await post("/api/charts/template", { id: "birthdays", values: {} })).body.values["to-agent"]).toBe(agent);
     expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": "main" } })).body.reason).toBe("AgentChanged");

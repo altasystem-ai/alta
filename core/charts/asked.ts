@@ -45,16 +45,24 @@ export function withAsked<C>(c: C): C {
   const services: unknown[] = isObj(c.external) && Array.isArray(c.external.services) ? [...c.external.services] : [];
   const charts: unknown[] = isObj(c.requires) && Array.isArray(c.requires.charts) ? [...c.requires.charts] : [];
   const has = (list: unknown[], id: string) => list.some(x => isObj(x) && x.id === id);
+  // Two needs may name one provider, each by its own value: what the first brought holds for its answer only, so the
+  // second brings its own copy, under its need's name. What the chart writes itself (no name of a value here) stays alone.
+  const by = new Map<string, string | null>([...Object.keys(signins).map(id => `signin/${id}`),
+    ...services.filter(isObj).map(x => `service/${String(x.id)}`), ...charts.filter(isObj).map(x => `chart/${String(x.id)}`)].map(at => [at, null]));
+  /** Is it already there for this value, the chart's own, or (`false`) for another value only? */
+  const covers = (at: string, value: string) => { if (!by.has(at)) by.set(at, value); const v = by.get(at); return v === null || v === value; };
+  const idFor = (what: string, id: string, n: AskedNeed) => (covers(`${what}/${id}`, n.value) ? id : `${id}-${n.id}`);
   for (const n of asked) for (const { choice, provider: p } of n.answers) {
     const when = { value: n.value, is: [choice] };
     p.signins.forEach((s, i) => {
       const own = s.why as T2;
       // The first connection says what it is for in the chart's words, after the provider's own.
-      signins[s.id] ??= { use: s.use, args: { ...s.args }, proof: s.proof, why: i ? own : { en: `${own.en} ${n.why.en}`, fr: `${own.fr} ${n.why.fr}` }, ...(s.requires ? { requires: [...s.requires] } : {}), when };
+      const requires = s.requires?.map(x => (p.signins.some(y => y.id === x) ? idFor("signin", x, n) : x));
+      signins[idFor("signin", s.id, n)] ??= { use: s.use, args: { ...s.args }, proof: s.proof, why: i ? own : { en: `${own.en} ${n.why.en}`, fr: `${own.fr} ${n.why.fr}` }, ...(requires ? { requires } : {}), when };
     });
     const sv = needService(n.id, p, true);
-    if (sv) { const { need: _, ...x } = sv as Obj, id = `need-${p.id}`; if (!has(services, id)) services.push({ ...x, id, purpose: n.why, when }); }
-    if (p.chart && p.chart !== c.id && !has(charts, p.chart)) charts.push({ id: p.chart, version: ">=0.0.0", when });
+    if (sv) { const { need: _, ...x } = sv as Obj, id = idFor("service", `need-${p.id}`, n); if (!has(services, id)) services.push({ ...x, id, purpose: n.why, when }); }
+    if (p.chart && p.chart !== c.id && (!covers(`chart/${p.chart}`, n.value) || !has(charts, p.chart))) charts.push({ id: p.chart, version: ">=0.0.0", when });
   }
   const out = {
     ...c,

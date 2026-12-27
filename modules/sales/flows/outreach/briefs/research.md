@@ -23,4 +23,4 @@ Write `leads/leads.json`:
 Then write one document with `knowledge.write`, kind `prospects`, a title with today's date and the areas, `about:
 ["offer"]`: the companies read, their fit, their signals and their sources, in a table.
 
-End with `{"note":"<how many read, how many with an address>"}`.
+End with `{"note":{"en":"<n> read, <n> with an address","fr":"<n> lues, <n> avec une adresse"}}`.

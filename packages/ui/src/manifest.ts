@@ -395,12 +395,12 @@ export const MANIFEST: ComponentEntry[] = [
       "instance:key": [], "instance:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"], "mark:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
       "answer:ask": ["review", "text", "files"], "file-chosen:empty": [""], "files:files": ["read", "written"], "answer:key": [], "decide:value": ["yes", "no"], "decide:selected": [""], "approval:approved": [""],
     },
-    events: ["alta-flow-answer", "alta-flow-step-close", "alta-flow-step-item"],
+    events: ["alta-flow-answer", "alta-flow-pick", "alta-flow-step-close", "alta-flow-step-item"],
     parts: [
       "head", "eyebrow", "close", "title", "loading", "error", "facts", "fact-label", "fact-value", "code", "code-head", "code-label", "code-path", "approval",
       "code-view", "code-text-block", "code-line", "code-num", "code-text", "file-note", "inputs", "section-title", "tabs", "tab", "tab-word", "tab-state",
       "instance", "instance-state", "mark", "comments", "comment-list", "comment", "comment-from", "comment-text", "answer", "answer-title", "answer-lead",
-      "decision", "decide", "field-label", "field", "field-error", "file-input", "file-row", "file-pick", "file-chosen", "answer-sent", "files", "file-list", "file", "engine-note",
+      "decision", "decide", "field-label", "field", "field-error", "file-input", "file-row", "file-pick", "file-chosen", "pick-open", "answer-sent", "files", "file-list", "file", "engine-note",
       "engine-link", "step-toggle",
     ],
     strings: ["flows."],
@@ -428,7 +428,7 @@ export const MANIFEST: ComponentEntry[] = [
       "section:section": ["suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "hero:chart": [], "tile:size": ["large"], "filter:category": ["assistant", "writing", "research", "media", "home", "work", "developer", "system"],
       "card:chart": [], "card:soon": [""], "card:off": [""], "line:line": ["off", "signins", "size", "service", "local"],
-      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "asks", "pinned"],
+      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "asks", "pinned", "left"],
     },
     events: ["alta-chart-add", "alta-chart-open", "alta-chart-system", "alta-chart-filter"],
     parts: [
@@ -459,7 +459,7 @@ export const MANIFEST: ComponentEntry[] = [
     data: {
       "state:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-words:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "section:section": ["settings", "comes-with", "lately", "version"], "late:kind": ["install", "upgrade", "change", "rollback", "repair"],
-      "row:update": ["due", "asks", "pinned"],
+      "row:update": ["due", "asks", "pinned", "left"],
     },
     events: ["alta-chart-change", "alta-chart-update", "alta-chart-updates", "alta-chart-remove"],
     parts: [

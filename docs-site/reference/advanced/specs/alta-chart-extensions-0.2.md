@@ -603,8 +603,9 @@ and transcription have no feature in this version.
 question in the chart's own words, at its own place. Each choice is `none`, or a provider of the kind by its id or by
 the engine's word for it (`telegram`; `local` and `openai` for a voice), with every `features` of the need. Each
 provider brings its sign-ins, its online service (`need-<provider>`) and the chart that puts it on the machine from
-its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. The first
-sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
+its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. Two needs may
+name one provider, each by its own value: the second brings its own under `<id>-<need>`, and the same sign-in is asked
+once. The first sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
 `when: { "value": … }`. Nothing is bound: the owner's default is neither read nor changed, no need step is made, and
 `need:<id>` names no need. A channel, a voice, a transcription or embeddings only; `accept`, `prefer`, `default`,
 `reuse`, `optional`, `model`, `tier` and `sites` are refused with it (`chart.need-from`). Code: [`core/charts/asked.ts`](/reference/advanced/core-api/charts-asked).
@@ -856,7 +857,7 @@ model the machine is set on comes first when it is one of that provider (alta-ru
 | `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
 | `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
 | `antigravity` | `acp-antigravity/gemini-4-hydrogen` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-carbon` |
-| `local` | none: a model on the machine is one model, every tier is that model |
+| `local` | none: a model on the machine is one model, every tier is that model | none | none | none |
 
 `gemini` is a mind for the agents of a chart. The runtime's own default mind, the one the system chart `alta-os`
 binds through the engine's install, stays `claude`, `codex` or `local` in this version: its mind need writes
@@ -1130,15 +1131,19 @@ section 4b). A runtime id that is not in the registry is `chart.runtime`.
 `=`, and the shorthands `^1.2.3` (same major) and `~1.2.3` (same minor). No `||`, no `*`, no `x` (`chart.range`).
 Pre-release versions only match a range that names a pre-release of the same `MAJOR.MINOR.PATCH`.
 
-Resolution (`resolve(chart, installed, catalog)`, pure):
+What an install and a removal do with it:
 
 1. One version of a chart id is installed at a time in each space, and one in the machine scope (section 3b). No side
    by side in one space.
-2. An installed version that satisfies the range is kept. Otherwise the highest version of the catalog that satisfies
-   it is proposed, as its own install, first.
+2. An installed version that satisfies the range is kept. When the chart is not installed, or its version is outside
+   the range, the plan starts with the step "Install … first": `alta install` names that chart, exits 1 and changes
+   nothing. The owner installs it, as its own install.
 3. A cycle is refused (`chart.requires-cycle`). A chart that requires itself is refused.
-4. A range no version satisfies gives the condition `Blocked`, reason `RequiresMissing`, naming the chart.
-5. Removing a chart another installed chart requires is refused until that one is removed.
+4. A bundle whose member is not in the catalog, or has no version there in its range, is greyed: condition `Blocked`,
+   reason `RequiresMissing`, naming the member (section 3).
+5. The removal of a connector that installed charts use is refused (`InUse`), and so is the removal of the only chart
+   that holds a role another one requires (`RoleNeeded`) and of an agent that was given a plugin installed alone
+   (`HasPlugins`). The answer names what to remove first. Any other chart is removed on its own.
 
 ## 8. Capabilities and permissions
 
@@ -1173,7 +1178,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server, or another source, argument, header or variable for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A sign-in is compared by what it connects (its executor and its tool, channel or
   connector), never by its id. A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
@@ -1483,7 +1488,7 @@ Rules:
 - The message of an automation holds 16000 characters at most (`chart.automation`); a longer work is a skill of the
   agent, which the message names.
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
-  (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
+  (`chart.automation-enabled`). One the owner turned off stays off after an update (section 14, `paused`). In a project chart nothing makes it before that part (section 3b).
 - **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
   creates that agent. At least one part `automation.enable` names it by its `key`, else it is refused
   (`chart.automation`). That step makes it, on, with the chart's owner label; a new version that changes its entry, its
@@ -1672,8 +1677,8 @@ asks in its own words and skips what it already knows. No render mark is replace
 
 **The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
 `~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
-the defaults apply. It is the only source: a chart declares no value for what the conversation settles. It has two parts,
-each optional:
+the defaults apply. It is the only source: a chart declares no value for what the conversation settles, but the hours
+(below). It has two parts, each optional:
 
 - a **head** between two `---` lines, a JSON object (which is YAML too): the choices within the chart's `output` (section
   9b). Checked by the engine, read by the engine only;
@@ -1688,7 +1693,16 @@ nothing has changed. A draft that is kept is told with its sections, its languag
 what it left out. At most four drafts are answered between two texts of the owner; when the last does not hold, the agent tells the owner that nothing changed. What an agent says it did is no proof, and it
 needs no other tool than its files.
 
-Anywhere else (another conversation, a channel), an agent does the same with two commands:
+**The hours.** When an automation runs is an answer of the chart, a value of kind `time` its `schedule` reads (`daily:
+"$at"`), and stays one. In its conversation the owner may ask for another hour. The draft then holds `answers` in its head,
+`{ "answers": { "at": "21:00" } }`, on the 24-hour clock. The engine takes it out of the draft, writes the hour in the automation of the
+runtime and records it in a new revision of the release (reason `change`): the chart's page, its automation and each
+later update say the same hour. An automation that is off stays off. A draft that holds `answers` alone leaves the preferences as they
+are. The agent is told the hours it may change, and never to change them with a tool of the runtime. An hour that a part, or a file of an agent, reads
+too is not one of them: it changes with an upgrade. Nor is any hour on a runtime whose adapter does not answer
+`automation.list` and `automation.write`.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands, but for the hours:
 
 ```
 alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
@@ -2547,7 +2561,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone?, paused?, left? }`, mode 600, never a secret.
 `repo` is the repository its files were pulled from (absent for a carried chart and a folder of the owner's): its
 updates are read from that one only (section 16).
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
@@ -2562,7 +2576,10 @@ except an agent whose files it writes again; a provider change carries them all.
 takes that label as the release's own: an upgrade that changes nothing in an agent leaves it synced at the new
 revision. `retiring` lists the parts of earlier revisions this one has to take away (`{ id, revision }`, the last
 revision that had the part): a step `retire-<id>` that ends well is noted in `undone`, and the next revision, whatever
-its reason, carries those that are not. It is the current
+its reason, carries those that are not. `paused`
+lists the automations of the chart (their `key`) that were turned off: by the owner in the app, or by any other means since their
+part turned them on. They stay off: a new revision keeps the list and writes their text and their schedule, their part turns nothing on, and an
+`automation` check that asks for `enabled` or `ranWithinHours` passes while they are off. Turned on again, an automation leaves the list. It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
 the archive.
 
@@ -2616,7 +2633,7 @@ A new revision is refused, before anything is written, when:
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the edited files go to the archive, the new ones are written; what the agent wrote beside them stays |
 | `PlanNotServed` | the server would not serve the install plan of the release to its clients step by step (a demo server serves no release), so no part of the new revision could run; refused the same way for a first install, a rollback and a removal: a record never says a revision the machine does not run | run it against the server of the machine's own state |
 
-**Automatic updates.** A release that is not pinned updates itself: when the catalog of the machine offers a newer
+**Automatic updates.** A release that is not pinned updates itself, except to a version the owner went back from (`left`, below): when the catalog of the machine offers a newer
 version of its chart, a server started with the `install` capability makes the upgrade, with the release's values and
 bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
 a while after it starts and then every six hours, and after each update of the catalog the owner asks for. The server
@@ -2640,6 +2657,12 @@ whose proof fails, one after the other, until one does not succeed; that step th
 files the new version changes (an agent's, an automation's) runs again though its proof holds: the upgrade names it
 (`rewrite`). Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
+
+**A version left stays left** (RFC 0090). A rollback writes in the release record the version it goes back from, `left`
+(the highest one, after several rollbacks in a row). No automatic update installs `left` or a version below it: the
+catalog says `update: "left"`. A version above `left` updates the release as any other, and the owner's own update
+(`alta upgrade`, the page's button) installs `left` when they ask for it. Every new revision keeps `left` while its own
+version is below it; it goes once that version, or a newer one, is installed.
 
 **An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole
 install, and the install screen says the computer stays usable meanwhile. The client drives the steps while its page
@@ -2872,7 +2895,8 @@ changed runs its install step again: its check `module` fails until then.
 under `local` would be read instead; `alta install <folder>` stops before copying when it would not.
 
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
-installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level
+installs from (a chart Alta OS carries: the version the rule above picks), the charts `alta pull` kept, or a cached
+index (`alta.index/0.1`): its fields, its computed risk level
 and reasons (§8), its files and their sha256 (`--files`), one text file (`--file`), and its versions (`--versions`:
 the index's, the kept copies, the installed revision). Read only, no network.
 
@@ -3381,7 +3405,7 @@ plan cards, and nothing of that is written in the chart.
       "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
       "requires": {
         "charts": [
-          { "id": "alta-os", "version": "^0.1.0" },
+          { "id": "alta-os", "version": ">=0.5.0" },
           {
             "id": "google",
             "version": ">=0.2.1",

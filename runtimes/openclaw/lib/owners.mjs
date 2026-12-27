@@ -26,11 +26,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
+import { ownerOf } from "../../lib/owner.mjs";
 import { manifest } from "./manifest.mjs";
 import { ocJson } from "./oc.mjs";
 
-const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
-const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** A runtime's own name for an object (core/runtimes/observe.ts OBJECT_NAME). */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
@@ -44,18 +43,7 @@ export function labelsFile() {
   return { path: join(h.home, FILE), shown: `${h.shown}/${FILE}` };
 }
 
-/** A well-formed owner label { chart, revision, space?, project? }, or null. */
-export function ownerOf(x) {
-  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-  if (Object.keys(x).some(k => k !== "chart" && k !== "revision" && k !== "space" && k !== "project")) return null;
-  if (typeof x.chart !== "string" || !CHART_ID.test(x.chart)) return null;
-  if (!Number.isInteger(x.revision) || x.revision < 1) return null;
-  // The space of an instance (RFC 0020 §5): a label without it is the machine scope's or default's.
-  if (x.space !== undefined && (typeof x.space !== "string" || !SPACE_ID.test(x.space))) return null;
-  // The project of a project instance (RFC 0047), always with its space.
-  if (x.project !== undefined && (typeof x.project !== "string" || !SPACE_ID.test(x.project) || x.space === undefined)) return null;
-  return { chart: x.chart, revision: x.revision, ...(x.space !== undefined ? { space: x.space } : {}), ...(x.project !== undefined ? { project: x.project } : {}) };
-}
+export { ownerOf };
 
 /** The labels kept: an object of the three kinds; null when the file is there but cannot be read as labels. */
 export const readLabels = () => read();
@@ -123,12 +111,12 @@ function agentsOf(list, labels) {
 /**
  * A job's last run: { at, ok }. A job with a trigger looks first and runs only when there is something to do; OpenClaw
  * keeps the last run's status until it runs again. When that status is a failure that was not the job's own (the
- * trigger's, a gateway restart, or the account's usage limit: the run could not think, the account says so on its own
- * line) and the trigger has looked well since (no error in a row), the failure is over: the last good look is the last
+ * trigger's, a gateway restart, OpenClaw's own Mac app that did not hand over the credentials in time, or the account's
+ * usage limit: the run could not think, the account says so on its own line) and the trigger has looked well since (no error in a row), the failure is over: the last good look is the last
  * run (as engine/scripts/run/pulse.py `recovered_trigger_job` reads it, the usage limit apart). An agent's run that
  * failed of itself stays failed until the next run.
  */
-const NOT_THE_JOB = /trigger evaluation failed|interrupted by gateway restart|quota|usage limit|rate.?limit|insufficient credits|(?:hit|reached) your [a-z0-9 -]{0,30}limit/i;
+const NOT_THE_JOB = /trigger evaluation failed|interrupted by gateway restart|credential owner did not reply|quota|usage limit|rate.?limit|insufficient credits|(?:hit|reached) your [a-z0-9 -]{0,30}limit/i;
 function lastRunOf(j) {
   const s = j.state ?? {}, at = iso(s.lastRunAtMs);
   if (!at) return null;

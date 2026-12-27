@@ -10,7 +10,7 @@ import { calls, launchServer, sandboxEnv } from "./helpers/server";
 import { checkChart, chartProblems, type Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
 import { installPlan, planConsent } from "../core/charts/plan";
-import { draftPath, firstLines, MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
+import { draftPath, firstLines, hourIds, MAX_ABOUT, openingContext, preferencesPath, takeHours } from "../core/charts/personalize";
 import { OPENING_TEXT } from "../core/sessions/goal";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { chartAt } from "./helpers/charts";
@@ -72,6 +72,25 @@ describe("the format", () => {
     expect(firstLines(c, au, FILE, "work")).toContain("make reading-digest daily --space work`");
     expect(firstLines(c, {}, FILE)).toContain(`read ${FILE}`);
     expect(firstLines({ id: "x" }, {}, FILE)).toBe("");
+  });
+});
+
+describe("the hours a draft changes", () => {
+  const hours = [{ id: "at", label: "At what time", now: "18:00" }];
+  it("are the time questions a schedule reads, unless a part reads them too", () => {
+    expect(hourIds(CHART())).toEqual(["at"]);
+    expect(hourIds(edit(d => { d.parts = [{ id: "x", args: { hour: "$at" } }]; }))).toEqual([]);
+    expect(hourIds(edit(d => { d.values.at.kind = "text"; }))).toEqual([]);
+    expect(hourIds({})).toEqual([]);
+  });
+  it("are taken out of it, and the rest is what `alta-output save` reads", () => {
+    expect(takeHours('---\n{"answers": {"at": "21:00"}}\n---\n', hours)).toEqual({ answers: { at: "21:00" }, rest: "", problems: [] });
+    const both = takeHours('---\n{"answers": {"at": "21:00"}, "editions": {}}\n---\nNo sport.\n', hours);
+    expect(both).toMatchObject({ answers: { at: "21:00" }, problems: [] });
+    expect(both.rest).toBe('---\n{\n  "editions": {}\n}\n---\nNo sport.\n');
+    for (const raw of ["No sport.\n", "---\n{\n---\n", '---\n{"editions": {}}\n---\nX\n']) expect(takeHours(raw, hours)).toEqual({ answers: {}, rest: raw, problems: [] });
+    expect(takeHours('---\n{"answers": {"at": "9pm", "model": "x"}}\n---\n', hours).problems).toEqual([expect.stringContaining("24-hour"), expect.stringContaining("model cannot be changed here")]);
+    expect(takeHours('---\n{"answers": "21:00"}\n---\n', hours).problems).toHaveLength(1);
   });
 });
 
@@ -173,6 +192,38 @@ describe("one installed on the fake runtime", () => {
     write("---\n{\n---\n");
     expect(await PZ.checked(row.id)).toBeUndefined();
     expect(readFileSync(FILE, "utf8")).toContain("No sport.");
+    await PZ.writePreferences("reading-digest", undefined, null);
+  });
+
+  it("an hour asked for in the draft is the chart's answer: its automation and its release say the same", async () => {
+    const [row] = await mine(), draft = join(HOME, draftPath("reading-digest"));
+    const write = (text: string) => { mkdirSync(join(draft, ".."), { recursive: true }); writeFileSync(draft, text); };
+    const auto = async () => (await RT.call("openclaw", "automation.list", {}, "apply")).automations.find((a: any) => a.key === "reading-digest");
+    const rel = () => JSON.parse(readFileSync(releaseFile(), "utf8"));
+    await PZ.reminder(row.id);
+    const was = rel(), text = (await auto()).text;
+    await PZ.writePreferences("reading-digest", undefined, "No sport.");
+    await RT.call("openclaw", "automation.set", { key: "reading-digest", state: "off", on: false, enabled: false }, "apply");
+    write('---\n{"answers": {"at": "9pm"}}\n---\n');
+    expect(await PZ.checked(row.id)).toMatch(/NOT kept[^]*24-hour/);
+    expect(rel()).toEqual(was);
+    write('---\n{"answers": {"at": "21:00"}}\n---\n');
+    expect(await PZ.checked(row.id)).toMatch(/is kept[^]*at: 21:00, was 18:00/);
+    expect(existsSync(draft)).toBe(false);
+    expect(rel()).toMatchObject({ revision: was.revision + 1, version: was.version, values: { at: "21:00" }, reason: "change" });
+    expect(await auto()).toMatchObject({ when: { cron: "0 21 * * *" }, text, state: "off", owner: { chart: "reading-digest", revision: was.revision + 1 } });
+    expect(P.madeAutomation({ chart: "reading-digest", key: "reading-digest" }).when.cron).toBe("0 21 * * *");
+    expect(readFileSync(FILE, "utf8")).toBe("No sport.\n");
+    expect(await PZ.reminder(row.id)).toContain("at 21:00");
+    // With the rest of a draft that does not hold: neither is changed.
+    write('---\n{"answers": {"at": "07:00"}, "editions": {"daily": {"sections": ["sport"]}}}\n---\n');
+    expect(await PZ.checked(row.id)).toMatch(/NOT kept/);
+    expect(rel().values.at).toBe("21:00");
+    expect(readFileSync(draft, "utf8")).toContain("07:00");
+    write('---\n{"answers": {"at": "07:00"}}\n---\nNo sport, no politics.\n');
+    expect(await PZ.checked(row.id)).toMatch(/is kept[^]*no politics[^]*HOURS CHANGED/);
+    expect((await auto()).when.cron).toBe("0 7 * * *");
+    await RT.call("openclaw", "automation.set", { key: "reading-digest", state: "on", on: true, enabled: true }, "apply");
     await PZ.writePreferences("reading-digest", undefined, null);
   });
 

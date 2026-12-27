@@ -1,5 +1,27 @@
 # @altasystem/cli
 
+## 0.18.0
+
+### Minor Changes
+
+- 9d1816e: `alta lint` warns about what a quest file got wrong without a word until now: a `requires` that names no quest and no skill (`quest.requires`), a field of a quest or a step the format does not know (`quest.unknown-field`), a `giver`, an `act` or a skill that does not exist (`quest.unknown-name`). The JSON Schemas of the steps have the field `host`.
+
+### Patch Changes
+
+- 72979fd: `alta chart inspect <id>` shows the version an install takes: the newer one pulled from Alta's registry, not the older one the app carries.
+- bb3e8ee: `alta lint` names a field of the wrong type (a number where a list goes, an empty entry) where it is written, in the
+  extensions Alta OS reads as in the core, instead of stopping on an exception. A folder with a link that loops is read
+  once. An archive that is not one is refused.
+- b00d3af: The state of a memory (`alta.memory/0.2`) says why the last look at a source failed in English and in French: `followed[].problem` is `{ "en": "…", "fr": "…" }`, or one text when the words are the same in both.
+- b00d3af: What a step of a flow says (its note, its refusal, why it failed) is in English and in French: `{"note":{"en":"…","fr":"…"}}`, and `{"error":{"en":"…","fr":"…"}}` for a script that fails. The page of a run shows the reader's language.
+- a2e8dec: A plugin listed alone says its title, its description and its categories in English and French (`extensions["ai.altasystem"]`), and a library shows it even without a category.
+- 73441ee: After `alta rollback`, the version left is not installed again by the automatic updates: a newer version is, or the owner's own update. The catalog and the page of the chart say it (`update: "left"`).
+- b146eee: `alta world dev` stages the quests and the universe a chart folder carries. `alta world new onboarding` writes `alta.onboarding/0.3`. Every rule the World's errors cite has its line in the errors page. `alta rollback` shows the needs of the release and only the sign-ins of its providers. `alta runtime test <id> --live` registers each instance's own Alta server before it checks that the agents are kept apart.
+
+## 0.17.0
+
+No changes in this release.
+
 ## 0.16.0
 
 ### Patch Changes

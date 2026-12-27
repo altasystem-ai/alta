@@ -1,6 +1,6 @@
-// The universe pack (alta.universe/0.1, PLAN-V2 §2.4): a whole world as data, never code. A generated world (the
-// world creator, lot W) or a store item gives words, colours, texts, a guide, scenes and an art direction; one
-// parametric renderer (universes/_kit/parametric.ts, lot W) draws it. No TypeScript, no CSS, no address in a pack.
+// The universe pack (alta.universe/0.1): a whole world as data, never code. A generated world (the
+// world creator) or a store item gives words, colours, texts, a guide, scenes and an art direction; one
+// parametric renderer (universes/_kit/parametric.ts) draws it. No TypeScript, no CSS, no address in a pack.
 
 import type { AgentRole, EntityKind } from "../worldmodel/types";
 import { AGENT_ROLES, ENTITY_KINDS } from "../worldmodel/types";
@@ -141,7 +141,7 @@ export function checkPack(pk: unknown, env: { questUids: Set<string>; neutralTok
   return p;
 }
 
-/** A pack as a universe: its art is drawn by the renderer the caller makes (the parametric renderer of lot W). */
+/** A pack as a universe: its art is drawn by the renderer the caller makes (universes/_kit/parametric.ts). */
 export function universeFromPack(pk: UniversePack, makeRenderer: (art: ArtDirection) => Renderer): Universe {
   const family = (f: string) => FONT_FAMILIES[f as (typeof FONTS)[number]] ?? FONT_FAMILIES.grotesk;
   return {

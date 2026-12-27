@@ -14,11 +14,11 @@ const root = libraryRoot();
 // The skill is what it must be before anything is written: a SKILL.md with a name (the subject's) and a description.
 const skillDir = input.reads.skill;
 const skillFile = join(skillDir, "SKILL.md");
-if (!existsSync(skillFile)) fail("the skill has no SKILL.md");
+if (!existsSync(skillFile)) fail("the skill has no SKILL.md", "la compétence n'a pas de SKILL.md");
 const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(skillFile, "utf8"))?.[1] ?? "";
 const field = name => new RegExp(`^${name}:\\s*(.+)$`, "m").exec(front)?.[1]?.trim().replace(/^["']|["']$/g, "");
-if (!field("name") || !field("description")) fail("SKILL.md starts with a front matter that gives name and description");
-if (field("name") !== known.slug) fail(`the skill's name is the subject's: ${known.slug} (SKILL.md says ${field("name")})`);
+if (!field("name") || !field("description")) fail("SKILL.md starts with a front matter that gives name and description", "SKILL.md commence par un en-tête qui donne name et description");
+if (field("name") !== known.slug) fail(`the skill's name is the subject's: ${known.slug} (SKILL.md says ${field("name")})`, `la compétence porte le nom du sujet : ${known.slug} (SKILL.md dit ${field("name")})`);
 
 const books = [...known.books];
 const left = Object.entries(input.left ?? {}).map(([id, why]) => ({ id, why }));   // the sources whose steps failed
@@ -42,4 +42,4 @@ if (existsSync(synthesis)) cpSync(synthesis, join(folder(join(root, "topics", kn
 const at = new Date().toISOString();
 writeJson(join(root, "topics", known.slug, "topic.json"), { topic: known.topic, slug: known.slug, at, books });
 writeJson(join(out, "shelf.json"), { topic: known.topic, slug: known.slug, skill: field("name"), books: books.length, added, ...(left.length ? { left } : {}) });
-done(`${books.length} sources noted on ${known.topic}${left.length ? `, ${left.length} not read (their steps failed)` : ""}; the skill ${field("name")} goes to the machine's skills`);
+done(`${books.length} sources noted on ${known.topic}${left.length ? `, ${left.length} not read (their steps failed)` : ""}; the skill ${field("name")} goes to the machine's skills`, `${books.length} sources notées sur ${known.topic}${left.length ? `, ${left.length} non lues (leurs étapes ont échoué)` : ""} ; la compétence ${field("name")} rejoint celles de la machine`);

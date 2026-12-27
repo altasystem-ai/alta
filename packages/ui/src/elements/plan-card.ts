@@ -202,6 +202,7 @@ export class AltaPlanCard extends AltaElement {
     const going = !!s && ["running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"].includes(s.state);
     this.data("going", going ? true : null);
     const showFoot = !going && ((!!card && (state === "planned" || state === "already")) || this.formWaits(state));
+    if (!showFoot) this.leaving();
     this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), cost] : []);
 
     this.root([
@@ -359,6 +360,7 @@ export class AltaPlanCard extends AltaElement {
     this.text(facts, fx.length === 2 ? this.t("plan.facts", { a: fx[0], b: fx[1] }) : fx[0] ?? "");
     const actions = this.slotted("actions") ?? [this.agreement()];
     const showFoot = !going && ((!!card && (state === "planned" || state === "already")) || this.formWaits(state));
+    if (!showFoot) this.leaving();
     this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), fx.length && this.getAttribute("details") !== "none" ? facts : null] : []);
     let notice: HTMLElement | null = null;
     if (showFoot && card?.notice) { notice = this.node("notice", "p", "notice"); this.text(notice, L(card.notice)); }
@@ -440,6 +442,9 @@ export class AltaPlanCard extends AltaElement {
     this.text(b, this.t(label));
     return b;
   }
+
+  /** The foot goes with the agreement in it: what it became is said first (alta-agreed). */
+  private leaving() { (this.nodes.get("agreement") as unknown as { leave?(): void } | undefined)?.leave?.(); }
 
   private agreement(): HTMLElement {
     const a = (this.nodes.get("agreement") ?? document.createElement("alta-agreement")) as HTMLElement & { secrets?: unknown };

@@ -9,11 +9,12 @@
 // library's example flows instead, and the page says so. A machine with no flow gets what a flow is and how to add one
 // (./FlowsEmpty.tsx) instead of the list.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flowGraph, flowsLiveOrDemo, flowsSource, t, textIn, type FlowDetail, type FlowsIndex, type FlowsSource, type RunDetail } from "@altasystem/ui-core";
+import { flowGraph, flowKeyOf, flowsLiveOrDemo, flowsSource, t, textIn, type FlowDetail, type FlowsIndex, type FlowsSource, type RunDetail } from "@altasystem/ui-core";
+import { stepDecisionId } from "@alta/core/decisions/queue";
 import { flowsDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
 import { tr, type Lang } from "../i18n/strings";
-import { flowsHash, type FlowsRoute } from "../chrome/pages";
+import { decisionsHash, flowsHash, spacesHash, type FlowsRoute } from "../chrome/pages";
 import { AltaElement } from "./AltaElement";
 import { FlowCanvas } from "./FlowCanvas";
 import { FlowsEmpty } from "./FlowsEmpty";
@@ -27,7 +28,7 @@ export function flowsSourceOf(session: Session, said: (mode: "live" | "demo") =>
   return session.demo ? flowsDemo() : flowsLiveOrDemo(flowsSource({ token: session.token }), flowsDemo(), said);
 }
 
-export function FlowsPage({ session, lang, route, spaces }: { session: Session; lang: Lang; route: FlowsRoute; spaces?: Record<string, string> }) {
+export function FlowsPage({ session, lang, route, space, spaces }: { session: Session; lang: Lang; route: FlowsRoute; /** The workspace shown. */ space: string; spaces?: Record<string, string> }) {
   const [example, setExample] = useState(session.demo);
   const source = useMemo(() => flowsSourceOf(session, m => setExample(m === "demo")), [session]);
   const [index, setIndex] = useState<FlowsIndex>();
@@ -59,7 +60,7 @@ export function FlowsPage({ session, lang, route, spaces }: { session: Session; 
   } else if (!route.run) {
     view = <FlowView key={`${route.flow}/${seen}`} source={source} lang={lang} flow={route.flow} tab={route.tab === "graph" ? "graph" : "runs"} index={index} notice={notice} start={startFlow} />;
   } else {
-    view = <RunView key={route.run} source={source} lang={lang} run={route.run} tab={route.tab} openKey={route.key} index={index} notice={notice} changed={changed} />;
+    view = <RunView key={route.run} source={source} lang={lang} space={space} run={route.run} tab={route.tab} openKey={route.key} index={index} notice={notice} changed={changed} />;
   }
 
   return (
@@ -154,8 +155,8 @@ function FlowView({ source, lang, flow, tab, index, notice, start }: {
 }
 
 /** One run: its header, the graph coloured by its state (the step open on the right), or the engine's own page. */
-function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
-  source: FlowsSource; lang: Lang; run: string; tab: FlowsRoute["tab"]; openKey?: string; index?: FlowsIndex; notice: React.ReactNode; changed(): void;
+function RunView({ source, lang, space, run, tab, openKey, index, notice, changed }: {
+  source: FlowsSource; lang: Lang; space: string; run: string; tab: FlowsRoute["tab"]; openKey?: string; index?: FlowsIndex; notice: React.ReactNode; changed(): void;
 }) {
   const header = useRef<Refreshable>(null);
   const [detail, setDetail] = useState<RunDetail>();
@@ -174,7 +175,7 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
   const engine = detail?.run.engine ? index?.engines.find(e => e.id === detail.run.engine) : undefined;
   const engineName = engine ? textIn(engine.title, lang) : detail?.run.engine ? detail.run.engine[0].toUpperCase() + detail.run.engine.slice(1) : "";
   const showing = tab === "engine" && detail?.dashboard ? "engine" : "graph";
-  const flowId = detail?.flow.id;
+  const flowId = detail && flowKeyOf(detail.flow.id, detail.summary.space);
   const panel = showing === "graph" && !!pick && !!detail;
   return (
     <div className="flow-view" data-panel={panel ? "open" : undefined}>
@@ -186,6 +187,13 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
             "alta-flows-home": () => go({}),
           }} />
           {notice}
+          {/* What a run done leaves on the machine: its skills, each read and given to an agent on its own page. */}
+          {!!detail?.run.skills?.length && (
+            <p className="flow-skills" data-part="skills">
+              {tr(lang, "flows.skills")}
+              {detail.run.skills.map(k => <a key={k.name} href={spacesHash({ view: "space", space: detail.summary.space ?? space, tab: "skills", skill: k.skill })}>{k.skill}</a>)}
+            </p>
+          )}
           {detail && (
             <Tabs label={tr(lang, "flows.tabs.run")} on={showing} pick={id => flowId && go({ flow: flowId, run, tab: id })} tabs={[
               { id: "graph" as const, words: tr(lang, "flows.tab.graph") },
@@ -209,6 +217,8 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
         <AltaElement tag="alta-flow-step" className="flow-panel" attrs={{ run, step: pick.step, item: pick.item }} props={{ source, runDetail: detail }} on={{
           "alta-flow-step-close": () => setPick(undefined),
           "alta-flow-step-item": (d: { item: string }) => setPick(p => (p ? { ...p, item: d.item } : p)),
+          // A pick is made in the decisions, with its items.
+          "alta-flow-pick": (d: { run: string; key: string }) => { location.hash = decisionsHash({ decision: stepDecisionId(d.run, d.key) }); },
           "alta-flow-answer": () => { void header.current?.refresh(); changed(); },
         }} />
       )}

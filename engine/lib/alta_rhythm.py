@@ -448,11 +448,14 @@ def load_config(path=None):
 
 
 def tzinfo_for(name=None):
-    """A tzinfo for an IANA name (zoneinfo, Python 3.9+), else the machine's local zone."""
-    if name:
+    """A tzinfo for an IANA name (zoneinfo, Python 3.9+), else the machine's local zone, by its name too when it has
+    one: today's offset alone is an hour wrong for an event on the other side of a clock change."""
+    machine = os.environ.get("TZ") or os.path.realpath("/etc/localtime").partition("/zoneinfo/")[2]
+    for n in (name, machine):
         try:
             from zoneinfo import ZoneInfo
-            return ZoneInfo(name)
+            if n:
+                return ZoneInfo(n.lstrip(":"))
         except Exception:
             pass
     return datetime.now().astimezone().tzinfo

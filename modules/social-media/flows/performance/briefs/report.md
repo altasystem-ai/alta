@@ -15,4 +15,4 @@ file may hold an `error`: say which network could not be read, and why. Read the
 
 Every figure says its network and period ("TikTok, read on the phone on 15 December", "YouTube Analytics, 15 November
 to 15 December"). Write the document with `knowledge.write`, kind `performance`, `about: ["goals"]`, and the same
-text in `report/report.md`. End with `{"note":"<n> videos read"}`.
+text in `report/report.md`. End with `{"note":{"en":"<n> videos read","fr":"<n> vidéos lues"}}`.

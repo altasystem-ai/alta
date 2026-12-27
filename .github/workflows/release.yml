@@ -59,3 +59,14 @@ jobs:
           publish-script: npx changeset publish
         env:
           NPM_CONFIG_PROVENANCE: "true"
+      # GitHub calls "latest" the last release made: a package's, once one is published. The address
+      # /releases/latest is where a person downloads the app, so the newest release of the app takes it back.
+      - name: The app's release stays the latest one
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft or .prerelease | not) | select(.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+$")) | [.published_at, .id] | @tsv' | sort | tail -n 1 | cut -f 2)
+          [ -n "$id" ] || { echo "::error::no published release of the app"; exit 1; }
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f make_latest=true --jq .tag_name

@@ -26,8 +26,8 @@ interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; wh
 interface ChartListing {
   status: ChartStatus;
   /**
-   * Listed as a card: it has a category, or it is announced, and it is not a connector. A chart with neither only comes
-   * with another one; a connector is set up with the machine's connections (RFC 0031 §1).
+   * Listed as a card: it has a category, or it is announced, or it is a plugin alone (alta-plugin-0.1 §8), and it is not a
+   * connector. Any other chart only comes with another one; a connector is set up with the machine's connections (RFC 0031 §1).
    */
   listed: boolean;
   /** A connector: what it connects the machine to (its `connects`, RFC 0031 §1). */
@@ -60,6 +60,8 @@ interface ChartListing {
   main?: true;
   /** The values asked when it is added though they have a default: which agent gets a plugin installed alone, on a machine of several. */
   ask?: string[];
+  /** Answers of the release said by a name the chart cannot know (the agent that has a plugin), by value. */
+  valueNames?: Record<string, Text>;
   /** The values shown together (`groups`, RFC 0055). */
   groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */

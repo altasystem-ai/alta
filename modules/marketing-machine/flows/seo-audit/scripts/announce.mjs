@@ -5,4 +5,5 @@ import { done, readJson, step } from "./lib.mjs";
 
 const input = step();
 const { items } = readJson(join(input.reads.applied, "items.json"));
-done(items.find(i => i.id === input.item)?.title ?? "written");
+const title = items.find(i => i.id === input.item)?.title;
+done(title ?? "written", title ?? "écrit");

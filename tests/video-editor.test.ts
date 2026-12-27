@@ -4,7 +4,7 @@
 // run for real as the engine runs them, in a temporary home: synthetic rushes made with ffmpeg, the fake whisper-cli of
 // tests/fakes, a real render checked with ffprobe, and the event said to a fake server of the machine.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -228,13 +228,13 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
   const probe = (file: string) => JSON.parse(spawnSync(FFPROBE!, ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", file], { encoding: "utf8" }).stdout);
   let n = 0;
   /** Runs one script step of a flow, asynchronously (the fake server answers meanwhile). */
-  function runStep(flow: string, script: string, o: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) {
+  function runStep(flow: string, script: string, o: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string>; path?: string }) {
     const dir = join(HOME, `run-${++n}`);
     const writes = Object.fromEntries(o.writes.map(w => [w, join(dir, "work", w)]));
     mkdirSync(dir, { recursive: true });
     const input = { schema: "alta.flow-step/0.1", run: `r-test-${n}`, flow: { id: flow, version: "0.1.0" }, space: "altacross", step: script, round: 1, inputs: o.inputs ?? {}, reads: o.reads ?? {}, writes, comments: [], dir };
     return new Promise<{ code: number | null; last: string; writes: Record<string, string> }>(resolve => {
-      const child = spawn(process.execPath, [join(MODULE, "flows", flow, "scripts", script)], { cwd: dir, env: { PATH, HOME, LANG: "C" } });
+      const child = spawn(process.execPath, [join(MODULE, "flows", flow, "scripts", script)], { cwd: dir, env: { PATH: o.path ?? PATH, HOME, LANG: "C" } });
       let out = "";
       child.stdout.on("data", d => { out += d; });
       child.stderr.on("data", d => { out += d; });
@@ -272,6 +272,20 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
   }, 120_000);
   afterAll(() => { server.close(); });
 
+  const STORE = join(HOME, ".local/share/alta/spaces/altacross/charts/video-editor/rushes");
+  /** One look at the rushes folder of these settings: what it gives the agent. */
+  const indexed = async (settings: string, path?: string) => {
+    const r = await runStep("index-rushes", "index.mjs", { reads: { settings }, writes: ["index"], path });
+    expect(r.code, r.last).toBe(0);
+    return { last: r.last, dir: r.writes.index, ...JSON.parse(readFileSync(join(r.writes.index, "index.json"), "utf8")) };
+  };
+  /** The agent recorded these rushes (all of them by default). */
+  const settle = async (given: any, ids: string[] = given.indexed.map((x: any) => x.id)) => {
+    const recorded = folderWith("recorded", { "recorded.json": { documents: ids.map(rush => ({ rush, document: `d-${rush}` })) } });
+    const r = await runStep("index-rushes", "settle.mjs", { reads: { index: given.dir, recorded }, writes: ["settled"] });
+    expect(r.code, r.last).toBe(0);
+    return r;
+  };
   let video = "";
   it("index-rushes: each new rush probed, its shots found, its words transcribed; kept once, the rushes folder untouched", async () => {
     const before = readdirSync(RUSHES).sort();
@@ -287,6 +301,7 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
     expect(land.words[0]).toEqual(["Stop", 0.2, 0.46]);
     expect(readFileSync(join(r.writes.index, "docs", `${index.indexed[0].id}.md`), "utf8")).toMatch(/## Shots \(2\)[\s\S]*Stop doing burpees like this\./);
     expect(readdirSync(RUSHES).sort()).toEqual(before);
+    await settle({ ...index, dir: r.writes.index });
     const again = await runStep("index-rushes", "index.mjs", { reads: { settings }, writes: ["index"] });
     expect(again.last).toMatch(/0 new rushes indexed/);
   });
@@ -297,11 +312,7 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
     copyFileSync(join(RUSHES, "portrait.mov"), join(dir, "z-good.mov"));
     const later = folderWith("later", { "settings.json": { rushes: dir, ...look } });
     const model = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
-    const index = async () => {
-      const r = await runStep("index-rushes", "index.mjs", { reads: { settings: later }, writes: ["index"] });
-      expect(r.code, r.last).toBe(0);
-      return { last: r.last, ...JSON.parse(readFileSync(join(r.writes.index, "index.json"), "utf8")) };
-    };
+    const index = () => indexed(later);
     renameSync(model, `${model}.away`);
     let first: any;
     try { first = await index(); } finally { renameSync(`${model}.away`, model); }
@@ -309,8 +320,49 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
     expect([first.unreadable.length, first.waiting]).toEqual([13, 0]);
     const second = await index();
     expect(second.indexed.map((x: any) => [x.id, x.words, x.transcribed, x.again])).toEqual([[first.indexed[0].id, 9, true, true]]);
-    expect(second.last).toMatch(/0 new rushes indexed, 1 read again for their words/);
+    expect(second.last).toMatch(/0 new rushes indexed, 1 given again/);
+    await settle(second);
     expect((await index()).indexed).toEqual([]);
+  });
+  it("index-rushes: a rush whose document was not recorded is given again, without being read again; one recorded is not", async () => {
+    const dir = join(HOME, "Movies/Cut");
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(join(RUSHES, "portrait.mov"), join(dir, "one.mov"));
+    copyFileSync(join(RUSHES, "portrait.mov"), join(dir, "two.mov"));
+    const cut = folderWith("cut", { "settings.json": { rushes: dir, ...look } });
+    const index = () => indexed(cut);
+    const first = await index(), [one, two] = first.indexed.map((x: any) => x.id);
+    const kept = readFileSync(join(STORE, `${two}.json`), "utf8");
+    // The agent recorded the first one only, and its run stopped there.
+    expect((await settle(first, [one])).last).toMatch(/1 rushes recorded, 1 wait for the next run/);
+    const second = await index();
+    expect(second.indexed.map((x: any) => [x.id, x.words, x.again])).toEqual([[two, 9, true]]);
+    expect(readFileSync(join(second.dir, "docs", `${two}.md`), "utf8")).toContain("Stop doing burpees");
+    expect(readFileSync(join(STORE, `${two}.json`), "utf8")).toBe(kept);
+    await settle(second);
+    expect((await index()).indexed).toEqual([]);
+  });
+  it("index-rushes: a transcription that failed is tried three times, and said each time", async () => {
+    const dir = join(HOME, "Movies/Mute"), bin = join(HOME, "broken-bin");
+    for (const d of [dir, bin]) mkdirSync(d, { recursive: true });
+    copyFileSync(join(RUSHES, "portrait.mov"), join(dir, "one.mov"));
+    writeFileSync(join(bin, "whisper-cli"), "#!/bin/sh\necho out of memory >&2\nexit 1\n", { mode: 0o755 });
+    const mute = folderWith("mute", { "settings.json": { rushes: dir, ...look } }), broken = `${bin}:${PATH}`;
+    const first = await indexed(mute, broken);
+    expect(first.indexed.map((x: any) => x.transcribed)).toEqual([false]);
+    expect(first.last).toMatch(/1 new rushes indexed, the words of 1 could not be transcribed/);
+    await settle(first);
+    const second = await indexed(mute, broken);
+    // The document already says it: it is not written a second time.
+    expect([second.indexed, second.failed]).toEqual([[], ["one.mov"]]);
+    const third = await indexed(mute);
+    expect(third.indexed.map((x: any) => [x.words, x.transcribed, x.again])).toEqual([[9, true, true]]);
+    await settle(third);
+    rmSync(join(STORE, `${first.indexed[0].id}.json`));
+    await settle(await indexed(mute, broken));
+    await indexed(mute, broken);
+    await indexed(mute, broken);
+    expect((await indexed(mute, broken)).failed).toEqual([]);
   });
   it("index-rushes refuses a rushes folder outside the home or in a hidden folder of it", async () => {
     mkdirSync(join(HOME, ".config/x"), { recursive: true });

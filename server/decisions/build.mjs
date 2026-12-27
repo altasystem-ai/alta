@@ -41,12 +41,12 @@ export function stepSources(runs = listRuns()) {
   return askingRows(pairs, { countOf, heldOf: heldAnswers }).map(row => {
     const { run, flow } = flows.get(row.run);
     const step = flow.steps.find(s => s.id === row.step);
-    const note = run.steps[row.key]?.note;
+    const block = run.steps[row.key]?.block;
     return {
       run: row.run, key: row.key, flow: row.flow, step: row.step, title: row.title, ask: /** @type {{ ask?: string }} */ (row).ask, since: row.since,
       ...(row.runTitle ? { runTitle: row.runTitle } : {}), ...(flow.chart ? { chart: flow.chart } : {}), ...(row.space ? { space: row.space } : {}),
       ...(row.count !== undefined ? { count: row.count } : {}), ...(step?.agreeable === true ? { agreeable: true } : {}),
-      ...(typeof note === "string" && note.startsWith("block:") ? { waitsForBlock: note.slice(6) } : {}),
+      ...(block !== undefined ? { waitsForBlock: block } : {}),
     };
   });
 }

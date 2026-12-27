@@ -33,7 +33,7 @@ its own, not `outside`; its ready proofs show the agents the part `agents` of `a
 | 11 | Hooks at chart level | safe, next |
 | 12 | The `engine` object | needs a real machine (after rows 4, 10 and 11) |
 | 13 | Scripts inventory (`*-act`, `reviewer-*.sh`) | done for what the agents run; the rest: safe, next |
-| 14 | `privacy` | safe, next (blocked by a false positive of the privacy rule) |
+| 14 | `privacy` | safe, next (the false positive of the privacy rule is fixed) |
 | 15 | The Architect's automations | done (stay in `alta-os`, written down) |
 | 16 | The Architect's review gate | not part of the chart (written down) |
 
@@ -97,8 +97,8 @@ its own, not `outside`; its ready proofs show the agents the part `agents` of `a
   (`chart.path` accepts them). The engine does not read `agents/automations/` (its globs are
   `agents/*/automation/*.json`).
 - **Not done**: renaming `automation/` to `automations/` and dropping the job JSON for the chart fields. The engine
-  reads those paths in `alta-bootstrap` (`automation_templates`, `template_for_key`), `engine/lib/automation_templates.py`
-  and the owner's merge guard (`test-automation-path-at-merge.sh`); live jobs carry their `declarationKey`.
+  reads those paths in `alta-bootstrap` (`automation_templates`, `template_for_key`), `engine/lib/automation_templates.py`;
+  live jobs carry their `declarationKey`.
 - **Decision**: declaration done; rename needs a real machine.
 
 ## 6. Exec allow-list
@@ -186,8 +186,8 @@ its own, not `outside`; its ready proofs show the agents the part `agents` of `a
   findings and one `chart.privacy-home-path`. Most are a false positive: the secret pattern `sk-[a-z0-9]`
   (`core/runs/inputs.ts`, `SECRETISH`) matches inside `disk-cleanup` (`di`**`sk-c`**`leanup`) and similar words. The
   home path is a test fixture in `reviewer/tests/merge-argpattern.test.mjs`.
-- **Change proposed**: a word boundary before `sk-` in `SECRETISH`; then review the remaining findings and the
-  fixture, and set `shareable`.
+- **Done**: `SECRETISH` has a word boundary before `sk-`, so `disk-cleanup` no longer matches.
+- **Change proposed**: review the remaining findings and the fixture, and set `shareable`.
 - **Decision**: safe, next.
 
 ## 15. The Architect's automations

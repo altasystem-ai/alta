@@ -24,6 +24,7 @@ Exit 0 done, 1 refused, 2 usage or no such chart. System /usr/bin/python3 (3.9),
 import datetime
 import json
 import os
+import re
 import shlex
 import shutil
 import sys
@@ -36,6 +37,7 @@ import alta_output as O  # noqa: E402
 
 HOME = os.path.expanduser("~")
 RUN_SECONDS = 6 * 3600   # a `make` this long after its `start` is another run
+CHART_ID = re.compile(r"^[a-z][a-z0-9-]{1,40}$")   # core/charts/catalog.ts says the same
 LANGUAGES = {"french": "fr", "english": "en"}
 
 
@@ -66,7 +68,7 @@ def short(path):
 
 class Chart:
     def __init__(self, cid, space, folder):
-        if not O.ID.match(cid.split("/")[-1]) or (space and not O.ID.match(space)):
+        if not CHART_ID.match(cid) or (space and not O.ID.match(space)):
             fail(f"{cid}: not a chart's id")
         self.id, self.named = cid, space if space and space != "default" else None
         record = {}
@@ -103,8 +105,13 @@ class Chart:
         self.before = os.path.join(share, "preferences", *sub, ".before", cid + ".md")
         self.made = os.path.join(share, "output", *sub, cid)
         self.day = None
-        self.args = cid + (f" --space {self.named}" if self.named else "") + (f" --from {shlex.quote(folder)}" if folder else "")
+        self.options = (f" --space {self.named}" if self.named else "") + (f" --from {shlex.quote(folder)}" if folder else "")
+        self.args = cid + self.options
         self.head, self.text, self.bad = O.split(read(self.path))
+
+    def command(self, verb, edition):
+        """The command that does this to an edition of the same output: from the same space and the same folder."""
+        return f"alta-output {verb} {self.id} {edition}{self.options}"
 
     def settled(self):
         editions, notes = O.settle(self.output, self.head, self.language)
@@ -322,7 +329,7 @@ def start(c, name):
         print(f"Not to be written, a program gives them: {', '.join(ready)}")
     if "speech" in e["renderings"]:
         print("It is read aloud too: each section may also hold \"say\", the same thing as one would say it.")
-    print(f"Never invent: a section with nothing true to say is left out.\n\nWrite one JSON object, {{\"sections\": {{\"<section>\": ...}}}}, to {path}\nThen run: alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else ""))
+    print(f"Never invent: a section with nothing true to say is left out.\n\nWrite one JSON object, {{\"sections\": {{\"<section>\": ...}}}}, to {path}\nThen run: {c.command('make', name)}")
     for n in notes:
         print(f"Note: {n}")
     return 0
@@ -336,7 +343,7 @@ def make(c, name, as_is, as_json):
     except (OSError, ValueError):
         pass
     path, base = c.file(name, ".json"), c.file(name, "")
-    again = f"alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else "")
+    again = c.command("make", name)
 
     def refuse(lines):
         if as_json:

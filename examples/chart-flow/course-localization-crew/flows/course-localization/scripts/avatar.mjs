@@ -14,4 +14,4 @@ const asked = step.reads.profile && existsSync(join(step.reads.profile, "text.md
 const profile = profiles[step.item] ?? { notes: asked };
 
 write("avatar-video", "avatar.json", JSON.stringify({ todo: "Generate the talking avatar through HeyGen (secret HEYGEN_API_KEY).", item: step.item ?? null, round: step.round, avatar: profile.avatar ?? null, voice: profile.voice ?? null, words: text.split(/\s+/).filter(Boolean).length }, null, 2));
-done(`avatar ${profile.avatar ?? "from the asked profile"}, voice ${profile.voice ?? "-"} (stub)`);
+done(`avatar ${profile.avatar ?? "from the asked profile"}, voice ${profile.voice ?? "-"} (stub)`, `avatar ${profile.avatar ?? "du profil demandé"}, voix ${profile.voice ?? "-"} (essai)`);

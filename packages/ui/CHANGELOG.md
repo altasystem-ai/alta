@@ -1,5 +1,36 @@
 # @altasystem/ui
 
+## 0.11.1
+
+### Patch Changes
+
+- 9c4623c: The pages of a flow of a space other than `default` start it, list its runs and open its files: they name it by its key (`<space>--<id>`). "Approve and start" approves the folder as it was shown, not as it is when the button is pressed. A file of a run written again by another round is read again, what was typed for one item is not kept for the next one, and a pick has a button that opens it (`alta-flow-pick`) in place of a file field. A run that could not be read once is read again by itself.
+- 32f883b: A button kept across renders does what is shown now: the switch of a chart's automatic updates turns them on again, and "Stop waiting" stops an action that was refused before.
+- 73441ee: After `alta rollback`, the version left is not installed again by the automatic updates: a newer version is, or the owner's own update. The catalog and the page of the chart say it (`update: "left"`).
+- bc5bd6a: Adding a chart: Back from the sign-in or the question a changed answer brought gives back the answer before, on the machine too. A number field keeps what was typed when it is not a number, a long list of answers follows the language, a rail moved in the page follows its steps again, and a new sign-in code is no longer said copied.
+- c33bf28: The type declarations are found under `"moduleResolution": "nodenext"` too: their relative imports carry their extension.
+- b146eee: `alta-agreed` reaches the page from the button of a plan card. The Tailwind durations (`duration-aui-base`) give their CSS in Tailwind v4. The package lists only the files it holds.
+- d870403: "Change" on what a chart uses goes back to the list before the agreement, like "Change" on an answer. An answer of a chart that could not be kept is no longer shown as picked: the choice shows the answer that holds, and the same one can be picked again.
+- Updated dependencies [9c4623c]
+- Updated dependencies [73441ee]
+- Updated dependencies [85638b1]
+- Updated dependencies [abb46a6]
+- Updated dependencies [eb41b32]
+- Updated dependencies [c33bf28]
+- Updated dependencies [71d003d]
+  - @altasystem/ui-core@0.11.1
+
+## 0.11.0
+
+### Patch Changes
+
+- 571e1f8: An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+- 0d590a9: The preview of a chart names an online service only while the answer that uses it is the one picked.
+- Updated dependencies [571e1f8]
+- Updated dependencies [5f4d375]
+- Updated dependencies [0d590a9]
+  - @altasystem/ui-core@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

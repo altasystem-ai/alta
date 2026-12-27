@@ -19,7 +19,7 @@
 
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CHART_ID } from "../../../server/lib/charts.mjs";
+import { ownerOf } from "../../lib/owner.mjs";
 import { agentHome, hermesHome } from "./hm.mjs";
 
 const OWNER_FILE = "alta-owner.json";
@@ -29,14 +29,10 @@ const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 
-/** An owner label { chart, revision }, as the server gives it; null when it is not one. */
-export function ownerOf(o) {
-  if (!isObj(o) || typeof o.chart !== "string" || !CHART_ID.test(o.chart) || !Number.isInteger(o.revision) || o.revision < 1) return null;
-  return { chart: o.chart, revision: o.revision };
-}
+export { ownerOf };
 /** The problem of an `owner` field of an input, or null (absent is not a problem: nothing is labelled). */
-export const ownerProblem = o => (o === undefined || ownerOf(o) ? null : "owner: { chart, revision } of the release");
-const same = (a, b) => !!a && !!b && a.chart === b.chart && a.revision === b.revision;
+export const ownerProblem = o => (o === undefined || ownerOf(o) ? null : "owner: { chart, revision, space?, project? } of the release");
+const same = (a, b) => !!a && !!b && ["chart", "revision", "space", "project"].every(k => a[k] === b[k]);
 
 /** The labels of one profile (`main`: the default profile). */
 export function labelsOf(agent) {

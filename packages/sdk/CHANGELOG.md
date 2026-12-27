@@ -1,5 +1,34 @@
 # @altasystem/sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- 9d1816e: `alta lint` warns about what a quest file got wrong without a word until now: a `requires` that names no quest and no skill (`quest.requires`), a field of a quest or a step the format does not know (`quest.unknown-field`), a `giver`, an `act` or a skill that does not exist (`quest.unknown-name`). The JSON Schemas of the steps have the field `host`.
+
+### Patch Changes
+
+- bb3e8ee: `alta lint` names a field of the wrong type (a number where a list goes, an empty entry) where it is written, in the
+  extensions Alta OS reads as in the core, instead of stopping on an exception. A folder with a link that loops is read
+  once. An archive that is not one is refused.
+- c4eb05d: The runtime contract gives the name for people of the agent that gets a plugin (`host.name`).
+- a2e8dec: A plugin listed alone says its title, its description and its categories in English and French (`extensions["ai.altasystem"]`), and a library shows it even without a category.
+- c33bf28: The type declarations are found under `"moduleResolution": "nodenext"` too: their relative imports carry their extension.
+- b146eee: `alta world dev` stages the quests and the universe a chart folder carries. `alta world new onboarding` writes `alta.onboarding/0.3`. Every rule the World's errors cite has its line in the errors page. `alta rollback` shows the needs of the release and only the sign-ins of its providers. `alta runtime test <id> --live` registers each instance's own Alta server before it checks that the agents are kept apart.
+
+## 0.17.0
+
+### Minor Changes
+
+- 571e1f8: An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+- 1b19c66: `mac.open-pane` opens four more panes of System Settings: `filevault`, `users`, `energy` and `login-items`. A new action, `mac.updates`, holds the new versions of macOS until a person installs them, or lets macOS install them by itself.
+- 3c59aaf: A new module, `remarkable-channel`, can be installed by a chart (`workflow.install`): the owner writes to the agents by hand on the reMarkable, and reads their answers on it.
+
+### Patch Changes
+
+- 5f4d375: The hint of a step `place-<agent>` gives the one name the place has on its channel, and the recap of an install says when a Telegram group is still to be made.
+- c20b2d7: The standard's page on repairs says the new rule of the guard: a repair whose three attempts failed is tried once more every six hours, as long as its proof fails.
+
 ## 0.16.0
 
 ### Minor Changes

@@ -47,6 +47,8 @@ describe("output", () => {
   it("a theme loads nothing from outside", () => {
     const css = (text: string) => fields(edit(() => {}), { ...readChartFolder(EXAMPLE), "digest.css": { size: text.length, text } });
     expect(css("h1 { background: url(data:image/png;base64,AA) }")).toEqual([]);
+    for (const x of ['h1 { background: url("data:image/png;base64,AA") }', "@font-face { src: url( 'data:font/woff2;base64,AA' ) }", 'li::before { content: "\\2014" }']) expect(css(x)).toEqual([]);
+    for (const x of ["h1 { background: u\\72 l(https://example.com/a.png) }", 'h1 { background: image-set("https://example.com/a.png" 1x) }', "@\\69mport 'a.css';"]) expect(css(x)).toEqual(["output.page.theme"]);
     for (const x of ["@import 'a.css';", "h1 { background: url(https://example.com/a.png) }", "</style><script>"]) expect(css(x)).toEqual(["output.page.theme"]);
   });
 

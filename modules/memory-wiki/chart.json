@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.18.3",
+  "version": "0.20.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -532,8 +532,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The question about which claims are true is asked again: the run stopped before it.",
-        "fr": "La question sur les affirmations vraies est de nouveau posée : l'exécution s'arrêtait avant."
+        "en": "What a later sentence ends is no longer told as current: a move, a stop, a change of mind. The older fact stays, as what was said before.",
+        "fr": "Ce qu'une phrase plus récente termine n'est plus donné comme actuel : un déménagement, un arrêt, un changement d'avis. Le fait ancien reste, comme ce qui était dit avant."
       }
     }
   }

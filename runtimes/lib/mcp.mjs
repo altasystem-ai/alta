@@ -11,8 +11,12 @@ const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const NAME = /^[a-z][a-z0-9-]{0,29}$/;
 export const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** The name of the environment variable a secret goes under: ALTA_MCP_<SERVER>_<KEY>, upper case. */
-export const varName = (name, key) => `ALTA_MCP_${name}_${key}`.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+/**
+ * The name of the environment variable a secret goes under: ALTA_MCP_<SERVER>_<KEY>, upper case. A dash of the server's
+ * name is written `__`: the key `API-KEY` of `acme` and the key `KEY` of `acme-api` are two variables, never one secret
+ * sent to both servers.
+ */
+export const varName = (name, key) => `ALTA_MCP_${name.replaceAll("-", "__")}_${key}`.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
 
 /** The secret values of the entry: [where, key, arg] for each `{ secret }`. */
 export function secretSlots(a) {

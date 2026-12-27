@@ -4,4 +4,4 @@
 // STUB: says yes. Replace with the real work; keep the contract of scripts/step.mjs.
 import "./step.mjs";
 
-console.log(JSON.stringify({ verdict: "yes", note: "video checked (stub)" }));
+console.log(JSON.stringify({ verdict: "yes", note: { en: "video checked (stub)", fr: "vidéo vérifiée (essai)" } }));

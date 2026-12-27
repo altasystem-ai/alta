@@ -41,6 +41,7 @@ import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { catalogFolders, catalogFrom, catalogPlaces, refusedBy, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { noteRevision, unlayRemoved } from "./module-files.mjs";
+import { notePaused } from "../automations/paused.mjs";
 import { agentTexts as renderAgentTexts, RENDER, withAnswers } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
@@ -197,6 +198,8 @@ function onMainFor(c, scope) {
   if (r) return Array.isArray(r.main) ? r.main : [];
   return SP.onMainAgents(c, spaceCharts(scope, c.id));
 }
+/** An agent's name for people, from its name in the runtime; that one when nothing here names it. */
+const agentTitle = name => (name === SP.MAIN_AGENT ? { ...SP.MAIN_TITLE } : hostAgents().find(a => a.name === name)?.title ?? name);
 /** Why a plugin installed alone stays with the agent it was given to. */
 const movedPlugin = (id, had, has) => `${id} was given to the agent ${had}: remove it, then add it again for ${has}`;
 /**
@@ -347,16 +350,18 @@ export function catalog(host, space, demo) {
       installable: off ? { ok: false, reason: "NotOffered", detail: off } : P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
-      // are off, `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
+      // are off, `left` when the owner went back from it (it waits for them, or for a newer one), `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
       // automatic update takes it. A version this machine cannot take is not announced: a tool of other charts comes
       // with them, and no update of it alone would ever run.
-      ...(r && have[id] && !off && P.installability(c, host).ok && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
+      ...(r && have[id] && !off && P.installability(c, host).ok && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : K.wasLeft(r, c.version) ? "left" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
       // Asked when it is added though it has a default: which agent gets it, on a machine of several.
       ...(!r && !demo && several() && X.pluginAlone(c) ? { ask: [X.GUEST_VALUE] } : {}),
+      // The agent that has it, by the name its owner knows.
+      ...(r && !demo && X.pluginAlone(c) ? { valueNames: { [X.GUEST_VALUE]: agentTitle(SP.hostOf(SP.guestAgents(c)[0], r.values)) } } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
@@ -839,10 +844,13 @@ function record(id, scope, before, fields) {
   const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
-  const { retiring: _r, undone: _u, ...own } = fields;
-  const retiring = retiringAfter(before, releaseChart(fields));
+  const { retiring: _r, undone: _u, paused: _p, left: _l, ...own } = fields;
+  const chart = releaseChart(fields), retiring = retiringAfter(before, chart);
+  // What was turned off stays off (server/automations/paused.mjs), as long as the chart has it.
+  const paused = (before?.paused ?? []).filter(k => (chart?.automations ?? []).some(a => a.key === k));
+  const left = K.leftVersion(before, fields.version, fields.reason);
   const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...own,
-    ...(retiring.length ? { retiring } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
+    ...(retiring.length ? { retiring } : {}), ...(paused.length ? { paused } : {}), ...(left ? { left } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
@@ -851,6 +859,14 @@ function record(id, scope, before, fields) {
   rmSync(addingPath(id, scope), { force: true });   // added now: its answers are the release's
   noteRevision(rec, before);
   return rec;
+}
+
+/** The automations of an instance that were turned off and stay so (server/automations/paused.mjs), written in place. */
+export function setPaused(id, scope, keys) {
+  const r = release(id, scope);
+  if (!r || r.removing || K.canonicalJson(r.paused ?? []) === K.canonicalJson(keys)) return;
+  const { paused: _, ...rest } = r;
+  writePrivate(releasePath(id, scope), { ...rest, ...(keys.length ? { paused: keys } : {}) });
 }
 
 /** Refuses an upgrade or a rollback whose chart says another scope than the installed one (409 ScopeChanged). */
@@ -1020,7 +1036,10 @@ const spaceOf = scope => (scope === MACHINE ? null : spaceOfScope(scope));
  * (RFC 0023 §9). Nothing for the machine scope.
  */
 function spacePlanOptions(c, scope, bindings) {
-  if (scope === MACHINE) { const onMain = onMainFor(c, scope); return onMain.length ? { onMain } : {}; }
+  if (scope === MACHINE) {
+    const onMain = onMainFor(c, scope);
+    return { ...(onMain.length ? { onMain } : {}), ...(X.pluginAlone(c) ? { agentNames: Object.fromEntries(hostAgents().flatMap(a => (a.title?.en && a.title?.fr ? [[a.name, a.title]] : []))) } : {}) };
+  }
   // A project instance (RFC 0029 §3): its space and project; it has no agent, so it talks to no one.
   if (isProjectScope(scope)) return scopeFields(scope);
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
@@ -1083,6 +1102,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   }
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
+  await notePaused(id, scope);
   const before = release(id, scope);
   if (before) { refuseScopeChange(before, c); refuseMainChange(before, c, scope, values); }
   else refuseInSpace(c, scope);
@@ -1170,6 +1190,34 @@ export async function update({ id, space, version, revision }, host, { drivable 
   return admit({ id, ...keptFor(r, c), ...at }, host, { drivable, driven: true });
 }
 
+/**
+ * The hours of an installed chart changed in the conversation that personalises it (server/charts/hours.mjs, alta-chart
+ * §9a): `next`, the release its new revision would be, for the caller to write its automations with; then `write()`
+ * records it (reason `change`: same version, files and bindings). `autos`: the keys of the automations it changes.
+ * @param {string} id @param {string} scope @param {Record<string, string>} hours
+ */
+export function hoursChange(id, scope, hours) {
+  const r = release(id, scope), c = releaseChart(r);
+  if (!r || r.removing || c?.id !== id) throw err(409, `${id} is not installed here`, { reason: "NotInstalled" });
+  const p = Object.entries(hours).flatMap(([v, x]) => V.answerProblems(c.values, v, x));
+  if (p.length) throw err(400, p.join("; "), { problems: p });
+  const no = K.revisionRefusal(r, r.version, "change");
+  if (no) throw err(409, no.detail, { reason: no.refusal });
+  if (r.updating || Object.values(r.conditions ?? {}).some(x => x?.state === "Running")) throw err(409, `${id} is being installed or updated now`, { reason: "NotReady" });
+  const values = Object.entries(hours).reduce((all, [v, x]) => V.afterAnswer(c.values, all, v, x), r.values ?? {});
+  const autos = rewrittenAutomations(r, c, releaseFolder(r), values);
+  return {
+    autos, next: { ...r, values, revision: (r.revision ?? 1) + 1 },
+    write() {
+      const now = unmoved(id, scope, r);
+      // No step runs again: what was seen of its parts still holds.
+      const { replaced: _p, from: _f, installedAt: _i, revision: _v, valuesDigest: _d, labels: _l, ...keep } = now;
+      const labels = carriedLabels(now, c, undefined, autos);
+      return record(id, scope, now, { ...keep, ...(labels ? { labels } : {}), values, reason: "change" });
+    },
+  };
+}
+
 /** The updates the server drives and has not finished: { id, space, rewrite } of each (`updating` in its release). */
 export function updatesLeft() {
   return instances().flatMap(({ id, scope }) => {
@@ -1193,8 +1241,8 @@ export function requiredLeft(id, space) {
 }
 
 /**
- * Automatic updates: each installed chart the catalog has in a newer version, and whose updates are on (not pinned),
- * is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
+ * Automatic updates: each installed chart the catalog has in a newer version, whose updates are on (not pinned) and
+ * whose owner did not go back from that version (`left`), is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
  * steps of the new revision are then planned and agreed like any other. Returns what was tried, one row per chart.
  * @param {any} host
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean> }} [opts]
@@ -1537,6 +1585,7 @@ export async function changePlan({ id, need, provider, space }, host, { kept = f
  * the new provider's word. `revision`: the current revision the plan was made for (409 `Stale` when it moved).
  */
 export async function change({ id, need, provider, revision, space }, host) {
+  await notePaused(id, scopeOfInstalled(id, space));
   const { r, scope, c, n, p, kind, changed, ready } = await changeOf({ id, need, provider, space }, host);
   if (!ready) throw err(409, `${id} is not ready yet: its need step changes the current revision (POST /api/charts/answer)`, { reason: "NotReady" });
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
@@ -1577,9 +1626,10 @@ export function rollbackPlan({ id, revision, space }, host) {
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
   const owned = ownerConflicts(c, scope);
-  return { chart: c, space: scope, values: all, installable: P.installability(c, host),
+  const bindings = releaseBindings(c, r, host);
+  return { chart: c, space: scope, values: all, ...(c.needs ? { bindings } : {}), installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: ownRuntime(c, installed(scope)), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiringParts(retiringAfter(r, c), c, scope) }),
+    plan: P.installPlan(c, { values: all, installed: ownRuntime(c, installed(scope)), rollback: { from: r.version }, bindings, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, bindings), retired: retiringParts(retiringAfter(r, c), c, scope) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all) };
 }

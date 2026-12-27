@@ -14,8 +14,8 @@ const copyOf = asked => {
   return own ? { from: "folder", name: own } : sent ? { from: "inbox", name: sent } : null;
 };
 let found;
-try { found = readJson(join(input.reads.found, "sources.json")).items; } catch { fail("the list of sources is missing or is not JSON (sources.json)"); }
-if (!Array.isArray(found)) fail('sources.json is { "items": [ … ] }');
+try { found = readJson(join(input.reads.found, "sources.json")).items; } catch { fail("the list of sources is missing or is not JSON (sources.json)", "la liste des sources manque ou n'est pas du JSON (sources.json)"); }
+if (!Array.isArray(found)) fail('sources.json is { "items": [ … ] }', 'sources.json a la forme { "items": [ … ] }');
 
 const KIND = { article: "articles", podcast: "podcasts", video: "videos" };
 const LABEL = { article: "Article", podcast: "Podcast", video: "Video" };
@@ -57,10 +57,23 @@ for (const name of named ? [] : given) if (!sources.some(s => s.copy?.name === n
   seen.add(id);
   sources.push({ id, title, author: "", form: "book", copy: { from: "inbox", name }, by: "person", kind: "", part: "", why: "sent with this run" });
 }
-if (!sources.length) fail(`no source to read${left.length ? `: ${left.slice(0, 5).map(l => `${l.id || l.title} (${l.why})`).join(", ")}` : ""}`);
+// Why a source is left out: the list, which the agents read, keeps the English words; the note gives both.
+const WHY_FR = {
+  "no id or no title": "sans identifiant ou sans titre",
+  "listed twice": "dans la liste deux fois",
+  "already noted": "déjà noté",
+  "no such file among the owner's books": "aucun fichier de ce nom parmi les livres du propriétaire",
+  "a kind of source not chosen": "un type de source non choisi",
+  "no public https address": "pas d'adresse https publique",
+  "a video that is not on YouTube": "une vidéo qui n'est pas sur YouTube",
+  "more than 50 sources": "plus de 50 sources",
+  "the same book in another format": "le même livre dans un autre format",
+};
+const leftOut = lang => (left.length ? `${lang === "fr" ? " :" : ":"} ${left.slice(0, 5).map(l => `${l.id || l.title} (${lang === "fr" ? WHY_FR[l.why] : l.why})`).join(", ")}` : "");
+if (!sources.length) fail(`no source to read${leftOut("en")}`, `aucune source à lire${leftOut("fr")}`);
 // A book of the folder in a format that is not read is named, with the reason.
 for (const name of known.unread) left.push({ id: "", title: line(name, 120), why: /\.(azw|kfx|acsm)$/i.test(name) ? "a store's format, usually protected" : `a format that is not read (${name.split(".").pop().toLowerCase()})` });
 writeJson(join(out, "sources.json"), { sources, left });
 // What a person chooses among: the kind first, so that a book is told from a video at a glance.
 writeJson(join(out, "items.json"), { items: sources.map(s => ({ id: s.id, title: line(`${LABEL[s.form] ?? (s.copy ? "Book, owned" : "Book")} · ${s.title}${s.author ? ` · ${s.author}` : ""}`, 120) })) });
-done(`${sources.length} sources${left.length ? `, ${left.length} left out` : ""}`);
+done(`${sources.length} sources${left.length ? `, ${left.length} left out` : ""}`, `${sources.length} sources${left.length ? `, ${left.length} laissées de côté` : ""}`);

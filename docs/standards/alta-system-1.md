@@ -171,8 +171,8 @@ an install goes on. Health is derived from them by one table (`CONDITION_HEALTH`
 
 ### Reasons
 
-A reason (`SYSTEM_REASONS`) is one of the closed list of alta-chart §14 (`CONDITION_REASONS`), or one of the five
-reasons of a difference (`SYNC_REASONS`):
+A reason (`SYSTEM_REASONS`) is one of the closed list of alta-chart §14 (`CONDITION_REASONS`), one of the five
+reasons of a difference (`SYNC_REASONS`), or the reason of a failed run (`RUN_REASONS`, `LastRunFailed`):
 
 | Reason | When | Health |
 |---|---|---|
@@ -195,7 +195,7 @@ compared):
 |---|---|---|---|
 | `agent` | each agent of the chart whose `when` holds, and the main agent (`main`) of a `system` chart | present; its owner label names this chart and this revision | `true`, `false` when missing |
 | `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present: a skill an agent's entry lists (`agents[].skills`, RFC 0027) among the skills of each such agent whose `when` holds (the runtime's entries with that `agent`, by its runtime name; for the main agent, those with no `agent` too), any other among the main agent's (entries with no `agent`); its version, when the chart pins one | the two versions when they differ |
-| `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran; in a project instance, or for the main agent, present only when such a part is wanted (alta-chart-extensions-0.2 §3b, §9) | always its `on` or `off` |
+| `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran, and its owner did not turn it off (the release's `paused`); in a project instance, or for the main agent, present only when such a part is wanted (alta-chart-extensions-0.2 §3b, §9) | always its `on` or `off` |
 | `connection` | each need of the chart | the release has a binding for it | `true`, `false` when missing |
 | `proof part/<id>` | each part with a `proof` list | its `check` (section 2 above) | none |
 
@@ -420,7 +420,7 @@ Signin = {
 
 | Field | Rule |
 |---|---|
-| `accounts` | no | an account of a provider only (RFC 0039 §1, `core/system/accounts.ts`), 0 to 8 (empty: the runtime keeps this AI's logins and holds none, so the account is not connected and an account is added with `account.add`; absent: the runtime keeps no login of it): the runtime's answer to `accounts` ([alta-runtime-0.1](alta-runtime-0.1.md) §3.4) in the owner's order (the machine's accounts file `~/.config/alta/accounts.json`, `alta.accounts/0.1`, `{ schema, providers: { <provider>: { order: [ids] } } }`), then the logins it does not name; `signed-out`, `limited` while the runtime will not use it, the first of the others `in-use`, the rest `ready`. The runtime switches to the next at the limit and comes back to the first as soon as its limit resets. Rule `system.connection` |
+| `accounts` | optional: an account of a provider only (RFC 0039 §1, `core/system/accounts.ts`), 0 to 8 (empty: the runtime keeps this AI's logins and holds none, so the account is not connected and an account is added with `account.add`; absent: the runtime keeps no login of it): the runtime's answer to `accounts` ([alta-runtime-0.1](alta-runtime-0.1.md) §3.4) in the owner's order (the machine's accounts file `~/.config/alta/accounts.json`, `alta.accounts/0.1`, `{ schema, providers: { <provider>: { order: [ids] } } }`), then the logins it does not name; `signed-out`, `limited` while the runtime will not use it, the first of the others `in-use`, the rest `ready`. The runtime switches to the next at the limit and comes back to the first as soon as its limit resets. Rule `system.connection` |
 | `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row, an account or a part of the machine; the same `id` and `renew` once |
 | `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
 | `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |
@@ -573,7 +573,7 @@ Counts only: never the voiceprint, a recording or its name. Every problem is `sy
 
 | Field | Required | Rule |
 |---|---|---|
-| `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
+| `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart, and one per sign-in of its own) or `proof` |
 | `id` | yes | `<target>/<space or machine>/<chart>/<kind>/<local id>` (section 5) |
 | `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md), "Texts address nobody") |
 | `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §9), absent when the chart gives none |

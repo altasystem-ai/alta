@@ -44,13 +44,13 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
   }, [source, reload]);
   const addLabel = view === "accounts" ? t(lang, "accounts.add") : t(lang, "sources.add");
   // The sign-ins of these connections read again now (RFC 0038 §3): only when one of them lists sign-ins.
-  const [checking, setChecking] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [checking, setChecking] = useState<"idle" | "busy" | "failed" | { at: Date }>("idle");
   const kind = view === "accounts" ? "account" : "source";
   const signed = (doc?.connections ?? []).some(c => c.kind === kind && c.signins?.length);
   const check = useCallback(() => {
     if (!source.checkSignins) return;
     setChecking("busy");
-    source.checkSignins().then(() => { setChecking("done"); reload(); }, () => setChecking("failed"));
+    source.checkSignins().then(() => { setChecking({ at: new Date() }); reload(); }, () => setChecking("failed"));
   }, [source, reload]);
   const action = (
     <span className="sys-actions">
@@ -61,7 +61,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
       )}
       <button type="button" className="sys-primary sys-add" data-act="add" onClick={() => setOpen({ drawer: "add" })}><span aria-hidden="true">+</span> {addLabel}</button>
       {checking === "failed" && <span className="system-quiet" role="alert">{t(lang, "signins.failed")}</span>}
-      {checking === "done" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: new Date().toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
+      {typeof checking === "object" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: checking.at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
     </span>
   );
   // The proof of a run: an add, a login the document did not hold when it opened (the runtime's logins read again

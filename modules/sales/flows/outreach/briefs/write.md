@@ -19,4 +19,4 @@ no attachment, no tracking link.
 
 The flow then lays each email out for the owner from this file, exactly as it will leave.
 
-End with `{"note":"<how many first emails, how many follow-ups>"}`.
+End with `{"note":{"en":"<n> first emails, <n> follow-ups","fr":"<n> premiers e-mails, <n> relances"}}`.

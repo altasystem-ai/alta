@@ -28,6 +28,7 @@ import { noteAnswer } from "../decisions/store.mjs";
 import { addFlow, approve, flowKey, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 import { flowSpace } from "../lib/charts.mjs";
+import { core } from "../lib/core.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
@@ -39,7 +40,8 @@ process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); throw
 const out = s => process.stdout.write(s + "\n");
 const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(code); };
 
-// The language of the step titles: French when the system speaks it (LANG fr_*), else English.
+const { saidIn } = await core("flows/said.ts");
+// The language of the step titles and of what the steps say: French when the system speaks it (LANG fr_*), else English.
 const LANG = /^fr/i.test(process.env.LANG ?? "") ? "fr" : "en";
 const HELP = `alta-flow: check, approve, start and follow flows on this machine
   add <folder>                       add the flow to this machine (replaces the same id)
@@ -60,7 +62,7 @@ const ENDED = ["done", "failed", "cancelled"];
 const answerHint = (run, key, ask) => ask === "review" ? `npx alta-flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "pick" ? `npx alta-flow answer ${run} ${key} --pick <id,id>   (the ids of items.json)` : ask === "text" ? `npx alta-flow answer ${run} ${key} --text "<text>"` : `npx alta-flow answer ${run} ${key} --files <path>…`;
 function show(run) {
   const { flow } = runFlow(run.id);
-  out(`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${run.error}` : ""}`);
+  out(`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${saidIn(R.runError(run), LANG)}` : ""}`);
   const order = flow.steps.map(s => s.id);
   const keys = Object.keys(run.steps).sort((a, b) => order.indexOf(run.steps[a].step) - order.indexOf(run.steps[b].step) || a.localeCompare(b));
   for (const key of keys) {
@@ -70,10 +72,10 @@ function show(run) {
     const state = ENDED.includes(run.state) && (r.state === "running" || r.state === "asking") ? "stopped" : r.state;
     // a person asked again (the work came back after a later no): said, so a re-ask is never taken for the first ask
     const again = s.by === "human" && state === "asking" && r.attempt > 1 ? `asked again (time ${r.attempt})` : "";
-    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.until && r.state === "waiting" ? `begins again at ${new Date(r.until).toLocaleString()} at the latest: ${r.error}` : r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
+    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" && r.note ? saidIn(r.note, LANG) : "", r.until && r.state === "waiting" ? `begins again at ${new Date(r.until).toLocaleString()} at the latest: ${saidIn(r.error, LANG)}` : r.error ? `error: ${saidIn(r.error, LANG)}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
     if (state === "failed" && run.state !== "cancelled") out(`      once the cause is fixed: npx alta-flow retry ${run.id}   (a corrected script: --flow <folder | id>)`);
-    if (state === "asking" && s.by !== "human" && /^block:/.test(r.note ?? "")) out(`      waits for the block ${r.note.slice(6)} of its space: the owner confirms it (alta knowledge show)`);
+    if (state === "asking" && R.heldForBlocks(r)) out(`      waits for the block ${r.block} of its space: the owner confirms it (alta knowledge show)`);
     else if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
   out(`  folder: ${runDir(run.id)}`);

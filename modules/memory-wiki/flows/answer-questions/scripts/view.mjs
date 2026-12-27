@@ -49,7 +49,7 @@ export function viewOf(home) {
     source: readJsonOr(join(home, "state/brain.json"), undefined)?.source,
     counts: { sources: kept.length, read: kept.filter(s => s.state === "extracted").length, kinds: [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 40) },
     stopped: budget(home).choice === "stop" ? true : undefined,
-    followed: FOLLOWED.filter(([id]) => follow[id]).map(([id, title]) => { const f = follow[id]; return only({ id, title, on: f.on === true, looked: f.checked, arrived: f.arrived, taken: taken[id] ?? 0, waiting: Number(f.waiting) || 0, problem: clip(f.problem, 400) }); }),
+    followed: FOLLOWED.filter(([id]) => follow[id]).map(([id, title]) => { const f = follow[id]; return only({ id, title, on: f.on === true, looked: f.checked, arrived: f.arrived, taken: taken[id] ?? 0, waiting: Number(f.waiting) || 0, problem: f.problem && { en: clip(f.problem.en, 400), fr: clip(f.problem.fr, 400) } }); }),
     questions: questions(home).slice(0, 200).map(q => only({ statement: clip(q.statement, 400) ?? q.id, why: clip(q.why, 800) })),
   });
 }

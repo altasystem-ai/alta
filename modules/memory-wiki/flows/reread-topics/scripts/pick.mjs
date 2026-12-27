@@ -61,11 +61,13 @@ const r = await locked(home, () => {
   return { moved: moved.length, subjects, sources: chosen.size };
 });
 
-let said = "";
+let asked = { en: "", fr: "" };
 if (r.sources) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: r.sources }, { space: input.space ? spaceOf(input) : undefined });
-  said = e.ok ? "; the import was asked for" : `; the import was not asked for, it reads them at its next run: ${e.error}`;
+  asked = e.ok ? { en: "; the import was asked for", fr: " ; l'import a été demandé" }
+    : { en: `; the import was not asked for, it reads them at its next run: ${e.error.en}`, fr: ` ; l'import n'a pas été demandé, il les lira à sa prochaine exécution : ${e.error.fr}` };
 }
 writeJson(join(out, "pick.json"), r);
-if (r.waits) done(r.waits === "stop" ? "nothing is read: reading is stopped until the owner chooses how much is read in a day" : "nothing more is read today: the limit of the day is reached");
-done(`${r.moved} subjects moved, ${r.sources} older sources to read again for ${r.subjects} of them${said}`);
+if (r.waits) done(...(r.waits === "stop" ? ["nothing is read: reading is stopped until the owner chooses how much is read in a day", "rien n'est lu : la lecture est arrêtée tant que le propriétaire n'a pas choisi combien lire par jour"]
+  : ["nothing more is read today: the limit of the day is reached", "rien de plus n'est lu aujourd'hui : la limite du jour est atteinte"]));
+done(`${r.moved} subjects moved, ${r.sources} older sources to read again for ${r.subjects} of them${asked.en}`, `${r.moved} sujets ont bougé, ${r.sources} sources plus anciennes à relire pour ${r.subjects} d'entre eux${asked.fr}`);

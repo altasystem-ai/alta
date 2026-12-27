@@ -161,7 +161,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.8.17",
+      "version": "0.8.19",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -699,7 +699,7 @@
     {
       "chart": "team-lead",
       "space": "bakery",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -726,7 +726,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.3.6",
+      "version": "0.3.7",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

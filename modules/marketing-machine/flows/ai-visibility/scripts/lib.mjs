@@ -12,15 +12,18 @@ export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`); }
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -48,19 +51,19 @@ export function git(dir, ...args) {
  */
 export function siteFolder(target) {
   const raw = target?.folder;
-  if (typeof raw !== "string" || !raw.trim()) fail("The block site gives no git folder for the site: write its path there, then start again.");
+  if (typeof raw !== "string" || !raw.trim()) fail("The block site gives no git folder for the site: write its path there, then start again.", "Le bloc site ne donne pas de dossier git pour le site : y écrire son chemin, puis recommencer.");
   const given = raw.trim().replace(/^~(?=\/|$)/, homedir());
-  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);
+  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`, `Le dossier du site doit être un chemin absolu : ${given}`);
   let real;
-  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }
-  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);
+  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`, `Le dossier du site n'existe pas : ${given}`); }
+  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`, `Le dossier du site n'est pas un dossier : ${given}`);
   const home = realpathSync(homedir());
   const rel = relative(home, real);
-  if (!rel || rel.startsWith("..") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);
-  if (rel.split(sep)[0].startsWith(".")) fail(`The site's folder is in a hidden folder of the home: ${given}`);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`, `Le dossier du site doit être dans le dossier personnel : ${given}`);
+  if (rel.split(sep)[0].startsWith(".")) fail(`The site's folder is in a hidden folder of the home: ${given}`, `Le dossier du site est dans un dossier caché du dossier personnel : ${given}`);
   const top = git(real, "rev-parse", "--show-toplevel");
-  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);
-  if (realpathSync(top.out.split("\n").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);
+  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`, `Le dossier du site n'est pas un dossier git : ${given}`);
+  if (realpathSync(top.out.split("\n").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`, `Le dossier du site doit être le sommet de son dossier git : ${top.out}`);
   return real;
 }
 
@@ -72,7 +75,7 @@ export function syncBranch(target) {
   const b = typeof target?.push === "string" ? target.push.trim() : "";
   if (!b) return undefined;
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/.test(b) || b.includes("..") || b.includes("//") || b.endsWith("/") || b.endsWith(".lock"))
-    fail(`The synced branch named in the block site is not a branch name: ${b}`);
+    fail(`The synced branch named in the block site is not a branch name: ${b}`, `La branche synchronisée nommée dans le bloc site n'est pas un nom de branche : ${b}`);
   return b;
 }
 
@@ -80,9 +83,9 @@ export function syncBranch(target) {
 export function startPoint(site, push) {
   if (!push) return "HEAD";
   const got = git(site, "fetch", "--no-tags", "origin", `refs/heads/${push}`);
-  if (got.code !== 0) fail(`git could not read the branch ${push} of the site's remote origin: ${got.out}`);
+  if (got.code !== 0) fail(`git could not read the branch ${push} of the site's remote origin: ${got.out}`, `git n'a pas pu lire la branche ${push} du dépôt distant origin du site : ${got.out}`);
   const head = git(site, "rev-parse", "--verify", "FETCH_HEAD^{commit}");
-  if (head.code !== 0) fail(`The branch ${push} of the site's remote origin has no commit.`);
+  if (head.code !== 0) fail(`The branch ${push} of the site's remote origin has no commit.`, `La branche ${push} du dépôt distant origin du site n'a aucun commit.`);
   return head.out.split("\n").pop();
 }
 
@@ -100,7 +103,13 @@ export function freeBranch(site, name) {
 export function pushTo(tree, push, local) {
   const sent = git(tree, "push", "--no-verify", "origin", `HEAD:refs/heads/${push}`);
   const commit = git(tree, "rev-parse", "HEAD").out.split("\n").pop();
-  if (sent.code !== 0) return { ok: false, commit, why: `the remote refused the push to ${push}, the commit stays on the branch ${local}: ${sent.out.split("\n").slice(-2).join(" ").slice(0, 200)}` };
+  if (sent.code !== 0) {
+    const answer = sent.out.split("\n").slice(-2).join(" ").slice(0, 200);
+    return { ok: false, commit, said: {
+      en: `the remote refused the push to ${push}, the commit stays on the branch ${local}: ${answer}`,
+      fr: `le dépôt distant a refusé l'envoi vers ${push}, le commit reste sur la branche ${local} : ${answer}`,
+    } };
+  }
   return { ok: true, commit };
 }
 
@@ -125,9 +134,12 @@ export function inside(root, rel) {
 /** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */
 export function secret(name) {
   const v = process.env[name];
-  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);
+  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`, `Le secret ${name} manque : l'ajouter là où sont gardés les secrets des flows.`);
   return v;
 }
+
+/** A call that failed: `error` for the files of the run, `said` for the people, in the two languages. */
+const refusal = (status, en, fr) => ({ ok: false, status, error: en, said: { en, fr } });
 
 /** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */
 export async function call(url, { method = "GET", headers = {}, body, form } = {}) {
@@ -135,12 +147,13 @@ export async function call(url, { method = "GET", headers = {}, body, form } = {
   if (form) { init.body = new URLSearchParams(form); }
   else if (body !== undefined) { init.body = JSON.stringify(body); init.headers["content-type"] = "application/json"; }
   let res;
-  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }
+  try { res = await fetch(url, init); } catch (e) { return refusal(0, `no answer from ${new URL(url).host} (${e.name})`, `pas de réponse de ${new URL(url).host} (${e.name})`); }
   let data;
   try { data = await res.json(); } catch { data = undefined; }
   if (!res.ok) {
     const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;
-    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };
+    const answer = `${res.status}: ${String(msg).slice(0, 200)}`;
+    return { ...refusal(res.status, `${new URL(url).host} answered ${answer}`, `${new URL(url).host} a répondu ${answer}`), data };
   }
   return { ok: true, status: res.status, data };
 }

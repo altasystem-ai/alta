@@ -175,7 +175,7 @@ export const make = (manifest, update) => {
         title: update ? say("Update Hermes Agent", "Mettre à jour Hermes Agent") : say("Install Hermes Agent", "Installer Hermes Agent"),
         command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v1.0.8, sha256 checked); hermes gateway install --start-now; hermes plugins enable alta-link`,
         writes: ["~/.hermes/", "~/.local/bin/hermes", "~/.zshrc, ~/.zprofile (a PATH line)", "the gateway's login service"],
-        undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; the game never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; le jeu n'efface jamais rien.") },
+        undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; Alta never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; Alta n'efface jamais rien.") },
       };
       if (update && !d.present) return { ...base, blocked: say("Hermes Agent is not on this machine: it is installed first.", "Hermes Agent n'est pas sur cette machine : il s'installe d'abord.") };
       if (update && !has(d)) return { ...base, command: `${base.command.split(";")[0]}; hermes gateway restart --yes`,
