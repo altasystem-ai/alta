@@ -25,6 +25,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/chart.ts`](./charts-chart) | 69 | The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): |
+| [`core/charts/extension-shape.ts`](./charts-extension-shape) | 2 | The shape of what Alta OS reads in the extensions of a chart (`ai.altasystem.engine`, `.output`, `.store`): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 38 | What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 38 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
