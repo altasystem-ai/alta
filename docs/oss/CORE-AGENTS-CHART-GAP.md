@@ -97,8 +97,8 @@ its own, not `outside`; its ready proofs show the agents the part `agents` of `a
   (`chart.path` accepts them). The engine does not read `agents/automations/` (its globs are
   `agents/*/automation/*.json`).
 - **Not done**: renaming `automation/` to `automations/` and dropping the job JSON for the chart fields. The engine
-  reads those paths in `alta-bootstrap` (`automation_templates`, `template_for_key`), `engine/lib/automation_templates.py`
-  and the owner's merge guard (`test-automation-path-at-merge.sh`); live jobs carry their `declarationKey`.
+  reads those paths in `alta-bootstrap` (`automation_templates`, `template_for_key`), `engine/lib/automation_templates.py`;
+  live jobs carry their `declarationKey`.
 - **Decision**: declaration done; rename needs a real machine.
 
 ## 6. Exec allow-list
