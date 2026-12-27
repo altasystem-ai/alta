@@ -8,7 +8,7 @@ Package an agent as an Agent Chart. Alta OS installs it, proves that every part 
 
 Alpha · Mac app for Apple silicon (macOS 13 or later) · Linux server in alpha · Cloud coming soon
 
-[Download for Mac](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24) ·
+[Download for Mac](https://github.com/altasystem-ai/alta/releases/latest) ·
 [Docs](https://docs.altasystem.ai) ·
 [Quickstart](https://docs.altasystem.ai/start/quickstart) ·
 [Store](https://registry.altasystem.ai)
@@ -17,7 +17,7 @@ Alpha · Mac app for Apple silicon (macOS 13 or later) · Linux server in alpha 
 
 <img src="docs/media/alta-os-setup.gif" alt="The Alta OS setup on a Mac: pick the agent, pick Claude and sign in, pick a memory, name the agent, install. The agent is ready." width="900">
 
-<sub>The setup of Alta OS 0.2.24, in demo mode: nothing is installed.</sub>
+<sub>The setup of Alta OS, in demo mode: nothing is installed.</sub>
 
 </div>
 
@@ -43,7 +43,7 @@ There are two ways in: [run an agent](#run-an-agent) with the Mac app, or
 
 For a person who wants an agent on a Mac. It needs Apple silicon (M1 or later) and macOS 13 or later, and no terminal.
 
-1. Download the `.dmg` of the [Alta OS 0.2.24 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24).
+1. Download the `.dmg` of the [latest release](https://github.com/altasystem-ai/alta/releases/latest).
 2. Move **Alta OS** to Applications and open it.
 3. Answer the Setup: the agent (OpenClaw today), the AI it thinks with (a Claude or ChatGPT subscription, or a model
    that runs on the Mac), its memory and its name. The last screen lists every program the install adds, and
