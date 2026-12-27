@@ -58,7 +58,8 @@ describe("release history, pure", () => {
 describe("history, rollback, pin, edited files, inspect: through the server and alta", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
   const charts = join(work, "charts"), chart = join(charts, "teaser-editor");
-  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  // No automatic update while it runs: its first round, 30 s after the start, would upgrade the release rolled back.
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts, ALTA_CHART_UPDATES_AFTER_MS: "3600000" });
   // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
   writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
