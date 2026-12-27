@@ -14,11 +14,16 @@ import { checkWorkflow, loadWorkflows, triggers } from "../scripts/ci/check-work
 import { checkPr, publisherOf, changedFiles, compareVersions, readCodeowners, stage } from "../registry/tools/check-pr.mjs";
 // @ts-ignore: plain ESM script
 import { checkoutOne, pointerProblems } from "../registry/tools/checkout-sources.mjs";
+// @ts-ignore: plain ESM script
+import { pluginId } from "../registry/tools/read-chart.mjs";
+// @ts-ignore: plain ESM script
+import { completeModeration } from "../registry/tools/audit-text.mjs";
 import { check } from "../tools/cli/src/check";
 // alta lint as it ships: with World's scope (the charts carry an alta.world extension).
 import "../tools/cli/src/world/index";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
+import { pluginChartId } from "../core/plugins/chart";
 import { treeDigest } from "../packages/sdk/src/index";
 import { readTree } from "../packages/sdk/src/node";
 
@@ -42,7 +47,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "index-key.pub", "pages/index.html", "pages/404.html", "pages/_headers", "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/keep-archives.mjs", "tools/check-pages.mjs", "tools/point-alta.mjs", "tools/needs.mjs",
+      "index-key.pub", "pages/index.html", "pages/404.html", "pages/_headers", "sources/README.md", "tools/check-pr.mjs", "tools/read-chart.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/keep-archives.mjs", "tools/check-pages.mjs", "tools/point-alta.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);
@@ -311,6 +316,52 @@ describe("a pointer, end to end: checkout at its commit, check-pr, then alta rep
     edit(join(staged, "sources/pocket-notes.json"), (p) => { p.sha256 = "a".repeat(64); });
     const bad = await buildIndex(staged, { checkouts, commit: "6".repeat(40) }, ROOT);
     expect(bad.problems.join("\n")).toMatch(/tree digest/);
+  });
+
+  it("lists an Agent Plugin alone: fetched, checked, audited and indexed from its plugin.json", async () => {
+    const { dir, base, head } = pr();
+    const src = join(dir, "publisher-repo");
+    mkdirSync(join(src, "tides/skills/tide-table"), { recursive: true });
+    writeFileSync(join(src, "tides/plugin.json"), JSON.stringify({ $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", name: "tides", version: "1.0.0", description: "Reads a tide table.", author: { name: "Example publisher" }, license: "MIT" }));
+    writeFileSync(join(src, "tides/skills/tide-table/SKILL.md"), "---\nname: tide-table\ndescription: Reads a tide table.\n---\n\n# The tide table\n\nSay the next high tide.\n");
+    const git = (...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: src, encoding: "utf8" }).trim();
+    git("init", "-q"); git("add", "."); git("commit", "-q", "-m", "plugin");
+    const sha256 = treeDigest(readTree(join(src, "tides")));
+    const ptr = { git: `file://${src}`, commit: git("rev-parse", "HEAD"), path: "tides", sha256 };
+    const checkouts = join(dir, "checkouts");
+    const before = process.env.ALTA_TEST_GIT;
+    process.env.ALTA_TEST_GIT = "1";
+    try {
+      expect(checkoutOne("tides", ptr, checkouts)).toEqual([]);
+      expect(checkoutOne("nothing", { ...ptr, path: "tides/skills" }, checkouts).join()).toMatch(/no chart\.json, and no plugin\.json/);
+    } finally { if (before === undefined) delete process.env.ALTA_TEST_GIT; else process.env.ALTA_TEST_GIT = before; }
+
+    writeFileSync(join(head, "sources/tides.json"), JSON.stringify(ptr));
+    expect(rules(checkPr({ base, head, author: "someone-else", checkouts }))).toEqual(["pr.publisher-login"]);
+    const r = checkPr({ base, head, author: "example-publisher", checkouts });
+    expect(r.problems).toEqual([]);
+    expect(r.charts).toMatchObject([{ id: "tides", version: "1.0.0", publisher: "example-publisher" }]);
+    expect(completeModeration(head, { checkouts }).moderation["tides@1.0.0"].audit.status).toBe("pass");
+
+    // A file named otherwise, and the same version with other files, are refused as they are for a chart.
+    cpSync(join(head, "sources/tides.json"), join(head, "sources/waves.json"));
+    cpSync(join(checkouts, "tides"), join(checkouts, "waves"), { recursive: true });
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts }))).toEqual(["pr.id"]);
+    rmSync(join(head, "sources/waves.json"));
+    writeFileSync(join(base, "sources/tides.json"), JSON.stringify({ ...ptr, commit: "1".repeat(40) }));
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts, baseCheckouts: checkouts }))).toContain("pr.version");
+    rmSync(join(base, "sources/tides.json"));
+
+    const staged = join(dir, "stage");
+    stage(r, { base, head }, staged);
+    edit(join(staged, "sources/tides.json"), (p) => { p.git = "https://git.example.org/example-publisher/tides"; });
+    const built = await buildIndex(staged, { checkouts, commit: "6".repeat(40), now: "2026-12-06T00:00:00Z" }, ROOT);
+    expect(built.problems).toEqual([]);
+    expect(built.index!.charts.tides).toMatchObject({ versions: [{ version: "1.0.0" }] });
+  });
+
+  it("gives a plugin the id the index build gives its chart", () => {
+    for (const n of ["tides", "Tide Tables", "claude-notes", "9lives", "a", "x".repeat(60)]) expect(pluginId(n)).toBe(pluginChartId(n));
   });
 });
 

@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve, normalize, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isPlugin } from "./read-chart.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return undefined; } };
 
@@ -49,7 +50,7 @@ export function checkoutOne(id, ptr, out) {
     return [`git could not fetch ${ptr.commit}: ${String(e.stderr ?? e.message).split("\n")[0]}`];
   }
   const from = join(tmp, ptr.path ?? ".");
-  if (!existsSync(join(from, "chart.json"))) return [`no chart.json at ${ptr.path ?? "the root"} of that commit`];
+  if (!existsSync(join(from, "chart.json")) && !isPlugin(from)) return [`no chart.json, and no plugin.json, at ${ptr.path ?? "the root"} of that commit`];
   const dest = join(out, id);
   if (existsSync(dest)) renameSync(dest, `${dest}.previous-${Date.now()}`);
   mkdirSync(out, { recursive: true });
