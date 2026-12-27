@@ -5,7 +5,7 @@
 
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkPackFiles, sha256, treeDigest, unpack } from "../../../packages/sdk/src/index";
+import { checkPackFiles, sha256, treeDigest, unpack, type PackFile } from "../../../packages/sdk/src/index";
 import { readChart } from "../../../packages/sdk/src/node";
 import { CHART_ID } from "../../../core/charts/catalog";
 import { installable, newestInstallable, tierOf, type IndexChart, type IndexVersion } from "../../../core/charts/index-format";
@@ -46,7 +46,8 @@ export async function pull(spec: string | undefined, o: { repo?: string; json?: 
   if (got.status !== 200) return fail(`${id} ${v.version}: ${v.archive.url}: not found`);
   const sum = sha256(got.bytes);
   if (sum !== v.archive.sha256) return fail(`${id} ${v.version}: the archive's sha256 is ${sum}, the index says ${v.archive.sha256}: the archive is not the one the index lists`);
-  const files = unpack(got.bytes);
+  let files: PackFile[];
+  try { files = unpack(got.bytes); } catch (e) { return fail(`${id} ${v.version}: ${(e as Error).message}`); }
   const bad = checkPackFiles(files);
   if (bad.length) return fail(`${id} ${v.version}: the archive holds paths that are not plain and relative:\n  ${bad.slice(0, 10).join("\n  ")}`);
   const tree = treeDigest(files);

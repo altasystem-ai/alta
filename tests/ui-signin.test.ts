@@ -142,6 +142,23 @@ describe("sign-in flow: what goes wrong", () => {
     expect(f.signin.get().state).toBe("waiting");
     f.stop();
   });
+  it("asked for again while the expired run is still stopping, it starts over once it has stopped", async () => {
+    const run = (state: string) => ({ state, run: { id: "r1" } }) as any;
+    const s0 = signinMachine.initial({ tool: "claude", flow: "link-code", run: run("running"), host: REF_HOSTS.local });
+    const s1 = signinMachine.reduce(signinMachine.reduce(s0, { type: "tick", now: 0 }).s, { type: "tick", now: 60 * 60_000 }).s;
+    const stopping = signinMachine.reduce(s1, { type: "run", s: run("stopping") }).s;
+    expect(stopping.state).toBe("expired");
+    const asked = signinMachine.reduce(stopping, { type: "again" });
+    expect(asked.fx ?? []).toEqual([]);
+    expect(asked.s.state).toBe("expired");
+    const ended = signinMachine.reduce(asked.s, { type: "run", s: run("cancelled") });
+    expect(ended.fx).toEqual([{ type: "run", e: { type: "retry" } }]);
+    expect(ended.s.again).toBeUndefined();
+    // Signed in meanwhile: nothing to start over.
+    const done = signinMachine.reduce(asked.s, { type: "run", s: run("done") });
+    expect(done.s.state).toBe("done");
+    expect(done.fx ?? []).toEqual([]);
+  });
   it("switching kind plans again with the new flow; while waiting, the run is stopped first", async () => {
     const clock = manualClock();
     const client = createFakeClient("signin-link", { page: "http://127.0.0.1/", executor: "signin.cli" });

@@ -34,7 +34,7 @@ alta flow answer <run> choose --pick <id>,<id>
   the machine and its sound deleted; the first one installs yt-dlp. YouTube's terms do not allow downloads: say so
   when the owner chooses videos for the first time.
 - `unasked=yes`: read everything found. Left out, the run waits after `offer` for the sources to keep.
-- `books`: one title and its author per line. Given, only those books are read. Left out, the reference books of
+- `books`: a title and its author each, a semicolon or a new line between two. Given, only those books are read. Left out, the reference books of
   the subject are chosen, `count` of them (`n3`, `n5`, `n10`, `n20`; 20 by default).
 - `copies`: files the owner has. They are read in place of a search.
 - `folder`: the full path of a folder of books the owner has. Those on the subject are proposed; they are read where

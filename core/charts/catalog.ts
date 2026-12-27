@@ -52,8 +52,9 @@ export function checkCatalog(c: unknown, opts: { remote?: boolean; kinds?: reado
   if (!Array.isArray(o.charts)) return [...p, "charts missing"];
   const ids = new Set<string>();
   for (const e of o.charts) {
-    const at = `chart ${e?.id}`;
-    if (typeof e?.id !== "string" || !CHART_ID.test(e.id)) p.push(`${at}: id malformed`);
+    if (!e || typeof e !== "object") { p.push("charts: each chart is an object"); continue; }
+    const at = `chart ${e.id}`;
+    if (typeof e.id !== "string" || !CHART_ID.test(e.id)) p.push(`${at}: id malformed`);
     if (ids.has(e.id)) p.push(`${at}: listed twice`);
     ids.add(e.id);
     if (!parseVersion(e.version)) p.push(`${at}: version must be semver`);

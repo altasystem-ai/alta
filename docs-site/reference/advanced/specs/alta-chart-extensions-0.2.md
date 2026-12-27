@@ -2886,7 +2886,8 @@ changed runs its install step again: its check `module` fails until then.
 under `local` would be read instead; `alta install <folder>` stops before copying when it would not.
 
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
-installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level
+installs from (a chart Alta OS carries: the version the rule above picks), the charts `alta pull` kept, or a cached
+index (`alta.index/0.1`): its fields, its computed risk level
 and reasons (§8), its files and their sha256 (`--files`), one text file (`--file`), and its versions (`--versions`:
 the index's, the kept copies, the installed revision). Read only, no network.
 

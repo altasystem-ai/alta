@@ -20,7 +20,7 @@
 //   going             + tick (now)       → waiting [tick in ≤ 60 s]; once the tool's minutes pass: expired [run stop]
 //   waiting (code)    + code (field)     → same, sending [input]
 //   sending           + code-answer      → same; refused: problem "refused" (the field was emptied by the client)
-//   expired | failed | cancelled + again → planning [run retry]
+//   expired | failed | cancelled + again → planning [run retry] (the run still stopping: once it has stopped)
 //
 //   run → sign-in:  idle/declined → idle · planning/stale → planning · planned/already → ready · agreeing → starting
 //                   blocked/missing/off → blocked · unavailable → unavailable · plan-error/refused → failed
@@ -72,6 +72,8 @@ export interface SigninS {
   screen: boolean;
   /** A kind asked for while the run went: taken once the run has stopped. */
   next?: SigninFlow;
+  /** Asked for again while the run was still stopping: started once it has stopped. */
+  again?: boolean;
 }
 
 export type SigninE =
@@ -222,6 +224,11 @@ export const signinMachine: Machine<SigninS, SigninE, SigninX, SigninInput> = {
           const r = signinMachine.reduce(settle(patch(next, { next: undefined, expired: false })), { type: "switch", flow });
           return { s: r.s, fx: [...fx, ...(r.fx ?? [])] };
         }
+        // Asked for again while it stopped: again now, unless it was signed in meanwhile.
+        if (next.again && !going(e.s)) {
+          const r = signinMachine.reduce(settle(patch(next, { again: undefined })), { type: "again" });
+          return { s: r.s, fx: [...fx, ...(r.fx ?? [])] };
+        }
         return { s: settle(next), fx };
       }
       case "switch": {
@@ -256,6 +263,8 @@ export const signinMachine: Machine<SigninS, SigninE, SigninX, SigninInput> = {
         return { s: patch(s, { sending: false, problem: e.accepted ? undefined : "refused" }) };
       case "again":
         if (!["expired", "failed", "cancelled"].includes(s.state)) return { s };
+        // The run of the link that expired is still stopping: a retry now would be lost.
+        if (going(s.run)) return { s: patch(s, { again: true }) };
         return {
           s: patch(s, { expired: false, problem: undefined, sending: false, startedAt: undefined, now: undefined }),
           fx: [{ type: "run", e: ["plan-error", "refused"].includes(s.run.state) ? { type: "plan" } : { type: "retry" } }],
