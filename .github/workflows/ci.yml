@@ -163,6 +163,11 @@ jobs:
           persist-credentials: false
       - name: Install zsh
         run: sudo apt-get update && sudo apt-get install -y zsh
+      # An owner's machine has them, and runs these tests during the install: without them here, the tests are skipped.
+      - name: Install what library-tools imports
+        run: |
+          sudo python3 -m pip install --quiet --break-system-packages -r modules/library-tools/requirements.txt
+          python3 -I -c 'import yaml, pypdf, bs4'
       - run: zsh engine/tests/run.sh
 
   # Informative: ci-ok does not wait on it. The long bootstrap selftest runs beside the other tests, in parallel jobs
