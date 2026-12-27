@@ -3381,7 +3381,7 @@ plan cards, and nothing of that is written in the chart.
       "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
       "requires": {
         "charts": [
-          { "id": "alta-os", "version": "^0.1.0" },
+          { "id": "alta-os", "version": ">=0.5.0" },
           {
             "id": "google",
             "version": ">=0.2.1",

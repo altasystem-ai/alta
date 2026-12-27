@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/sources/index.ts"><code>core/quests/sources/index.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Generated quests (lot Q2): pure functions that turn the map, the server's probes and the owner's tasks into generated branches ("_repair", "_system", "_personal"). The client registers them as quest sources (client/features/generated); the core plays them like any other branch.
+Generated quests: pure functions that turn the map, the server's probes and the owner's tasks into generated branches ("_repair", "_system", "_personal"). The client registers them as quest sources (client/features/generated); the core plays them like any other branch.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

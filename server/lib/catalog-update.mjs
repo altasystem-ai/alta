@@ -84,10 +84,10 @@ async function update({ run = runProgram, cli = ALTA_CLI, names } = {}) {
   const alta = (...argv) => run(node(), [cli, ...argv], { env: envFor(), timeoutMs: 5 * 60 * 1000, noStdin: true });
   state = { state: "running", phase: "index", done: 0, total: 0, startedAt: new Date().toISOString() };
   try {
-    // One repository that does not answer keeps nothing from the others when they are read one by one.
+    // Read one by one: a repository that does not answer keeps nothing from the others.
     let read = 0, why;
-    for (const argv of names ? names.map(n => [n]) : [[]]) {
-      const up = await alta("repo", "update", ...argv);
+    for (const n of names ?? repositories().map(r => r.name)) {
+      const up = await alta("repo", "update", n);
       if (up.code === 0) read++; else why = say(up);
     }
     if (!read) return (state = { state: "failed", error: why ?? "no repository", endedAt: new Date().toISOString() });

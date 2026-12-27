@@ -88,18 +88,23 @@ export async function seenGroups({ signal } = {}) {
   return [...new Set(now)];
 }
 
-/** One group as Telegram says it: { chat, title, forum, status, admin, manages }, or null when the bot is not in it, or the owner is not. */
+/** Telegram refused (no such chat, the bot is not in it), rather than did not answer or asked to wait. */
+const SAYS_NO = r => r.code >= 400 && r.code < 500 && r.code !== 429;
+
+/** One group as Telegram says it: { chat, title, forum, status, admin, manages }, null when the bot is not in it, or the owner is not, and undefined when Telegram did not say. */
 async function groupNow(token, me, owner, chat, signal) {
   const user = String(me.id);
   let m = await tg(token, "getChatMember", { chat_id: chat, user_id: user }, { signal });
   if (!m.ok && m.migrate) { chat = String(m.migrate); m = await tg(token, "getChatMember", { chat_id: chat, user_id: user }, { signal }); }
+  if (!m.ok && !SAYS_NO(m)) return undefined;
   const status = m.ok ? m.result?.status : null;
   if (!status || status === "left" || status === "kicked") return null;
   // A group anybody else added the bot to is not the owner's: it is never taken.
   const o = await tg(token, "getChatMember", { chat_id: chat, user_id: owner }, { signal });
+  if (!o.ok && !SAYS_NO(o)) return undefined;
   if (!o.ok || ["left", "kicked"].includes(o.result?.status)) return null;
   const c = await tg(token, "getChat", { chat_id: chat }, { signal });
-  if (!c.ok) return null;
+  if (!c.ok) return SAYS_NO(c) ? null : undefined;
   const admin = status === "creator" || status === "administrator";
   return { chat, title: clean(c.result?.title), forum: !!c.result?.is_forum, admin, manages: status === "creator" || (admin && !!m.result?.can_manage_topics) };
 }
@@ -113,6 +118,8 @@ export async function ownerGroup({ token, me, owner, known = [], skip = new Set(
   for (const chat of known) {
     const g = await groupNow(token, me, owner, chat, signal);
     if (g) return { ok: true, group: g };
+    // The group kept is still the one, as long as Telegram does not say otherwise: never another in its place.
+    if (g === undefined) return { ok: false, group: null, silent: "telegram" };
   }
   const seen = await seenGroups({ signal });
   if (!seen) return { ok: false, group: null };

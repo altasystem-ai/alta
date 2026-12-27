@@ -14,8 +14,7 @@ code, pas de CSS, aucune adresse.
 ## Les fichiers
 
 Un pack est, pour le validateur, un seul objet JSON. Pour l'écrire, on le découpe comme un dossier d'univers
-(`universes/<id>/`) plus `art.json` ; le test assemble les fichiers (il n'existe pas encore d'outil pour le faire,
-GAPS G16) :
+(`universes/<id>/`) plus `art.json` ; le test assemble les fichiers (il n'existe pas encore d'outil pour le faire) :
 
 | Fichier | Champ du pack | Obligatoire |
 |---|---|---|
@@ -24,7 +23,7 @@ GAPS G16) :
 | `palette.json` | `palette` | oui |
 | `copy/en.json`, `copy/fr.json` | `copy.en`, `copy.fr` | `en` oui |
 | `art.json` | `art` | oui |
-| `onboarding.json` | `onboarding` | **oui** (la page du standard dit « optionnel » : c'est faux aujourd'hui, GAPS G14) |
+| `onboarding.json` | `onboarding` | **oui** (la page du standard dit « optionnel » : c'est faux aujourd'hui) |
 | `cinematics.json` | `cinematics` | non |
 
 ### 1. Le manifeste
@@ -50,7 +49,7 @@ GAPS G16) :
   `cinematics.json` par `"schema": "alta.cinematics/0.1"`.
 - `fonts` : **un nom** parmi `grotesk`, `serif`, `mono`, `rounded`, jamais une police téléchargée. Les univers écrits à
   la main (`universes/*/universe.json`) mettent des piles CSS ici : leur manifeste n'est donc pas un manifeste de pack
-  valide (GAPS G15).
+  valide.
 - `distinctive` : au moins 4 mots **propres à cet univers**. Le test de pureté les interdit dans `core/`, `content/`
   et `client/`. Un mot déjà employé par ces dossiers (un « mot neutre », comme `entity` ou `module`) est refusé :
   `"x" is a neutral word`. Choisissez des mots rares.
@@ -95,12 +94,12 @@ existants : `ui.title`, `intro` (liste), `giver.<rôle>` (la réplique d'un agen
 ]
 ```
 
-Aucune clé n'est obligatoire : une `copy` vide passe (GAPS G17). Il faut un fichier par langue de `languages`.
-Interdits dans **tous** les textes d'un pack : `http` (même dans une phrase, GAPS G29), `<`, `url(`, `javascript:`.
+Aucune clé n'est obligatoire : une `copy` vide passe. Il faut un fichier par langue de `languages`.
+Interdits dans **tous** les textes d'un pack : `http` (même dans une phrase), `<`, `url(`, `javascript:`.
 
 ### 5. La direction artistique
 
-`art.json` décrit, sans code, ce que dessine le moteur paramétrique (lot W) :
+`art.json` décrit, sans code, ce que dessine le moteur paramétrique :
 
 ```text
 { "schema": "alta.art/0.1",
@@ -138,7 +137,7 @@ seuls les textes changent. Ces battements sont : `hello` (say), `get`, `install`
 avec `auto: "hosted"`), `wake` (quête `core.wake`, étapes `film`, puis celles que le chart alta-os
 génère : `consent`, `need-mind`, `signin-need-<fournisseur>`, `value-name`, `part-main`…), `team` (visite de `core.team` : un arrêt par agent `agent:<rôle>`), `next` (say, `host: "local"`,
 `track: "core.voice"`) et `next-hosted` (say, `host: "hosted"`, `track: "core.mail"`). Le guide ne joue que les
-battements du mode courant. **Le validateur ne vérifie pas** cette ressemblance (GAPS G23) : il vérifie
+battements du mode courant. **Le validateur ne vérifie pas** cette ressemblance : il vérifie
 seulement que les quêtes nommées existent. La forme est celle du guide 3. `cinematics.json` suit le guide 4.
 
 ## La validation

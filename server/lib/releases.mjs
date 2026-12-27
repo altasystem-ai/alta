@@ -1584,9 +1584,10 @@ export function rollbackPlan({ id, revision, space }, host) {
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
   const owned = ownerConflicts(c, scope);
-  return { chart: c, space: scope, values: all, installable: P.installability(c, host),
+  const bindings = releaseBindings(c, r, host);
+  return { chart: c, space: scope, values: all, ...(c.needs ? { bindings } : {}), installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: ownRuntime(c, installed(scope)), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiringParts(retiringAfter(r, c), c, scope) }),
+    plan: P.installPlan(c, { values: all, installed: ownRuntime(c, installed(scope)), rollback: { from: r.version }, bindings, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, bindings), retired: retiringParts(retiringAfter(r, c), c, scope) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all) };
 }

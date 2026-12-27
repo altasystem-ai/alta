@@ -64,7 +64,7 @@ Les renvois :
 
 La scène de fin d'une quête est, dans l'ordre : son `outro`, sinon l'ancienne table `cutscenes` d'un guide 0.1, sinon
 la scène de son type. Pour un article, deux endroits existent : `item.scene` dans l'article et `items.<id>` dans les
-cinématiques de l'univers ; lequel gagne n'est pas écrit (GAPS G26).
+cinématiques de l'univers ; lequel gagne n'est pas écrit.
 
 ### La validation
 
@@ -104,9 +104,9 @@ Une étape `kind: "mission"` dans une quête :
 - `mission.brief` est obligatoire ; `agent` vaut par défaut le `giver` de la quête ; `editable` (vrai par défaut)
   laisse le joueur réécrire les instructions ; `target` est l'entité vers laquelle l'agent part sur la carte.
 - Les agents possibles : `daemon`, `architect`, `operator`, `reviewer`, `guardian`. Un agent acheté au store ne peut
-  pas encore recevoir de mission (GAPS G09).
+  pas encore recevoir de mission.
 - Une étape `mission` compte comme « prouvée par la machine » : elle suffit pour une quête quotidienne ou répétable.
-- Elle ne tourne pas sous Windows ; le validateur ne le signale pas si la quête déclare Windows (GAPS G21).
+- Elle ne tourne pas sous Windows ; le validateur ne le signale pas si la quête déclare Windows.
 
 Ce que le client envoie (`POST /api/missions`), validé par `checkMissionRequest` :
 
@@ -130,4 +130,4 @@ Le texte fait 4 000 caractères au plus ; une réponse est coupée à 8 000 ; un
 `checkFragment` pour la quête, `checkMissionRequest` pour chaque requête de `requests.json`. Messages :
 `x/y: a mission step needs mission.brief`, `x/y: mission only on a mission step`, `unknown agent`,
 `text needed`, `target must be an entity id`. **Non vu** par `checkGame` : un `mission.agent` inconnu, une `target`
-mal formée (GAPS G07).
+mal formée.

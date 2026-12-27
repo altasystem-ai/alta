@@ -79,7 +79,7 @@ Règles à retenir :
 - `uid` = `<branche>.<id>`, unique dans tout le jeu. Le validateur refuse un `uid` qui ne commence pas par la branche.
 - `giver` : l'agent qui donne la quête, parmi `daemon`, `architect`, `operator`, `reviewer`, `guardian`.
 - `requires` : les `uid` de quêtes (ou les `id` de compétences) à finir avant. **Attention :** aujourd'hui aucun
-  validateur ne vérifie qu'ils existent (GAPS G07) ; une faute de frappe bloque la quête pour toujours.
+  validateur ne vérifie qu'ils existent ; une faute de frappe bloque la quête pour toujours.
 - `reward.xp` : l'expérience à la fin ; dans une quête de campagne, chaque étape faite donne en plus 10 points.
 
 ### 3. Les étapes
@@ -113,7 +113,7 @@ du client le dessine (`registerStepKind`), sinon il s'affiche comme `action`.
 | `item` | `id` | cœur ou serveur |
 
 Ces paramètres ne sont écrits nulle part ailleurs que dans `server/checks/*.mjs` et ne sont pas validés : un `type`
-inconnu passe le validateur et devient « invérifiable » en jeu (GAPS G07, G31).
+inconnu passe le validateur et devient « invérifiable » en jeu.
 
 **Les étapes qui écrivent (`run`).** `run.do` nomme un exécuteur de la liste fermée (`core/runs/executors.ts`) :
 `automation.enable`, `workflow.install`, `skill.install`… Le validateur refuse un exécuteur inconnu ou qui ne tourne
@@ -181,7 +181,7 @@ Une quête de réparation, liée à une entité de la carte :
 Les identifiants d'entités suivent la carte : `module:<id>`, `automation:<id>`, `agent:<rôle>`, `peer:<nom>`.
 Une quête de réparation écrite à la main vise **une** entité précise. Les réparations « pour toute automation en
 panne » sont générées par le client (`registerQuestSource`, branche `_repair`) : on ne peut pas encore les écrire comme
-des données (GAPS G32).
+des données.
 
 ## Systèmes et mode hébergé
 
@@ -198,8 +198,8 @@ des données (GAPS G32).
 ```
 
 `cmd`, `open` et `run` acceptent une table par système. **Pas `check`** : pour un chemin qui change selon le système,
-il faut deux étapes avec `os: ["macos"]` et `os: ["linux"]` (voir `examples/chart-agent/teaser-editor/chart.json`,
-GAPS G10). Une étape `when` ne s'affiche que si une réponse vaut une valeur donnée.
+il faut deux étapes avec `os: ["macos"]` et `os: ["linux"]` (voir `examples/chart-agent/teaser-editor/chart.json`).
+Une étape `when` ne s'affiche que si une réponse vaut une valeur donnée.
 
 ## Un fragment
 
@@ -211,7 +211,7 @@ GAPS G10). Une étape `when` ne s'affiche que si une réponse vaut une valeur do
 ```
 
 Un fragment nomme sa `branch` (qui doit exister), puis ses `skills`, `acts` et `quests`. Il ne peut pas créer de
-branche (GAPS G18). Un `uid` déjà présent dans le jeu est refusé.
+branche. Un `uid` déjà présent dans le jeu est refusé.
 
 ## La validation
 
@@ -223,7 +223,6 @@ branche (GAPS G18). Un `uid` déjà présent dans le jeu est refusé.
    - `focus.x: a daily quest needs at least one step proven by the machine` : ajoutez un `check` (pas `answer`) ou
      une mission ;
    - `focus.x/step: run.do shell.run is not an executor` : seuls les exécuteurs de la liste fermée sont permis ;
-   - `undefined: uid must start with the branch id core.` : une quête n'a pas de `uid` (message à améliorer, G19).
+   - `undefined: uid must start with the branch id core.` : une quête n'a pas de `uid` (message à améliorer).
 3. Ce que le validateur **ne voit pas** et que vous devez relire vous-même : `requires`, `act`, `giver`,
-   `reward.skills`, `when.answer`, `choices` d'une étape `choice`, le `type` d'un `check`, l'agent d'une mission
-   (GAPS G07).
+   `reward.skills`, `when.answer`, `choices` d'une étape `choice`, le `type` d'un `check`, l'agent d'une mission.

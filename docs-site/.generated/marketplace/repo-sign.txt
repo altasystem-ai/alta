@@ -1,2 +1,2 @@
-signed public/index.json (sha256 85a8d85d07ae06dcf8489dec21420c071e484ebee36081a0c3f3617600d6e8e8) into ./public/index.json.sig
+signed public/index.json (sha256 84cdaf88f37b95e29c3adff1c015d30a9b2925c0cfa8de4b62c0c55852fb6b4c) into ./public/index.json.sig
   key: ed25519:9de0f295e97450ce; machines check it with the public key given to alta repo add --key

@@ -9,6 +9,8 @@ import { LISTS, NETWORKS, accountKey, done, fail, fileIn, folder, localDay, post
 
 /** The most posts a day per account: the flow's input `per-day` lowers it, never raises it. */
 export const MAX_PER_DAY = 2;
+/** How late a post may still go once its hour came while the computer slept. */
+const LATE_MS = 60 * 60_000;
 
 const input = step();
 const targets = readJson(fileIn(input.reads.targets, "targets.json") ?? fail("targets/targets.json is missing: the step propose writes it."));
@@ -26,7 +28,9 @@ const when = new Date();
 when.setHours(h, m, 0, 0);
 const wait = when.getTime() - Date.now();
 if (wait > 24 * 3600_000) fail("The hour is more than a day away.");
-if (wait > 0) await new Promise(r => setTimeout(r, wait));
+// Looked at again every half minute: a timer stands still while the computer sleeps, the clock does not.
+while (Date.now() < when.getTime()) await new Promise(r => setTimeout(r, Math.min(30_000, when.getTime() - Date.now())));
+if (wait > 0 && Date.now() - when.getTime() > LATE_MS) fail(`The computer was asleep at ${kept[0].at}, the hour kept for this post: nothing was published. Trying the step again publishes it now.`);
 
 // Several videos kept for the same hour wake their runs at the same minute: one run at a time counts the posts and
 // writes its lists, so that the next one sees them. A lock a stopped run left is taken over after a minute.
