@@ -79,6 +79,8 @@ describe("the comparison, pure (core/system/sync.ts)", () => {
     const claimed = new Set(["agent\0\0main"]);
     expect(outsideObjects(seen(), claimed)).toEqual([{ kind: "agent", id: "mine" }, { kind: "skill", id: "news" }, { kind: "skill", id: "weather" }, { kind: "automation", id: "by-hand" }]);
     expect(outsideObjects({ agents: U, automations: U, skills: U })).toEqual([]);
+    // A name of any length, as its owner wrote it: cut to what the document takes; a blank one is left out.
+    expect(outsideObjects({ agents: [], skills: [], automations: [{ key: "n".repeat(200), state: "on" }, { key: " ", state: "on" }] } as any)).toEqual([{ kind: "automation", id: "n".repeat(128) }]);
   });
 });
 

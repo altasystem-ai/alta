@@ -267,6 +267,22 @@ describe("what a thread can never do", () => {
     expect(inner).toMatchObject({ code: "InChain" });
   });
 
+  it("an agent that answers in two threads at once is still in the first when the second ends", async () => {
+    let inner: any, second!: () => void;
+    const ended = new Promise<void>(r => { second = r; });
+    const s = setup({ writer: [async () => {
+      await ended;
+      try { s.relay.open(WRITER_CTX, { to: "role:lead", subject: "Back", text: "A question" }); inner = "opened"; } catch (e) { inner = e; }
+      return DONE();
+    }, DONE()] });
+    s.relay.open(LEAD_CTX, { to: "role:member", subject: "First", text: "Hi" });
+    const b = s.relay.open(LEAD_CTX, { to: "role:member", subject: "Second", text: "Hi" });
+    while (threadOf(s, b.thread).state !== "closed") await new Promise(r => setTimeout(r, 5));
+    second();
+    await s.relay.idle();
+    expect(inner).toMatchObject({ code: "InChain" });
+  });
+
   it("the limits of the day and of threads open at once", () => {
     const s = setup({ writer: Array(30).fill({ hang: true }) }, { msOf: () => 60_000 });
     for (let i = 0; i < 4; i++) s.relay.open(LEAD_CTX, { to: "role:member", subject: `T${i}`, text: "Hi" });

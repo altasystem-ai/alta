@@ -49,6 +49,12 @@ describe("a provider's accounts (core/system/accounts.ts)", () => {
   it("never shows what looks like a secret: the login's name instead", () => {
     expect(A.accountsOf(logins, undefined, "claude", NOW)[2].who).toBe("account-3");
   });
+  it("a long address is no secret, and a login whose name looks like a key is masked: the document stays valid", () => {
+    const l = [{ id: "openai:jeanbaptistemartin1985@example.test", who: "jeanbaptistemartin1985@example.test" }, { id: "openai:user-4f7c84da956e934dcb89" }, { id: "openai:c", who: "sk-ant0123456789abcdefghij" }];
+    const rows = A.accountsOf(l, undefined, "codex", NOW);
+    expect(rows.map(a => a.who)).toEqual(["jeanbaptistemartin1985@example.test", "••••b89", "c"]);
+    expect(A.accountsProblems(rows, "c")).toEqual([]);
+  });
   it("the document refuses two accounts in use, an id that is no login, an unknown key", () => {
     const bad = A.accountsProblems([{ id: "anthropic:a", who: "a", state: "in-use" }, { id: "nope", who: "b", state: "in-use", token: "x" }], "c");
     expect(bad.map(p => p.field)).toEqual(expect.arrayContaining(["c.accounts", "c.accounts[1].id", "c.accounts[1].token"]));

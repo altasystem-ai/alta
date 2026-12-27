@@ -48,9 +48,17 @@ export interface AccountsFile { schema: typeof ACCOUNTS_SCHEMA; providers: Recor
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
-/** A word that would carry a secret: a long run of letters and digits. */
-const SECRETISH = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b/;
-
+/** An address, as a provider names an account with it: the part before the @ may be as long as a key. */
+const ADDRESS = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const LONG = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b/;
+/** Words that would carry a secret: a long run of letters and digits, but in an address. */
+const secretish = (who: string) => !ADDRESS.test(who.trim()) && LONG.test(who);
+/** The account's name: the runtime's, else the one in its id; one that looks like a key is masked but for its end. */
+function whoOf(l: RuntimeAccount): string {
+  const id = l.id.slice(l.id.indexOf(":") + 1), who = typeof l.who === "string" ? l.who.replace(/\s+/g, " ").trim() : "";
+  if (who && !secretish(who)) return who.slice(0, WHO_MAX);
+  return secretish(id) ? `••••${id.slice(-3)}` : id;
+}
 
 /**
  * A provider's accounts (RFC 0039 §1), from the runtime's logins and the owner's file, at `now`:
@@ -68,8 +76,7 @@ export function accountsOf(logins: readonly RuntimeAccount[] | undefined, file: 
   const t = Date.parse(now);
   let inUse = false;
   return sorted.map(l => {
-    const who = typeof l.who === "string" && l.who.trim() && !SECRETISH.test(l.who) ? l.who.trim().slice(0, WHO_MAX) : l.id.split(":").slice(1).join(":");
-    const base = { id: l.id, who, ...(typeof l.plan === "string" && l.plan.trim() ? { plan: l.plan.trim().slice(0, 40) } : {}),
+    const base = { id: l.id, who: whoOf(l), ...(typeof l.plan === "string" && l.plan.trim() ? { plan: l.plan.trim().slice(0, 40) } : {}),
       ...(Array.isArray(l.usage) && l.usage.length ? { usage: l.usage.filter(u => (USAGE_WINDOWS as readonly string[]).includes(u.window) && u.used >= 0 && u.used <= 1) } : {}) };
     if (l.signedOut) return { ...base, state: "signed-out" as const };
     if (isDate(l.limitedUntil) && Date.parse(l.limitedUntil!) > t) return { ...base, state: "limited" as const, until: l.limitedUntil };
@@ -98,7 +105,7 @@ export function accountsProblems(accounts: unknown, at: string): AccountProblem[
         else if (ids.has(a.id)) say("system.account", `${f}.id`, `${a.id} is listed twice`);
         else ids.add(a.id);
         if (typeof a.who !== "string" || !a.who.trim() || a.who.length > WHO_MAX || /[\r\n]/.test(a.who)) say("system.account", `${f}.who`, `the account as its provider names it, ${WHO_MAX} characters at most`);
-        else if (SECRETISH.test(a.who)) say("system.account", `${f}.who`, "never a token or a whole key");
+        else if (secretish(a.who)) say("system.account", `${f}.who`, "never a token or a whole key");
         if (a.plan !== undefined && (typeof a.plan !== "string" || !a.plan.trim() || a.plan.length > 40)) say("system.account", `${f}.plan`, "a few words, 40 characters at most");
         if (!(ACCOUNT_STATES as readonly unknown[]).includes(a.state)) say("system.status", `${f}.state`, ACCOUNT_STATES.join(", "));
         if (a.state === "in-use") inUse++;
