@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCAL_REPO_FOLDERS } from "../../../core/charts/catalog";
-import { readChart } from "../../../packages/sdk/src/node";
+import { enter, readChart, statOf } from "../../../packages/sdk/src/node";
 import { CHART_SHAPE } from "../../../core/charts/short";
 
 /** The repository root: ALTA_ROOT, else three folders above this file (tools/cli/src or tools/cli/dist). */
@@ -34,18 +34,19 @@ export function repoCharts(root: string): { id: string }[] {
 }
 
 /** JSON files under a path (a file is itself), without dependencies, version control and build output. */
-export function jsonFiles(path: string): string[] {
-  const st = statSync(path, { throwIfNoEntry: false });
+export function jsonFiles(path: string, open: readonly string[] = []): string[] {
+  const st = statOf(path);
   if (!st) return [];
   if (st.isFile()) return [path];
-  const out: string[] = [];
+  const out: string[] = [], inside = enter(path, open);
+  if (!inside) return out;
   for (const name of readdirSync(path).sort()) {
     // Left out of a folder walk: dependencies, builds, hidden files, and "_" folders (universes/_kit, examples/_wanted:
     // not content, or content kept invalid on purpose). Named explicitly, they are checked.
     if (name === "node_modules" || name === "dist" || name.startsWith(".")) continue;
     const p = join(path, name);
-    const s = statSync(p, { throwIfNoEntry: false });
-    if (s?.isDirectory()) { if (!name.startsWith("_")) out.push(...jsonFiles(p)); }
+    const s = statOf(p);
+    if (s?.isDirectory()) { if (!name.startsWith("_")) out.push(...jsonFiles(p, inside)); }
     else if (s?.isFile() && name.endsWith(".json")) out.push(p);
   }
   return out;

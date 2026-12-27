@@ -121,7 +121,9 @@ const everyMs = (e: string): number => { const m = EVERY.exec(e)!; return Number
 /**
  * The times an automation runs between `from` (included) and `to` (excluded), ISO, in order, `max` at most. `zone`:
  * the zone a cron with no `tz` is read in (the machine's). An interval is counted from `anchor` (its next run, when the
- * runtime gives one), else it has no time to say. What cannot be read gives none.
+ * runtime gives one), else it has no time to say. What cannot be read gives none. On the day of a clock change, a cron
+ * of one time a day still runs once, as the runtimes do: the first of the two times when the hour comes twice, the
+ * first minute after the jump when the hour is skipped.
  */
 export function times(when: When | undefined, from: Date, to: Date, { zone, anchor, max = MAX_TIMES }: { zone?: string; anchor?: string; max?: number } = {}): string[] {
   const a = from.getTime(), b = to.getTime();
@@ -141,19 +143,30 @@ export function times(when: When | undefined, from: Date, to: Date, { zone, anch
   const c = parseCron(when.cron);
   if (!c) return [];
   const tz = when.tz ?? zone;
+  const once = c.minute.size === 1 && c.hour.size === 1;
+  const runsOn = (d: number, mo: number, wd: number) => {
+    const day = c.day.has(d), week = c.week.has(wd);
+    return c.month.has(mo) && (c.anyDay && c.anyWeek ? true : c.anyDay ? week : c.anyWeek ? day : day || week);
+  };
+  let last: ReturnType<typeof partsIn> | undefined;
   // Hour by hour: the zone's fields are read at the start of each hour, the minutes of that hour follow from them.
   for (let h = Math.floor(a / HOUR) * HOUR; h < b && out.length < max; h += HOUR) {
     let p;
-    try { p = partsIn(h, tz); } catch { return []; }
+    try { p = partsIn(h, tz); if (once) last ??= partsIn(h - HOUR, tz); } catch { return []; }
+    const twice = last?.h === p.h, skipped = last && (last.h + 2) % 24 === p.h ? (last.h + 1) % 24 : undefined;
+    if (once) last = p;
+    if (skipped !== undefined && c.hour.has(skipped)) {
+      const wd = new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay();
+      if (h >= a && runsOn(p.d, p.mo, wd)) out.push(new Date(h).toISOString());
+      continue;
+    }
     for (let i = 0; i < 60 && out.length < max; i++) {
       const t = h + i * MINUTE;
       if (t < a || t >= b) continue;
       // A zone whose offset is not a whole hour: the local minute and hour of this minute.
       const local = new Date(Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi + i));
-      const mi = local.getUTCMinutes(), hr = local.getUTCHours(), d = local.getUTCDate(), mo = local.getUTCMonth() + 1, wd = local.getUTCDay();
-      if (!c.minute.has(mi) || !c.hour.has(hr) || !c.month.has(mo)) continue;
-      const day = c.day.has(d), week = c.week.has(wd);
-      if (c.anyDay && c.anyWeek ? true : c.anyDay ? week : c.anyWeek ? day : day || week) out.push(new Date(t).toISOString());
+      if (!c.minute.has(local.getUTCMinutes()) || !c.hour.has(local.getUTCHours()) || (twice && local.getUTCHours() === p.h)) continue;
+      if (runsOn(local.getUTCDate(), local.getUTCMonth() + 1, local.getUTCDay())) out.push(new Date(t).toISOString());
     }
   }
   return out;
