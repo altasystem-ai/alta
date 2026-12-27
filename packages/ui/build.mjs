@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { explicitImports } from "../../scripts/oss/dts-imports.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -41,6 +42,7 @@ export async function buildUi({ types = true, quiet = true } = {}) {
     const tsc = join(ROOT, "node_modules", "typescript", "bin", "tsc");
     const r = spawnSync(process.execPath, [tsc, "-p", join(HERE, "tsconfig.build.json")], { stdio: quiet ? "pipe" : "inherit", encoding: "utf8" });
     if (r.status !== 0) throw new Error(`ui: type declarations failed\n${r.stdout ?? ""}${r.stderr ?? ""}`);
+    explicitImports(join(HERE, "dist", "types"));
   }
 }
 
