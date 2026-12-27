@@ -12,7 +12,12 @@ export function UpdatesDrawer({ versions, lang, client, onClose }: { versions: "
     const at = box.current;
     if (!at) return;
     const store = createRunStore({ client, target: { executor: "mac.updates", args: { versions } }, auto: true });
-    const parts = ["alta-plan-card", "alta-run-progress"].map(tag => Object.assign(document.createElement(tag), { lang, store }));
+    // `brief`: the card's own sentence before the agreement (the password, the way back), and whether a failure changed anything.
+    const parts = ["alta-plan-card", "alta-run-progress"].map(tag => {
+      const el = Object.assign(document.createElement(tag), { lang, store });
+      el.setAttribute("density", "brief");
+      return el;
+    });
     at.replaceChildren(...parts);
     return () => { store.stop(); at.replaceChildren(); };
   }, [versions, lang, client]);

@@ -369,12 +369,17 @@ test("machine: the restart after a power cut says each setting, opens the others
   await row("app").getByRole("button", { name: "Turn on" }).click();
   await expect(part.getByRole("status")).toContainText("In place: 2 of 4");
   // The updates of macOS: unknown while nobody chose, both ways offered, a plan card before anything runs.
-  await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: "u1", executor: "mac.updates", card: { summary: "Hold", title: { en: "Hold the new versions of macOS", fr: "Retenir" }, body: { en: "macOS asks for the password.", fr: "macOS demande le mot de passe." }, writes: [] } } }));
+  await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: "u1", executor: "mac.updates", card: { summary: "Hold", title: { en: "Hold the new versions of macOS", fr: "Retenir" }, lead: { en: "The way back, then the password.", fr: "Le retour, puis le mot de passe." }, body: { en: "macOS asks for the password.", fr: "macOS demande le mot de passe." }, writes: [] } } }));
   const macos = page.locator('[data-part="updates"]');
   await expect(macos.locator('[data-setting="versions"]')).toContainText("Not known");
   await expect(macos.getByRole("button", { name: "Leave it to macOS" })).toBeVisible();
   await macos.getByRole("button", { name: "Hold them" }).click();
-  await expect(page.getByRole("dialog", { name: "Updates of macOS" })).toContainText("macOS asks for the password.");
+  // Said before the agreement, not folded under Details; then macOS's window closed: nothing changed, in plain sight.
+  const drawer = page.getByRole("dialog", { name: "Updates of macOS" });
+  await expect(drawer.getByText("The way back, then the password.")).toBeVisible();
+  await page.route("**/api/runs/run", r => r.fulfill({ json: { id: "u1r", executor: "mac.updates", state: "failed", result: { ok: false, changed: false, error: "macOS's window was closed: nothing changed" }, log: [] } }));
+  await drawer.getByRole("button", { name: "Go ahead" }).click();
+  await expect(drawer.getByText("Nothing was changed.")).toBeVisible();
   await page.keyboard.press("Escape");
   // Changed in System Settings: read again when the window is back in front.
   settings = { power: "on", filevault: "off", autologin: "on", app: "on" };
