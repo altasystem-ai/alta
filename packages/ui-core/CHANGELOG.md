@@ -1,5 +1,16 @@
 # @altasystem/ui-core
 
+## 0.11.0
+
+### Minor Changes
+
+- 571e1f8: An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+
+### Patch Changes
+
+- 5f4d375: The hint of a step `place-<agent>` gives the one name the place has on its channel, and the recap of an install says when a Telegram group is still to be made.
+- 0d590a9: The preview of a chart names an online service only while the answer that uses it is the one picked.
+
 ## 0.10.0
 
 ### Minor Changes
