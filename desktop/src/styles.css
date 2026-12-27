@@ -527,6 +527,7 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .catalog-update-actions { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
 .charts-add .charts-close { position: absolute; z-index: 2; inset-block-start: 14px; inset-inline-end: 44px; font-size: 13px; }
 .charts-add[data-phase="loading"] .charts-close { inset-block: 16px auto; }
+.charts-add > .charts-opening { width: 100%; }
 .charts-done { padding-top: 96px; }
 .charts-done .setup-button { display: inline-flex; align-items: center; text-decoration: none; margin-top: 24px; }
 .charts-add alta-chart-preview { height: 100%; }

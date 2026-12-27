@@ -805,8 +805,7 @@ export const en = {
   "charts.seeSystem": "See all in Settings",
   "charts.repaired": "Repaired itself",
   "charts.suggested": "Suggested",
-  "charts.suggestedFor": "Suggested for {agent}",
-  "charts.add": "Add to {agent}",
+  "charts.add": "Add",
   "charts.filter": "Filter by category",
   "charts.all": "All · {n}",
   "charts.search": "Search",
@@ -881,7 +880,6 @@ export const en = {
   "charts.lately.rollback": "Back to version {version}",
   "charts.lately.repair": "Repaired itself",
   "charts.lately.empty": "Nothing yet.",
-  "charts.addPlain": "Add",
 } as const;
 
 export type StringKey = keyof typeof en;

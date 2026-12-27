@@ -428,9 +428,13 @@ export function activityPhrase(r: RunView | undefined): { key: StringKey; vars?:
   return a.pct !== undefined ? { key: `run.doing.${a.key}.pct` as StringKey, vars: { n: a.pct } } : { key: `run.doing.${a.key}` as StringKey };
 }
 
-/** The last line of a run's log in words (codes stripped): the fallback sentence of a run going without a phase. */
-export function activity(r: RunView | undefined): string {
-  const last = r?.log?.at(-1)?.msg;
+/**
+ * The last line of a run's log in words (codes stripped): the fallback sentence of a run going without a phase. Those
+ * lines are in English, as programs print them: a reader of another language gets none (the state says its own words),
+ * and finds them in the run's details.
+ */
+export function activity(r: RunView | undefined, lang = "en"): string {
+  const last = lang === "en" ? r?.log?.at(-1)?.msg : undefined;
   return last ? reportLine(last).text : "";
 }
 /** The FAIL lines of a run that stopped, in the program's own words (English). */
@@ -507,12 +511,12 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
         return;
       case "poll":
         later(fx.afterMs, () => {
-          o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), e => {
-            const x = err(e);
-            // The server forgot the run (a restart): the proof decides. Anything else: asked again at the next tick.
-            if (x.status === 404) ctx.send({ type: "job-lost" });
-            else later(fx.afterMs || POLL.run, () => o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), () => ctx.send({ type: "job-lost" })), ctx);
+          // The server forgot the run (a restart): the proof decides. Anything else says nothing of the run: asked again at the next tick.
+          const ask = (): void => void o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), e => {
+            if (err(e).status === 404) ctx.send({ type: "job-lost" });
+            else later(fx.afterMs || POLL.run, ask, ctx);
           });
+          ask();
           // A system dialog the run waits on (GET /api/runs/waiting), read every third tick.
           if (fx.dialogs && ++ticks % 3 === 0) o.client.waiting().then(w => ctx.send({ type: "dialog", on: !!w?.waiting }), () => {});
         }, ctx);

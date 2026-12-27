@@ -254,7 +254,7 @@ motion      --aui-dur-*, --aui-ease-*   (section 5)
 | Type | the universe's `--body` / `--display` | Hanken Grotesk (body), Newsreader (display); the fonts are named, not bundled |
 | Step mark | filled / outlined square (the approved rail mock), radius from the universe | sharp square |
 | Motion | full spec, a small overshoot on success | same durations, no overshoot, no glow pulse |
-| Light and dark | dark only | `data-aui-scheme="light" | "dark"`, default follows `prefers-color-scheme` |
+| Light and dark | dark only | `data-aui-scheme`, `"light"` or `"dark"`, default follows `prefers-color-scheme` |
 
 `galaxy` is written as **aliases to the game's existing variables** with fallbacks:
 `--aui-color-accent: var(--accent, #f80); --aui-color-surface: var(--panel, #111); --aui-condition-ready: var(--q-proof, var(--ok, #6c6)); …`

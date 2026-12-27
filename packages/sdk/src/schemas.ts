@@ -111,7 +111,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
       id: str({ pattern: STEP_ID }),
       kind: { enum: [...STEP_KINDS, ...(app.kinds ?? [])] },
       title: ref("text"), hint: ref("text"), ask: ref("text"), cta: ref("text"), lead: ref("text"),
-      os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), optional: { type: "boolean" },
+      os: nullable(arr(ref("os"))), arch: nullable(arr({ enum: [...ARCHES] })), host: nullable({ enum: [...HOST_CONDS] }), optional: { type: "boolean" },
       check: nullable(obj({ type: { enum: [...CHECK_TYPE_IDS, ...(app.types ?? [])] } }, ["type"], {
         allOf: [
           // `tool` (a sign-in tool of core/runs/signin.ts), or `mind` (its first name, claude or codex): one of them.

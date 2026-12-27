@@ -16,7 +16,7 @@ its names; only the link targets change.
              Approvals match the resolved path, so after the relink an old pattern denies (R-051).
 
 Modes: plan (default, read-only), apply (links: ln -sfn; approvals: backup to
-~/.local/share/archive/<date>/relink/approvals.before.json then `openclaw approvals set --file`), check (plan, exit 1
+~/.local/share/archive/<date>/relink-<time>/approvals.before.json then `openclaw approvals set --file`), check (plan, exit 1
 on any RELINK/LINK or approval change), selftest (temp dirs, no openclaw call). --repo defaults to the main checkout of
 this code's repo (links point at the runtime checkout, never at a worktree). Never deletes a link or a file.
 """
@@ -163,7 +163,8 @@ def run(mode, repo, link_dir, approvals):
         subprocess.run(["ln", "-sfn", tgt, l], check=True)
         print(f"  done {act} {name} -> {tgt}")
     if approvals and nchg:
-        d = os.path.join(HOME, ".local/share/archive", datetime.date.today().isoformat(), "relink")
+        now = datetime.datetime.now()  # the time too: a second apply of the day keeps the first's copies
+        d = os.path.join(HOME, ".local/share/archive", f"{now:%Y-%m-%d}", f"relink-{now:%H%M%S}")
         os.makedirs(d, mode=0o700, exist_ok=True)
         b = os.path.join(d, "approvals.before.json")
         with open(os.open(b, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
@@ -196,7 +197,7 @@ def selftest():
         p = os.path.join(repo, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, "w").write("#!/bin/sh\n")
-        os.chmod(p, 0o644 if rel.endswith((".toml", ".py")) and "lib/" in rel or rel.endswith(".toml") else 0o755)
+        os.chmod(p, 0o644 if rel.startswith("lib/") or rel.endswith(".json") else 0o755)
     os.makedirs(ld)
     os.symlink(os.path.join(repo, "bin", "x-act"), os.path.join(ld, "x-act"))        # old path, dangling
     os.symlink(os.path.join(repo, "scripts", "y.py"), os.path.join(ld, "y.py"))      # old flat scripts/

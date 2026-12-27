@@ -368,11 +368,12 @@ def do_dumps(root=DUMPS):
             results.append({"name": d["name"], "ok": False, "via": via, "reason": r.stderr.decode(errors="replace")[-200:]})
         if d.get("globals"):
             g = os.path.join(day, f"{d['name']}-globals.sql")
-            with open(g, "wb") as fh:
+            with open(g + ".partial", "wb") as fh:
                 rg = subprocess.run(argv[1], stdout=fh, stderr=subprocess.DEVNULL, env=env)
-            os.chmod(g, 0o600)
-            if rg.returncode:
-                results[-1]["globals"] = "failed"
+            if rg.returncode:   # the last good copy of the day stays, and no empty file passes for one
+                os.remove(g + ".partial"); results[-1]["globals"] = "failed"
+            else:
+                os.replace(g + ".partial", g); os.chmod(g, 0o600)
     keep = int(load_yaml(os.path.join(MOD, "scope", "dumps.yaml")).get("keep_local_days", 3))
     if results and all(d["ok"] for d in results):  # a day whose dump failed never costs the last good one
         for old in sorted(glob.glob(os.path.join(root, "????-??-??")))[:-keep]:  # only this module's own dump folders

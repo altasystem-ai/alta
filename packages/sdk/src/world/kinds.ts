@@ -5,23 +5,27 @@
 // when imported.
 
 import { fromProblems } from "../../../../core/quests/from";
-import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, type Game, type QuestFragment } from "../../../../core/quests/standard";
+import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, type Branch, type Game, type QuestDef, type QuestFragment } from "../../../../core/quests/standard";
 import { appStepKind, stepKindProblem } from "../../../../core/steps/step";
 import { checkOnboarding } from "../../../../core/onboarding/onboarding";
 import { checkCinematics } from "../../../../core/cinematics/cinematics";
 import { checkPack } from "../../../../core/universe/pack";
 import { checkUniverse, type Copy, type Universe } from "../../../../core/universe/contract";
 import type { Chart } from "../../../../core/charts/chart";
-import { ENTITY_KINDS } from "../../../../core/worldmodel/types";
+import { AGENT_ROLES, ENTITY_KINDS } from "../../../../core/worldmodel/types";
 // Alta World's extension of a chart: importing it registers its validator (core/charts/extensions.ts).
 import { worldOf, WORLD_EXTENSION_ID, type WorldEnv } from "../../../../core/world/extension";
 import { registerChartApp, registerKind, type Env, type KindInfo } from "../kinds";
+import { WORLD_SCHEMAS } from "./schemas";
 
 declare module "../kinds" {
   /** What Alta World's documents are checked against. */
   interface Env {
     /** The game the content joins (default: none; quests and guides are then checked against their own quests only). */
     game?: Game;
+    /** The game with the other content checked at the same time: what a quest's `requires` may name (default: `game`).
+     *  Without it, the `requires` of a game file are not looked for: a branch alone may ask for a quest of the game it joins. */
+    gameAround?: Game;
     /** Scene ids an onboarding may play (its sibling cinematics). */
     sceneIds?: Set<string>;
     /** Every word of the neutral layers (dist/neutral-words.json): a universe's own words must not be one of them. */
@@ -78,6 +82,32 @@ function withCharts(game: Game, env: Env, warnings: string[]): string[] {
   return fromProblems(game, id => byId.get(id));
 }
 
+/** The fields of a quest and of a step, as the JSON Schema of alta.quests names them. */
+const fieldsOf = (def: "quest" | "step") => ["$comment", ...Object.keys((WORLD_SCHEMAS["alta.quests"].$defs as Record<string, { properties: object }>)[def].properties)];
+const QUEST_FIELDS = fieldsOf("quest"), STEP_FIELDS = fieldsOf("step");
+
+/** Warnings on quests that core reads without a word: a field it does not know (it is ignored), a `giver` that is no
+ *  agent, and, with the game, what names nothing in it: a `requires` (the quest stays locked), an `act`, a skill earned. */
+function silentMistakes(quests: unknown, ...games: (Pick<Game, "branches"> | undefined)[]): string[] {
+  const w: string[] = [], list = (Array.isArray(quests) ? quests : []).filter((q): q is QuestDef => typeof q?.uid === "string");
+  const branches = games.flatMap(g => g?.branches ?? []);
+  const known = branches.length > 0 && new Set([...list, ...branches.flatMap(b => b?.quests ?? [])].map(q => q?.uid).concat(branches.flatMap(b => b?.skills ?? []).map(s => s?.id)));
+  for (const q of list) {
+    for (const k of Object.keys(q)) if (!QUEST_FIELDS.includes(k)) w.push(`${q.uid}: unknown field ${k}: it is ignored`);
+    if (q.giver !== undefined && !(AGENT_ROLES as readonly string[]).includes(q.giver)) w.push(`${q.uid}: giver ${q.giver}: one of ${AGENT_ROLES.join(", ")}`);
+    if (known) for (const r of Array.isArray(q.requires) ? q.requires : []) if (!known.has(r)) w.push(`${q.uid}: requires ${r}: no quest and no skill of the game has this id, so the quest stays locked`);
+    if (known) {
+      const acts = branches.filter(b => q.uid.startsWith(`${b?.id ?? (b as { branch?: string })?.branch}.`)).flatMap(b => b.acts ?? []).map(a => a?.id);
+      if (q.act !== undefined && acts.length && !acts.includes(q.act)) w.push(`${q.uid}: act ${q.act}: its branch has no act with this id`);
+      for (const k of Array.isArray(q.reward?.skills) ? q.reward.skills : []) if (!known.has(k)) w.push(`${q.uid}: skill ${k}: no branch of the game has it, so the player earns nothing named`);
+    }
+    for (const s of Array.isArray(q.steps) ? q.steps : []) if (typeof s?.id === "string") for (const k of Object.keys(s)) if (!STEP_FIELDS.includes(k)) w.push(`${q.uid}/${s.id}: unknown field ${k}: it is ignored`);
+  }
+  return w;
+}
+
+const around = (env: Env): Game | undefined => { const g = env.gameAround ?? env.game; return g && upgradeGame(g); };
+
 type Raw = { problems: string[]; warnings: string[] };
 const CHECKERS: Record<string, (doc: any, env: Env) => Raw> = {
   game: (doc, env) => {
@@ -86,6 +116,7 @@ const CHECKERS: Record<string, (doc: any, env: Env) => Raw> = {
     if (!problems.length) {
       const quests = upgradeGame(doc).branches.flatMap(b => b.quests);
       problems.push(...stepKinds(quests), ...withCharts(upgradeGame(doc), env, warnings));
+      warnings.push(...(env.gameAround ? silentMistakes(quests, upgradeGame(doc), around(env)) : silentMistakes(quests)));
     }
     return { problems, warnings };
   },
@@ -101,6 +132,7 @@ const CHECKERS: Record<string, (doc: any, env: Env) => Raw> = {
       if (!problems.length) problems = checkGame({ schema: `alta.game/0.${String(f.schema).slice(-1)}`, langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: f.acts ?? [], skills: f.skills ?? [], quests: f.quests ?? [] }] });
     }
     problems.push(...stepKinds(f?.quests));
+    warnings.push(...(game ? silentMistakes(f?.quests, game, around(env), { branches: [f as unknown as Branch] }) : silentMistakes(f?.quests)));
     // `from` with its charts, against the whole game the fragment joins (cover and order), for the fragment's quests.
     if (!problems.length && Array.isArray(f?.quests)) {
       const whole = game ? mergeFragments(game, [f]) : { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: [], skills: [], quests: f.quests }] } as Game;
@@ -158,6 +190,10 @@ export function registerWorldKinds(): void {
     check: doc => {
       const quests = (worldOf(doc) as { quests?: { quests?: unknown } } | undefined)?.quests?.quests;
       return Array.isArray(quests) ? [...stepKinds(quests), ...kindRules(quests)] : [];
+    },
+    warn: (doc, env) => {
+      const carried = (worldOf(doc) as { quests?: Branch } | undefined)?.quests;
+      return env.game ? silentMistakes(carried?.quests, around(env), { branches: carried ? [carried] : [] }) : silentMistakes(carried?.quests);
     },
   });
 }

@@ -88,7 +88,7 @@ export default {
       writes: writes.map(([p]) => `OpenClaw's config: ${p}`),
       reversible: true,
       ...(writes.length ? {} : { already: true }),
-      undo: { how: "auto", text: say("The game puts OpenClaw's settings before back.", "Le jeu remet les réglages d'OpenClaw d'avant.") },
+      undo: { how: "auto", text: say("Alta puts OpenClaw's settings before back.", "Alta remet les réglages d'OpenClaw d'avant.") },
       ...(missing ? { blocked: missing } : {}),
     };
   },

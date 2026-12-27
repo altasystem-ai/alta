@@ -6,8 +6,8 @@ Read `index/index.json`. For each rush of `indexed`, write one document with `kn
 - body: the text of the file the rush's `doc` names (`index/docs/<id>.md`), as it is. Add nothing to it and leave
   nothing out: it is what the scripts read, said for people.
 
-A rush with `again: true` has a document already, written before its words could be transcribed: find it with
-`knowledge.search` (the same title) and give its id as `supersedes`, so the new one replaces it.
+A rush with `again: true` was given before: look for its document with `knowledge.search` (the same title). When there
+is one, give its id as `supersedes`, so the new one replaces it; when there is none, write it as a new one.
 
 A rush whose words could not be transcribed is recorded the same way: its text says why.
 

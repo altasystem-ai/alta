@@ -13,6 +13,8 @@ export const MAX_FILE_VIEW = 256 * 1024;
  */
 export function runSummary(run, held = []) {
   const all = Object.values(run.steps ?? {}), over = TERMINAL.includes(run.state);
+  // An instance that failed and begins again later: the run goes on, and this is what it waits on.
+  const again = over ? undefined : all.find(x => x.state === "waiting" && x.error)?.error;
   return {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version },
     ...(typeof run.space === "string" && run.space !== "default" ? { space: run.space } : {}),
@@ -20,7 +22,7 @@ export function runSummary(run, held = []) {
     startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
     asking: over ? 0 : all.filter(x => x.state === "asking").length - held.length,
-    ...(!over && held.length ? { held: held.length } : {}),
+    ...(!over && held.length ? { held: held.length } : {}), ...(again ? { again } : {}),
   };
 }
 

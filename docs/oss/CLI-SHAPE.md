@@ -1,6 +1,7 @@
 # The shape of the `alta` command: a proposal
 
-Status: proposal for the owner. Nothing is renamed by this document; no page, test or code changed with it.
+Status: proposal of 2026-12-06, not adopted. Nothing is renamed by this document. "Today" below is that day: the command has
+more verbs since (`alta help` lists them).
 
 ## Today
 

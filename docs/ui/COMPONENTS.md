@@ -19,7 +19,7 @@ Conventions for every entry:
 | 3 | PlanCard | `alta-plan-card` | a part's `plan` (the executor's `PlanCard`) | yes |
 | 4 | Agreement | `alta-agreement` | the owner's yes on a plan; the consent step ("What this asks for") | yes |
 | 5 | RunProgress | `alta-run-progress` | a part's `apply`, and its job | yes |
-| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed|ready|alive`, `signins.*.proof` | yes |
+| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed`, `proofs.ready`, `proofs.alive`, `signins.*.proof` | yes |
 | 7 | SignIn | `alta-signin` | `signins.<id>` (`use`, `args.tool`, `args.flow`) | yes |
 | 8 | SecretField | `alta-secret-field` | a secret input of an executor; never a chart value | yes |
 | 9 | ChoiceGroup + ResourceGate | `alta-choice-group`, `alta-resource-gate` | `values.<id>` of kind `choice`, `Choice.resources`, `Choice.off` | yes |
@@ -904,8 +904,7 @@ signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-up
 card of Added or Updates), `alta-chart-system` (the link to System, under Added), `alta-chart-tab` `{ tab }`,
 `alta-chart-filter` `{ category }`.
 
-**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
-"Add to Nova"), `tab` (`added`, `updates`; none: Discover), `category`.
+**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `tab` (`added`, `updates`; none: Discover), `category`.
 
 **Accessibility.** The tabs are a `tablist` (arrow keys move between them); the filters are a group of toggle buttons
 (`aria-pressed`); the search is a labelled search field; a card that cannot be added is `aria-disabled`; each chip

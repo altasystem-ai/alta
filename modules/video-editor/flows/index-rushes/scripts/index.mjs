@@ -3,7 +3,9 @@
 // (whisper-cli and the model of the chart local-transcription, on this machine, when they are there). Each rush is kept
 // as rushes/<id>.json in the instance's folder, which the other flows of the chart read; the text of its document is
 // written in docs/<id>.md for the next step. A rush indexed while no transcription was installed is read again once it
-// is there. The rushes folder is only read: nothing is written in it.
+// is there; a transcription that failed is tried three times. A rush whose document was not recorded (the run stopped
+// before) is given again, as it was read: the step settle says which ones were. The rushes folder is only read: nothing
+// is written in it.
 import { readdirSync, rmSync, statSync, writeFileSync, lstatSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
@@ -13,6 +15,8 @@ import {
 
 /** At most this many rushes per run; the others wait for the next one. A file that cannot be read takes no place. */
 const PER_RUN = 12;
+/** How many times the words of a rush are tried. */
+const TRIES = 3;
 const MODEL = join(homedir(), ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
 
 const input = step();
@@ -131,13 +135,40 @@ for (const p of all) {
   const st = lstatSync(p);
   const id = idOf(p, st);
   const kept = keptOf(id);
-  const again = !!kept && !missing && kept.noTranscription === true;
-  if (!kept || again) todo.push({ p, st, id, again });
+  const hear = !!kept && !missing && !kept.transcribed && (kept.tries ?? 0) < TRIES;
+  if (!kept || hear || kept.unrecorded) todo.push({ p, st, id, kept, hear });
 }
-const indexed = [], unreadable = [];
-let waiting = 0;
-for (const { p, st, id, again } of todo) {
-  if (indexed.length >= PER_RUN) { waiting++; continue; }
+const indexed = [], unreadable = [], failed = [];
+let waiting = 0, taken = 0;
+
+/** The words of a rush put in its record, or why there are none. */
+function hearWords(rec) {
+  if (missing) { rec.why = missing; return; }
+  const w = words(rec.file, rec.id);
+  if (w.why) { rec.why = w.why; rec.tries = (rec.tries ?? 0) + 1; failed.push(rec.name); return; }
+  delete rec.why;
+  rec.transcribed = true;
+  rec.words = w.words;
+  if (w.lang) rec.lang = w.lang;
+}
+/** The rush given to the next step: kept as not recorded until the step settle has seen its document. */
+function give(rec, again) {
+  rec.unrecorded = true;
+  writeJson(join(store, `${rec.id}.json`), rec);
+  writeFileSync(join(docs, `${rec.id}.md`), docOf(rec));
+  indexed.push({ id: rec.id, name: rec.name, title: `Rush ${rec.name}`, duration: rec.duration, shots: rec.shots.length, words: rec.words.length, transcribed: rec.transcribed, ...(again ? { again: true } : {}), doc: `docs/${rec.id}.md` });
+}
+
+for (const { p, st, id, kept, hear } of todo) {
+  if (taken >= PER_RUN) { waiting++; continue; }
+  if (kept) {
+    // Known already: what it is does not change, only its words may come.
+    taken++;
+    if (hear) hearWords(kept);
+    if (kept.transcribed || kept.unrecorded) give(kept, true);
+    else writeJson(join(store, `${id}.json`), kept);
+    continue;
+  }
   const info = probe(ffprobe, p);
   const name = relative(settings.rushes, p);
   if (!info || !info.video) { unreadable.push(name); continue; }
@@ -147,24 +178,18 @@ for (const { p, st, id, again } of todo) {
     ...(info.created ? { created: info.created } : {}),
     shots: shots(p, info.duration), transcribed: false, words: [],
   };
-  if (!info.audio) { rec.transcribed = true; }
-  else if (missing) { rec.why = missing; rec.noTranscription = true; }
-  else {
-    const w = words(p, id);
-    if (w.why) rec.why = w.why;
-    else { rec.transcribed = true; rec.words = w.words; if (w.lang) rec.lang = w.lang; }
-  }
-  writeJson(join(store, `${id}.json`), rec);
-  writeFileSync(join(docs, `${id}.md`), docOf(rec));
-  indexed.push({ id, name, title: `Rush ${name}`, duration: rec.duration, shots: rec.shots.length, words: rec.words.length, transcribed: rec.transcribed, ...(again ? { again: true } : {}), doc: `docs/${id}.md` });
+  taken++;
+  if (info.audio) hearWords(rec); else rec.transcribed = true;
+  give(rec, false);
 }
 writeJson(join(out, "index.json"), {
-  folder: settings.rushes, indexed, unreadable, waiting, known: all.length - todo.length,
+  folder: settings.rushes, indexed, unreadable, failed, waiting, known: all.length - todo.length,
   transcription: missing ? { available: false, why: missing } : { available: true },
 });
 const redone = indexed.filter(r => r.again).length;
 const parts = [`${indexed.length - redone} new rushes indexed`];
-if (redone) parts.push(`${redone} read again for their words`);
+if (redone) parts.push(`${redone} given again`);
+if (failed.length) parts.push(`the words of ${failed.length} could not be transcribed`);
 if (waiting) parts.push(`${waiting} wait for the next run`);
 if (unreadable.length) parts.push(`${unreadable.length} not readable`);
 if (missing && indexed.length) parts.push(`no words: ${missing}`);

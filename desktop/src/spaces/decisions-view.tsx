@@ -282,7 +282,6 @@ function DecisionOpen(p: Loaded & { id: string }) {
 function Sent(p: DecisionsViewProps & { from: RunSummary }) {
   const { lang, from } = p;
   const [s, setS] = useState(from);
-  const [again, setAgain] = useState<Said>();
   const [late, setLate] = useState(false);
   const [lost, setLost] = useState(false);
   const held = (s.held ?? 0) > 0;
@@ -295,15 +294,13 @@ function Sent(p: DecisionsViewProps & { from: RunSummary }) {
       p.decisions.run(from.id).then(r => {
         if (gone) return;
         setS(r.summary); setLost(false); setLate(Date.now() - since > HELD_MS);
-        // A step that failed and is tried again: the run goes on, and why it waits is said.
-        setAgain(Object.values(r.run.steps).find(x => x.state === "waiting" && x.tries > 0 && x.error)?.error);
       }, () => { if (!gone) setLost(true); });
     }, FOLLOW_MS);
     return () => { gone = true; clearInterval(tm); };
   }, [p.decisions, from.id, over]);
   const failed = s.state === "failed";
   const says = failed ? t(lang, "sent.failed", { why: s.error ? saidIn(s.error, lang) : "" }) : lost ? t(lang, "sent.lost") : held ? t(lang, late ? "sent.held" : "sent.kept")
-    : again ? t(lang, "sent.again", { why: saidIn(again, lang) }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+    : s.again ? t(lang, "sent.again", { why: saidIn(s.again, lang) }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
   return (
     <div className="decisions-sent">
       <p className="notice" role={failed ? "alert" : "status"} data-part="sent" data-state={failed ? "failed" : held ? "held" : s.state}>{says}</p>

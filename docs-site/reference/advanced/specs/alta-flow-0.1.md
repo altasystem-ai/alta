@@ -840,9 +840,11 @@ RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?:
               progress: { done, total }            instances done or skipped / all instances
               asking,                              instances waiting for a person; space: the run's, a space other
                                                    than default (its flow's key is `<space>--<flow.id>`)
-              held? }                              instances answered, whose answer the engine has not taken yet (it is
+              held?,                               instances answered, whose answer the engine has not taken yet (it is
                                                    stopped, or busy): they wait for nobody, so neither `asking` nor an
                                                    AskingRow counts them, and the run goes on once the engine takes it
+              again? }                             why an instance failed that will be tried again (`retry`, a limit of use):
+                                                   the run goes on, and waits for that
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
                                                    oldest first; count: a pick, how many items are proposed; block: an
                                                    agent step held for a block of its space (§3.2, the key it waits

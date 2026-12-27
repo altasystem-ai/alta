@@ -1,14 +1,15 @@
 # The npm packages
 
-Four packages leave this repository for the npm registry, under the scope `@altasystem`. They are ready to publish
-and **not published**: every manifest keeps `"private": true` until the owner opens the repository.
+Four packages of this repository are made for the npm registry, under the scope `@altasystem`. `@altasystem/sdk` and
+`@altasystem/cli` are **published**; `@altasystem/ui-core` and `@altasystem/ui` are ready and keep `"private": true`, so
+nothing publishes them.
 
-| Package | Folder | What it is for | Version |
+| Package | Folder | What it is for | On npm |
 |---|---|---|---|
-| `@altasystem/sdk` | `packages/sdk` | The standards as code: types and validators of every content file and of Agent Charts, JSON Schemas, skeletons, deterministic packing. For tools that write or check content. | 0.2.0 |
-| `@altasystem/cli` | `tools/cli` | `alta`, the authors' command: chart new, lint, template, package, install, status, repairs. | 0.2.0 |
-| `@altasystem/ui-core` | `packages/ui-core` | The headless half of the UI kit: the flows' state machines, the client of the owner's server, the words in English and French. | 0.1.0 |
-| `@altasystem/ui` | `packages/ui` | The UI kit's Custom Elements and CSS (themes, Tailwind v3 and v4). Peer of `ui-core`. | 0.1.0 |
+| `@altasystem/sdk` | `packages/sdk` | The standards as code: types and validators of every content file and of Agent Charts, JSON Schemas, skeletons, deterministic packing. For tools that write or check content. | yes |
+| `@altasystem/cli` | `tools/cli` | `alta`, the authors' command: chart new, lint, template, package, install, status, repairs. | yes |
+| `@altasystem/ui-core` | `packages/ui-core` | The headless half of the UI kit: the flows' state machines, the client of the owner's server, the words in English and French. | no |
+| `@altasystem/ui` | `packages/ui` | The UI kit's Custom Elements and CSS (themes, Tailwind v3 and v4). Peer of `ui-core`. | no |
 
 `tools/mcp/author` (the `alta-author` MCP server) is **not** proposed for the registry yet: it reads the
 repository's guides, standards and examples at run time (`docs`, `genres`), so outside a checkout half of its tools
@@ -19,7 +20,7 @@ would have nothing to read. Two ways later: bundle the texts it reads into the p
 
 | Package | Entry points | Also shipped |
 |---|---|---|
-| sdk | `@altasystem/sdk` (pure: no disk, no network), `@altasystem/sdk/node` (reads folders) | `@altasystem/sdk/schemas/<name>.schema.json` (written at pack time into `dist/schemas`) |
+| sdk | `@altasystem/sdk` (pure: no disk, no network), `@altasystem/sdk/world` (Alta World's formats), `@altasystem/sdk/node` (reads folders) | `@altasystem/sdk/schemas/<name>.schema.json` (written at pack time into `dist/schemas`) |
 | cli | the `alta` bin | nothing importable but `package.json` |
 | ui-core | `@altasystem/ui-core`, `@altasystem/ui-core/testing` (fake client, scenarios) | |
 | ui | `@altasystem/ui` (classes, `configure`; defines nothing), `@altasystem/ui/register` (defines every element) | `styles.css`, `themes/*.css`, `tailwind.css`, `tailwind-preset.cjs` |
@@ -64,19 +65,15 @@ to the folders and `node_modules/.bin/alta` is the CLI's bin. The build and the 
 ## How a release happens
 
 Versioning is by Changesets (`@changesets/cli`, `npm run changeset`). The release workflow and its gates are in
-`docs/oss/RELEASE-PROCESS.md` (written with the contribution flow); in short:
+`docs/oss/RELEASE-PROCESS.md`; in short:
 
-1. A pull request that changes a published package adds a changeset (`npm run changeset`); when it bumps the SDK or
-   the CLI it also bumps `SDK_VERSION`, when it bumps a UI package it also bumps `VERSION` in ui-core.
-2. On `main`, the release workflow opens a "Version packages" pull request (`changeset version`: versions and
-   `CHANGELOG.md` files).
-3. Publishing is a separate job, started by hand, in an environment the owner approves, with npm trusted publishing
-   and provenance (no long-lived npm token). It stays switched off until the owner opens the repository.
-4. Before the first real release, the owner removes `"private": true` from the four manifests in one reviewed pull
-   request, then runs `node scripts/oss/pack-check.mjs` once more.
+1. A pull request that changes a published package adds a changeset (`npm run changeset`).
+2. On `main`, the release workflow opens a "Version packages" pull request (`scripts/oss/version-packages.mjs`:
+   versions, `CHANGELOG.md` files, the constants `SDK_VERSION` and `VERSION`).
+3. Once that pull request is merged, the same workflow publishes each public package whose version is not on npm yet,
+   with npm trusted publishing and provenance (no npm token).
 
-Proposed `.changeset/config.json` (the contribution flow owns that folder; this is what was checked here with
-`changeset status`):
+`.changeset/config.json`:
 
 ```json
 {
@@ -97,24 +94,18 @@ Proposed `.changeset/config.json` (the contribution flow owns that folder; this 
 }
 ```
 
-`privatePackages.version: true` is needed while the manifests say `private`: without it Changesets skips them.
+`privatePackages.version: true` is needed while the two UI manifests say `private`: without it Changesets skips them.
 
-## What the owner does once
+## Opening one more package
 
-- Create the npm organisation `altasystem` (or confirm the scope is free and owned), with two-factor authentication
-  required for every member.
-- For each of the four packages, after its first publication or as a pending publisher: add a trusted publisher
-  (GitHub Actions, this repository, the release workflow file, the `npm` environment). No automation token.
-- Decide the licence (`docs/oss/LICENSING.md`); the switch rewrites the four `license` fields and `LICENSE` copies.
-- Remove `"private": true` from the four manifests when the repository is public.
+To publish one of the two UI packages: the steps of [RELEASE-PROCESS.md](RELEASE-PROCESS.md#a-new-package), which start by
+removing its `"private": true`.
 
 ## Known limits
 
 - `@altasystem/ui` ships its own copy of `ui-core`'s type declarations (`dist/types/packages/ui-core/…`), because its
   declarations are emitted from the sources with relative imports. Types from `@altasystem/ui` and from the peer
   `@altasystem/ui-core` are then two declarations of the same shapes. To fix in the UI build, after the rail work.
-- `packages/ui/package.json` lists `registry.json` and `custom-elements.json` in `files`, but nothing generates them
-  yet: npm skips them. When the UI build writes them, add them to `exports` and set `customElements`.
 - Some CLI verbs need the repository: `alta lint --repo`, `alta world dev`, `alta mcp --author`, and `alta schemas` without
   `--out`. Outside a checkout each says so in one sentence (exit 1 or 2).
 - The SDK writes its schemas at pack time, with the repository's own `alta` (`prepack`): packing works only from a

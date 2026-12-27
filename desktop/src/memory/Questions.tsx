@@ -6,7 +6,7 @@ import { flowKeyOf, saidIn, sectionDecisions, textIn, type Decisions, type FlowS
 import type { Lang } from "../i18n/strings";
 import { DecisionsView, decisionsSourceFor } from "../spaces/decisions-view";
 import { flowsHash, memoryHash } from "../chrome/pages";
-import { t, tn } from "./strings";
+import { momentWords, t, tn } from "./strings";
 
 /** Where events start flows, the one that asks an import's questions starts by itself within this time: it is not started twice. */
 const COMING_MS = 120_000;
@@ -31,7 +31,7 @@ export function Questions({ lang, spaces, space, chart, ask, questions, queue, f
     <div className="memory-questions" data-part="questions">
       {waiting.length > 0 && (
         <ul className="memory-asks">
-          {waiting.map(d => <li key={d.id}><a href={memoryHash({ tab: "questions", id: d.id })}><span>{d.count ? tn(lang, "questions.n", d.count) : d.subject || textIn(d.title, lang)}</span><b>{t(lang, "questions.start")}</b></a></li>)}
+          {waiting.map(d => <li key={d.id}><a href={memoryHash({ tab: "questions", id: d.id })}><span>{d.count ? tn(lang, "questions.n", d.count) : d.subject || textIn(d.title, lang)}<small>{[d.count || d.subject ? textIn(d.title, lang) : "", momentWords(d.since, lang)].filter(Boolean).join(" · ")}</small></span><b>{t(lang, "questions.start")}</b></a></li>)}
         </ul>
       )}
       {questions.length > 0 && <ul className="memory-asks" data-part="held">{questions.map((q, i) => <li key={i}><div><span>{q.statement}</span>{q.why && <small>{q.why}</small>}</div></li>)}</ul>}

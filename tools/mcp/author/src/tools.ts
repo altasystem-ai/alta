@@ -63,7 +63,7 @@ const PATH = { type: "string", maxLength: 512, description: "Path relative to th
 const ANN = (readOnly: boolean, idempotent = readOnly) => ({ readOnlyHint: readOnly, destructiveHint: false, idempotentHint: idempotent, openWorldHint: false as const });
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
-/** The pages an agent may read, by name: guides (docs/guides), standards (docs/standards), examples (examples/). */
+/** The pages an agent may read, by name: standards (docs/standards), examples (examples/), the published docs (site). */
 export function docPages(repo: string | undefined): Map<string, string> {
   const pages = new Map<string, string>();
   if (!repo) return pages;
@@ -81,7 +81,6 @@ export function docPages(repo: string | undefined): Map<string, string> {
     };
     walk(dir, "");
   };
-  add("guides", join(repo, "docs", "guides"), [".md"]);
   for (const name of readdirSync(join(repo, "docs", "standards")).sort()) {
     if (name.endsWith(".md") && name !== "GAPS.md") pages.set(`standards/${name.slice(0, -3)}`, join(repo, "docs", "standards", name));
   }
