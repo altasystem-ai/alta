@@ -32,7 +32,10 @@ back to the agent to be corrected, twice at most, then the brief is delivered wi
 While the owner is away (values `away-from` and `away-until`, both days included), the morning brief is the edition `away`:
 no news, no agenda, no digest of the mail, no audio. `away-collect.sh` gathers three days of mail, and WhatsApp when the owner gave
 access to it, and the section `outside` tells only what the rule of `away-rule.md` lets through: what they would regret, a month later, not to have known. In the evening there is
-no brief. The usual briefs come back by themselves.
+no brief; when `partner-name` and `partner-telegram` (a username) are given, one message on business matters goes to that person,
+who says whether the owner must be told, and the morning reads the answer. It goes to one topic of a Telegram group the two share,
+by a bot no agent listens to: BotFather makes it, `partner.py connect` keeps its token in the system's secret store, it is made an
+administrator of the group (topics on), then the owner writes `/start` there. `partner.py status` says what is ready. The usual briefs come back by themselves.
 
 The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp, Slack or Discord) and `audio`, its voice.
 `openai` and `elevenlabs` speak with the API of that service (`cloud-speech.py`, the key of the sign-in of the same name), `local` through `tts-synth.sh`

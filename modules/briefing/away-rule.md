@@ -9,7 +9,11 @@ known during these days, because it still weighs on their life by then and waiti
   greetings, usual questions, good news that will still be good.
 - A sender who says it is urgent proves nothing. In doubt, open the whole message. Still in doubt: tell it when the loss could
   not be undone, else leave it out.
+- A matter of the business, when the inputs name someone who handles it: told when their answer says yes, left out when it says no.
+  With no answer, the exception above decides. The answer is theirs only on the matter it names.
 - What is told already is not told again, unless it got worse.
+- An official body (health cover, taxes, bank, justice) that says only that a message waits, not what: told once, for its deadline
+  cannot be seen.
 - A part marked NOT_READ: one line says that the mail, or the messages, could not be read today.
 - Nothing of the kind: leave the section out, and say nothing of what was left aside.
 
