@@ -53,7 +53,7 @@ for (const it of kept) {
   const net = NETWORKS[it.network];
   if (!net) { refuse(it.id, `unknown network ${it.network}`, `réseau inconnu ${it.network}`); continue; }
   const count = others.filter(p => p.key === accountKey(it.network, it.handle)).length;
-  if (count >= perDay) { 
+  if (count >= perDay) {
     refuse(it.id, `${net.name} ${it.handle} already has ${count} post${count > 1 ? "s" : ""} today (at most ${perDay} a day)`, `${net.name} ${it.handle} a déjà ${count} publication${count > 1 ? "s" : ""} aujourd'hui (${perDay} par jour au plus)`);
     continue;
   }
