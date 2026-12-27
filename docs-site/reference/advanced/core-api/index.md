@@ -15,6 +15,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/agents/draft.ts`](./agents-draft) | 27 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |
 | [`core/agents/match.ts`](./agents-match) | 2 | The agents and the skills of a machine closest to what its owner says (docs/standards/alta-agent-draft-0.1.md §3). |
 | [`core/alerts/modes.ts`](./alerts-modes) | 31 | The owner's alert modes (docs/standards/alta-alerts-0.1.md): |
+| [`core/alerts/view.ts`](./alerts-view) | 9 | What a page and `alta alerts` show of the owner's alert modes (docs/standards/alta-alerts-0.1.md §6): |
 | [`core/alerts/words.ts`](./alerts-words) | 10 | The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |

@@ -71,7 +71,11 @@ export default {
     // not written down. An answer to the owner's own words always alerts. A failure alerts: nothing is ever lost here.
     const TEXT = 4000;
     const nameOf = agent => { try { const a = api.runtime.config.current()?.agents?.list?.find(x => x.id === agent); return a?.identity?.name ?? a?.name; } catch { return undefined; } };
-    const message = (agent, source, text) => ({ source, from: [agent, nameOf(agent)].filter(Boolean), text: String(text ?? "").slice(0, TEXT) });
+    /** The names of the automations, by the id their sessions carry. A rule of the owner names the automation, not only its agent. */
+    const automations = new Map();
+    api.on("cron_changed", e => { if (e.action === "removed") automations.delete(e.jobId); else if (e.job?.name) automations.set(e.jobId, e.job.name); });
+    const automationOf = key => automations.get(/^agent:[^:]+:cron:([^:]+)/.exec(key ?? "")?.[1]);
+    const message = (agent, source, text, key) => ({ source, from: [source === "automation" ? automationOf(key) : undefined, agent, nameOf(agent)].filter(Boolean), text: String(text ?? "").slice(0, TEXT) });
     /** The tool's own sends of the last minute, which pass by `message_sending` too. */
     let sent = [];
     api.on("before_tool_call", (e, ctx) => {
@@ -80,7 +84,7 @@ export default {
         if (!s || !ctx?.agentId) return;
         sent = [...sent.filter(x => now - x.at < 60000), { at: now, text: s.text }];
         if (ctx.trigger === "user" && ctx.requester?.senderIsOwner === true || !toOwner(plan, s.channel, s.to)) return;
-        const m = message(ctx.agentId, ctx.trigger === "cron" ? "automation" : "agent", s.text);
+        const m = message(ctx.agentId, ctx.trigger === "cron" ? "automation" : "agent", s.text, ctx.sessionKey);
         if (!quiet(plan, m, now)) return;
         out.quiet({ agent: ctx.agentId, channel: s.channel, ...m }, now);
         return { params: { ...e.params, silent: true } };
@@ -92,7 +96,7 @@ export default {
       try {
         const agent = /^agent:[^:]+:cron:/.test(ctx?.sessionKey ?? "") ? agentOfKey(ctx.sessionKey) : null, channel = ctx?.channelId ?? e?.metadata?.channel;
         if (!agent || !e.content || e.metadata?.mediaUrls?.length || sent.some(x => x.text.includes(e.content.trim()))) return;
-        const plan = out.plan(), now = Date.now(), m = message(agent, "automation", e.content);
+        const plan = out.plan(), now = Date.now(), m = message(agent, "automation", e.content, ctx.sessionKey);
         if (!toOwner(plan, channel, e.to) || !quiet(plan, m, now)) return;
         const adapter = await api.runtime.channel.outbound.loadAdapter(channel);
         await adapter.sendText({ cfg: api.runtime.config.current(), to: e.to, text: e.content, accountId: ctx?.accountId, threadId: e.threadId, replyToId: e.replyToId, silent: true });

@@ -73,5 +73,6 @@
 .nm-item time { font-size: 13px; color: var(--aui-color-ink-soft); font-variant-numeric: tabular-nums; padding-top: 1px; }
 .nm-item b { display: block; font-weight: 500; font-size: 15px; overflow-wrap: anywhere; }
 .nm-item small { display: block; font-size: 13px; color: var(--aui-color-ink-soft); }
+.nm-item > :last-child { justify-self: end; }
 .nm-why { font-size: 13.5px; color: var(--aui-color-ink-soft); }
-@media (max-width: 900px) { .nm-form { grid-template-columns: minmax(0, 1fr); } .nm-item { grid-template-columns: 54px minmax(0, 1fr); } .nm-item > :nth-child(n+3) { grid-column: 2; } .nm-now { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 900px) { .nm-form { grid-template-columns: minmax(0, 1fr); } .nm-item { grid-template-columns: 54px minmax(0, 1fr); } .nm-item > :nth-child(n+3) { grid-column: 2; justify-self: start; } .nm-now { flex-direction: column; align-items: flex-start; } }

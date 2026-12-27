@@ -13,7 +13,7 @@ export const PICK_MODE = "alta:pick-mode";
 type End = "none" | "tonight" | "tomorrow" | "date";
 
 export function ModePicker({ lang, source }: { lang: Lang; source: AlertsSource }) {
-  const { view } = useAlerts(source, lang, true);
+  const { view } = useAlerts(source, lang);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

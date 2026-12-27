@@ -10,7 +10,7 @@
 //                           4. at an hour of brief, what waited goes there too, in one message.
 //   view(now)             what a page and `alta alerts` show
 //
-// Without an alert channel nothing could ring later: the plan is then empty, so every message alerts where it is written.
+// Without an alert channel, or without the engine's own sender, nothing could ring later: the plan is then empty, so every message alerts where it is written.
 // Nothing here throws out of `round`. No message, rule or word of the owner goes to a log, an event or the journal.
 
 import { randomBytes } from "node:crypto";
@@ -34,7 +34,7 @@ const CHANNELS = ["telegram", "discord"], MAX_PAGES = 20;
 
 const zone = () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 const lang = () => (ownerLang() === "fr" ? "fr" : "en");
-const canRing = home => { const a = readAlert(home); return a.channel !== null && !a.problem; };
+const channelOf = home => { const a = readAlert(home); return a.problem ? null : a.channel; };
 
 /**
  * The owner's alert channel for a message of the engine, as `channelSender` gives it (null: nothing can leave). `from`: the
@@ -53,10 +53,10 @@ export function alertSender(source, { send = channelSender(), from = [], home = 
 }
 
 /** The days ahead, from the start of the owner's day, so that it changes once a day and when the modes do. */
-export function planOf(file, now, { tz = zone(), home = HOME } = {}) {
+export function planOf(file, now, { tz = zone(), home = HOME, rings = true } = {}) {
   const from = M.instantOf(M.localAt(now, tz).day, 0, tz);
   const owner = Object.fromEntries(CHANNELS.map(c => [c, whoOn(c, home)]).filter(([, w]) => w));
-  return { segments: canRing(home) ? M.planAhead(file, from, PLAN_DAYS, tz) : [], owner };
+  return { segments: rings && channelOf(home) !== null ? M.planAhead(file, from, PLAN_DAYS, tz) : [], owner };
 }
 
 
@@ -73,7 +73,7 @@ export function createAlerts({ runtime, send, home = HOME, now = Date.now, tz = 
   const file = () => readAlerts(home, language()).file;
 
   async function plan() {
-    const p = planOf(file(), now(), { tz: tz(), home }), id = can("alerts.set"), key = JSON.stringify([id, p]);
+    const p = planOf(file(), now(), { tz: tz(), home, rings: send() !== null }), id = can("alerts.set"), key = JSON.stringify([id, p]);
     if (key === given) return;
     writePrivate(planPath(home), { schema: PLAN, ...p });
     if (!id || !(await runtime.call(id, "alerts.set", { plan: p }))?.error) given = key;
@@ -153,13 +153,14 @@ export function createAlerts({ runtime, send, home = HOME, now = Date.now, tz = 
   const settled = async () => { await round(); await judging; ring(); };
   /** The channels where a message can leave without a sound, on this runtime. */
   const silent = () => (can("alerts.set") ? CHANNELS : []);
-  return { round, settled, brief, silent };
+  /** Can anything ring: the engine's own sender is there. */
+  const rings = () => send() !== null;
+  return { round, settled, brief, silent, rings };
 }
 
 /** What a page shows: the modes, the one of now, the next brief, and the messages since the last brief. */
-export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [] } = {}) {
-  const alert = readAlert(home);
-  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, channel: alert.problem ? null : alert.channel, now, tz, lang: l });
+export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [], rings = true } = {}) {
+  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, channel: rings ? channelOf(home) : null, now, tz, lang: l });
 }
 /** Chooses a mode by hand (`until`: an ISO time; absent: until changed; `mode` null: back to the week). Problems when it cannot. */
 export function choose({ mode, until }, home = HOME) {

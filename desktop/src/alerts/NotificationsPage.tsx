@@ -27,7 +27,7 @@ export function NotificationsPage({ lang, source, tail, doc }: { lang: Lang; sou
   const mode = tail?.[0] === "mode" ? view.file.modes.find(m => m.id === tail[1]) : undefined;
   const body = tail?.[0] === "messages" ? <Messages lang={lang} source={source} view={view} reload={reload} />
     : tail?.[0] === "week" ? <WeekForm {...form} /> : tail?.[0] === "new" || mode ? <ModeForm key={mode?.id ?? "new"} {...form} mode={mode} />
-      : <Overview lang={lang} view={view} doc={doc} />;
+      : <Overview lang={lang} view={view} demo={source.demo} doc={doc} />;
   return (
     <>
       {body !== null && tail && <p className="system-back"><a href={at()}>← {t(lang, "back")}</a></p>}
@@ -41,7 +41,7 @@ export function NotificationsPage({ lang, source, tail, doc }: { lang: Lang; sou
 
 const Brand: Record<string, string> = { "telegram-bot": "Telegram", ntfy: "ntfy" };
 
-function Overview({ lang, view, doc }: { lang: Lang; view: AlertsView; doc?: SystemDocument }) {
+function Overview({ lang, view, demo, doc }: { lang: Lang; view: AlertsView; demo: boolean; doc?: SystemDocument }) {
   const quiet = view.messages.filter(m => m.alert !== "now").length;
   const channels = (doc?.connections ?? []).filter(c => c.kind === "channel" && c.status === "connected");
   return (
@@ -54,7 +54,7 @@ function Overview({ lang, view, doc }: { lang: Lang; view: AlertsView; doc?: Sys
           <p>{[...(view.now.until ? [t(lang, "until", { when: whenOf(view.now.until, view, lang) })] : []), view.nextBrief ? t(lang, "nextBrief", { when: whenOf(view.nextBrief, view, lang) }) : t(lang, "noBrief")].join(" ")}</p>
           <p>{quiet ? <a className="system-link" href={at("messages")}>{quiet === 1 ? t(lang, "count.one") : t(lang, "count.many", { n: quiet })}</a> : t(lang, "count.none")}</p>
         </div>
-        <button type="button" className="sys-primary" onMouseDown={e => e.stopPropagation()} onClick={() => dispatchEvent(new Event(PICK_MODE))}>{t(lang, "change")}</button>
+        {(demo || doc?.setup.done) && <button type="button" className="sys-primary" onMouseDown={e => e.stopPropagation()} onClick={() => dispatchEvent(new Event(PICK_MODE))}>{t(lang, "change")}</button>}
       </div>
       <section className="system-section" aria-labelledby="nm-modes">
         <div className="nm-head"><h2 className="system-sec" id="nm-modes">{t(lang, "modes")}</h2><a className="nm-chip" data-add="" href={at("new")}>+ {t(lang, "new")}</a></div>

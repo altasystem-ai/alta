@@ -52,6 +52,8 @@ describe("the words", () => {
   });
   it("a title, an alert, a brief", () => {
     expect(titleOf("\n## **Orders** of `today`\nmore")).toBe("Orders of today");
+    expect(titleOf("[Orders]\n14 orders confirmed.")).toBe("14 orders confirmed.");   // the name OpenClaw writes above an automation's words
+    expect(titleOf("[Orders]")).toBe("[Orders]");
     expect(titleOf("x".repeat(200))).toHaveLength(160);
     expect(alertText({ source: "agent", name: "Ada", text: "Hi", at: "" }, "fr")).toBe("Ada : Hi");
     const one = (h: number, text: string, first = false) => ({ source: "agent" as const, name: "Ada", text, at: new Date(T(h)).toISOString(), first });

@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-alerts-0.1.md"><code>docs/standards/alta-alerts-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/alerts/modes.ts`](/reference/advanced/core-api/alerts-modes) (`alertsProblems`, `modeAt`, `nextBrief`, `briefDue`, `decide`, `settle`, `planAhead`),
-[`core/alerts/words.ts`](/reference/advanced/core-api/alerts-words) (the question, the alert, the brief), [`server/alerts/`](https://github.com/altasystem-ai/alta/tree/main/server/alerts), [`server/routes/alerts.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/alerts.mjs); in a runtime, the
+[`core/alerts/words.ts`](/reference/advanced/core-api/alerts-words) (the question, the alert, the brief), [`core/alerts/view.ts`](/reference/advanced/core-api/alerts-view), [`server/alerts/`](https://github.com/altasystem-ai/alta/tree/main/server/alerts), [`server/routes/alerts.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/alerts.mjs); in a runtime, the
 verbs `alerts.set`, `alerts` and `judge` ([alta-runtime-0.1](alta-runtime-0.1) §3.11). Tests: `tests/alerts-*.test.ts`.
 Proposal: RFC 0095 (`rfcs/0095-alert-modes.md`).
 
@@ -39,7 +39,7 @@ Mode {
 Rule { source?, from?, contains? }   one key at least; each key given must match
 ```
 
-`source` is one of `agent`, `automation`, `guard`, `decisions`, `gateway`. `from` is the id or the name of the sender,
+`source` is one of `agent`, `automation`, `guard`, `decisions`, `gateway`. `from` is the name of the sender: an agent (its id or its name) or an automation,
 `contains` a part of the text; case and accents do not count. Hours and days are the owner's, in their time zone. An unknown key is a
 problem. Without a file, or with one that has a problem, everything alerts, and four modes are ready to be chosen
 (`alertsDefault`): `normal`, `deep-focus`, `holidays`, `offline`.
@@ -75,7 +75,7 @@ engine may be stopped. After the last segment, every message alerts.
 
 The server gives seven days, from the start of the owner's day, each time they change: to the runtime (`alerts.set`) and to
 the engine's own sender (`~/.local/state/alta/alerts/plan.json`, `alta.alert-plan/0.1`: `{ segments, owner }`, `owner` the
-owner's address per channel). Without an alert channel (alta-chart §13) nothing could ring later: the segments are then
+owner's address per channel). Without an alert channel (alta-chart §13), or without the engine's own sender, nothing could ring later: the segments are then
 empty, and every message alerts where it is written.
 
 ## 5. What leaves without a sound
@@ -100,7 +100,7 @@ no silent sending (WhatsApp, Slack). What the machine says itself follows the sa
 ## 6. The API and the command line
 
 ```
-GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, waiting, messages }
+GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, waiting, messages }
 POST /api/alerts { file }               writes the whole file; 400 { problems } when it is not one
 POST /api/alerts/mode { mode, until? }  a mode by hand; `mode` null: back to the week
 POST /api/alerts/rule { id, alert }     a judgment corrected: from now on the sender of that message always alerts (true), or
@@ -109,7 +109,7 @@ POST /api/alerts/brief                  the brief now: { count, sent }
 ```
 
 `now`: `{ mode, title, all, until?, chosen }`: `all` when everything alerts, `chosen` when it was chosen by hand. `own`: the owner has a
-file. `channel`: the alert channel, or null. `messages`: those of the owner's day, those since the last brief and those that wait, the
+file. `channel`: the alert channel, or null. `silent`: the channels of the runtime where a message can leave without a sound. `messages`: those of the owner's day, those since the last brief and those that wait, the
 newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed? }`; `alert` is `new`
 while it is judged. The four POST answer the new view, except the brief.
 

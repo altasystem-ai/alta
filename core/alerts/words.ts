@@ -19,7 +19,9 @@ export const whoSaid = (m: Pick<Said, "source" | "name">, lang: Lang): string =>
 
 /** The first line of a text that says something, without the marks of its layout. */
 export function titleOf(text: string, max = MAX_TITLE): string {
-  const line = text.split("\n").map(l => l.replace(/^\s*(?:#{1,6}\s+|[-*•>]\s+)/, "").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim()).find(l => /[\p{L}\p{N}]/u.test(l)) ?? "";
+  const lines = text.split("\n").map(l => l.replace(/^\s*(?:#{1,6}\s+|[-*•>]\s+)/, "").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim()).filter(l => /[\p{L}\p{N}]/u.test(l));
+  // A runtime writes an automation's name alone on the first line ("[Orders]"): the message starts after it.
+  const line = (/^\[[^\]]+\]$/.test(lines[0] ?? "") ? lines[1] : undefined) ?? lines[0] ?? "";
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 }
 
@@ -45,7 +47,7 @@ export function verdictOf(reply: unknown): "yes" | "no" | undefined {
 
 /** The alert of a message already in its channel: who, and its words. */
 export function alertText(m: Said, lang: Lang): string {
-  const text = m.text.trim();
+  const text = m.text.trim().replace(/^\[[^\]\n]+\]\s*\n+/, "");
   return `${whoSaid(m, lang)}${lang === "fr" ? " : " : ": "}${text.length > 600 ? `${text.slice(0, 599).trimEnd()}…` : text}`;
 }
 

@@ -1039,7 +1039,7 @@ writes; these verbs let its message leave without a sound. Called by the server 
 | Verb | Input | Output |
 |---|---|---|
 | `alerts.set` | `{ plan: { segments: { from, to, mode, interrupt }[], owner: { <channel>: <address> } } }`: the modes of the days ahead (alta-alerts-0.1 §4), and where the owner reads each channel | `{}` |
-| `alerts` | `{ after? }` (the `seq` of the last one read) | `{ quiet: { seq, at, agent, from: string[], source: "agent" \| "automation", channel, text }[], last }`, oldest first, 500 at most: what left without a sound. `"unknown"`: the runtime was never linked |
+| `alerts` | `{ after? }` (the `seq` of the last one read) | `{ quiet: { seq, at, agent, from: string[], source: "agent" \| "automation", channel, text }[], last }`, oldest first, 500 at most: what left without a sound; `from`, its names: the automation's first, then the agent's id and name. `"unknown"`: the runtime was never linked |
 | `judge` | `{ text, timeoutMs? }` (16000 characters at most, on the program's standard input, never in argv; one minute when absent, three at most) | `{ reply }`, 2000 characters at most, or `{ error, code }`: one answer of the main agent's model, with no tool, no conversation and none of the agent's files |
 
 - Held: a message to the owner, or to a group, that an agent sends itself or that an automation announces, on a channel that can send without a sound.

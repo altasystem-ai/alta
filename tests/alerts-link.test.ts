@@ -26,6 +26,7 @@ function gateway(sendText?: (o: any) => any) {
     on: (n: string, f: any, o?: any) => { if (n === "before_tool_call") tools.push({ f, matcher: o.matcher }); else (hooks[n] ??= []).push(f); },
   });
   return {
+    automation: (e: object) => { for (const f of hooks.cron_changed) f(e); },
     tool: (params: object, ctx: object = {}) => tools.filter(t => t.matcher.includes("message")).map(t => t.f({ toolName: "message", params }, { agentId: "writer", trigger: "cron", ...ctx })).find(Boolean),
     send: async (content: string, o: any = {}) => { for (const f of hooks.message_sending) { const r = await f({ to: OWNER, content, metadata: {}, ...o.event }, { channelId: "telegram", sessionKey: "agent:writer:cron:j1:run:r1", ...o.ctx }); if (r) return r; } },
   };
@@ -40,6 +41,15 @@ describe("an agent's own send", () => {
     expect(gateway().tool(dm("Three pictures are ready"))).toEqual({ params: { ...dm("Three pictures are ready"), silent: true } });
     expect(sent()).toMatchObject([{ agent: "writer", source: "automation", channel: "telegram", text: "Three pictures are ready", from: ["writer"] }]);
     expect(statSync(join(alta, "quiet.jsonl")).mode & 0o777).toBe(0o600);
+  });
+  it("carries the automation's name first, so that a rule on one automation leaves the agent's others alone", () => {
+    const one: Alerts = { ...file, modes: [{ ...file.modes[0]!, interrupt: { words: "x", always: [{ source: "automation", from: "Payment watch" }] } }] }, g = gateway();
+    give(one);
+    g.automation({ action: "started", jobId: "j1", job: { name: "Payment watch" } });
+    g.automation({ action: "started", jobId: "j2", job: { name: "Orders" } });
+    expect(g.tool(dm("Paid"), { sessionKey: "agent:writer:cron:j1:run:r1" })).toBeUndefined();
+    expect(g.tool(dm("Ordered"), { sessionKey: "agent:writer:cron:j2:run:r1" })).toMatchObject({ params: { silent: true } });
+    expect(sent()).toMatchObject([{ from: ["Orders", "writer"] }]);
   });
   it("alerts by an exact rule, on its words or its sender's name", () => {
     give();

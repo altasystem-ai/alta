@@ -32,7 +32,7 @@ Mode {
 Rule { source?, from?, contains? }   one key at least; each key given must match
 ```
 
-`source` is one of `agent`, `automation`, `guard`, `decisions`, `gateway`. `from` is the id or the name of the sender,
+`source` is one of `agent`, `automation`, `guard`, `decisions`, `gateway`. `from` is the name of the sender: an agent (its id or its name) or an automation,
 `contains` a part of the text; case and accents do not count. Hours and days are the owner's, in their time zone. An unknown key is a
 problem. Without a file, or with one that has a problem, everything alerts, and four modes are ready to be chosen
 (`alertsDefault`): `normal`, `deep-focus`, `holidays`, `offline`.
@@ -68,7 +68,7 @@ engine may be stopped. After the last segment, every message alerts.
 
 The server gives seven days, from the start of the owner's day, each time they change: to the runtime (`alerts.set`) and to
 the engine's own sender (`~/.local/state/alta/alerts/plan.json`, `alta.alert-plan/0.1`: `{ segments, owner }`, `owner` the
-owner's address per channel). Without an alert channel (alta-chart §13) nothing could ring later: the segments are then
+owner's address per channel). Without an alert channel (alta-chart §13), or without the engine's own sender, nothing could ring later: the segments are then
 empty, and every message alerts where it is written.
 
 ## 5. What leaves without a sound

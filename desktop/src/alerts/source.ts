@@ -54,15 +54,23 @@ export function show(view?: AlertsView, failed = false) {
 const subscribe = (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; };
 export const ALERTS_POLL_MS = 20_000;
 
-/** The view; read again every 20 seconds by the one that `polls`, and on `reload`. */
-export function useAlerts(source: AlertsSource, lang: Lang, polls = false): { view?: AlertsView; failed: boolean; reload(): void } {
+/** One reading at a time for the whole window: the first part that shows the view starts it, the last one to go ends it. */
+let polling: { source: AlertsSource; lang: Lang; parts: number; timer: ReturnType<typeof setInterval> } | undefined;
+function poll(source: AlertsSource, lang: Lang, read: () => void): () => void {
+  if (polling?.source !== source || polling.lang !== lang) {
+    clearInterval(polling?.timer);
+    polling = { source, lang, parts: 0, timer: setInterval(read, ALERTS_POLL_MS) };
+    read();
+  }
+  const mine = polling;
+  mine.parts++;
+  return () => { if (--mine.parts === 0) { clearInterval(mine.timer); if (polling === mine) polling = undefined; } };
+}
+
+/** The view, read again every 20 seconds while a part of the window shows it, and on `reload`. */
+export function useAlerts(source: AlertsSource, lang: Lang): { view?: AlertsView; failed: boolean; reload(): void } {
   const read = () => snapshot, now = useSyncExternalStore(subscribe, read, read);
   const reload = useCallback(() => { source.read(lang).then(v => show(v), () => show(undefined, true)); }, [source, lang]);
-  useEffect(() => {
-    if (!polls) return;
-    reload();
-    const t = setInterval(reload, ALERTS_POLL_MS);
-    return () => clearInterval(t);
-  }, [polls, reload]);
+  useEffect(() => poll(source, lang, reload), [source, lang, reload]);
   return { ...now, reload };
 }
