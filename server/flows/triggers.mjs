@@ -4,7 +4,7 @@
 
 import { core } from "../lib/core.mjs";
 import { flowProblems } from "./local.mjs";
-import { libraryDir, loadRun, prepareRun, readFlowFolder, saveRun } from "./store.mjs";
+import { libraryDir, dropUnstarted, loadRun, prepareRun, readFlowFolder, saveRun } from "./store.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
 
@@ -35,6 +35,7 @@ export function startFromEvent({ flowId, folder = libraryDir(flowId), index, eve
   if (waits.length) return { started: false, why: waits.map(l => l.en).join(" ") };
   const from = R.fromEvents(flow, t, events.map(e => e.data ?? {}));
   if (from.skip) return { started: false, why: from.skip };
+  dropUnstarted(runId);   // a first try stopped while it prepared the folder: it is prepared again
   const given = prepareRun(runId, folder, flow, from.inputs);
   saveRun({ ...R.startRun(flow, runId, given, now, { cause: { event: first.name, id: String(first.id ?? ""), depth: from.depth, ...(from.events > 1 ? { events: from.events } : {}) }, ...(space ? { space } : {}) }), engine });
   return { started: true, run: runId };

@@ -82,6 +82,18 @@ describe("a thread from the lead to a member", () => {
     expect(s.docs[0]).toMatchObject({ space: "default", doc: { title: "Which bread this week?", kind: "thread.result", source: "thread", by: "engine", thread } });
   });
 
+  it("a turn that cannot be written closes the thread as failed: it is not left waiting", async () => {
+    const s = setup({ writer: [({ text }: any) => {
+      const id = /\((th-[a-z0-9]{12})\)/.exec(text)![1], turn = join(S.threadDir("default", id, s.home), "turns/2.md");
+      mkdirSync(turn);   // a folder where the answer goes
+      return DONE();
+    }] });
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "Bread", text: "Which one?" });
+    await s.relay.idle();
+    expect(threadOf(s, thread)).toMatchObject({ state: "closed", result: { state: "failed" } });
+    expect(s.events.at(-1)).toMatchObject({ name: "thread.closed", data: { result: "failed", reason: expect.stringMatching(/^the turn could not be kept \(E/) } });
+  });
+
   it("a files task: done once a new file is in the result folder; the files reach the opener's folder", async () => {
     const s = setup({
       writer: [
