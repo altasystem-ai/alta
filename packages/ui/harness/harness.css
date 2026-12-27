@@ -15,9 +15,7 @@ html[data-harness-theme="galaxy"] .hStage {
     radial-gradient(900px 600px at 90% 90%, rgba(80, 110, 200, .08), transparent 60%),
     var(--aui-color-canvas);
 }
-.hStage.hTight { padding: 0; }
 .hOne { max-width: 520px; }
-.hCol { display: flex; flex-direction: column; gap: 32px; }
 .hGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 40px 48px; align-items: start; }
 .hCell { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hLabel { font: 600 11px/16px var(--aui-font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--aui-color-muted); }
