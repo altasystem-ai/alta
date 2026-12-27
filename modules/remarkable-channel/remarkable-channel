@@ -155,28 +155,30 @@ class Cloud:
         that syncs in between sees it deleted. `had`: its pages as they were read; other files keep what the cloud has."""
         sha = lambda b: hashlib.sha256(b).hexdigest(); blob = lambda h, name: self.http("GET", f"/sync/v3/files/{h}", name=name)
         def entries(text):
-            lines = text.decode().split("\n"); at = {"3": 1, "4": 2}.get(lines[0])
-            rows = [l.split(":") for l in lines[at or 0:] if l]
-            if at is None or any(len(r) != 5 for r in rows): raise ValueError("the cloud lists its documents in a way this program does not know")
+            lines = text.decode().split("\n"); rows = [l.split(":") for l in lines[2:] if l]
+            if lines[0] != "4" or any(len(r) != 5 for r in rows): raise ValueError("the cloud lists its documents in a way this program does not know")
             return rows
+        def listed(rows, of):
+            """The text of a list and its hash, as the cloud writes them."""
+            rows = sorted(rows, key=lambda x: x[2]); size = sum(int(x[4]) for x in rows)
+            text = (f"4\n0:{of}:{len(rows)}:{size}\n" + "".join(":".join(x) + "\n" for x in rows)).encode(); return text, sha(text), size
         self.run("ls", "/")
         root = json.loads(self.http("GET", "/sync/v4/root")); docs = entries(blob(root["hash"], "root.docSchema"))
         mine = next((d for d in docs if d[2] == doc_id), None)
         if mine is None: raise Retry("the notebook is no longer there")
         files = {f[2]: f for f in entries(blob(mine[0], f"{doc_id}.docSchema"))}
+        # written the same way when nothing is changed, or nothing is written at all
+        if listed(docs, ".")[1] != root["hash"] or listed(files.values(), doc_id)[1] != mine[0]: raise ValueError("the cloud lists its documents in a way this program does not know")
         if {n.rsplit("/", 1)[1][:-3]: f[0] for n, f in files.items() if n.endswith(".rm")} != had: raise Retry("the notebook is being written on")
         z = zipfile.ZipFile(io.BytesIO(data)); new = {n: z.read(n) for n in z.namelist() if n.endswith((".rm", ".content"))}
         meta = json.loads(blob(files[f"{doc_id}.metadata"][0], f"{doc_id}.metadata")); meta["lastModified"] = str(int(time.time() * 1000)); new[f"{doc_id}.metadata"] = json.dumps(meta).encode()
         for n, body in new.items():
             if n in files and files[n][0] == sha(body): continue
             self.http("PUT", f"/sync/v3/files/{sha(body)}", body, n); files[n] = [sha(body), "0", n, "0", str(len(body))]
-        rows = [files[n] for n in sorted(files)]; index = ("3\n" + "".join(":".join(f) + "\n" for f in rows)).encode(); h = sha(b"".join(bytes.fromhex(f[0]) for f in rows))
-        self.http("PUT", f"/sync/v3/files/{h}", index, f"{doc_id}.docSchema")
-        mine[:] = [h, "0", doc_id, str(len(rows)), str(sum(int(f[4]) for f in rows))]
-        docs = sorted(([d[0], "0", *d[2:]] for d in docs), key=lambda d: d[2])
-        top = (f"4\n0:.:{len(docs)}:{sum(int(d[4]) for d in docs)}\n" + "".join(":".join(d) + "\n" for d in docs)).encode()
-        self.http("PUT", f"/sync/v3/files/{sha(top)}", top, "root.docSchema")
-        self.http("PUT", "/sync/v3/root", json.dumps({"broadcast": True, "hash": sha(top), "generation": root["generation"]}).encode(), "roothash")
+        index, h, size = listed(files.values(), doc_id); self.http("PUT", f"/sync/v3/files/{h}", index, f"{doc_id}.docSchema")
+        mine[:] = [h, "0", doc_id, str(len(files)), str(size)]
+        top, h, _ = listed(docs, "."); self.http("PUT", f"/sync/v3/files/{h}", top, "root.docSchema")
+        self.http("PUT", "/sync/v3/root", json.dumps({"broadcast": True, "hash": h, "generation": root["generation"]}).encode(), "roothash")
 
 
 def crc32c(b):
