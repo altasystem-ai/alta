@@ -97,10 +97,10 @@ try:
 except SystemExit:
     pass
 i, e = A.scope_files(WORK)
-print(json.dumps({"include": open(i).read().split(), "exclude": open(e).read().splitlines()}))
+print(json.dumps({"include": open(i).read().splitlines(), "exclude": open(e).read().splitlines()}))
 """
 home = tempfile.mkdtemp(prefix="alta-backup-scope.")
-for d in (".openclaw/bin", ".openclaw-work/workspace", "alta_system", "work"):
+for d in (".openclaw/bin", ".openclaw-work/workspace", "alta_system", "work", "Alta Memory/raw", ".local/share/alta/models", "own"):
     os.makedirs(os.path.join(home, d))
 
 
@@ -124,6 +124,17 @@ t("backup scope, profile work: ~/.openclaw-work backed up (not ~/.openclaw), its
   j and rel(j["include"]) == [".openclaw-work"] and rel(j["exclude"]) == [".openclaw-work/tmp", ".openclaw-work/runtime"],
   (j, p.stderr[-300:]))
 t("no {{RUNTIME_HOME}} left unexpanded", j and not any("{{" in x for x in j["include"] + j["exclude"]), j)
+j, p = scope()
+t("backup scope: the memory (a folder with a space in its name) and the app's data are copied, what the app downloads is not",
+  j and os.path.join(home, "Alta Memory") in j["include"] and os.path.join(home, ".local/share/alta") in j["include"]
+  and os.path.join(home, ".local/share/alta/models") in j["exclude"], (j, p.stderr[-300:]))
+os.makedirs(os.path.join(home, ".config/alta/backup"))
+open(os.path.join(home, ".config/alta/backup/include.txt"), "w").write("# this machine's own list\n~/own\n~/Alta Memory\n")
+open(os.path.join(home, ".config/alta/backup/exclude.txt"), "w").write("~/own/trials\n")
+j, p = scope()
+t("backup scope: a machine's own include.txt replaces the list, its exclude.txt adds to the patterns never copied",
+  j and j["include"] == [os.path.join(home, "own"), os.path.join(home, "Alta Memory")] and os.path.join(home, "own/trials") in j["exclude"]
+  and "node_modules" in j["exclude"], (j, p.stderr[-300:]))
 subprocess.run(["rm", "-rf", home, os.path.dirname(probe)])
 
 print(f"runtime home guard: {len(passed)} passed, {len(failed)} failed")

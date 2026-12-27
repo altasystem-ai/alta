@@ -125,10 +125,13 @@ def connectors():
 
 
 def scope_files(work, include=None, exclude=None):
-    """Expand scope/include.txt (globs, ~, {{RUNTIME_HOME}}) into absolute existing paths; exclude patterns get ~ and
-    {{RUNTIME_HOME}} expanded."""
-    inc_src = include or os.path.join(MOD, "scope", "include.txt")
-    exc_src = exclude or os.path.join(MOD, "scope", "exclude.txt")
+    """Expand the scope (globs, ~, {{RUNTIME_HOME}}) into absolute existing paths; exclude patterns get ~ and
+    {{RUNTIME_HOME}} expanded. The scope is scope/include.txt and scope/exclude.txt, unless this machine has its own:
+    ~/.config/alta/backup/include.txt replaces the list of what is copied, ~/.config/alta/backup/exclude.txt adds its
+    patterns to the ones that are never copied."""
+    own_inc, own_exc = os.path.join(OVERRIDES, "include.txt"), os.path.join(OVERRIDES, "exclude.txt")
+    inc_src = include or (own_inc if os.path.isfile(own_inc) else os.path.join(MOD, "scope", "include.txt"))
+    exc_srcs = [exclude] if exclude else [os.path.join(MOD, "scope", "exclude.txt")] + ([own_exc] if os.path.isfile(own_exc) else [])
     paths = []
     for line in open(inc_src):
         line = line.split("#", 1)[0].strip()
@@ -138,10 +141,11 @@ def scope_files(work, include=None, exclude=None):
     with open(inc, "w") as f:
         f.write("\n".join(dict.fromkeys(paths)) + "\n")
     with open(exc, "w") as f:
-        for line in open(exc_src):
-            line = RT.expand_home(line.rstrip("\n"))
-            if line.strip() and not line.lstrip().startswith("#"):
-                f.write((os.path.expanduser(line) if line.startswith("~") else line) + "\n")
+        for exc_src in exc_srcs:
+            for line in open(exc_src):
+                line = RT.expand_home(line.rstrip("\n"))
+                if line.strip() and not line.lstrip().startswith("#"):
+                    f.write((os.path.expanduser(line) if line.startswith("~") else line) + "\n")
     return inc, exc
 
 
