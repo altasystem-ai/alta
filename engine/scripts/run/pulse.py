@@ -311,9 +311,14 @@ def launchagents(listing, prefix, disabled=None):
 # trigger job (`every`+trigger) lastRunStatus only changes when the trigger fires again, so after one such error a
 # healthy job that keeps returning fire:false would stay "failing" for days (card d7c39743: the 27/11 15:04-15:19
 # restarts flagged reMarkable watcher, DJI import and the dispatcher, and woke main through operator-run-missing).
+# "credential owner did not reply": on macOS the runtime asks its own app for the client credentials and gives up after
+# 15 s, so a slowed-down Mac or an app being replaced fails the run. A failed run keeps the trigger's state unchanged:
+# the next look fires again when there is still something to do.
 TRANSIENT_ERRORS = (("interrupted by gateway restart", "gateway-restart"),
                     ("trigger evaluation failed (timeout)", "trigger-timeout"),
-                    ("cron trigger evaluation failed", "trigger-error"))
+                    ("cron trigger evaluation failed", "trigger-error"),
+                    ("credential owner did not reply", "app-no-reply"))
+RECOVERABLE = tuple(cls for _, cls in TRANSIENT_ERRORS)
 
 
 def error_class(st):
@@ -349,7 +354,7 @@ def recovered_trigger_job(j, st):
     (no consecutive errors): the job is healthy, only its last fired run was cut short. Real run errors stay failing."""
     if not j.get("trigger") or (st.get("consecutiveErrors") or 0) > 0:
         return False
-    if error_class(st) not in ("gateway-restart", "trigger-timeout", "trigger-error"):
+    if error_class(st) not in RECOVERABLE:
         return False
     end = (st.get("lastRunAtMs") or 0) + (st.get("lastDurationMs") or 0)
     ev = st.get("lastTriggerEvalAtMs") or 0
@@ -2005,6 +2010,13 @@ def selftest():
     expect("restart recovered not failing", automations({"jobs": [rs(restart, now - 60000)]}, now, DEFAULTS)[0]["failing"], [])
     expect("trigger timeout recovered", automations({"jobs": [rs("cron trigger evaluation failed (timeout): code mode "
                                                                  "timeout exceeded", now - 60000)]}, now, DEFAULTS)[0]["failing"], [])
+    silent = "The client credential owner did not reply; retry through the matching OpenClaw app."
+    expect("app no reply recovered", automations({"jobs": [rs(silent, now - 60000)]}, now, DEFAULTS)[0]["failing"], [])
+    expect("app no reply, no clean eval since", automations({"jobs": [rs(silent, now - 590000)]}, now, DEFAULTS)[0]["failing_detail"],
+           [{"name": "T", "id": "t1", "class": "app-no-reply"}])
+    expect("app no reply again and again", automations({"jobs": [rs(silent, now - 60000, ce=2)]}, now, DEFAULTS)[0]["failing"], ["T"])
+    expect("operator app no reply recovered",
+           operator_state({"jobs": [dict(rs(silent, now - 60000), name="Operator · pulse anomaly")]}, now, DEFAULTS)[1], None)
     expect("restart no clean eval since", automations({"jobs": [rs(restart, now - 590000)]}, now, DEFAULTS)[0]["failing"], ["T"])
     expect("restart with consecutive errors", automations({"jobs": [rs(restart, now - 60000, ce=1)]}, now, DEFAULTS)[0]["failing"], ["T"])
     expect("real run error stays failing", automations({"jobs": [rs("model quota", now - 60000)]}, now, DEFAULTS)[0]["failing"], ["T"])

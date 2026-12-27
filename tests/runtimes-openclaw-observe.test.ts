@@ -151,6 +151,10 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     expect(await last({ consecutiveErrors: 0, lastError: denied })).toEqual({ at: new Date(look).toISOString(), ok: true });
     expect(await last({ consecutiveErrors: 3, lastError: denied })).toEqual({ at: new Date(at).toISOString(), ok: false });
     expect(await last({ consecutiveErrors: 0, lastError: "the model did not answer" })).toEqual({ at: new Date(at).toISOString(), ok: false });
+    // OpenClaw's Mac app did not hand over the credentials in time: over once the trigger looked well, not before.
+    const silent = "The client credential owner did not reply; retry through the matching OpenClaw app.";
+    expect(await last({ consecutiveErrors: 0, lastError: silent })).toEqual({ at: new Date(look).toISOString(), ok: true });
+    expect(await last({ consecutiveErrors: 1, lastError: silent })).toEqual({ at: new Date(at).toISOString(), ok: false });
     // The account's usage limit stopped the run: not the job's failure once the trigger looked well since.
     expect(await last({ consecutiveErrors: 0, lastError: "You've hit your limit · resets 6:10pm" })).toEqual({ at: new Date(look).toISOString(), ok: true });
     expect(await last({ consecutiveErrors: 0, lastError: "Claude usage limit reached" })).toEqual({ at: new Date(look).toISOString(), ok: true });
