@@ -496,7 +496,7 @@ function ChartUpdate({ session, lang, source, chart, space }: P & { chart: strin
       if (r.driving) { goTo(after); return; }
       const end = async () => { await client.chartDrive?.(chart, r.rewrite); goTo(after); };
       // A chart the new version requires, and that is not here yet, is installed first.
-      const first = await requiresFirst(client, source, chart).catch((): string[] => []);
+      const first = await requiresFirst(client, source, chart, space).catch((): string[] => []);
       if (!first.length) { await end(); return; }
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
@@ -617,7 +617,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
       const r = await client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
       if (!r) throw new Error("no install");
       // The answer may ask for another chart (the iPad's connector in place of the reMarkable's): it is installed first.
-      const first = await requiresFirst(client, source, chart).catch((): string[] => []);
+      const first = await requiresFirst(client, source, chart, space).catch((): string[] => []);
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
       // The steps the setting writes again (an agent's files) hold already for the journey: the server runs them.

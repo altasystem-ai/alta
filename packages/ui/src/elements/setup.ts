@@ -1294,7 +1294,7 @@ export class AltaSetup extends AltaElement {
       const right = this.node(`${k}s`, "span", "row-state");
       // Nothing to connect for what the main agent does itself.
       this.text(right, u.named || left ? "" : this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
-      const change = asked ? this.button(`${k}c`, "change", () => { this.at = at; this.go("questions"); }) : null;
+      const change = asked ? this.button(`${k}c`, "change", () => this.revise(at)) : null;
       if (change) { this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${textOf(u.title, lang)}`); }
       const side = this.node(`${k}x`, "span", "use-side");
       const other = !change && account.length ? account.find(x => x.state === "done" && this.keeps(x)) : undefined;

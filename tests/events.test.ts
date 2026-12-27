@@ -616,6 +616,10 @@ describe("how a flow's starts are paced, and a start at a time (on: quiet, limit
     approve(folder);
     expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "schedule-1", name: SCHEDULE, data: {} }], runId: "20261211-dddddd" })).toEqual({ started: true, run: "20261211-dddddd" });
     expect(loadRun("20261211-dddddd")).toMatchObject({ inputs: { topic: "the morning" }, cause: { event: "schedule", depth: 1 } });
+    // The worker stopped while it prepared the folder: the next try starts the run, not "run exists" for ever.
+    const { runDir } = await import("../server/flows/store.mjs" as any);
+    mkdirSync(runDir("20261211-ffffff"), { recursive: true });
+    expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "schedule-2", name: SCHEDULE, data: {} }], runId: "20261211-ffffff" })).toEqual({ started: true, run: "20261211-ffffff" });
     // an event never starts the trigger of a schedule
     expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "e-000001", name: "custom.shop.order", data: {} }], runId: "20261211-eeeeee" })).toMatchObject({ started: false });
   });

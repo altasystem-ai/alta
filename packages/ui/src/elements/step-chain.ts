@@ -460,12 +460,16 @@ export class AltaStepChain extends AltaElement {
         }
         const g = el<HTMLElement & { choices?: unknown; host?: unknown }>("alta-choice-group", "choices", { label: textOf(step.title, this.langOf) });
         g.choices = step.choices; g.host = this.hostOf;
-        const cur = step.answer ?? (step.saves ? this.answers[step.saves] : undefined);
-        if (typeof cur === "string") g.setAttribute("value", cur);
+        // The answer kept now (the body outlives a change: the one it was made with may be older).
+        const show = () => {
+          const cur = this.chain.get().steps.find(x => x.id === step.id)?.answer ?? step.answer ?? (step.saves ? this.answers[step.saves] : undefined);
+          if (typeof cur === "string") g.setAttribute("value", cur); else g.removeAttribute("value");
+        };
+        show();
         // A need of a Ready release: the plan of its new revision, drawn here until the owner agrees or keeps.
         const revision = el<HTMLDivElement>("div", "revision", { role: "group" });
         revision.hidden = true;
-        const back = () => { revision.hidden = true; revision.replaceChildren(); if (typeof cur === "string") g.setAttribute("value", cur); else g.removeAttribute("value"); };
+        const back = () => { revision.hidden = true; revision.replaceChildren(); show(); };
         g.addEventListener("alta-picked", e => {
           const id = (e as CustomEvent).detail.id as string;
           const c = (step.choices as { id: string; label: Text }[] | undefined)?.find(x => x.id === id);
@@ -760,6 +764,8 @@ export class AltaStepChain extends AltaElement {
         this.revise(step, a, p, shown, note, change);
         return;
       }
+      // Not kept: the choice shows the answer that holds, so the same one can be picked again.
+      change?.back();
       this.refused(note, err);
       return;
     }
