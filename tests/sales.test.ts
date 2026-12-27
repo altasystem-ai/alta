@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { chartAt } from "./helpers/charts";
+import { errorOf } from "./helpers/said-en";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-sales-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -218,7 +219,7 @@ describe("check: the addresses that may be written to, and the follow-ups due", 
     i.json.space = "empty-space";
     const r = spawnSync(process.execPath, [join(MODULE, "flows/outreach/scripts/check.mjs")], { input: JSON.stringify(i.json), encoding: "utf8", env: { PATH: process.env.PATH, HOME } });
     expect(r.status).toBe(1);
-    expect(r.stdout.trim().split("\n").pop()).toMatch(/^Nothing to write today/);
+    expect(errorOf(r.stdout.trim().split("\n").pop()!)).toMatch(/^Nothing to write today/);
   });
 });
 
@@ -313,7 +314,7 @@ describe("layout: the owner reads the email that leaves", () => {
   });
   it("nothing that may leave fails the step, so the owner is never asked to choose among nothing", () => {
     const r = runStep("outreach", "layout.mjs", { reads: { todo, written: written([{ to: "eve@evil.example", subject: "x", body: "y" }]) }, writes: ["drafts"] });
-    expect([r.code, r.last]).toEqual([1, "No email to show: an address the step check did not accept today."]);
+    expect([r.code, errorOf(r.last)]).toEqual([1, "No email to show: an address the step check did not accept today."]);
   });
 });
 

@@ -10,12 +10,12 @@ const SKIP = /(^|\/)(node_modules|vendor|\.git|dist|build|\.next|\.cache|coverag
 const MAX_FILES = 400, MAX_FILE = 256 * 1024, MAX_TOTAL = 24 * 1024 * 1024;
 
 const input = step();
-const target = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing: the step locate wrote no target."));
+const target = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing: the step locate wrote no target.", "target.json manque : l'étape locate n'a écrit aucune cible."));
 const site = siteFolder(target);
 const out = folder(input.writes.pages);
 
 const listed = git(site, "ls-files", "-z");
-if (listed.code !== 0) fail(`git could not list the site's files: ${listed.out}`);
+if (listed.code !== 0) fail(`git could not list the site's files: ${listed.out}`, `git n'a pas pu lister les fichiers du site : ${listed.out}`);
 const files = listed.out.split("\0").filter(f => f && !SKIP.test(f) && KINDS.has(extname(f).toLowerCase()));
 const index = [];
 let total = 0, left = 0;
@@ -44,6 +44,7 @@ const from = fromGoogle ? "google" : "none";
 const head = git(site, "rev-parse", "--short", "HEAD");
 writeJson(join(out, "index.json"), { site: target.address ?? null, commit: head.code === 0 ? head.out : null, files: index, left,
   searchConsoleFrom: from, google: { used: google.used, why: google.why ?? null, detail: google.detail ?? null, property: google.property ?? null } });
-if (!index.length) fail("The site's git folder holds no page this audit can read.");
-const said = { google: `, Search Console read from Google (${google.property})`, none: `, no Search Console figures (Google not read: ${google.why ?? "unknown"})` }[from];
-done(`${index.length} files of the site read${left ? `, ${left} left out (too many or too large)` : ""}${said}`);
+if (!index.length) fail("The site's git folder holds no page this audit can read.", "Le dossier git du site ne contient aucune page que cet audit sache lire.");
+const figures = fromGoogle ? { en: `Search Console read from Google (${google.property})`, fr: `Search Console lue chez Google (${google.property})` }
+  : { en: `no Search Console figures (Google not read: ${google.why ?? "unknown"})`, fr: `aucun chiffre de Search Console (Google n'a pas été lu : ${google.why ?? "inconnu"})` };
+done(`${index.length} files of the site read${left ? `, ${left} left out (too many or too large)` : ""}, ${figures.en}`, `${index.length} fichiers du site lus${left ? `, ${left} laissés de côté (trop nombreux ou trop gros)` : ""}, ${figures.fr}`);

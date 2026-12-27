@@ -66,11 +66,11 @@ const write = (f, lease) => {
  */
 export function lend(lease, { home = HOME, now = Date.now() } = {}) {
   const f = leaseFile(lease, home);
-  if (!f) return { error: "the instance's words are malformed" };
+  if (!f) return { error: { en: "the instance's words are malformed", fr: "les mots de l'instance sont mal formés" } };
   for (const l of liveLeases({ home, now })) {
     if (l.run === lease.run && l.step === lease.step) continue;
-    if (l.scope === lease.scope && l.chart === lease.chart && l.agent === lease.agent) return { error: `the agent ${lease.agent} already drives a phone (run ${l.run}, step ${l.step})` };
-    if (l.node === lease.node) return { error: `the phone ${lease.node} is already driven (run ${l.run}, step ${l.step})` };
+    if (l.scope === lease.scope && l.chart === lease.chart && l.agent === lease.agent) return { error: { en: `the agent ${lease.agent} already drives a phone (run ${l.run}, step ${l.step})`, fr: `l'agent ${lease.agent} pilote déjà un téléphone (exécution ${l.run}, étape ${l.step})` } };
+    if (l.node === lease.node) return { error: { en: `the phone ${lease.node} is already driven (run ${l.run}, step ${l.step})`, fr: `le téléphone ${lease.node} est déjà piloté (exécution ${l.run}, étape ${l.step})` } };
   }
   write(f, lease);
   return { ok: true, file: f };

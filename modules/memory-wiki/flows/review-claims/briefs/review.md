@@ -61,4 +61,4 @@ Write `review.json` in the folder `reviewed`:
 
 One entry per source of the lot, with the ids of `lot.json`, and no other; one verdict per claim of its `claims`.
 
-End with `{"note":"<how many sources>, <how many agreed>, <how many disputed>, <how many missed>"}`.
+End with `{"note":{"en":"<n> sources, <n> agreed, <n> disputed, <n> missed","fr":"<n> sources, <n> acceptées, <n> contestées, <n> oubliées"}}`.

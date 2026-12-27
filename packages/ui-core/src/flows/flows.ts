@@ -13,10 +13,12 @@
 // tests/flows-api.test.ts holds the server to them.
 import type { Flow, FlowStep, StepBy } from "../../../../core/flows/flow";
 import type { Run, RunState, StepRun, StepState } from "../../../../core/flows/run";
+import { saidIn, type Said } from "../../../../core/flows/said";
 import { t, baseLang } from "../strings/index";
 import { callerOver, fetchTransport, AltaError, type ClientOptions, type Transport } from "../client";
 
-export type { Flow, FlowStep, StepBy, Run, RunState, StepRun, StepState };
+export type { Flow, FlowStep, StepBy, Run, RunState, StepRun, StepState, Said };
+export { saidIn };
 
 /** A text in English and maybe French (alta.flow/0.1 `FlowText`). */
 export type FlowsText = { en: string; fr?: string };
@@ -72,7 +74,10 @@ export interface RunSummary {
   /** The space of the run, other than default. */
   space?: string;
   state: RunState;
-  engine?: string; error?: string; startedAt: string; endedAt?: string;
+  engine?: string;
+  /** Why it failed, and the step instance that comes from. */
+  error?: Said; failedStep?: string;
+  startedAt: string; endedAt?: string;
   /** Instances done or skipped / all instances. */
   progress: { done: number; total: number };
   /** Instances waiting for a person. */
@@ -80,7 +85,7 @@ export interface RunSummary {
   /** Instances answered, whose answer the engine has not taken yet (it is stopped, or busy). */
   held?: number;
   /** Why an instance failed that will be tried again: the run goes on, and waits for that. */
-  again?: string;
+  again?: Said;
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;
@@ -368,7 +373,9 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
           return { item: r.item ?? "", key, state: shownState(r.state, run.state), ...(title ? { title } : {}) };
         });
         else if (mine[0]) n.key = mine[0][0];
-        n.state = aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
+        // A step per item has no instance until its list is written: it waits, it was not skipped.
+        const unwritten = !!s.each && !mine.length && !run.lists?.[s.each];
+        n.state = unwritten ? shownState("waiting", run.state) : aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
         n.idle = mine.every(([, r]) => r.state === "waiting" && !r.attempt);
       }
       nodes.push(n);

@@ -19,4 +19,4 @@ const r = await locked(home, () => {
   return { ...kept, ...held, view: writeView(input, home) };
 });
 writeJson(join(out, "published.json"), { ...r, left: Object.keys(input.left ?? {}) });
-done(`${r.pages} pages, ${r.kept} syntheses written${r.refused.length ? `, ${r.refused.length} refused` : ""}`);
+done(`${r.pages} pages, ${r.kept} syntheses written${r.refused.length ? `, ${r.refused.length} refused` : ""}`, `${r.pages} pages, ${r.kept} synthèses écrites${r.refused.length ? `, ${r.refused.length} refusées` : ""}`);

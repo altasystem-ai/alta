@@ -335,7 +335,7 @@ describe("a flow's agent step drives the fake phone (end to end)", () => {
     await engine.idle(run.id);
     const now = engine.get(run.id);
     expect(now.state).toBe("failed");
-    expect(now.steps.post.error).toMatch(/the phone stopped: the phone shows com\.example\.messages/);
+    expect(now.steps.post.error.en).toMatch(/the phone stopped: the phone shows com\.example\.messages/);
     expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).posted).toBeNull();
     expect(lease.readLease(who)).toBeNull();
   });
@@ -351,7 +351,7 @@ describe("a flow's agent step drives the fake phone (end to end)", () => {
     await engine.idle(run.id);
     await engine.answer(run.id, "approve", { decision: "yes" });
     await engine.idle(run.id);
-    expect(engine.get(run.id).steps.post.error).toMatch(/cannot be read/);
+    expect(engine.get(run.id).steps.post.error.en).toMatch(/cannot be read/);
     expect(asked).toBe(0);
   });
 });
@@ -502,7 +502,7 @@ describe("a flow's step puts the agreed video on the phone before the agent post
     await engine.idle(run.id);
     await engine.answer(run.id, "approve", { decision: "yes" });
     await engine.idle(run.id);
-    expect(engine.get(run.id).steps.post.error).toMatch(/is not linked to this machine/);
+    expect(engine.get(run.id).steps.post.error.en).toMatch(/is not linked to this machine/);
   });
   it("linked: the video goes in the gallery, the agent picks it and posts it with the agreed caption", async () => {
     writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1", at: "" } } }));

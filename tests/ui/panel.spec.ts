@@ -188,7 +188,8 @@ test("closed by the person: the close button and Escape; the focus does not stay
   await install(page).focus();
   await page.keyboard.press("Escape");
   await expect(rail(page)).toHaveAttribute("data-panel", "closed");
-  expect(await rail(page).evaluate(r => r.contains(document.activeElement))).toBe(false);
+  // The browser takes the focus out of what is hidden at its next frame, not at once.
+  await expect.poll(() => rail(page).evaluate(r => r.contains(document.activeElement))).toBe(false);
 });
 
 test("All steps: every step, with the size control; back to this step", async ({ page }) => {

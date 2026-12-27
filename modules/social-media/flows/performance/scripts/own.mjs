@@ -22,4 +22,4 @@ function accounts(networks) {
 const tiktok = accounts(["tiktok"]), linkedin = accounts(["linkedin-page"]);
 writeJson(join(folder(input.writes.tiktok), "items.json"), { items: tiktok });
 writeJson(join(folder(input.writes.linkedin), "items.json"), { items: linkedin });
-done(`${posts.length} posts of the last 30 days; ${tiktok.length} TikTok and ${linkedin.length} LinkedIn accounts to read on their phones`);
+done(`${posts.length} posts of the last 30 days; ${tiktok.length} TikTok and ${linkedin.length} LinkedIn accounts to read on their phones`, `${posts.length} publications des 30 derniers jours ; ${tiktok.length} comptes TikTok et ${linkedin.length} comptes LinkedIn à lire sur leurs téléphones`);

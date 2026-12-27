@@ -12,16 +12,16 @@ const out = folder(input.writes.word);
 const home = memoryHome(input);
 const text = v => (typeof v === "string" ? v.trim() : "");
 const page = text(input.inputs?.page), row = text(input.inputs?.row), decision = text(input.inputs?.decision);
-if (!page || !/^[1-9][0-9]*$/.test(row)) fail("The page and the row of the fact are missing: nothing is changed.");
+if (!page || !/^[1-9][0-9]*$/.test(row)) fail("The page and the row of the fact are missing: nothing is changed.", "La page et la ligne du fait manquent : rien n'est changé.");
 
 const gbrain = tool("gbrain");
-if (!gbrain) fail("Nothing is changed: gbrain is not installed on this machine.");
+if (!gbrain) fail("Nothing is changed: gbrain is not installed on this machine.", "Rien n'est changé : gbrain n'est pas installé sur cette machine.");
 const got = run(gbrain, ["get", page, "--source-id", brainSource(spaceOf(input)), "--include-content", "--json"], { timeout: 5 * 60_000 });
 let held;
 try { held = JSON.parse(got.out); } catch { /* not an answer */ }
-if (!held || held.error || typeof held.content !== "string") fail(`Nothing is changed: the page ${page} is not in the brain.`);
+if (!held || held.error || typeof held.content !== "string") fail(`Nothing is changed: the page ${page} is not in the brain.`, `Rien n'est changé : la page ${page} n'est pas dans le cerveau.`);
 const fact = factRows(held.content).find(f => f.row === Number(row));
-if (!fact || !fact.active) fail(`Nothing is changed: row ${row} of ${page} is not a fact of the page any more.`);
+if (!fact || !fact.active) fail(`Nothing is changed: row ${row} of ${page} is not a fact of the page any more.`, `Rien n'est changé : la ligne ${row} de ${page} n'est plus un fait de la page.`);
 
 const r = await locked(home, () => {
   const word = settleFact(home, { page, text: fact.text, decision, said: text(input.inputs?.said) }, now());
@@ -30,6 +30,6 @@ const r = await locked(home, () => {
   writeJson(join(home, "state/measure.json"), measure);
   return word;
 });
-if (r.problem) fail(`Nothing is changed: ${r.problem}.`);
+if (r.problem) fail(`Nothing is changed: ${r.problem.en}.`, `Rien n'est changé : ${r.problem.fr}.`);
 writeJson(join(out, "word.json"), { page, row: Number(row), decision, ...r });
-done(`row ${row} of ${page}: ${decision === "keep" ? "kept as true" : decision === "drop" ? "said false" : "kept in the owner's words"}`);
+done(`row ${row} of ${page}: ${decision === "keep" ? "kept as true" : decision === "drop" ? "said false" : "kept in the owner's words"}`, `ligne ${row} de ${page} : ${decision === "keep" ? "gardée comme vraie" : decision === "drop" ? "dite fausse" : "gardée dans les mots du propriétaire"}`);

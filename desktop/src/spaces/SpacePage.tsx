@@ -44,7 +44,7 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
   const { route, ...props } = p;
   if (p.tab === "knowledge") return route.doc !== undefined ? <KnowledgeDocument {...props} doc={route.doc} /> : <KnowledgeTab {...props} />;
   if (p.tab === "decisions") return <DecisionsTab {...props} decision={route.decision} />;
-  if (p.tab === "skills") return <SkillsTab {...props} />;
+  if (p.tab === "skills") return <SkillsTab {...props} skill={route.skill} />;
   if (p.tab === "activity") return <ActivityTab {...props} day={route.day} />;
   return <TeamTab {...props} />;
 }

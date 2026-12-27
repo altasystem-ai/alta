@@ -24,6 +24,7 @@ import { chatgptMessages, claudeMessages, eachOfArray } from "../modules/memory-
 // @ts-expect-error a script of the chart, plain JavaScript
 import { brainPages, dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
 import { chartAt } from "./helpers/charts";
+import { errorOf, noteOf, saidEnOf } from "./helpers/said-en";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
@@ -87,14 +88,14 @@ describe("the day a Plaud recording was made", () => {
 });
 
 describe("a folder macOS holds or refuses", () => {
-  it("is said with what to do, in the owner's language, instead of an import that waits or finds nothing", async () => {
+  it("is said with what to do, in the two languages, instead of an import that waits or finds nothing", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { closedFolder } = await import("../modules/memory-wiki/flows/import-sources/scripts/access.mjs");
     const dir = mkdtempSync(join(tmpdir(), "alta-memory-access-")), held = join(dir, "held");
     writeFileSync(held, "#!/bin/sh\nexec sleep 20\n"); chmodSync(held, 0o755);
-    expect(await closedFolder(dir, "fr")).toBeUndefined();
-    expect(await closedFolder(join(dir, "gone"), "fr")).toMatch(/^macOS ne donne pas accès à ce dossier\. Autoriser Alta OS/);
-    expect(await closedFolder(dir, "en", { bin: held, wait: 200 })).toMatch(/^macOS asks for access to this folder and got no answer\. Allow Alta OS/);
+    expect(await closedFolder(dir)).toBeUndefined();
+    expect((await closedFolder(join(dir, "gone"))).fr).toMatch(/^macOS ne donne pas accès à ce dossier\. Autoriser Alta OS/);
+    expect((await closedFolder(dir, { bin: held, wait: 200 })).en).toMatch(/^macOS asks for access to this folder and got no answer\. Allow Alta OS/);
     rmSync(dir, { recursive: true });
   });
 });
@@ -239,8 +240,7 @@ describe("a third reading: another model settles what the first two do not agree
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0005", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("pick gives the claims alone among claims agreed on, settle keeps what two of three say and the better words, and a model does not arbitrate its own reading", async () => {
@@ -444,8 +444,7 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
       const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000, env: env(path),
         input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0007", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en", ...inputs }, reads: {}, writes: { facts: join(work, id, "facts"), word: join(work, id, "word") }, comments: [], dir: work }) });
       const last = r.stdout.trim().split("\n").pop() ?? "";
-      let note = "";
-      try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+      const note = noteOf(last);
       return { code: r.status, note, last: last + r.stderr };
     };
     const run = (flow: string, id: string, path = withFake) => step(flow, "facts.mjs", id, {}, path);
@@ -570,8 +569,7 @@ describe("a second reading: another model says of each claim whether the source 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0002", flow: { id: "review-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("a claim with no quote of a long source goes with the part its time is in", () => {
@@ -811,8 +809,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // As the engine asks (server/flows/execute.mjs): a step that ends well wrote something new under each folder it names.
     if (r.status === 0) for (const [n, dir] of Object.entries(writes)) expect(existsSync(dir) && readdirSync(dir, { recursive: true, withFileTypes: true }).some(e => e.isFile() && statSync(join(e.parentPath, e.name)).mtimeMs >= began), `${flow}/${stepId} wrote nothing new under ${n}`).toBe(true);
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last, err: r.stderr, out: writes };
   };
   /** The same, without stopping this process: the step calls the server this test holds. */
@@ -826,8 +823,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     child.stderr.on("data", d => { err += d; });
     child.on("close", code => {
       const last = stdout.trim().split("\n").pop() ?? "";
-      let note = "";
-      try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+      const note = noteOf(last);
       resolve({ code, note, last, err, out: writes });
     });
     child.stdin.end(JSON.stringify(input));
@@ -1121,11 +1117,11 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(note({ page: "media/books/the-book", said: "A second one." }).code).toBe(0);
     expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toHaveLength(2);
     // Nothing is kept without a sentence, with one too long, on a page the memory did not write, or on the page of a source.
-    expect(note({ page: "media/books/the-book", said: " " }).last).toBe("No sentence was given: nothing was kept.");
-    expect(note({ page: "media/books/the-book", said: "x".repeat(501) }).last).toBe("The sentence is longer than 500 characters: nothing was kept.");
-    expect(note({ page: "people/nobody", said: "A sentence." }).last).toBe("people/nobody is not a page of the memory: nothing was kept.");
+    expect(errorOf(note({ page: "media/books/the-book", said: " " }).last)).toBe("No sentence was given: nothing was kept.");
+    expect(errorOf(note({ page: "media/books/the-book", said: "x".repeat(501) }).last)).toBe("The sentence is longer than 500 characters: nothing was kept.");
+    expect(errorOf(note({ page: "people/nobody", said: "A sentence." }).last)).toBe("people/nobody is not a page of the memory: nothing was kept.");
     const aSource = Object.keys(held).find(k => k.startsWith("sources/"))!;
-    expect(note({ page: aSource, said: "A sentence." }).last).toBe(`${aSource} is not a page of the memory: nothing was kept.`);
+    expect(errorOf(note({ page: aSource, said: "A sentence." }).last)).toBe(`${aSource} is not a page of the memory: nothing was kept.`);
     // The page written again keeps them.
     expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged");
     // What the brain and the owner added to a page (its tables of facts and of takes) stays when the page is written again.
@@ -1164,10 +1160,10 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const kept = json(join(home, ".gbrain-fake-sources.json"));
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
     const archived = brain();
-    expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was written.*gbrain sources restore alta-memory$/)]);
+    expect([archived.code, errorOf(archived.last)]).toEqual([1, expect.stringMatching(/is archived: nothing was written.*gbrain sources restore alta-memory$/)]);
     // A source of the same name that is another folder (the whole memory, with its archive) is never written into.
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { path: memory, federated: true } }));
-    expect(brain().last).toMatch(/is the folder .*Alta Memory, not .*Alta Memory\/brain: nothing was written\.$/);
+    expect(errorOf(brain().last)).toMatch(/is the folder .*Alta Memory, not .*Alta Memory\/brain: nothing was written\.$/);
     const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
     expect(said(inSpace("trial"))).toMatch(/is searched with the rest of the brain.*nothing was written\./);
@@ -1218,7 +1214,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(said.get(of)).toMatch(/^---\n[\s\S]*?\n---\n\n## Said false by the owner\n\n- Le propriétaire a dit que ceci est faux : The method is sold to a publisher\.\n- Le propriétaire a dit que ceci est faux : The method has ten steps\.\n\n## The source, as it was said\n\n/);
     expect(said.get("projects/elan-os-system")).not.toContain("Said false");
     rmSync(join(memory, "state/claims", `${sid}.json`));
-    expect(play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] }).last).toBe("No question waits for an answer.");
+    expect(errorOf(play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] }).last)).toBe("No question waits for an answer.");
   });
 
   it("the next import: a question answered before is applied, never asked again; the notes reach the agents", () => {
@@ -1322,7 +1318,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // Plaud refuses readings that come too fast: one refused for good is said with Plaud's own words, not the id of the request.
     put(join(home, ".plaud-fake-refusals"), 9);
     const refused = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud"] } });
-    expect(state().plaud.problem).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
+    expect(saidEnOf(state().plaud.problem)).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
     expect(refused.code).toBe(0);
     expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("4");
     // Refused twice, then answered: the reading waited and went on, nothing is lost.
@@ -1362,7 +1358,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // The page of the memory shows them: the look itself wrote its document again.
     const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/state.json"));
     expect(checkMemory(view)).toEqual([]);
-    expect(view.followed.map((f: any) => [f.id, f.on, f.problem])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
+    expect(view.followed.map((f: any) => [f.id, f.on, f.problem?.en])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
     spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);
   });
 
@@ -1466,8 +1462,7 @@ describe("the owner's word: a claim kept is confirmed, a claim left is refuted, 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0003", flow: { id: "check-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("shows the owner's decisions first, writes the owner's word once, and counts by group", () => {
@@ -1542,8 +1537,7 @@ describe("the subjects that moved: older sources that name them are read again, 
       input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0004", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
-    let note = "";
-    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    const note = noteOf(last);
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
   it("pick marks them once, lots names the subject, gather adds to what was kept, the second reading takes the added claims only", async () => {

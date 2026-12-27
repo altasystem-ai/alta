@@ -163,7 +163,7 @@ describe("the local engine keeps", () => {
     const next = createLocalEngine();
     next.resume();
     await Promise.all([next.idle(lost.id), next.idle(fine.id)]);
-    expect(next.get(lost.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/^the engine stopped: /) });
+    expect(next.get(lost.id)).toMatchObject({ state: "failed", error: { en: expect.stringMatching(/^the engine stopped: /) } });
     expect(next.get(fine.id).state).toBe("asking");
     expect(said).toHaveBeenCalledOnce();
   });
@@ -235,7 +235,7 @@ describe("an agent that may only write files in its run's folder", () => {
     // after the owner's own yes, the next step refuses the changed copy, and the run says so
     await engine.answer(run.id, "approve", { decision: "yes" });
     await engine.idle(run.id);
-    expect(engine.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/copy of the flow changed since it was taken \(flow\.json\)/) });
+    expect(engine.get(run.id)).toMatchObject({ state: "failed", error: { en: expect.stringMatching(/copy of the flow changed since it was taken \(flow\.json\)/) } });
     expect(did).toEqual(["work"]);
   });
 
@@ -253,7 +253,7 @@ describe("an agent that may only write files in its run's folder", () => {
     } });
     const run = engine.start({ folder });
     await engine.idle(run.id);
-    expect(engine.get(run.id).steps.send).toMatchObject({ state: "failed", error: expect.stringMatching(/scripts\/send\.mjs/) });
+    expect(engine.get(run.id).steps.send).toMatchObject({ state: "failed", error: { en: expect.stringMatching(/scripts\/send\.mjs/) } });
     expect(existsSync(join(runDir(run.id), "work/sent/x.md"))).toBe(false);
   });
 });

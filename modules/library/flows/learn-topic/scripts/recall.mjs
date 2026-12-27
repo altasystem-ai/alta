@@ -37,4 +37,4 @@ const sources = asked.length ? asked : kept.length ? kept : ["articles", "books"
 const own = String(input.inputs.folder ?? "").trim() ? booksIn(ownFolder(input.inputs.folder)) : { files: [], unread: [] };
 
 writeJson(join(out, "known.json"), { topic, slug, sources, revision: skill?.revision ?? 0, books, inbox, folder: own.files, unread: own.unread });
-done(books.length ? `${books.length} books already noted, skill at revision ${skill?.revision ?? 0}` : "nothing yet on this subject");
+done(...(books.length ? [`${books.length} books already noted, skill at revision ${skill?.revision ?? 0}`, `${books.length} livres déjà notés, compétence à la révision ${skill?.revision ?? 0}`] : ["nothing yet on this subject", "rien encore sur ce sujet"]));

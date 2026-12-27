@@ -23,7 +23,8 @@ const keep = () => { state.at = now(); writeJson(file, state); };
 if (!voiceKept()?.takes && voiceKept()?.state !== "ready") {
   const why = tool("owner-voice") ? "no-voice" : "no-module";
   writeJson(join(out, "heard.json"), { heard: 0, why, at: now() });
-  done(why === "no-voice" ? "The owner's voice is not recorded yet: nothing to listen for" : "The module owner-voice is not installed: nothing is listened to");
+  done(...(why === "no-voice" ? ["The owner's voice is not recorded yet: nothing to listen for", "La voix du propriétaire n'est pas encore enregistrée : rien à écouter"]
+    : ["The module owner-voice is not installed: nothing is listened to", "Le module owner-voice n'est pas installé : rien n'est écouté"]));
 }
 
 const follow = Object.keys(readJsonOr(join(home, "state/follow.json"), {}).plaud ?? {});
@@ -41,20 +42,20 @@ const seconds = at => at.split(":").reduce((n, x) => n * 60 + Number(x), 0);
 /** The passages of a recording: `{ lines, segments }`, or `{ why }` (for good) or `{ later }` (this time). */
 function passagesOf(s) {
   const lines = linesOf(readFileSync(join(home, s.text), "utf8"));
-  if (!lines.length) return { why: "its text has no times" };
+  if (!lines.length) return { why: { en: "its text has no times", fr: "son texte ne donne pas d'heures" } };
   const id = plaudOrigin(home, s, follow);
   if (!id) {
     // A file of the archive: each line is a passage, up to the next one.
     const end = lengthOf(join(home, s.file)) / 1000;
-    if (!end) return { why: "its sound cannot be read" };
+    if (!end) return { why: { en: "its sound cannot be read", fr: "son contenu sonore ne peut pas être lu" } };
     return { lines, segments: lines.map((l, i) => ({ line: i, chars: l.text.length, from: seconds(l.at), to: Math.max(seconds(l.at), lines[i + 1] ? seconds(lines[i + 1].at) : end), voice: l.label })) };
   }
   const got = plaudSegments(id);
-  if (got.why) return /NOT_FOUND|no transcript/.test(got.why) ? { why: got.why } : { later: got.why };
+  if (got.why) return /NOT_FOUND|no transcript/.test(got.why.en) ? { why: got.why } : { later: got.why };
   // Plaud's own segments, shorter than the lines of the text: a line may hold several persons.
   const segments = placeSegments(lines, got.items.map(x => ({ from: (Number(x.start_time) || 0) / 1000, to: (Number(x.end_time) || 0) / 1000, voice: String(x.speaker ?? x.original_speaker ?? "").trim(), text: x.content })));
-  if (!segments) return { why: "its transcript changed in Plaud since it was kept" };
-  return got.sound ? { lines, segments, id, sound: got.sound } : { why: "Plaud gives no sound of this recording" };
+  if (!segments) return { why: { en: "its transcript changed in Plaud since it was kept", fr: "sa transcription a changé dans Plaud depuis qu'elle est gardée" } };
+  return got.sound ? { lines, segments, id, sound: got.sound } : { why: { en: "Plaud gives no sound of this recording", fr: "Plaud ne donne pas le son de cet enregistrement" } };
 }
 
 /** Does something with the sound of a recording; what was taken from Plaud is deleted right after. */
@@ -90,7 +91,7 @@ if (voiceKept().takes > 0 && voiceKept().recordings < ENOUGH) {
     const mine = p.segments?.filter(x => names.includes(x.voice.replace(/[:\n]/g, " ").trim()));
     const r = p.segments ? withSound(s, p, (sound, dir) => ask("learn-from", s, sound, dir, mine)) : p;
     if (r.later) { problem = r.later; return; }
-    state.learnt[s.id] = r.kept ? { kept: true } : { kept: false, why: r.why ?? r.error ?? "refused", known: known() };
+    state.learnt[s.id] = r.kept ? { kept: true } : { kept: false, why: r.why?.en ?? r.why ?? r.error ?? "refused", known: known() };
     if (r.kept) learnt++;
     keep();
   };
@@ -115,7 +116,7 @@ if (ready && !problem) {
     const p = passagesOf(s), r = p.segments ? withSound(s, p, (sound, dir) => ask("hear", s, sound, dir, p.segments)) : p;
     if (r.later) { problem = r.later; break; }
     const kept = { schema: "memory-wiki.heard/1", source: s.id, at: now() };
-    if (!r.ok || r.lines?.length !== p.segments.length) { kept.why = r.why ?? r.error ?? "the program answered for other passages"; refused.push(s.id); }
+    if (!r.ok || r.lines?.length !== p.segments.length) { kept.why = r.why?.en ?? r.why ?? r.error ?? "the program answered for other passages"; refused.push(s.id); }
     else {
       kept.model = r.model;
       kept.print = r.print;
@@ -135,15 +136,17 @@ if (ready && !problem) {
   }
 }
 state.waiting = left().length;
-if (problem) state.problem = problem; else delete state.problem;
+if (problem) state.problem = problem.en; else delete state.problem;
 
-let said = "";
+let asked = { en: "", fr: "" };
 if (count || refused.length || state.owed) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: count + refused.length }, { space: input.space ? spaceOf(input) : undefined });
   if (e.ok) delete state.owed; else state.owed = true;
-  said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next run: ${e.error}`;
+  asked = e.ok ? { en: "; the import was asked for", fr: " ; l'import a été demandé" }
+    : { en: `; the import was not asked for, it will be at the next run: ${e.error.en}`, fr: ` ; l'import n'a pas été demandé, il le sera à la prochaine exécution : ${e.error.fr}` };
 }
 keep();
-writeJson(join(out, "heard.json"), { heard: count, owner, refused, changed, learnt, waiting: state.waiting, ...(problem ? { problem } : {}), at: now() });
-const voiceNow = voiceKept()?.state;
-done(`${voiceNow === "ready" ? `${count} recordings listened to, the owner speaks in ${owner}` : "The voice is not known well enough yet: another take of the microphone is needed"}${learnt ? `; the voiceprint learnt from ${learnt} recordings` : ""}${refused.length ? `; ${refused.length} could not be listened to` : ""}${changed ? `; ${changed} attributions put right` : ""}${state.waiting ? `; ${state.waiting} wait for the next run` : ""}${problem ? `; ${problem}` : ""}${said}`);
+writeJson(join(out, "heard.json"), { heard: count, owner, refused, changed, learnt, waiting: state.waiting, ...(problem ? { problem: problem.en } : {}), at: now() });
+const known = voiceKept()?.state === "ready";
+done(`${known ? `${count} recordings listened to, the owner speaks in ${owner}` : "The voice is not known well enough yet: another take of the microphone is needed"}${learnt ? `; the voiceprint learnt from ${learnt} recordings` : ""}${refused.length ? `; ${refused.length} could not be listened to` : ""}${changed ? `; ${changed} attributions put right` : ""}${state.waiting ? `; ${state.waiting} wait for the next run` : ""}${problem ? `; ${problem.en}` : ""}${asked.en}`,
+  `${known ? `${count} enregistrements écoutés, le propriétaire parle dans ${owner}` : "La voix n'est pas encore assez connue : il faut un autre enregistrement au micro"}${learnt ? ` ; empreinte de la voix apprise de ${learnt} enregistrements` : ""}${refused.length ? ` ; ${refused.length} n'ont pas pu être écoutés` : ""}${changed ? ` ; ${changed} attributions corrigées` : ""}${state.waiting ? ` ; ${state.waiting} attendent la prochaine exécution` : ""}${problem ? ` ; ${problem.fr}` : ""}${asked.fr}`);

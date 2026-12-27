@@ -7,16 +7,19 @@
 // A run whose function goes on is never started twice; an answer left while Inngest did not answer is told again.
 
 import { statSync } from "node:fs";
+import { core } from "../lib/core.mjs";
 import { R } from "./execute.mjs";
 import { inngestRunsOf, sendEvent } from "./inngest.mjs";
 import { engineRefPath, flowKey, listRuns, loadEngineRef, runFlow, saveEngineRef, saveRun, waitingAnswers } from "./store.mjs";
+
+const { saidEn } = await core("flows/said.ts");
 
 /** How many times a run the engine stopped is taken up again by itself. */
 export const STOPS = 3;
 const ENDED = ["done", "failed", "cancelled"];
 const ALIVE = status => !["Completed", "Failed", "Cancelled"].includes(status);
 /** Failed only because the engine stopped (`R.stop`), with no step of its own failed: nothing of the work went wrong. */
-export const engineStopped = run => run.state === "failed" && /^the engine stopped: /.test(run.error ?? "")
+export const engineStopped = run => run.state === "failed" && !!run.error && /^the engine stopped: /.test(saidEn(run.error))
   && !Object.values(run.steps ?? {}).some(x => x.state === "failed");
 
 /**

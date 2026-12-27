@@ -14,6 +14,7 @@ import { limitEnd } from "../lib/limit.mjs";
 import { unreachedUntil } from "../lib/unreached.mjs";
 
 const { engineSecret } = await core("flows/flow.ts");
+const { cutSaid, mapSaid, readSaid, saidEn } = await core("flows/said.ts");
 const MAX_OUT = 1024 * 1024;
 /**
  * What a failed program said, in one line: from its last error line when it has one (a Node stack ends with the
@@ -24,6 +25,18 @@ export const tail = (s, n = 400) => {
   const at = lines.findLastIndex(l => /^\s*(\w*Error|Exception|Traceback|error)\b[:\s]/i.test(l) && !/^\s+at /.test(l));
   return (at >= 0 ? lines.slice(at, at + 2) : lines.slice(-3)).map(l => l.trim()).join(" ").slice(-n);
 };
+
+const NO_ANSWER = { en: "the agent did not answer", fr: "l'agent n'a pas répondu" };
+
+/**
+ * Why a script failed (alta-flow §5.2): what its last line says (`{"error": …}`, in both languages), else the end of
+ * its standard error, else that last line as it is; undefined when it said nothing.
+ */
+export function whyFailed(r) {
+  const last = r.out.trim().split("\n").at(-1).trim();
+  try { const said = readSaid(JSON.parse(last)?.error); if (said) return cutSaid(said, 400); } catch { /* not JSON: words */ }
+  return tail(r.err) || last.slice(-400) || undefined;
+}
 
 /** The program that starts a script, from its extension (closed, SCRIPT_RUNNERS of core/flows/flow.ts). */
 export function interpreter(path) {
@@ -115,13 +128,13 @@ const makeWrites = input => { for (const w of Object.values(input.writes ?? {}))
 /**
  * A script step: `<interpreter> <flow folder>/<run>` in the run's folder, the step's JSON (scriptInput) on standard input,
  * a small environment (PATH, HOME, LANG, the run and step, and the one secret its service names). Exit 0 is success; the
- * last line of its output may be `{"verdict":…,"comment":…,"note":…}`.
+ * last line of its output may be `{"verdict":…,"comment":…,"note":…}`. Any other exit is a failure: `whyFailed`.
  */
 export async function doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }) {
   const exe = interpreter(step.run);
-  if (!exe) return { ok: false, final: true, error: `no interpreter for ${step.run}` };
+  if (!exe) return { ok: false, final: true, error: { en: `no interpreter for ${step.run}`, fr: `aucun interpréteur pour ${step.run}` } };
   const path = join(flowDir, step.run);
-  if (!existsSync(path)) return { ok: false, final: true, error: `${step.run} is not in the flow's folder` };
+  if (!existsSync(path)) return { ok: false, final: true, error: { en: `${step.run} is not in the flow's folder`, fr: `${step.run} n'est pas dans le dossier du flow` } };
   makeWrites(input);
   const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: process.env.LANG ?? "C.UTF-8",
     ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}),
@@ -133,11 +146,12 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
     ...(exe === process.execPath && process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}) };
   if (secret) {
     const v = secretValue(secret, input.space);
-    if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set: add a line ${secret}=<value> to ${secretsPlace(input.space)} (mode 600), or set it in the engine's environment` };
+    if (!v) return { ok: false, final: true, error: { en: `the secret ${secret} is not set: add a line ${secret}=<value> to ${secretsPlace(input.space)} (mode 600), or set it in the engine's environment`,
+      fr: `le secret ${secret} n'est pas défini : ajouter une ligne ${secret}=<valeur> à ${secretsPlace(input.space)} (mode 600), ou le définir dans l'environnement du moteur` } };
     env[secret] = v;
   }
   const r = await runChild([exe, path], { cwd: input.dir, env, stdin: JSON.stringify(input), timeoutMs, log: logFile(input.dir, input, "script"), signal });
-  if (r.code !== 0) return { ok: false, error: tail(r.err) || r.out.trim().split("\n").at(-1).trim().slice(-400) || `${step.run} exited with ${r.code}` };
+  if (r.code !== 0) return { ok: false, error: whyFailed(r) ?? { en: `${step.run} exited with ${r.code}`, fr: `${step.run} s'est arrêté avec le code ${r.code}` } };
   return parse(r.out);
 }
 
@@ -176,14 +190,15 @@ export function claudeProblems(folder, flow) {
  * The preamble (and the model, when pinned) of a chart's agent for Claude Code, or why Claude Code cannot be it.
  * @param {string} flowDir
  * @param {string} id
- * @returns {{ preamble?: string, model?: string, error?: string }}
+ * @returns {{ preamble?: string, model?: string, error?: { en: string, fr: string } }}
  */
 export function claudeAgent(flowDir, id) {
   const chart = chartCopy(flowDir);
   const agent = chart?.agents?.find(a => a?.id === id);
   if (!agent) return { preamble: "" };
   const m = modelOf(chart, agent);
-  if (m && !m.startsWith("anthropic/")) return { error: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)` };
+  if (m && !m.startsWith("anthropic/")) return { error: { en: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)`,
+    fr: `l'agent ${id} est fixé sur ${m} : Claude Code ne lance que des modèles Claude (lancer le flow sur le runtime de la machine, ou appeler ce modèle depuis une étape script)` } };
   const files = (agent.files ?? []).flatMap(f => f.from ?? []).flatMap(f => { try { return [readFileSync(join(flowDir, CHART_COPY, f), "utf8").trim()]; } catch { return []; } });
   return { ...(m ? { model: m.slice("anthropic/".length) } : {}), preamble: files.length ? `# Who you are: ${id}\n\n${files.join("\n\n")}\n\n---\n\n` : "" };
 }
@@ -233,7 +248,8 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       const who = flowDir ? claudeAgent(flowDir, step.agent) : { preamble: "" };
       if (who.error) return { ok: false, final: true, error: who.error };
       const dropped = (step.tools ?? []).filter(t => !CLAUDE_TOOLS[t]);
-      if (dropped.length) return { ok: false, final: true, error: `Claude Code is not given ${dropped.join(", ")}: take it off the step, or run the flow on the machine's runtime` };
+      if (dropped.length) return { ok: false, final: true, error: { en: `Claude Code is not given ${dropped.join(", ")}: take it off the step, or run the flow on the machine's runtime`,
+        fr: `Claude Code ne reçoit pas ${dropped.join(", ")} : le retirer de l'étape, ou lancer le flow sur le runtime de la machine` } };
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
       // Only the step's tools exist (--tools), allowed without a prompt (--allowedTools); the file tools stay in the
       // run's folder and no settings, MCP server or hook of the machine's Claude Code is loaded (--restricted,
@@ -244,7 +260,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
       const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
-      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", said: `${c.err}\n${c.out}` };
+      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || NO_ANSWER, said: `${c.err}\n${c.out}` };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
       // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
@@ -258,17 +274,17 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
   // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.
   if (!log) {
     log = logFile(input.dir, input, "agent");
-    const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${String(r?.error ?? "the agent did not answer")}`;
+    const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${saidEn(r?.error ?? NO_ANSWER)}`;
     try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ }
   }
   if (!r?.ok) {
     // However the agent is reached: an account at its limit, or a service out of reach, is read in the words said.
-    const error = r?.error ?? "the agent did not answer", said = r?.said ?? error;
+    const error = r?.error ?? NO_ANSWER, said = r?.said ?? saidEn(error);
     const until = r?.until ?? limitEnd(said) ?? unreachedUntil(said);
     return { ok: false, error, ...(until ? { until } : {}) };
   }
   const outcome = parse(String(r.reply ?? ""));
   // A refusal says where the agent's whole answer is: a weak model may refuse for no good reason.
-  if (outcome.refused) return { ...outcome, error: `${outcome.error} (whole answer: logs/${basename(log)})` };
+  if (outcome.refused) return { ...outcome, error: mapSaid(outcome.error, (why, lang) => `${why} (${lang === "fr" ? "réponse entière :" : "whole answer:"} logs/${basename(log)})`) };
   return outcome;
 }

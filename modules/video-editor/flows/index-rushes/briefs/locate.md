@@ -13,4 +13,4 @@ file, `settings.json`, in the folder `settings`:
 - `state`: `confirmed` or `proposed`, the state of the text you read.
 
 Copy only what the block says; never guess a path. When the block names no rushes folder, write nothing and end with
-`{"refused":"The block rushes names no rushes folder."}`. Otherwise end with `{"note":"<the rushes folder>"}`.
+`{"refused":{"en":"The block rushes names no rushes folder.","fr":"Le bloc rushes ne nomme aucun dossier de rushes."}}`. Otherwise end with `{"note":"<the rushes folder>"}`.

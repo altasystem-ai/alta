@@ -16,6 +16,9 @@ export const FAKES = join(ROOT, "tests", "fakes");
  */
 export function sandboxEnv(home = mkdtempSync(join(tmpdir(), "world-test-")), extra: Record<string, string> = {}) {
   return {
+    // The first round of the automatic updates comes 30 s after the start: in the middle of a test on a slow machine.
+    // A test that wants it says when.
+    ALTA_CHART_UPDATES_AFTER_MS: String(3600_000),
     ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
     FAKE_LOG: join(home, "calls.jsonl"), ALTA_TOKEN: "test-token", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1",
     ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ...extra,

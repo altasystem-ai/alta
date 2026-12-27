@@ -76,7 +76,7 @@ function followPlaud(state) {
       // No word heard, no transcript: not asked again. Anything else (the network, the session) is tried at the next look.
       // A recording of the last day may still be on its way: it waits. An older one is not asked again.
       const fresh = Date.now() - (Number(r.created_at_ms) || 0) < 24 * 60 * 60_000;
-      if (!/no word|no transcript/.test(t.why)) s.problem = t.why;
+      if (!/no word|no transcript/.test(t.why.en)) s.problem = t.why;
       else if (fresh) waiting++;
       else kept[r.file_id] = { at: now(), empty: true };
       continue;
@@ -101,7 +101,7 @@ function followClaudeCode(state) {
   const s = state.sources["claude-code"], kept = (state.sessions ??= {});
   const root = process.env.FLOW_CLAUDE_PROJECTS ?? join(homedir(), ".claude/projects");
   s.checked = now();
-  if (!existsSync(root)) { s.problem = "Claude Code has no session on this machine (~/.claude/projects)"; return 0; }
+  if (!existsSync(root)) { s.problem = { en: "Claude Code has no session on this machine (~/.claude/projects)", fr: "Claude Code n'a aucune session sur cette machine (~/.claude/projects)" }; return 0; }
   delete s.problem;
   const today = day(Date.now());
   let wrote = 0, waiting = 0;
@@ -157,17 +157,21 @@ const total = result.wrote.plaud + result.wrote["claude-code"];
 // An arrival is owed to the import until the event was said: a look made while the server of the machine was closed
 // keeps it, and the next look says it.
 const owed = readJsonOr(file, {}).owed === true;
-let said = "";
+let asked = { en: "", fr: "" };
 // FLOW_FOLLOW_QUIET=1: the notes are written and the import is not asked for (a first filling of the archive, read later).
-if (process.env.FLOW_FOLLOW_QUIET === "1") said = total > 0 || result.dropped ? "; the import is not asked for (FLOW_FOLLOW_QUIET)" : "";
+if (process.env.FLOW_FOLLOW_QUIET === "1") {
+  if (total > 0 || result.dropped) asked = { en: "; the import is not asked for (FLOW_FOLLOW_QUIET)", fr: " ; l'import n'est pas demandé (FLOW_FOLLOW_QUIET)" };
+}
 else if (total > 0 || result.dropped || owed) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: total }, { space: input.space ? spaceOf(input) : undefined });
-  said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next look: ${e.error}`;
+  asked = e.ok ? { en: "; the import was asked for", fr: " ; l'import a été demandé" }
+    : { en: `; the import was not asked for, it will be at the next look: ${e.error.en}`, fr: ` ; l'import n'a pas été demandé, il le sera à la prochaine visite : ${e.error.fr}` };
   if (e.ok !== !owed) await locked(home, async () => { const state = readJsonOr(file, undefined); if (state) { if (e.ok) delete state.owed; else state.owed = true; writeJson(file, state); } });
 }
 // The app says when the sources were last looked at, and how many wait to be read.
 writeView(input, home);
-const problems = FOLLOWED.filter(id => result.sources[id].on && result.sources[id].problem).map(id => `${id}: ${result.sources[id].problem}`);
-writeJson(join(out, "followed.json"), { wrote: result.wrote, dropped: result.dropped, problems, at: now() });
+const problems = FOLLOWED.filter(id => result.sources[id].on && result.sources[id].problem).map(id => ({ id, problem: result.sources[id].problem }));
+writeJson(join(out, "followed.json"), { wrote: result.wrote, dropped: result.dropped, problems: problems.map(p => `${p.id}: ${p.problem.en}`), at: now() });
 const on = FOLLOWED.filter(id => result.sources[id].on);
-done(`${result.wrote.plaud} recordings of Plaud, ${result.wrote["claude-code"]} days of Claude Code sessions${result.dropped ? ", the inbox changed" : ""}${on.length ? "" : " (only the inbox is followed)"}${said}${problems.length ? `; ${problems.join("; ")}` : ""}`);
+done(`${result.wrote.plaud} recordings of Plaud, ${result.wrote["claude-code"]} days of Claude Code sessions${result.dropped ? ", the inbox changed" : ""}${on.length ? "" : " (only the inbox is followed)"}${asked.en}${problems.map(p => `; ${p.id}: ${p.problem.en}`).join("")}`,
+  `${result.wrote.plaud} enregistrements de Plaud, ${result.wrote["claude-code"]} jours de sessions Claude Code${result.dropped ? ", la boîte de dépôt a changé" : ""}${on.length ? "" : " (seule la boîte de dépôt est suivie)"}${asked.fr}${problems.map(p => ` ; ${p.id} : ${p.problem.fr}`).join("")}`);

@@ -38,7 +38,7 @@ for (const s of waiting) {
     else if (missing) { later++; continue; }
     else t = transcribeLocal(join(home, s.file), out, s.id);
   }
-  if (!t?.text) { failed.push({ id: s.id, why: t?.why ?? "no word was heard" }); continue; }
+  if (!t?.text) { failed.push({ id: s.id, why: t?.why?.en ?? "no word was heard" }); continue; }
   if (heardSince(s)) continue;
   s.text = s.file.replace(/\.[^.]+$/, ".md");
   s.transcriber = t.engine;
@@ -52,5 +52,7 @@ for (const s of waiting) {
 
 const by = {};
 for (const d of did) by[d.engine] = (by[d.engine] ?? 0) + 1;
-writeJson(join(out, "transcribed.json"), { transcribed: did, failed, later, by, ...(missing ? { missing } : {}), ...(account.why ? { plaud: account.why } : {}) });
-done(`${did.length} transcribed${did.length ? ` (${Object.entries(by).map(([e, n]) => `${n} ${e}`).join(", ")})` : ""}${failed.length ? `, ${failed.length} failed` : ""}${later ? `, ${later} wait for the next run` : ""}${missing && later ? ` (no words on this machine: ${missing})` : ""}`);
+const engines = Object.entries(by).map(([e, n]) => `${n} ${e}`).join(", ");
+writeJson(join(out, "transcribed.json"), { transcribed: did, failed, later, by, ...(missing ? { missing: missing.en } : {}), ...(account.why ? { plaud: account.why.en } : {}) });
+done(`${did.length} transcribed${engines ? ` (${engines})` : ""}${failed.length ? `, ${failed.length} failed` : ""}${later ? `, ${later} wait for the next run` : ""}${missing && later ? ` (no words on this machine: ${missing.en})` : ""}`,
+  `${did.length} transcrits${engines ? ` (${engines})` : ""}${failed.length ? `, ${failed.length} en échec` : ""}${later ? `, ${later} attendent la prochaine exécution` : ""}${missing && later ? ` (pas de paroles sur cette machine : ${missing.fr})` : ""}`);

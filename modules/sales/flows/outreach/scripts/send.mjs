@@ -15,19 +15,19 @@ export const MAX_PER_DAY = 40;
 
 const input = step();
 const out = folder(input.writes.sent);
-const drafts = readJson(fileIn(input.reads.drafts, "drafts.json") ?? fail("drafts/drafts.json is missing: the step layout writes it."));
-const todo = readJson(fileIn(input.reads.todo, "todo.json") ?? fail("todo/todo.json is missing: the step check writes it."));
-const picked = new Set((readJson(fileIn(input.reads.kept, "picked.json") ?? fail("kept/picked.json is missing: the owner's pick.")).picked ?? []).map(x => x?.id));
+const drafts = readJson(fileIn(input.reads.drafts, "drafts.json") ?? fail("drafts/drafts.json is missing: the step layout writes it.", "drafts/drafts.json manque : c'est l'étape layout qui l'écrit."));
+const todo = readJson(fileIn(input.reads.todo, "todo.json") ?? fail("todo/todo.json is missing: the step check writes it.", "todo/todo.json manque : c'est l'étape check qui l'écrit."));
+const picked = new Set((readJson(fileIn(input.reads.kept, "picked.json") ?? fail("kept/picked.json is missing: the owner's pick.", "kept/picked.json manque : le choix du propriétaire.")).picked ?? []).map(x => x?.id));
 
 const sender = drafts.sender ?? {};
 const who = senderOf(sender);
 const { from, name, postal } = who;
 const host = String(sender.host ?? "").trim().toLowerCase();
-if (!from) fail("The sender's address is missing or not an address: complete the block sender.");
-if (!HOSTS[host] && !(process.env.ALTA_SANDBOX === "1" && process.env.ALTA_SALES_SMTP_FAKE)) fail(`The mail server ${host || "(none)"} is not one this flow may use: ${Object.keys(HOSTS).join(", ")}.`);
+if (!from) fail("The sender's address is missing or not an address: complete the block sender.", "L'adresse de l'expéditeur manque ou n'en est pas une : compléter le bloc sender.");
+if (!HOSTS[host] && !(process.env.ALTA_SANDBOX === "1" && process.env.ALTA_SALES_SMTP_FAKE)) fail(`The mail server ${host || "(none)"} is not one this flow may use: ${Object.keys(HOSTS).join(", ")}.`, `Le serveur de messagerie ${host || "(aucun)"} n'est pas de ceux que ce flow peut utiliser : ${Object.keys(HOSTS).join(", ")}.`);
 const pass = process.env.SMTP_PASSWORD;
-if (!pass) fail("The secret SMTP_PASSWORD is not set: add the app password of the sending address where the flows' secrets are kept.");
-if (!postal) fail("The company's postal address is missing: complete the block sender (it goes at the foot of every email).");
+if (!pass) fail("The secret SMTP_PASSWORD is not set: add the app password of the sending address where the flows' secrets are kept.", "Le secret SMTP_PASSWORD manque : ajouter le mot de passe d'application de l'adresse d'envoi là où sont gardés les secrets des flows.");
+if (!postal) fail("The company's postal address is missing: complete the block sender (it goes at the foot of every email).", "L'adresse postale de l'entreprise manque : compléter le bloc sender (elle figure au bas de chaque e-mail).");
 
 const h = history(input.dir, { space: input.space });
 const sentFile = join(out, "sent.json");
@@ -48,10 +48,10 @@ const keep = () => writeJson(sentFile, { at: new Date().toISOString(), from, sen
 let smtp = null;
 for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id) && !before.has(x.id))) {
   const { to, first, follow, subject, text, why: wrong } = emailOf(e, todo, who);
-  const why = wrong ? wrong
+  const why = wrong ? wrong.en
     : h.stops.has(to) ? "asked to stop or bounced"
     : follow && answered.has(to) ? "answered since the check"
-    : follow && unread ? unread
+    : follow && unread ? unread.en
     : (written.get(to) ?? 0) >= (follow ? Number(follow.step) : 1) ? "already written to"
     : first && firstLeft <= 0 ? "the daily number of first emails is reached"
     : follow && followLeft <= 0 ? "the daily number of follow-ups is reached"
@@ -81,10 +81,10 @@ for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id) && !before.h
     // The whole email went and no answer came: it may have left, so it is never sent a second time.
     if (err?.unanswered) wrote({ unsure: msg });
     else refused.push({ id: e.id, to, why: msg });
-    if (!sent.length && /^\S+ answered 5(30|35)|connect|timeout|closed|not a mail server/i.test(msg)) { keep(); fail(`The mailbox could not be used: ${msg}`); }
+    if (!sent.length && /^\S+ answered 5(30|35)|connect|timeout|closed|not a mail server/i.test(msg)) { keep(); fail(`The mailbox could not be used: ${msg}`, `La boîte d'envoi n'a pas pu être utilisée : ${msg}`); }
     if (smtp) { await smtp.close(); smtp = null; }
   }
 }
 if (smtp) await smtp.close();
 keep();
-done(`${sent.length} email${sent.length === 1 ? "" : "s"} sent${refused.length ? `, ${refused.length} not sent` : ""}`);
+done(`${sent.length} email${sent.length === 1 ? "" : "s"} sent${refused.length ? `, ${refused.length} not sent` : ""}`, `${sent.length} e-mail${sent.length > 1 ? "s" : ""} envoyé${sent.length > 1 ? "s" : ""}${refused.length ? `, ${refused.length} non envoyé${refused.length > 1 ? "s" : ""}` : ""}`);

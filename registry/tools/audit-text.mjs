@@ -31,6 +31,7 @@ import { pathToFileURL } from "node:url";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
 import { publisherOf } from "./check-pr.mjs";
+import { readChart } from "./read-chart.mjs";
 import * as N from "./needs.mjs";   // generated from core/charts/needs.ts (scripts/registry-needs.mjs)
 
 export const RULES = {
@@ -197,9 +198,8 @@ export function completeModeration(repo, { checkouts, now } = {}) {
   const at = now ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const written = [];
   for (const c of repoCharts(repo, checkouts)) {
-    if (!c.dir || !existsSync(join(c.dir, "chart.json"))) continue;
-    let chart;
-    try { chart = JSON.parse(readFileSync(join(c.dir, "chart.json"), "utf8")); } catch { continue; }
+    const chart = c.dir ? readChart(c.dir) : undefined;
+    if (!chart) continue;
     const key = `${c.id}@${chart.version}`;
     if (moderation[key]?.audit) continue;
     const r = auditFolder(c.dir);
@@ -231,8 +231,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   }
   const results = args.map((d) => {
     const r = { folder: d, ...auditFolder(resolve(d)) };
-    let chart;
-    try { chart = JSON.parse(readFileSync(join(d, "chart.json"), "utf8")); } catch { /* the audit said so */ }
+    const chart = readChart(resolve(d));
     return pubs && chart && isOfficial(resolve(pubs), chart) ? { ...r, status: officialStatus(r) } : r;
   });
   if (json) console.log(JSON.stringify({ schema: "alta.audit-text/1", results }, null, 2));

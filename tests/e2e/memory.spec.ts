@@ -141,10 +141,10 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
 test("an import that stopped is said over the graph, with why, until it is hidden; the questions say what became of the last answers", async ({ page }) => {
   const errors = errorsOf(page);
   const last = (id: string, o: object) => ({ id: `run-${id}`, flow: { id, version: "0.1.0" }, state: "done", startedAt: "2026-12-26T09:00:00Z", endedAt: "2026-12-26T09:01:00Z", progress: { done: 1, total: 5 }, asking: 0, ...o });
-  let asked: object = { state: "failed", error: "brain: The brain does not answer." }, counts = { running: 0, asking: 0, failed: 1 };
+  let asked: object = { state: "failed", failedStep: "brain", error: "The brain does not answer." }, counts = { running: 0, asking: 0, failed: 1 };
   await page.route("**/api/flows", async r => {
     const res = await r.fetch(), body = await res.json(), of = (id: string, l: object, runs: object) => ({ ...body.flows[0], id, key: `bakery--${id}`, title: { en: id, fr: id }, runs, last: last(id, l) });
-    await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [...body.flows, of("import-x", { state: "failed", error: "archive: The folder cannot be read." }, { running: 0, asking: 0, failed: 1 }), of("ask-x", asked, counts)] } });
+    await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [...body.flows, of("import-x", { state: "failed", failedStep: "archive", error: { en: "The folder cannot be read.", fr: "Le dossier ne peut pas être lu." } }, { running: 0, asking: 0, failed: 1 }), of("ask-x", asked, counts)] } });
   });
   await page.route("**/api/memory?*", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, questions: [{ statement: "Two names are one person." }], flows: { ...body.flows, import: "import-x", ask: ["ask-x"] } } }); });
   await at(page, "memory");
