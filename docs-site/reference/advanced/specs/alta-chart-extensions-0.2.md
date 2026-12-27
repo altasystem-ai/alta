@@ -1673,8 +1673,8 @@ asks in its own words and skips what it already knows. No render mark is replace
 
 **The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
 `~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
-the defaults apply. It is the only source: a chart declares no value for what the conversation settles. It has two parts,
-each optional:
+the defaults apply. It is the only source: a chart declares no value for what the conversation settles, but the hours
+(below). It has two parts, each optional:
 
 - a **head** between two `---` lines, a JSON object (which is YAML too): the choices within the chart's `output` (section
   9b). Checked by the engine, read by the engine only;
@@ -1689,7 +1689,16 @@ nothing has changed. A draft that is kept is told with its sections, its languag
 what it left out. At most four drafts are answered between two texts of the owner; when the last does not hold, the agent tells the owner that nothing changed. What an agent says it did is no proof, and it
 needs no other tool than its files.
 
-Anywhere else (another conversation, a channel), an agent does the same with two commands:
+**The hours.** When an automation runs is an answer of the chart, a value of kind `time` its `schedule` reads (`daily:
+"$at"`), and stays one. In its conversation the owner may ask for another hour. The draft then holds `answers` in its head,
+`{ "answers": { "at": "21:00" } }`, on the 24-hour clock. The engine takes it out of the draft, writes the hour in the automation of the
+runtime and records it in a new revision of the release (reason `change`): the chart's page, its automation and each
+later update say the same hour. An automation that is off stays off. A draft that holds `answers` alone leaves the preferences as they
+are. The agent is told the hours it may change, and never to change them with a tool of the runtime. An hour that a part, or a file of an agent, reads
+too is not one of them: it changes with an upgrade. Nor is any hour on a runtime whose adapter does not answer
+`automation.list` and `automation.write`.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands, but for the hours:
 
 ```
 alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written

@@ -5,6 +5,7 @@
 //   renderInput({ chart, agent, space? }) → RenderInput | { error }
 //   automationOwner(key)          → { chart, agent, owner } of the one installed instance whose automation has that
 //                                   runtime name, or {}: the input of automation.set
+//   automationsWith(id, scope, release)   the automations of an instance as another revision of its release gives them
 //   madeAutomation({ chart, space?, project?, key })   an automation its own step makes, as the runtime keeps it: a
 //                                   project instance's (RFC 0047) or one of the main agent's: { agent, title, when,
 //                                   text, owner }, or { error }
@@ -327,6 +328,20 @@ export function roleAgent(space, role) {
     if (typeof agent === "string") return agentRuntimeName(id, scope, agent);
   }
   return null;
+}
+
+/**
+ * The automations of an installed instance as the runtime would keep them with the release `next` (its values, its
+ * revision) in place of the one recorded: `[{ key, agent, title, when, text, owner }]`, those whose schedule and message
+ * can be read. `key` and `agent`: their runtime names. Not for a project's instance.
+ */
+export function automationsWith(id, scope, next) {
+  const c = { ...installedChart(id, scope), release: next }, owner = ownerLabel({ ...next, chart: id });
+  return (c.chart?.automations ?? []).flatMap(au => {
+    const when = whenOf(au, next), text = when ? textOf(c, au, { home: HOME, ...(next.render ?? {}) }) : null;
+    const main = au.agent === SP.MAIN_AGENT || (Array.isArray(next.main) && next.main.includes(au.agent));
+    return when && text ? [{ key: SP.runtimeName(scope, au.key), agent: main ? SP.MAIN_AGENT : agentRuntimeName(id, scope, au.agent), title: String(au.title?.en ?? au.key), when, text, owner, of: au }] : [];
+  });
 }
 
 /**

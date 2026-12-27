@@ -1170,6 +1170,34 @@ export async function update({ id, space, version, revision }, host, { drivable 
   return admit({ id, ...keptFor(r, c), ...at }, host, { drivable, driven: true });
 }
 
+/**
+ * The hours of an installed chart changed in the conversation that personalises it (server/charts/hours.mjs, alta-chart
+ * §9a): `next`, the release its new revision would be, for the caller to write its automations with; then `write()`
+ * records it (reason `change`: same version, files and bindings). `autos`: the keys of the automations it changes.
+ * @param {string} id @param {string} scope @param {Record<string, string>} hours
+ */
+export function hoursChange(id, scope, hours) {
+  const r = release(id, scope), c = releaseChart(r);
+  if (!r || r.removing || c?.id !== id) throw err(409, `${id} is not installed here`, { reason: "NotInstalled" });
+  const p = Object.entries(hours).flatMap(([v, x]) => V.answerProblems(c.values, v, x));
+  if (p.length) throw err(400, p.join("; "), { problems: p });
+  const no = K.revisionRefusal(r, r.version, "change");
+  if (no) throw err(409, no.detail, { reason: no.refusal });
+  if (r.updating || Object.values(r.conditions ?? {}).some(x => x?.state === "Running")) throw err(409, `${id} is being installed or updated now`, { reason: "NotReady" });
+  const values = Object.entries(hours).reduce((all, [v, x]) => V.afterAnswer(c.values, all, v, x), r.values ?? {});
+  const autos = rewrittenAutomations(r, c, releaseFolder(r), values);
+  return {
+    autos, next: { ...r, values, revision: (r.revision ?? 1) + 1 },
+    write() {
+      const now = unmoved(id, scope, r);
+      // No step runs again: what was seen of its parts still holds.
+      const { replaced: _p, from: _f, installedAt: _i, revision: _v, valuesDigest: _d, labels: _l, ...keep } = now;
+      const labels = carriedLabels(now, c, undefined, autos);
+      return record(id, scope, now, { ...keep, ...(labels ? { labels } : {}), values, reason: "change" });
+    },
+  };
+}
+
 /** The updates the server drives and has not finished: { id, space, rewrite } of each (`updating` in its release). */
 export function updatesLeft() {
   return instances().flatMap(({ id, scope }) => {

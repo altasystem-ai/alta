@@ -51,6 +51,8 @@ alta lint reading-digest
 
 What the owner says is kept in one file, the chart's **preferences**: `~/.local/share/alta/preferences/reading-digest.md`. The agent writes a draft, and Alta checks it after its answer: it is kept, or given back to the agent with what is wrong. Each automation of the chart is told to follow that file first, so its prompt needs no change. Remove any question that asks the same thing: two sources end up saying two things.
 
+Keep the question that sets the hour (`"schedule": { "daily": "$at" }`). The owner can ask for another hour in the conversation too: Alta changes the answer to that question and the automation together.
+
 A chart that makes a page, a message or a speech declares its sections too, so that the owner can add, remove and move them: [What a chart makes](/charts/guides/output).
 
 </Step>
