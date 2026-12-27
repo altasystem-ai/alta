@@ -3,7 +3,7 @@
 // no verb writes to the machine. Nothing here reads the real home, calls a real program (git is a fake) or the network.
 import { spawnSync } from "node:child_process";
 import dns from "node:dns";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { main, parseArgs, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
 import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publish";
 import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/world/dev";
-import { RULES, treeDigest, unpack } from "../packages/sdk/src/index";
+import { pack, RULES, treeDigest, unpack } from "../packages/sdk/src/index";
 import { GENRES } from "../packages/sdk/src/world/index";
 import { readTree } from "../packages/sdk/src/node";
 import { launchServer } from "./helpers/server";
@@ -69,9 +69,9 @@ describe("verbs", () => {
     const mb = join(ROOT, "examples/chart-agent/morning-brief");
     const q = await alta(["template", mb]);
     expect(q.code, q.err).toBe(EXIT.ok);
-    expect(q.out).toMatch(/^morning-brief 0\.4\.0 \(agent\) on local: installable/);
+    expect(q.out).toMatch(/^morning-brief 0\.4\.1 \(agent\) on local: installable/);
     // The mind bound to Claude is then bound into the runtime (generated), before the chart's own parts.
-    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
+    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent-brief +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
     expect(q.out).toMatch(/\nrisk:\n {2}Risk: (low|medium|high)\./);
@@ -82,7 +82,7 @@ describe("verbs", () => {
     const j = JSON.parse((await alta(["template", mb, "--json", "--host", "hosted-paid"])).out);
     expect(j).toMatchObject({ schema: "alta.template/1", chart: "morning-brief", host: "hosted-paid", values: { hour: "07:30" } });
     // What it repairs by itself and what it always asks, under the policy auto (the default on every machine).
-    expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
+    expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Reconnect Telegram\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
     expect(j.repairPolicy).toBe("auto");
     // The consent step, in the protocol's own rendering: the same words as the plan's step, and what they are made of.
     expect(j.consent.title).toEqual({ en: "What this asks for", fr: "Ce que ça demande" });
@@ -100,12 +100,12 @@ describe("verbs", () => {
     const local = JSON.parse((await alta(["template", mb, "--json"])).out);
     expect(c.out.trim()).toBe(`What this asks for\n\n${local.consent.text.en}`);
     expect((await alta(["world", "template", mb, "--consent"])).code).toBe(EXIT.usage);
-    expect(j.repairs).toContainEqual({ id: "rerun", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
+    expect(j.repairs).toContainEqual({ id: "again-morning-brief", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
     const vd = tmp();
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
     const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);
     expect(os.code, os.err).toBe(EXIT.ok);
-    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Restart OpenClaw\n {2}- Download qwen3-embedding:0\.6b again\n/);
+    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Free disk space\n {2}- Restart Ollama\n {2}- Restart the memory's server\n {2}- Put back OpenClaw's last settings that worked\n {2}- Restart OpenClaw\n {2}- Go back to the last OpenClaw version that worked\n {2}- Link Alta to OpenClaw\n {2}- Put Alta's rules back in the agent's instructions\n {2}- Give Alta's automations their new text\n {2}- Download qwen3-embedding:0\.6b again\n/);
     expect((await alta(["template", mb, "--host", "mars"])).code).toBe(EXIT.usage);
     expect((await alta(["template", mb, "--renderer", "game"])).code).toBe(EXIT.usage);
     const d = tmp();
@@ -122,7 +122,7 @@ describe("verbs", () => {
     try {
       // alta status reads the machine's server (tests/cli-status.test.ts); --history reads the records here.
       expect((await alta(["status", "--history", "morning-brief"])).err).toMatch(/no release of morning-brief on this machine/);
-      expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +5 charts/);
+      expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +8 charts/);
       expect((await alta(["repo", "search", "video"])).out).toMatch(/teaser-editor +0\.2\.0 +agent/);
       expect((await alta(["repo", "add", "x"])).code).toBe(EXIT.usage); // a name and an address (tests/cli-repos.test.ts)
     } finally {
@@ -236,9 +236,12 @@ describe("every invalid example says which field and which rule", () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "it")]);
     expect((await alta(["check", join(d, "it")])).code).toBe(0);
+    const file = join(d, "it", "chart.json");
+    writeFileSync(file, readFileSync(file, "utf8").replace('"license": "MIT"', '"license": "My own terms"'));
+    expect((await alta(["check", join(d, "it")])).code).toBe(0);
     const strict = await alta(["check", join(d, "it"), "--strict"]);
     expect(strict.code).toBe(EXIT.problems);
-    expect(strict.out).toMatch(/chart\.source-placeholder/);
+    expect(strict.out).toMatch(/chart\.license-spdx/);
   });
 });
 
@@ -332,7 +335,7 @@ describe("alta publish (dry run)", () => {
     if (cmd === "ls-files") return { code: 0, out: readTree(cwd).map(f => f.path).join("\0") };
     return { code: 1, out: "" };
   };
-  it("prints the source block of a clean, pushed repository, with only read-only git and no connection", async () => {
+  it("prints the pointer of a clean, pushed repository, with only read-only git and no connection", async () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "repo", "pack")]);
     const calls: string[][] = [];
@@ -355,6 +358,20 @@ describe("alta publish (dry run)", () => {
     for (const c of calls) expect((GIT_READ_ONLY as readonly string[]).includes(c[0]), c.join(" ")).toBe(true);
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["push"]));
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["fetch"]));
+  });
+  it("gives the digest a clone packs to: a tracked file a pack leaves out, a link to a folder, a file git ignores", async () => {
+    const d = tmp(), repo = join(d, "repo");
+    await alta(["chart", "new", repo]);
+    mkdirSync(join(repo, "notes"), { recursive: true });
+    writeFileSync(join(repo, "notes", "a.md"), "a note\n");
+    symlinkSync("notes", join(repo, "linked"));
+    writeFileSync(join(repo, ".DS_Store"), "litter");
+    const clone = pack(readTree(repo)).tree;   // what the import reads: nothing git ignores is in a clone
+    const tracked = [...readTree(repo).map(f => f.path).filter(p => !p.startsWith("linked/")), "linked", ".DS_Store"];
+    writeFileSync(join(repo, "ignored.log"), "only here");
+    const git = fakeGit({ ...scenario, top: repo }, []);
+    const r = await publish(repo, { git: (a, cwd) => (a[0] === "ls-files" ? { code: 0, out: tracked.join("\0") } : git(a, cwd)) });
+    expect(r.source?.sha256).toBe(clone);
   });
   it("says what is missing: uncommitted, not pushed, no https remote, not a repository", async () => {
     const d = tmp();
@@ -451,9 +468,25 @@ describe("alta.game/0.3 for authors", () => {
       expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
     }
     expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3", space: "world" });
-    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
+    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.2"], current: "alta.chart/0.2" });
     expect(h.reserved).toEqual([]);
-    expect((await alta(["help"])).out).toContain("alta.chart/0.1");
+    expect((await alta(["help"])).out).toContain("alta.chart/0.2");
+  });
+
+  it("alta help <command>, alta <command> --help and -h: its arguments, options and examples, exit 0, nothing run", async () => {
+    const by = await alta(["help", "package"]);
+    expect(by.code).toBe(0);
+    for (const x of ["alta package <dir>", "Arguments:", "--public", "Examples:", "/reference/cli/package"]) expect(by.out).toContain(x);
+    expect((await alta(["package", "--help"])).out).toBe(by.out);
+    expect((await alta(["pack", ".", "-h"])).out).toBe(by.out);
+    expect((await alta(["lint", "--help"])).out).not.toContain("--game");   // an app's option: in the app's own help
+    expect((await alta(["world", "new", "--help"])).out).toContain("alta world new <genre> <dir>");
+    expect((await alta(["help", "world"])).out).toContain("alta world template");
+    expect((await alta(["help", "mcp"])).out).toContain("alta mcp --author");
+    expect(await alta(["mcp", "--help"])).toMatchObject({ code: 0, out: (await alta(["help", "mcp"])).out });
+    expect((await alta(["help", "nope"])).code).toBe(2);
+    // Every command has a help that names each of its options.
+    for (const c of COMMANDS) { const h = (await alta(["help", c.verb])).out; for (const o of c.options.filter(x => !x.space || x.space === "protocol")) expect(h, c.verb).toContain(`--${o.name}`); }
   });
 });
 

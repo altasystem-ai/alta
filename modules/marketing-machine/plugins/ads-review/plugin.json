@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ads-review",
+  "version": "1.0.0",
+  "description": "The skills of Marketing.",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "ads-review": {
+          "title": {
+            "en": "Meta ads: the weekly review",
+            "fr": "Publicité Meta : la revue de la semaine"
+          }
+        }
+      },
+      "servers": {
+        "meta-ads": {
+          "title": {
+            "en": "Meta ads: read the campaigns, their trends and benchmarks",
+            "fr": "Pubs Meta : lire les campagnes, leurs tendances et leurs repères"
+          }
+        }
+      },
+      "asks": {
+        "META_ADS_TOKEN": {
+          "label": {
+            "en": "A Meta user access token for the ad account",
+            "fr": "Un jeton d'accès utilisateur Meta pour le compte publicitaire"
+          },
+          "hint": {
+            "en": "From Meta's Graph API Explorer, with the permissions ads_mcp_management and ads_read. The ads analyst gets the read tools only.",
+            "fr": "Depuis l'explorateur de l'API Graph de Meta, avec les autorisations ads_mcp_management et ads_read. L'analyste des pubs n'a que les outils de lecture."
+          }
+        }
+      }
+    }
+  }
+}

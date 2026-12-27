@@ -1,12 +1,14 @@
-// Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may
+// Repairs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §13): the closed list of repair kinds a chart may
 // declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow
 // to run without being asked each time under `ask` (a standing grant). Pure.
 
 import { isSpaceId } from "../spaces/space-id";
+import { holds, type When } from "./values";
 
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback"
+  | "runtime.settings" | "disk.clean" | "automations.follow";
 
 /**
  * What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
@@ -44,9 +46,13 @@ export interface RepairKindInfo {
 
 /**
  * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
- * be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+ * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
+ * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
+ * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
+ * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). automations.follow joined them (RFC 0078: texts of Alta nobody changed, no new command allowed); channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
+ * stopped or signed out is left as it is). signin.refresh stays "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
- * and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
+ * is `person` until verified on a machine, as today; part.reapply is `person` here, its class
  * for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
  * missing object (`ObjectMissing`) whose part's executor is marked `repair: "auto"` and that spends nothing.
  */
@@ -54,8 +60,14 @@ export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "service.restart", class: "safe", executor: "service.restart", grant: "yes", args: ["id"], settleS: 30, dailyCap: 6 },
   { kind: "model.pull", class: "safe", executor: "model.pull", grant: "yes", args: ["model"], settleS: 30, dailyCap: 6 },
   { kind: "runtime.recover", class: "safe", executor: "runtime.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
+  { kind: "instructions.restore", class: "safe", executor: "instructions.restore", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
+  { kind: "runtime.link", class: "safe", executor: "runtime.link", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
+  { kind: "runtime.rollback", class: "safe", executor: "runtime.rollback", grant: "yes", args: [], settleS: 60, dailyCap: 2 },
+  { kind: "runtime.settings", class: "safe", executor: "runtime.settings", grant: "yes", args: [], settleS: 30, dailyCap: 3 },
+  { kind: "disk.clean", class: "safe", executor: "disk.clean", grant: "yes", args: [], settleS: 5, dailyCap: 3 },
+  { kind: "automations.follow", class: "safe", executor: "automations.follow", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
   { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
-  { kind: "channel.reconnect", class: "person", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
+  { kind: "channel.reconnect", class: "safe", executor: "channel.reconnect", grant: "yes", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
   { kind: "part.reapply", class: "person", executor: "part", grant: "never", args: ["part"], settleS: 30, dailyCap: 6 },
   { kind: "signin.again", class: "person", executor: "signin", grant: "never", args: ["signin"], settleS: 30, dailyCap: 6 },
@@ -80,6 +92,8 @@ export interface Grant {
   chart: string;
   /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3), always with its space. */
+  project?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -111,16 +125,17 @@ export function checkGrants(g: unknown): string[] {
     const at = `grants[${i}]`;
     if (!x || typeof x !== "object") { p.push(`${at}: an object`); return; }
     const r = x as Record<string, unknown>;
-    for (const k of Object.keys(r)) if (!["id", "chart", "space", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
+    for (const k of Object.keys(r)) if (!["id", "chart", "space", "project", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
     if (!GRANT_ID.test(String(r.id))) p.push(`${at}.id: g_ and letters or digits`);
     if (!CHART_ID.test(String(r.chart))) p.push(`${at}.chart: a chart id`);
     if (r.space !== undefined && !isSpaceId(r.space)) p.push(`${at}.space: a space id (absent for a chart of the machine scope)`);
+    if (r.project !== undefined && (!isSpaceId(r.project) || r.space === undefined)) p.push(`${at}.project: a project id, with its space`);
     if (!REPAIR_ID.test(String(r.repair))) p.push(`${at}.repair: a repair id`);
     if (!grantable(r.kind)) p.push(`${at}.kind: ${String(r.kind)} cannot be granted (${REPAIR_KINDS.filter(k => k.grant === "yes").map(k => k.kind).join(", ")})`);
     if (!SHA256.test(String(r.digest))) p.push(`${at}.digest: a sha256`);
     if (typeof r.grantedAt !== "string" || Number.isNaN(Date.parse(r.grantedAt))) p.push(`${at}.grantedAt: a date`);
     if (r.expiresAt !== undefined && r.expiresAt !== null) p.push(`${at}.expiresAt: null (a grant lasts until it is revoked)`);
-    const key = `${r.space === undefined ? "" : `${String(r.space)}/`}${r.chart}/${r.repair}`;
+    const key = `${r.space === undefined ? "" : `${String(r.space)}/`}${r.chart}${r.project === undefined ? "" : `@${String(r.project)}`}/${r.repair}`;
     if (seen.has(key)) p.push(`${at}: ${key} is granted twice`);
     seen.add(key);
   });
@@ -138,7 +153,7 @@ interface ChartLike {
   parts?: { id: string; repair?: "ask" }[];
   proofs?: { alive?: AliveLike[] };
 }
-export interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
+export interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string; when?: When }
 
 const canonical = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
@@ -161,9 +176,9 @@ export function grantSubject(chart: ChartLike, repairId: string): string | null 
   return canonical({ chart: chart.id, repair: decl, target });
 }
 
-/** The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`). */
-export const grantsOfScope = <G extends Pick<GrantsFile, "grants">>(g: G, scope: string): G =>
-  ({ ...g, grants: g.grants.filter(x => (x.space ?? "machine") === scope) });
+/** The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`), or of one `project` of that space. */
+export const grantsOfScope = <G extends Pick<GrantsFile, "grants">>(g: G, scope: string, project?: string): G =>
+  ({ ...g, grants: g.grants.filter(x => (x.space ?? "machine") === scope && x.project === project) });
 
 /** The owner's grant for this repair of this chart, if it still holds (same kind, same digest, grantable). */
 export function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, repair: Repair, digest: string | undefined): Grant | undefined {
@@ -172,21 +187,26 @@ export function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, re
 
 // ---------------------------------------------------------------- the decision (decideRepair)
 
-/** The decision table (docs/standards/alta-chart-0.1.md §13), in one place. */
+/** The decision table (docs/standards/alta-chart-extensions-0.2.md §13), in one place. */
 export const REPAIR_RULES = {
   /** Failures in a row before an incident opens, when the proof gives no `grace`. */
   grace: 2,
   /** The delay before each attempt of a repair: at once, 1 minute after the first, 5 minutes after the second. */
   backoffS: [0, 60, 300] as readonly number[],
   attempts: 3,
+  /** Once the attempts are used up: one more at this distance from the last one, as long as the incident is open. */
+  laterMs: 6 * 3600 * 1000,
   /** Incidents of one proof in 24 h before automatic repair of it stops. */
   flapping: 3,
   /** Automatic runs on the machine in 24 h before every automatic repair is paused. */
-  circuit: 10,
+  circuit: 20,
   dayMs: 24 * 3600 * 1000,
 } as const;
 
-/** An open incident: an alive proof failed `grace` times in a row. It closes only when the proof passes again. */
+/**
+ * An open incident: an alive proof failed `grace` times in a row, or its check answered `outdated` (an update is due:
+ * `outdated`, which is no breakdown). It closes only when the proof passes again.
+ */
 export interface Incident {
   chart: string;
   proof: string;
@@ -197,6 +217,8 @@ export interface Incident {
   attempts: Record<string, { count: number; last: number }>;
   /** The last run, for the settle time. */
   lastRun?: { repair: string; kind: RepairKind; at: number };
+  /** What the proof reads works and waits for the version Alta ships: due at once, never counted as flapping. */
+  outdated?: true;
 }
 /** What happened before, read from the ledger and the guard's state. */
 export interface RepairHistory {
@@ -222,6 +244,8 @@ export interface RepairState {
    * runs by itself and grants add nothing; `ask`: only a granted repair runs.
    */
   policy: RepairPolicy;
+  /** Repair ids that have nothing to do now (`runtime.rollback` with no version to go back to): passed over, never run nor counted. */
+  idle?: readonly string[];
 }
 
 export type RepairDecision =
@@ -232,10 +256,15 @@ export type RepairDecision =
   | { do: "ask"; repairs: string[]; reason: "not-granted" | "not-safe" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true; needs?: Exclude<RepairClass, "safe"> }
   | { do: "give-up"; reason: "RepairGaveUp"; condition: "Drifted" };
 
-/** The incident after one reading of the proof: null when it passes (the only success), else one more failure. */
-export function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number): Incident | null {
+/**
+ * The incident after one reading of the proof: null when it passes (the only success), else one more failure. An
+ * update due and a breakdown are two incidents: a reading of the other kind opens a new one, which keeps the last run
+ * for its settle time.
+ */
+export function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number, outdated = false): Incident | null {
   if (passed) return null;
-  return prev ? { ...prev, failures: prev.failures + 1 } : { chart, proof, openedAt: now, failures: 1, attempts: {} };
+  if (prev && !!prev.outdated === outdated) return { ...prev, failures: prev.failures + 1 };
+  return { chart, proof, openedAt: now, failures: 1, attempts: {}, ...(prev?.lastRun ? { lastRun: prev.lastRun } : {}), ...(outdated ? { outdated: true as const } : {}) };
 }
 
 /**
@@ -266,15 +295,17 @@ export function stopReason(d: RepairDecision): StopReason | null {
 /**
  * What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
  * the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
- * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+ * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff; the attempts
+ * used up, once more every six hours: what stood in the way may have gone, and nobody may be there). A repair is
  * allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
  * The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
+ * An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.
  */
 export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision {
   const proof = (chart.proofs?.alive ?? []).find(a => a.id === incident.proof);
   const grace = proof?.grace ?? REPAIR_RULES.grace;
-  if (incident.failures < grace) return { do: "wait", until: now, reason: "grace" };
-  const list = (proof?.repair ?? []).map(id => (chart.repairs ?? []).find(r => r.id === id)).filter((r): r is Repair => !!r);
+  if (!incident.outdated && incident.failures < grace) return { do: "wait", until: now, reason: "grace" };
+  const list = (proof?.repair ?? []).map(id => (chart.repairs ?? []).find(r => r.id === id)).filter((r): r is Repair => !!r && !state.idle?.includes(r.id));
   const ids = list.map(r => r.id);
   if (!list.length) return { do: "ask", repairs: [], reason: "nothing-declared" };
   if (!state.capOn) return { do: "ask", repairs: ids, reason: "switch-off" };
@@ -283,7 +314,7 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
   // The daily cap and the flapping count one instance (its space and chart, RFC 0020 §11); the circuit breaker, the machine.
   const mine = (x: { chart: string; space?: string }) => x.chart === chart.id && (x.space ?? undefined) === (state.space ?? undefined);
   const opened = history.incidents.filter(i => mine(i) && i.proof === incident.proof && i.at > day).length;
-  if (opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
+  if (!incident.outdated && opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
   const recent = history.runs.filter(r => r.at > day);
   if (recent.length >= REPAIR_RULES.circuit) return { do: "ask", repairs: ids, reason: "circuit-breaker", pause: true };
   if (state.busy) return { do: "wait", until: now + 60_000, reason: "busy" };
@@ -300,10 +331,11 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     if (auto && cls !== "safe") { unsafe ??= cls; continue; }
     if (!auto && !grant) continue;
     const a = incident.attempts[r.id] ?? { count: 0, last: 0 };
-    if (a.count >= REPAIR_RULES.attempts) { tried = true; continue; }
+    const usedUp = a.count >= REPAIR_RULES.attempts;
+    if (usedUp && now < a.last + REPAIR_RULES.laterMs) { tried = true; continue; }
     const cap = repairKind(r.kind)?.dailyCap ?? 6;
     if (recent.filter(x => mine(x) && x.repair === r.id).length >= cap) { capped = true; continue; }
-    const due = a.count === 0 ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
+    const due = a.count === 0 || usedUp ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
     if (now < due) return { do: "wait", until: due, reason: "backoff" };
     return { do: "run", repair: r, class: cls, ...(grant ? { grant } : {}), attempt: a.count + 1 };
   }
@@ -344,6 +376,12 @@ export function repairWords(r: Repair): { en: string; fr: string } {
     case "service.restart": return { en: `Restart ${name(a.id)}`, fr: `Relancer ${name(a.id)}` };
     case "model.pull": return { en: `Download ${word(a.model)} again`, fr: `Retélécharger ${word(a.model)}` };
     case "runtime.recover": return { en: "Recover the runtime", fr: "Remettre le runtime en marche" };
+    case "instructions.restore": return { en: "Put Alta's rules back in the main agent's instructions", fr: "Remettre les règles d'Alta dans les consignes de l'agent principal" };
+    case "runtime.link": return { en: "Link Alta to the runtime again", fr: "Relier de nouveau Alta au runtime" };
+    case "runtime.rollback": return { en: "Go back to the last version of the runtime that worked", fr: "Revenir à la dernière version du runtime qui marchait" };
+    case "runtime.settings": return { en: "Put back the last settings of the runtime that worked", fr: "Remettre les derniers réglages du runtime qui marchaient" };
+    case "disk.clean": return { en: "Free disk space (old temporary files, caches, old logs)", fr: "Libérer de la place sur le disque (vieux fichiers temporaires, caches, vieux journaux)" };
+    case "automations.follow": return { en: "Give Alta's automations their new text (never one changed by hand)", fr: "Donner leur nouveau texte aux automatisations d'Alta (jamais à une automatisation modifiée à la main)" };
     case "signin.refresh": return { en: `Renew the sign-in to ${name(a.tool)}`, fr: `Renouveler la connexion à ${name(a.tool)}` };
     case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
     case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };
@@ -355,13 +393,23 @@ export function repairWords(r: Repair): { en: string; fr: string } {
 }
 
 /**
+ * Is this repair one the chart can run with these answers? Not when every proof that names it is read only for another
+ * answer (its `when` on a value), such as the repairs of the runtime that was not chosen. One no proof names is kept.
+ */
+export function repairUsed(chart: ChartLike, id: string, chosen?: Record<string, unknown>): boolean {
+  const proofs = (chart.proofs?.alive ?? []).filter(a => (a.repair ?? []).includes(id));
+  return !chosen || !proofs.length || proofs.some(a => !a.when || "need" in a.when || holds(a.when, chosen));
+}
+
+/**
  * Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
  * `decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
- * rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+ * rest is asked. A repair named by several proofs runs by itself when one of them allows it. `chosen`: the answers; a
+ * repair they leave out (`repairUsed`) is not listed.
  */
-export function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[] {
+export function repairPlan(chart: ChartLike, policy: RepairPolicy, chosen?: Record<string, unknown>): RepairPlanLine[] {
   const alive = chart.proofs?.alive ?? [];
-  return (chart.repairs ?? []).filter(r => repairKind(r?.kind)).map(r => {
+  return (chart.repairs ?? []).filter(r => repairKind(r?.kind) && repairUsed(chart, r.id, chosen)).map(r => {
     const cls = repairClass(r.kind)!;
     const proofs = alive.filter(a => (a.repair ?? []).includes(r.id));
     let asked: AskedWhy | undefined;

@@ -1,185 +1,146 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "video-editor",
+  "schema": "alta.chart/0.2",
+  "name": "video-editor",
   "version": "0.2.0",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Video editor",
     "fr": "Monteur vidéo"
   },
-  "summary": {
+  "description": {
     "en": "Rushes dropped in a folder; a cut teaser back.",
     "fr": "Des rushes déposés dans un dossier ; un teaser monté en retour."
   },
-  "why": {
-    "en": "The first cut is the slowest part of editing. An agent does it, the owner keeps the final say.",
-    "fr": "Le premier montage est le plus long. Un agent le fait, le propriétaire garde le dernier mot."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "Proprietary",
-  "price": "paid",
-  "origin": "alta",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos",
-        "arch": [
-          "arm64"
-        ],
-        "min": "14"
-      },
-      {
-        "os": "linux",
-        "arch": [
-          "x64",
-          "arm64"
-        ]
-      }
-    ],
-    "hosted": "limited",
-    "notes": {
-      "linux": {
-        "en": "In a hosted world, rushes are uploaded to the world first.",
-        "fr": "Dans un monde hébergé, les rushes sont d'abord envoyés dans le monde."
-      }
-    }
-  },
-  "resources": {
-    "cpu": 2,
-    "memory": "4Gi",
-    "disk": "10Gi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "values": {
-    "rushes": {
-      "kind": "path",
-      "label": {
-        "en": "Where are the rushes dropped?",
-        "fr": "Où sont déposés les rushes ?"
-      },
-      "default": "~/Movies/Alta/inbox"
-    }
-  },
-  "agents": [
-    {
-      "id": "editor",
-      "name": {
+  "agents": {
+    "editor": {
+      "instructions": [
+        "agents/editor/SOUL.md",
+        "agents/editor/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Editor",
         "fr": "Monteur"
       },
-      "role": "operator",
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": {
-        "decision": "video-editor-model"
-      },
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "channel.send"
-          ],
-          "deny": [
-            "web.browse",
-            "secrets.use",
-            "shell.run"
-          ]
-        }
-      },
-      "wake": [
-        "video-editor-watch"
+      "tools": [
+        "fs.write"
       ]
     }
-  ],
-  "automations": [
-    {
-      "key": "video-editor-watch",
+  },
+  "questions": {
+    "rushes": {
+      "ask": {
+        "en": "Where are the rushes dropped?",
+        "fr": "Où sont déposés les rushes ?"
+      },
+      "type": "text",
+      "default": "~/Movies/Alta/inbox"
+    }
+  },
+  "automations": {
+    "watch": {
       "title": {
         "en": "Watch the rushes",
         "fr": "Surveiller les rushes"
       },
-      "agent": "editor",
       "schedule": {
         "every": "15m"
       },
-      "message": "automations/video-editor-watch.message.md",
-      "spends": "model"
+      "prompt": {
+        "file": "automations/video-editor-watch.message.md"
+      }
     }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "editor"
+  },
+  "checks": {
+    "watching": {
+      "title": {
+        "en": "Watch the rushes",
+        "fr": "Surveiller les rushes"
       },
-      "undo": "auto",
-      "proof": [
+      "automation": "watch",
+      "late": "1h"
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos",
+            "arch": [
+              "arm64"
+            ],
+            "min": "14"
+          },
+          {
+            "os": "linux",
+            "arch": [
+              "x64",
+              "arm64"
+            ]
+          }
+        ],
+        "hosted": "limited",
+        "notes": {
+          "linux": {
+            "en": "In a hosted world, rushes are uploaded to the world first.",
+            "fr": "Dans un monde hébergé, les rushes sont d'abord envoyés dans le monde."
+          }
+        }
+      },
+      "resources": {
+        "cpu": 2,
+        "memory": "4Gi",
+        "disk": "10Gi"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0"
+          }
+        ]
+      },
+      "agents": {
+        "editor": {
+          "role": "operator"
+        }
+      },
+      "values": {
+        "rushes": {
+          "kind": "path"
+        }
+      },
+      "parts": [
         {
-          "type": "agent",
-          "id": "editor"
+          "id": "cut-flow",
+          "do": "workflow.install",
+          "args": {
+            "id": "cut"
+          },
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "bin",
+              "name": "ffmpeg"
+            }
+          ]
         }
       ]
     },
-    {
-      "id": "watch",
-      "do": "automation.enable",
-      "args": {
-        "key": "video-editor-watch"
+    "ai.altasystem.store": {
+      "why": {
+        "en": "The first cut is the slowest part of editing. An agent does it, the owner keeps the final say.",
+        "fr": "Le premier montage est le plus long. Un agent le fait, le propriétaire garde le dernier mot."
       },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "video-editor-watch",
-          "enabled": true
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "editor"
-      }
-    ],
-    "ready": [
-      {
-        "type": "automation",
-        "key": "video-editor-watch",
-        "enabled": true
-      }
-    ],
-    "alive": [
-      {
-        "id": "watching",
-        "check": {
-          "type": "automation",
-          "key": "video-editor-watch",
-          "ranWithinHours": 2
-        },
-        "every": "1h"
-      }
-    ]
-  },
-  "extensions": {
+      "price": "paid"
+    },
     "alta.world": {
       "spawn": {
         "entity": {

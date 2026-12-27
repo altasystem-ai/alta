@@ -10,14 +10,14 @@ outline: [2,3]
 
 What a catalog shows of a chart before it is added (RFC 0019): its card (title, summary, why, icon, categories), what it makes (`previews`), what comes with it (`requires.charts`), what it connects (`signins`), what goes online (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure: the server gives each row of GET /api/charts these fields, an interface draws them.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
 ### `ListedPreview` <Badge type="info" text="interface" />
 
 ```ts
-interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
+interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 ```
 
 ### `ChartListing` <Badge type="info" text="interface" />
@@ -39,7 +39,11 @@ interface ChartListing {
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
   icon?: string;
   previews: ListedPreview[];
+  /** Once installed, an agent settles in a conversation what the owner wants from it (RFC 0056). */
+  personalized?: true;
   resources?: Resources;
+  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): the server says it. */
+  downloaded?: true;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
   comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
@@ -48,9 +52,18 @@ interface ChartListing {
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
-  signins: { id: string; use: string; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  /**
+   * It gives the machine's main agent automations (`agent: "main"`, alta-chart §9): that agent does the work, with its own
+   * model.
+   */
+  main?: true;
+  /** The values asked when it is added though they have a default: which agent gets a plugin installed alone, on a machine of several. */
+  ask?: string[];
+  /** The values shown together (`groups`, RFC 0055). */
+  groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
-  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
+  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean; when?: { value: string; is: string[] } }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
   off?: Text;
 }

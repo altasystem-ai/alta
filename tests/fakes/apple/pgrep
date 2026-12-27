@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fake pgrep: is the window of Apple open. FAKE_APPLE_TOOLS=closed: seen once, then no more; none: never.
+[ "$FAKE_APPLE_TOOLS" = closed ] && [ ! -f "$HOME/fake-apple.seen" ] && : > "$HOME/fake-apple.seen" && exit 0
+exit 1

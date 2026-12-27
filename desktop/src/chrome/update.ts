@@ -42,7 +42,7 @@ export const mb = (bytes: number) => String(Math.round(bytes / 1_000_000));
 
 const ERRORS: Record<string, Key> = {
   network: "update.error.network", "rate-limited": "update.error.network", size: "update.error.file", digest: "update.error.file",
-  unpack: "update.error.file", verify: "update.error.verify",
+  unpack: "update.error.file", verify: "update.error.verify", "no-quit": "update.error.quit",
 };
 /** The words of a failure. */
 export const errorKey = (code: string | undefined): Key => ERRORS[code ?? ""] ?? "update.error.other";

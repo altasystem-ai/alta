@@ -1,20 +1,22 @@
-// System › Accounts, Machine and Channels: changing the default provider of a kind (RFC 0031 §6, RFC 0040 §2,
+// Settings › Accounts, Machine and Channels: changing the default provider of a kind (RFC 0031 §6, RFC 0040 §2,
 // alta.system/1 §3d). The drawer
 // reads the server's plan (POST /api/system/binding/plan): the choices this machine can take (those it cannot greyed,
 // with why; the current one marked), then what changes for the agents that follow the default, what leaves the machine,
 // and what stays. One agreement (POST /api/system/binding, with the revisions the plan was read for); a provider not
-// connected yet is connected next, by the sign-in step of the agents that changed (`#setup/<chart>/signin-<id>`).
+// connected yet is connected next. Its steps are then played here, one after the other (ChangeSteps): a change is in
+// effect when the drawer says so. A channel has its own page for that (`client` left out): its step opens in the setup.
 // Nothing is decided here: every line is a word of the plan.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  kindProviders, planRevisions, providerTitle, tierWords, type AltaError, type BindingPlan, type BindingResult, type CatalogChart,
+  kindProviders, planRevisions, providerTitle, tierWords, type AltaClient, type AltaError, type BindingPlan, type BindingResult, type CatalogChart,
   type SystemDocument, type SystemSource,
 } from "@altasystem/ui-core";
 import { setupHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
+import { ChangeSteps, playable } from "./ChangeSteps";
 import { Drawer } from "./Drawer";
 import { t, type Key } from "./strings-accounts";
-import { listIn, nameOf } from "./accounts-words";
+import { inSentence, listIn, nameOf } from "./accounts-words";
 
 type NeedKind = BindingPlan["kind"];
 
@@ -25,8 +27,8 @@ type State =
   | { at: "done"; plan: BindingPlan; result: BindingResult }
   | { at: "error"; error: string };
 
-export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, catalog, onClose, onDone }: {
-  kind: NeedKind; to?: string; where?: "accounts" | "machine" | "channels"; lang: Lang; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
+export function ChangeDrawer({ kind, to, where = "accounts", lang, client, source, doc, catalog, onClose, onDone }: {
+  kind: NeedKind; to?: string; where?: "accounts" | "machine" | "channels"; lang: Lang; client?: AltaClient; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
 }) {
   const [state, setState] = useState<State>({ at: "reading" });
   const [pick, setPick] = useState<string | undefined>(to);
@@ -35,6 +37,7 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, 
   const first = useRef(current?.provider);
   const name = (ref: string) => nameOf(ref, doc, catalog, lang);
   const title = (id: string | undefined) => textIn(providerTitle(id), lang) || id || "";
+  const said = (id: string | undefined) => inSentence(title(id));
 
   const read = useCallback(async (provider: string | undefined, note?: string) => {
     if (!source.bindingPlan) { setState({ at: "error", error: "" }); return; }
@@ -84,11 +87,12 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, 
     : followers.length ? t(lang, "change.today", { provider: [title(current.provider), textIn(tier, lang)].filter(Boolean).join(", "), agents: listIn(lang, followers.map(f => name(f.instance))) })
     : t(lang, "change.todayNone", { provider: title(current.provider) });
 
+  const play = state.at === "done" && client ? playable(state.plan, state.result) : [];
   let foot: React.ReactNode;
   if (state.at === "done") {
     const r = state.result;
     const [inSpace, inChart] = (r.changed[0]?.instance ?? "").split("/");
-    const next = r.signins[0] && inChart ? setupHash(inChart.split("@")[0], `signin-${r.signins[0].id}`, inSpace) : undefined;
+    const next = !play.length && r.signins[0] && inChart ? setupHash(inChart.split("@")[0], `signin-${r.signins[0].id}`, inSpace) : undefined;
     foot = (
       <>
         {next ? <a className="sys-primary" href={next}>{t(lang, "change.next", { provider: title(r.provider) })}</a> : <button type="button" className="sys-primary" onClick={onClose}>{t(lang, "change.close")}</button>}
@@ -100,7 +104,7 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, 
     foot = (
       <>
         <button type="button" className="sys-primary" disabled={off} onClick={() => plan && void agree(plan)} data-act="agree">
-          {t(lang, "change.agree", { provider: title(pick ?? plan?.provider) })}
+          {t(lang, "change.agree", { provider: said(pick ?? plan?.provider) })}
         </button>
         <button type="button" className="system-link" onClick={onClose}>{t(lang, "change.close")}</button>
       </>
@@ -130,7 +134,8 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, 
       )}
       {state.at === "reading" && <p className="system-quiet" role="status">{t(lang, "change.loading")}</p>}
       {plan && state.at !== "done" && !plan.same && <WhatChanges plan={plan} lang={lang} name={name} title={title} />}
-      {state.at === "done" && <Done result={state.result} lang={lang} name={name} title={title} />}
+      {state.at === "done" && <Done result={state.result} later={!play.length} lang={lang} name={name} title={title} />}
+      {state.at === "done" && client && play.length > 0 && <ChangeSteps plan={state.plan} steps={play} lang={lang} client={client} source={source} onDone={onDone} />}
     </Drawer>
   );
 }
@@ -144,19 +149,21 @@ function WhatChanges({ plan, lang, name, title }: { plan: BindingPlan; lang: Lan
   const keep = kept.length > 3 ? t(lang, "change.keepN", { n: kept.length }) : kept.length ? t(lang, "change.keep", { agents: listIn(lang, kept) }) : "";
   const who = [...new Set(plan.follow.map(f => name(f.instance)))];
   if (who.length) {
-    const head = who.length === 1 ? t(lang, `change.follow1.${kind}` as Key, { agent: who[0], provider: title(plan.provider) })
-      : t(lang, `change.follow.${kind}` as Key, { n: who.length, provider: title(plan.provider) });
+    const head = who.length === 1 ? t(lang, `change.follow1.${kind}` as Key, { agent: who[0], provider: inSentence(title(plan.provider)) })
+      : t(lang, `change.follow.${kind}` as Key, { n: who.length, provider: inSentence(title(plan.provider)) });
     lines.push({ key: "follow", icon: "●", head, sub: [who.length > 1 && who.length <= 3 ? listIn(lang, who) : "", keep].filter(Boolean).join(" · ") });
   } else {
-    lines.push({ key: "follow", icon: "○", head: t(lang, "change.followNone"), sub: [t(lang, "change.followNoneHint", { provider: title(plan.provider) }), keep].filter(Boolean).join(" · ") });
+    lines.push({ key: "follow", icon: "○", head: t(lang, "change.followNone"), sub: [t(lang, "change.followNoneHint", { provider: inSentence(title(plan.provider)) }), keep].filter(Boolean).join(" · ") });
   }
   const was = plan.was?.[0]?.name;
   if (plan.services[0]) {
     lines.push({ key: "data", icon: "↗", head: t(lang, `change.data.${kind}` as Key, { name: plan.services[0].name }),
       sub: was ? t(lang, "change.instead", { name: was }) : plan.was ? t(lang, "change.insteadLocal") : undefined });
   } else {
-    lines.push({ key: "data", icon: "⌂", head: t(lang, "change.local"), sub: was ? t(lang, "change.localWas", { name: was }) : undefined });
+    lines.push({ key: "data", icon: "⌂", head: t(lang, kind === "rerank" ? "change.localRanked" : "change.local"), sub: was ? t(lang, "change.localWas", { name: was }) : undefined });
   }
+  // Indexed again, by the new provider: long, and billed when it is online.
+  if (who.length && kind === "embeddings") lines.push({ key: "again", icon: "↻", head: t(lang, "change.again"), sub: plan.services[0] ? t(lang, "change.againPaid", { name: plan.services[0].name }) : t(lang, "change.againLocal") });
   if (plan.signins.length) lines.push({ key: "signin", icon: "→", head: t(lang, "change.signin", { provider: title(plan.provider) }), sub: textIn(plan.signins[0].why, lang) });
   if (plan.from && plan.from !== plan.provider) lines.push({ key: "stays", icon: "↺", head: t(lang, "change.stays", { provider: title(plan.from) }), sub: t(lang, "change.staysHint") });
   return (
@@ -175,15 +182,15 @@ function WhatChanges({ plan, lang, name, title }: { plan: BindingPlan; lang: Lan
 }
 
 /** What the agreement did: the agents changed, those that were not and why, what runs next. */
-function Done({ result, lang, name, title }: { result: BindingResult; lang: Lang; name(ref: string): string; title(id?: string): string }) {
+function Done({ result, later, lang, name, title }: { result: BindingResult; /** Its steps are not played in the drawer. */ later: boolean; lang: Lang; name(ref: string): string; title(id?: string): string }) {
   const n = result.changed.length;
-  const head = n === 1 ? t(lang, "change.done1", { agent: name(result.changed[0].instance), provider: title(result.provider) })
-    : n ? t(lang, "change.done", { n, provider: title(result.provider) }) : t(lang, "change.doneNone", { provider: title(result.provider) });
+  const head = n === 1 ? t(lang, "change.done1", { agent: name(result.changed[0].instance), provider: inSentence(title(result.provider)) })
+    : n ? t(lang, "change.done", { n, provider: inSentence(title(result.provider)) }) : t(lang, "change.doneNone", { provider: title(result.provider) });
   return (
     <div className="sys-done" role="status">
       <p className="sys-done-head">{head}</p>
       {result.failed.map(f => <p key={f.instance} className="system-error">{t(lang, "change.doneFailed", { agent: name(f.instance), error: f.error })}</p>)}
-      {n > 0 && <p className="system-quiet">{t(lang, "change.doneSteps")}</p>}
+      {later && n > 0 && <p className="system-quiet">{t(lang, "change.doneSteps")}</p>}
     </div>
   );
 }

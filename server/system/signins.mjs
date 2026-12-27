@@ -19,6 +19,7 @@ import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 
 const N = await core("charts/needs.ts");
+const A = await core("charts/asked.ts");
 const V = await core("charts/values.ts");
 const SI = await core("system/signins.ts");
 const S = await core("system/document.ts");
@@ -37,7 +38,7 @@ function whereOf({ record, raw, chart }) {
 /** The releases of the machine as `withSignins` reads them (core/system/signins.ts SigninRelease). */
 export function signinReleases(releases) {
   return releases.filter(r => r.record && (r.raw ?? r.chart)).map(r => {
-    const c = r.raw ?? r.chart;
+    const c = A.withAsked(r.raw ?? r.chart);
     const chosen = r.chosen ?? {};
     const bindings = Object.fromEntries(Object.entries(r.record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
     const signins = Object.entries(c.signins ?? {}).filter(([, s]) => s && typeof s.use === "string" && V.holds(s.when, chosen))
@@ -84,10 +85,13 @@ const signedKey = p => `${p.type}:${p.tool ?? p.service}`;
 /** The key of a check, as `signedProofOf` names it (a signin check may name its tool `mind`). */
 const checkKey = c => (c?.type === "signin" ? `signin:${c.tool ?? c.mind}` : c?.type === "account" ? `account:${c.service}` : null);
 
-/** The executors that connect something or sign in: what was read before one of their runs says nothing any more. */
-const SIGNS = /^(channel|signin|llm|connector|browser)\./;
 /**
- * Notes that a run that signs in or connects ended well now: every reading made before it is read again at the next
+ * The executors that connect something or sign in, and those that change the runtime every channel answers through
+ * (`runtime.link`, `runtime.update`, …): what was read before one of their runs says nothing any more.
+ */
+const SIGNS = /^((channel|signin|llm|connector|browser|runtime)\.|flow\.secret$)/;
+/**
+ * Notes that a run that signs in, connects or changes the runtime ended well now (the owner's or the guard's): every reading made before it is read again at the next
  * document, whatever its age (`changed`), and the next reading that passes for the account it signed in dates from it.
  */
 export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } = {}) {
@@ -98,17 +102,24 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
 }
 /**
  * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
- * (`channel.*` with its `channel`), or the account `signedProofOf` names. Null for any other run. What the System
+ * (`channel.*` with its `channel`), every channel's (`runtime.*`), the secret of a flow (`flow.secret`), a site
+ * of a browser (`browser.signin`), or the account `signedProofOf` names, whoever asks for it (the machine or a chart). Null for any other run. What the System
  * pages show as connected is read from these alone, so they are read at once after the run (refresh.mjs
  * refreshSignedIn), before the slower reading of every other one.
  */
 export function signinsOfRun(executor, args) {
   if (!SIGNS.test(String(executor))) return null;
+  if (String(executor).startsWith("runtime.")) return tg => tg.space === "machine" && !tg.chart && tg.check?.type === "channel";
+  // A secret of a flow: every chart of its space that asks it.
+  if (executor === "flow.secret") return tg => tg.check?.type === "flow-secret" && tg.check.name === args?.name && (tg.space === "machine" ? "default" : tg.space) === (args?.space ?? "default");
+  // A site of an agent's browser: each chart of its space that asks it.
+  if (executor === "browser.signin") return tg => tg.check?.type === "browser" && tg.check.site === args?.site && (tg.space === "machine" ? "default" : tg.space) === (args?.space ?? "default");
   const channel = String(executor).startsWith("channel.") && typeof args?.channel === "string" ? args.channel : null;
   const p = channel ? null : signedProofOf(executor, args);
   if (!channel && !p) return null;
   const key = p ? signedKey(p) : null;
-  return tg => tg.space === "machine" && !tg.chart && (channel ? tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
+  // An account is one for the machine: a chart that asks for it itself (the Google chart) shows it signed in too.
+  return tg => (channel ? tg.space === "machine" && !tg.chart && tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
 }
 const storedSigned = home => { const d = readJson(signinsPath(home)); return d?.signed && typeof d.signed === "object" ? d.signed : {}; };
 const storedChanged = home => { const d = readJson(signinsPath(home)); return typeof d?.changed === "string" ? d.changed : undefined; };
@@ -128,7 +139,8 @@ function keep(readings, home, { signed = storedSigned(home), changed = storedCha
 
 /**
  * Reads the proofs not read for READ_EVERY_MS, or not since the last sign-in run (every one with `force`), keeps the readings (those of sign-ins no
- * longer on the machine are dropped) and returns them. `check(k, env)`: how one check is run (the server's runCheck).
+ * longer on the machine are dropped) and returns them. Two readings may overlap (the document's, slow, and the one a
+ * sign-in just asked for): what the later one read is never written over by the one that began before it. `check(k, env)`: how one check is run (the server's runCheck).
  * Never throws: a check that throws is `unverifiable`.
  */
 /**
@@ -157,13 +169,21 @@ export async function readSignins(releases, { force = false, only, now = Date.no
       })());
     }
     const res = await shared.get(same);
-    const status = ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
+    // A channel that stopped is still signed in: it is started again (channel.reconnect), never signed in to again.
+    const status = res?.status === "fail" && res.reason === "stopped" ? "pass" : ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
     // An unverifiable reading keeps what was known: a sign-in is not said lost because a program did not answer.
-    if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: at }; continue; }
+    // Read before a run that changed it (a runtime that restarts does not answer yet): it is read again at the next document.
+    if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: changed && old.readAt <= changed ? old.readAt : at }; continue; }
     // Signed in again since the last reading (a renewal that ended well): it holds since then, not since before.
     const again = status === "pass" && typeof signed[checkKey(tg.check)] === "string" && signed[checkKey(tg.check)] > (old?.since ?? "") ? signed[checkKey(tg.check)] : null;
     const since = again ?? (old?.status === status && old.since ? old.since : at);
-    next[tg.key] = { status, readAt: at, since, ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
+    const grants = status === "pass" && Array.isArray(res?.grants) ? res.grants.filter(g => N.DIRECTIONS.includes(g)) : null;
+    next[tg.key] = { status, readAt: at, since, ...(grants ? { grants } : {}), ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
+  }
+  const meanwhile = storedReadings(home);
+  for (const tg of targets) {
+    const other = meanwhile[tg.key];
+    if (other && other.readAt !== before[tg.key]?.readAt && other.readAt > (next[tg.key]?.readAt ?? "")) next[tg.key] = other;
   }
   try { keep(next, home); } catch { /* the readings are kept next time */ }
   return next;

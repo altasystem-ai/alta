@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, listItems, type Flow } from "../core/flows/flow";
 import { startRun, ready, begin, settle, cancel, stop, retryRun, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
+import { writeShape } from "./helpers/charts";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -125,6 +126,9 @@ describe("a run", () => {
     expect(run.steps["check@en"].state).toBe("waiting");
     expect(run.steps["translate@nl"].state).toBe("waiting");
     const msg = agentMessage(flow, run, "translate@en", "/runs/x", "Translate.");
+    // Who judged it is told what it asked, and nobody else is.
+    expect(agentMessage(flow, run, "check@en", "/runs/x", "Check.")).toContain("What this step asked in the earlier rounds:\n- round 1: the title is missing");
+    expect(msg).not.toContain("What this step asked");
     expect(msg).toContain("round 2");
     expect(msg).toContain("check@en: the title is missing");
     run = step(run, "translate@en", { ok: true });
@@ -230,6 +234,46 @@ describe("a run", () => {
     expect(parseAnswer("no json", true)).toEqual({ ok: false, error: "the answer gives no verdict" });
     expect(parseAnswer('{"note":"done"}', false)).toEqual({ ok: true, note: "done" });
     expect(parseAnswer("plain", false)).toEqual({ ok: true });
+  });
+
+  it("a no whose way back was skipped fails the step with what was said, never asks again for ever", () => {
+    const flow = flowOf({ inputs: { script: { kind: "text", label: { en: "S" }, required: false } }, steps: [
+      { id: "write", title: { en: "W" }, by: "script", run: "w.sh", when: { input: "script", is: "absent" }, writes: ["text"] },
+      { id: "check", title: { en: "C" }, by: "script", run: "c.sh", after: ["write"], reads: ["script", "text"], verdict: { back: "write", max: 2 } }] });
+    let run = begin(flow, startRun(flow, "20261225-skipped", { script: "given" }, T), "check", T);
+    run = settle(flow, run, "check", { ok: true, verdict: "no", comment: "too long" }, T);
+    expect(run.state).toBe("failed");
+    expect(run.steps.check).toMatchObject({ state: "failed", verdict: "no", error: "no, and write, which the work goes back to, was skipped: too long" });
+    expect(ready(flow, run)).toEqual([]);
+  });
+
+  it("a no on one item runs again the steps of another list after it, never the other items of its own", () => {
+    const choices = (ids: string[]) => ids.map(id => ({ id, label: { en: id } }));
+    const step = (id: string, o: any) => ({ id, title: { en: id }, by: "script", run: "a.sh", ...o });
+    const flow = flowOf({ inputs: { langs: { kind: "choices", label: { en: "L" }, choices: choices(["en", "fr"]) }, voices: { kind: "choices", label: { en: "V" }, choices: choices(["anna"]) } }, steps: [
+      step("draft", { each: "langs", writes: ["text"] }), step("join", { after: ["draft"], reads: ["text"], writes: ["all"] }), step("speak", { after: ["join"], each: "voices", reads: ["all"] }),
+      { id: "ok", title: { en: "O" }, by: "human", ask: "review", after: ["draft"], each: "langs", reads: ["text"], verdict: { back: "draft" } }] });
+    let run = startRun(flow, "20261225-twolists", { langs: ["en", "fr"], voices: ["anna"] }, T);
+    const go = () => { for (let k; (k = ready(flow, run)[0]);) { run = begin(flow, run, k, T); if (run.steps[k].state === "running") run = settle(flow, run, k, { ok: true }, T); } };
+    go();
+    run = settle(flow, run, "ok@en", { ok: true, verdict: "yes" }, T);
+    run = settle(flow, run, "ok@fr", { ok: true, verdict: "no", comment: "x" }, T);
+    go();
+    expect(Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.attempt]))).toEqual({ "draft@en": 1, "draft@fr": 2, join: 2, "speak@anna": 2, "ok@en": 1, "ok@fr": 2 });
+  });
+
+  it("a text given at start reaches the step as written, even one that looks like a path of the run", () => {
+    const flow = flowOf({ inputs: { topic: { kind: "text", label: { en: "T" } } }, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", reads: ["topic"], writes: ["out"] }] as any });
+    const io = scriptInput(flow, startRun(flow, "20261225-astext", { topic: "work/life balance" }, T), "a", "/runs/x");
+    expect(io.reads).toEqual({ topic: "work/life balance" });
+    expect(io.writes).toEqual({ out: "/runs/x/work/out" });
+  });
+
+  it("a timer longer than the engines hold is refused", () => {
+    const of = (patch: any) => checkFlow(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", ...patch }] }));
+    expect(of({ timeout: "24d", retry: { times: 1, wait: "24d" } })).toEqual([]);
+    expect(of({ timeout: "30d" }).join()).toMatch(/24d at most \(flow\.timeout\)/);
+    expect(of({ retry: { times: 1, wait: "30d" } }).join()).toMatch(/24d at most \(flow\.retry\)/);
   });
 });
 
@@ -518,6 +562,18 @@ describe("a run Inngest lost", () => {
       if (before === undefined) delete process.env.INNGEST_BASE_URL; else process.env.INNGEST_BASE_URL = before;
     }
   });
+
+  it("is found by its flow's key: a flow of a space, never the machine's of the same id", async () => {
+    process.env.ALTA_FLOWS_HOME = join(mkdtempSync(join(tmpdir(), "alta-flows-space-")), "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { healRuns } = await import("../server/flows/heal.mjs" as any);
+    store.saveRun({ ...startRun(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] as any }), "20261225-ofspace", {}, T, { space: "acme" }), engine: "inngest" });
+    const sent: any[] = [];
+    const heal = (served: string[]) => healRuns({ served, graceMs: 0, runsOf: async () => [], send: async (_n: string, d: any) => { sent.push(d); return ["evt-1234567"]; } });
+    expect(await heal(["f-one"])).toEqual([]);
+    expect(await heal(["acme--f-one"])).toHaveLength(1);
+    expect(sent).toEqual([{ run: "20261225-ofspace", flow: "acme--f-one" }]);
+  });
 });
 
 describe("a failed program's last words", () => {
@@ -715,16 +771,16 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
 `, { mode: 0o755 });
     process.env.ALTA_FLOW_CLAUDE = fake;
     const chart = join(home, "my-team");
-    mkdirSync(join(chart, "agents/main"), { recursive: true });
+    mkdirSync(join(chart, "agents/translator"), { recursive: true });
     mkdirSync(join(chart, "flows/two/briefs"), { recursive: true });
-    writeFileSync(join(chart, "agents/main/SOUL.md"), "You translate close to the source.\n");
-    const chartJson = (model: string) => writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "my-team",
-      needs: { "mind-deep": { model } }, agents: [{ id: "main", files: ["SOUL.md"], model: "need:mind-deep" }] }));
+    writeFileSync(join(chart, "agents/translator/SOUL.md"), "You translate close to the source.\n");
+    const chartJson = (model: string) => writeShape(chart, { id: "my-team",
+      needs: { "mind-deep": { model } }, agents: [{ id: "translator", files: ["SOUL.md"], model: "need:mind-deep" }] });
     chartJson("anthropic/claude-opus-4-5");
     writeFileSync(join(chart, "flows/two/briefs/do.md"), "Do it.\n");
     writeFileSync(join(chart, "flows/two/flow.json"), JSON.stringify({
       schema: "alta.flow/0.1", id: "two", version: "0.1.0", title: { en: "Two" }, chart: "my-team", inputs: {},
-      steps: [{ id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/do.md", writes: ["draft"], timeout: "1m" }],
+      steps: [{ id: "draft", title: { en: "Draft" }, by: "agent", agent: "translator", brief: "briefs/do.md", writes: ["draft"], timeout: "1m" }],
     }));
     const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
     const engine = createLocalEngine({ agents: "claude" });
@@ -734,11 +790,11 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
     const call = JSON.parse(readFileSync(join(home, "calls.txt"), "utf8").trim());
     expect(call.argv.join(" ")).toContain("--model claude-opus-4-5");
     const log = readdirSync(join(engine.dirOf(run.id), "logs")).find((f: string) => f.includes(".agent."));
-    expect(readFileSync(join(engine.dirOf(run.id), "logs", log), "utf8")).toContain("--- message\n# Who you are: main");
-    expect(call.text).toMatch(/^# Who you are: main\n\n## SOUL\.md\n\nYou translate close to the source\.\n\n---\n\nDo it\./);
+    expect(readFileSync(join(engine.dirOf(run.id), "logs", log), "utf8")).toContain("--- message\n# Who you are: translator");
+    expect(call.text).toMatch(/^# Who you are: translator\n\nYou translate close to the source\.\n\n---\n\nDo it\./);
     // A flow of the machine keeps the chart's copy: a run started from it still knows its agents.
     const store = await import("../server/flows/store.mjs" as any);
-    expect(existsSync(join(store.addFlow(join(chart, "flows/two")).dir, ".chart/agents/main/SOUL.md"))).toBe(true);
+    expect(existsSync(join(store.addFlow(join(chart, "flows/two")).dir, ".chart/agents/translator/SOUL.md"))).toBe(true);
     chartJson("openai/gpt-5");
     const other = engine.start({ folder: join(chart, "flows/two"), inputs: {}, id: "20261212-claudf" });
     await engine.idle(other.id);
@@ -753,8 +809,8 @@ describe("starting through Claude Code: what is refused before a step runs", () 
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
     const chart = join(home, "crew");
     mkdirSync(join(chart, "flows/one/briefs"), { recursive: true });
-    writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "crew", needs: { "mind-x": { model: "openai/gpt-5" } },
-      agents: [{ id: "a", model: "need:mind" }, { id: "b", model: "need:mind-x" }] }));
+    writeShape(chart, { id: "crew", needs: { "mind-x": { model: "openai/gpt-5" } },
+      agents: [{ id: "a", model: "need:mind" }, { id: "b", model: "need:mind-x" }] });
     writeFileSync(join(chart, "flows/one/briefs/do.md"), "Do it.\n");
     const flow = { schema: "alta.flow/0.1", id: "one", version: "0.1.0", title: { en: "One" }, chart: "crew",
       inputs: { video: { kind: "file", label: { en: "V" } } },
@@ -914,8 +970,10 @@ describe("a secret a script step needs", () => {
     expect(() => engine.start({ folder, inputs: {}, id: "20261212-secret" }))
       .toThrow(`the secret FLOWTEST_VOICE_KEY (service voice) is not set: add a line FLOWTEST_VOICE_KEY=<value> to ${join(home, "flows", "secrets.env")} (mode 600)`);
     expect(store.listRuns()).toEqual([]);
-    writeFileSync(join(home, "flows", "secrets.env"), "FLOWTEST_VOICE_KEY=abc\n", { mode: 0o600 });
+    writeFileSync(join(home, "flows", "secrets.env"), "FLOWTEST_VOICE_KEY = \"abc\" \r\n", { mode: 0o600 });
     expect(flowSecrets(flow)[0].set).toBe(true);
+    // Neither the quotes around it nor what the editor left after it are of the value.
+    expect((await import("../server/flows/doers.mjs")).secretValue("FLOWTEST_VOICE_KEY")).toBe("abc");
     const run = engine.start({ folder, inputs: {}, id: "20261212-secre2" });
     await engine.idle(run.id);
     expect(engine.get(run.id).steps.say).toMatchObject({ state: "done", note: "said" });

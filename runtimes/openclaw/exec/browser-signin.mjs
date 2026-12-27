@@ -19,6 +19,7 @@ import { existsSync } from "node:fs";
 import { platform } from "node:os";
 import { join } from "node:path";
 import { childEnv } from "../../../server/lib/bins.mjs";
+import { stopChild } from "../../../server/lib/child.mjs";
 import { browserProgram, chromeArgv, mockKeychain, PROFILE, sessionOf, SITE, userDataDir } from "../lib/browser.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
@@ -39,15 +40,15 @@ async function state(signal) {
  * Runs the window and waits until it is quit, the wait is over, or the run is cancelled. Resolves { code, timedOut, aborted }.
  * @param {string} program
  * @param {string[]} argv
- * @param {{ signal?: AbortSignal, waitMs?: number }} [opts]
+ * @param {{ signal?: AbortSignal }} [opts]
  * @returns {Promise<{ code: number, timedOut?: boolean, aborted?: boolean, error?: string }>}
  */
-function windowOf(program, argv, { signal, waitMs = WAIT_MS } = {}) {
+function windowOf(program, argv, { signal } = {}) {
   return new Promise(resolve => {
     let child;
     try { child = spawn(program, argv, { env: childEnv({}), stdio: "ignore", signal }); } catch (e) { resolve({ code: 1, error: String(e?.message ?? e) }); return; }
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, waitMs);
+    const timer = setTimeout(() => { timedOut = true; stopChild(child); }, WAIT_MS);
     child.on("error", e => { clearTimeout(timer); resolve({ code: 1, aborted: e?.name === "AbortError", error: e?.name === "AbortError" ? "cancelled" : String(e?.message ?? e) }); });
     child.on("exit", code => { clearTimeout(timer); resolve({ code: code ?? 0, timedOut }); });
   });

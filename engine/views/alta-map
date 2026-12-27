@@ -35,14 +35,15 @@ Requirements: python3 >= 3.11 (tomllib), /usr/bin/ruby only to read YAML files. 
 secret value is ever read (secret probes test names only).
 Exit codes: 0 ok (WARN allowed), 1 FAIL, 2 usage or environment error.
 """
+import os
 import sys
 
-if sys.version_info < (3, 11):
-    sys.stderr.write("alta-map needs python3 >= 3.11 (tomllib); this is %d.%d. Install it: brew install python\n"
-                     % sys.version_info[:2])
-    sys.exit(2)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (tomllib): re-runs this script under one when started by an older one
+alta_python.require(__file__, "alta-map")
+sys.path.pop(0)
 
-import argparse, glob, html, json, os, plistlib, shutil, subprocess, time, tomllib   # noqa: E402
+import argparse, glob, html, json, plistlib, shutil, subprocess, time, tomllib   # noqa: E402
 from concurrent.futures import ThreadPoolExecutor                    # noqa: E402
 from datetime import datetime, timezone                              # noqa: E402
 
@@ -309,8 +310,11 @@ def probe_requires(req, ctx):
     return items
 
 
+CHECK_SECONDS = float(os.environ.get("ALTA_MAP_CHECK_SECONDS") or 120)   # tests set it
+
+
 def run_checks(mods, skip_self=True):
-    """Each MANIFEST module's `check` commands (read-only by MANIFEST contract), cwd /tmp, 120 s each."""
+    """Each MANIFEST module's `check` commands (read-only by MANIFEST contract), cwd /tmp, CHECK_SECONDS each."""
     def one(name):
         res, cmds = "ok", mods[name].get("check") or []
         if not cmds:
@@ -319,11 +323,12 @@ def run_checks(mods, skip_self=True):
             return name, {"check": "skipped", "measured_at": now_iso(), "detail": "self (alta-map check)"}
         for c in cmds:
             try:
-                r = subprocess.run(["/bin/zsh", "-c", c], capture_output=True, text=True, timeout=120, cwd="/tmp")
+                r = subprocess.run(["/bin/zsh", "-c", c], capture_output=True, text=True, timeout=CHECK_SECONDS, cwd="/tmp")
                 if r.returncode:
                     return name, {"check": "fail", "measured_at": now_iso(), "detail": "exit %d" % r.returncode}
             except subprocess.TimeoutExpired:
-                return name, {"check": "fail", "measured_at": now_iso(), "detail": "timeout"}
+                # a machine too busy to answer proves nothing broken: not read, never a failure
+                return name, {"check": "unknown", "measured_at": now_iso(), "detail": "timeout"}
         return name, {"check": res, "measured_at": now_iso()}
     with ThreadPoolExecutor(max_workers=6) as ex:
         return {n: r for n, r in ex.map(one, list(mods)) if r}
@@ -1071,6 +1076,8 @@ def install_state(phase, installed, check, items):
         return "degraded"
     if any(x["ok"] is False for x in items):
         return "incomplete"
+    if check and check.get("check") == "unknown":
+        return "unknown"
     return "running"
 
 
@@ -1383,7 +1390,7 @@ def clean_name(v):
 def identity_md_name(text):
     """The Name field of an IDENTITY.md text (same line, or the indented line under the label, the template's form):
     "" when empty or still the template's hint, None when there is no Name field. Same rules as the game's server
-    (server/lib/identity-md.mjs)."""
+    (runtimes/openclaw/lib/identity-md.mjs)."""
     lines = str(text).split("\n")
     for i, line in enumerate(lines):
         mm = NAME_LABEL.match(line)

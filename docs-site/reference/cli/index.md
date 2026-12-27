@@ -6,15 +6,15 @@ type: "index"
 
 # The `alta` command
 
-[Install it](/start/install), then run `alta help`. Every command below prints `alta help` with `--json` too, for an agent or a script.
+[Install it](/start/install), then run `alta help`. `alta help <command>` (or `alta <command> --help`) prints one command with its arguments, options and examples; `alta help --json` prints them all, for an agent or a script.
 
 | Command | What it does |
 |---|---|
-| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version |
+| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, pins a release at its version, or puts away the copy of a folder installed |
 | [`alta lint`](/reference/cli/lint) | validates every chart and content file (a chart folder, a .json with a "schema", a folder an app recognises); exit 1 on a problem |
-| [`alta package`](/reference/cli/package) | lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256) |
+| [`alta package`](/reference/cli/package) | lints, then writes a deterministic archive; prints its sha256 and the digest of the folder |
 | [`alta template`](/reference/cli/template) | what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan) |
-| [`alta install`](/reference/cli/install) | installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/`<id>`/ where the server reads it |
+| [`alta install`](/reference/cli/install) | installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to `~/.local/share/alta/charts/local/<id>/` where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it |
 | [`alta upgrade`](/reference/cli/upgrade) | a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand |
 | [`alta rollback`](/reference/cli/rollback) | goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes |
 | [`alta uninstall`](/reference/cli/uninstall) | runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive |
@@ -23,7 +23,7 @@ type: "index"
 | [`alta search`](/reference/cli/search) | the charts of this machine's folders and of the repositories added, from their cached indexes; reads nothing from the network |
 | [`alta pull`](/reference/cli/pull) | downloads a chart from a repository added here, checks its sha256 and its tree digest against the index, lints it and keeps it for alta install |
 | [`alta verify`](/reference/cli/verify) | recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified |
-| [`alta attest`](/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
+| [`alta attest`](/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>-<version>.<type>.intoto.json` |
 | [`alta repairs`](/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
 | [`alta flow`](/reference/cli/flow) | the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it |
 | [`alta space`](/reference/cli/space) | the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted) |
@@ -33,7 +33,7 @@ type: "index"
 | [`alta decisions`](/reference/cli/decisions) | what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm), as the machine's server wrote it; put an item aside; the budget of messages outside the apps |
 | [`alta agreements`](/reference/cli/agreements) | standing agreements: the owner's yes, given once, to one review of one flow of one instance, at most so many times per window and until a date; never past a payment, a sign-in or a new destination of data |
 | [`alta runtime`](/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
-| [`alta publish`](/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
+| [`alta publish`](/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing |
 | [`alta schemas`](/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |
 | [`alta telemetry`](/reference/cli/telemetry) | turns the anonymous usage counts on or off, or says whether they are sent; off until you answer, DO_NOT_TRACK=1 wins |
 | `alta mcp` | The author MCP server: [MCP setup](/reference/mcp/setup). |
@@ -45,7 +45,7 @@ type: "index"
 
 | Kind | Current | Accepted |
 |---|---|---|
-| chart | `alta.chart/0.1` | `alta.chart/0.1` |
+| chart | `alta.chart/0.2` | `alta.chart/0.2` |
 | catalog | `alta.catalog/0.2` | `alta.catalog/0.2` |
 | license | `alta.license/0.2` | `alta.license/0.2` |
 | index | `alta.index/0.1` | `alta.index/0.1` |
@@ -55,6 +55,7 @@ type: "index"
 | spaces | `alta.spaces/0.1` | `alta.spaces/0.1` |
 | thread | `alta.thread/0.1` | `alta.thread/0.1` |
 | dashboard | `alta.dashboard/0.1` | `alta.dashboard/0.1` |
+| memory | `alta.memory/0.2` | `alta.memory/0.2` |
 | app | `alta.app/0.1` | `alta.app/0.1` |
 | profile | `alta.profile/0.1` | `alta.profile/0.1` |
 | document | `alta.document/0.1` | `alta.document/0.1` |

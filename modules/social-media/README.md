@@ -16,12 +16,12 @@ alta install modules/social-media --space <space>   # the plan first; --yes runs
 | | |
 |---|---|
 | `agents/social/` | Sacha (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread, event and phone tools, files of its workspace; no web, no command, no `channel.send`, no runtime node tool (`devices.use` denied) |
-| `skills/publish-*` | per app (TikTok, Instagram, YouTube, LinkedIn): the screens from the home screen to the post, the settings (the AI-made label, the share to Facebook), and what stops the step |
-| `skills/performance`, `skills/watch` | how the agent reads the figures and the hooks, and writes the watch |
+| `plugins/social-publishing/` | per app (TikTok, Instagram, YouTube, LinkedIn): the screens from the home screen to the post, the settings (the AI-made label, the share to Facebook), and what stops the step |
+| `plugins/social-figures/`, `plugins/niche-watch/` | values `performance` and `watch`: how the agent reads the figures and the hooks, and writes the watch |
 | `flows/post/` | always: on `chart.video-editor.video.ready` (or started by the owner with a video), the captions and the hour prepared, the owner's decision, the cadence, then each account posted from its phone and its link found |
 | `flows/performance/` | value `performance` (on): each day at 06:30, the figures of the videos of the last 30 days and their hooks |
 | `flows/watch/` | value `watch` (on): each day at 07:00, the niche's public sources, a watch with references, hook ideas and subjects, the owner's pick, the requests to the video editor |
-| `flows/week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
+| `flows/social-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
 
 ## Blocks
 
@@ -49,7 +49,7 @@ The flow `post`:
 3. `decide` (the owner, `ask: "pick"`): the publish decision, the video, the accounts, the captions, the hour. Keeping
    none with a comment sends the captions back.
 4. `schedule` (script): the **cadence** (at most two posts a day per account, the input `per-day` lowers it; counted
-   from the runs of this flow on the machine, published, going or failed, never from an agent's word), then the wait
+   from the runs of this flow on the machine, published, going, planned or failed, one run at a time, never from an agent's word), then the wait
    for the hour (24 hours at most). It writes one list per network, each item on its phone.
 5. `publish-<network>` (agent, once per account): the step's `phone` lends the item's phone (`node: { item: "phone" }`)
    with only the network's app and Android's photo picker, 40 acts, the captions the owner kept (`covers`) and the

@@ -1,4 +1,4 @@
-/* The tab Activity of a space (ActivityTab.tsx); its tables take the look of the tab Threads (threads.css). */
+/* The tab Activity of a space (ActivityTab.tsx); its tables take the look the pages of a space share (sections.css). */
 .activity-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .activity-lead { margin: 0; max-width: 70ch; color: var(--aui-color-ink-soft); font-size: 15px; }
 .activity-days { display: flex; align-items: center; gap: 10px; font-size: 14px; }
@@ -15,7 +15,7 @@
 .activity-bar > span { display: block; height: 100%; background: var(--aui-color-ink); }
 .activity-bar[data-full] > span { background: var(--aui-color-bad); }
 .activity-reached { border-left: 2px solid var(--aui-color-bad); }
-.threads-section.activity-h { margin-top: 34px; }
+.spaces-section.activity-h { margin-top: 34px; }
 .activity-table td { font-variant-numeric: tabular-nums; }
 .activity-messages { min-width: 140px; }
 .activity-messages .activity-bar { max-width: 140px; }

@@ -8,16 +8,16 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/values.ts"><code>core/charts/values.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner chooses at install, how a value is used elsewhere ("$&lt;id&gt;" as the whole string of a field) and the one-value conditions (`when`). Pure. A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
+Values of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §4): what the owner chooses at install, how a value is used elsewhere ("$&lt;id&gt;" as the whole string of a field) and the one-value conditions (`when`). Pure. A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
 ### `VALUE_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const VALUE_KINDS = ["text", "choice", "email", "path", "number", "boolean"] as const
+const VALUE_KINDS = ["text", "choice", "email", "path", "time", "number", "boolean"] as const
 ```
 
 ### `ValueKind` <Badge type="info" text="type" />
@@ -70,9 +70,53 @@ interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
+  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"); its agents. */
+  ideas?: { folders: string } | { agents: true };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
+  /** Asked and kept only while another value has one of these answers (RFC 0058): the voice, once an audio is wanted.
+   *  Else the chart runs as if it did not declare this value. */
+  when?: { value: string; is: (string | boolean)[] };
 }
+```
+
+### `ValueGroup` <Badge type="info" text="interface" />
+
+Values shown together (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed
+in one go; `advanced`: a block kept apart, closed.
+
+```ts
+interface ValueGroup { id: string; title: Text; lead?: Text; values: string[]; ask?: true; advanced?: true }
+```
+
+### `MAX_GROUPS` <Badge type="info" text="const" />
+
+```ts
+const MAX_GROUPS = 12
+```
+
+### `TABLETS` <Badge type="info" text="const" />
+
+The tablets whose folders `ideas.folders` proposes.
+
+```ts
+const TABLETS = ["remarkable", "ipad"] as const
+```
+
+### `ideasProblems` <Badge type="info" text="function" />
+
+Problems of a value's `ideas`, against the chart's values.
+
+```ts
+function ideasProblems(v: Value, values: Record<string, Value>): string[]
+```
+
+### `groupProblems` <Badge type="info" text="function" />
+
+Problems of a chart's `groups`, against its values.
+
+```ts
+function groupProblems(groups: unknown, values: Record<string, Value>): { field: string; msg: string }[]
 ```
 
 ### `When` <Badge type="info" text="type" />
@@ -188,12 +232,29 @@ Does a condition hold for the chosen values? Absent: always.
 function holds(w: When | undefined, chosen: Record<string, unknown>): boolean
 ```
 
+### `valueUsed` <Badge type="info" text="const" />
+
+Is this value one the chart uses with these answers (its `when`)? `chosen`: the answers, defaults filled.
+
+```ts
+const valueUsed = (v: Value | undefined, chosen: Record<string, unknown>): boolean => …
+```
+
 ### `withDefaults` <Badge type="info" text="function" />
 
-The chosen values with each value's default where nothing was chosen.
+The chosen values with each value's default where nothing was chosen; a value another answer leaves out (`when`) has none.
 
 ```ts
 function withDefaults(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown>
+```
+
+### `revisedValues` <Badge type="info" text="function" />
+
+The values of a new revision of a chart already added: `withDefaults`, and an optional value never answered is kept
+empty, as when its step is left out. Changing one setting, or an update, asks nothing the add went without.
+
+```ts
+function revisedValues(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown>
 ```
 
 ### `resolveRefs` <Badge type="info" text="function" />
@@ -227,7 +288,8 @@ function prefilled(values: Record<string, Value> | undefined, src: ValueSources 
 ### `afterAnswer` <Badge type="info" text="function" />
 
 The chart's values after one answer: the values made from it (`from: "values.<id>"`) are made with it, or again when
-they still are what the answer before had made. One the owner answered on its own stays.
+they still are what the answer before had made. One the owner answered on its own stays; one this answer leaves out
+(`when`) goes.
 
 ```ts
 function afterAnswer(values: Record<string, Value> | undefined, before: Record<string, unknown>, id: string, answer: unknown): Record<string, unknown>

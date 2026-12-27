@@ -10,7 +10,7 @@ You want an AI agent to write a quest pack for you, and to check its own work be
 
 ## Solution
 
-Give your MCP client the author server of `alta`. In a project folder, `.mcp.json` (Claude Code, and the clients that read the same format):
+Give your MCP client the author server of `alta` ([installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): the npm package does not carry it). In a project folder, `.mcp.json` (Claude Code, and the clients that read the same format):
 
 <!-- example: examples/recipes/mcp/mcp.json -->
 ```json [.mcp.json]
@@ -32,7 +32,7 @@ Then ask, for example: *"Make a quest pack in my-pack with a quest that installs
 ## Variants
 
 - **A narrower folder.** `--root ./my-pack` keeps the agent inside one pack.
-- **Before `alta` is on your path.** Use `"command": "node"` and `"args": ["<path to alta-os>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
+- **Before `alta` is on your path.** Use `"command": "node"` and `"args": ["<path to alta>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
 - **Then check it yourself.** `alta lint my-pack` and `alta world dev my-pack` work on what the agent wrote, like on any pack.
 
 <NextSteps :items="[

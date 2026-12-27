@@ -24,6 +24,11 @@ in progress in a Redis. Without one it holds them in memory, and Inngest 1.53.0 
 machine then loses every run in progress. With the queue a run goes on after Inngest is stopped, even killed, and
 after the worker restarts. `scripts/install.sh` on a machine installed before the queue adds it and restarts Inngest.
 
+**Why these priorities.** Inngest 1.53.0 waits 10 seconds for its queue, with no setting to change it, then stops with
+`i/o timeout`; launchd starts it again. macOS slows a LaunchAgent of type `Background` when the machine is busy, which can be enough
+for the queue to miss those 10 seconds. The queue and Inngest are therefore of type `Interactive` and the worker of type
+`Standard`. `flows-inngest status` and `scripts/check.sh` say how many times Inngest stopped by itself in the last 7 days.
+
 ## Commands
 
 ```sh

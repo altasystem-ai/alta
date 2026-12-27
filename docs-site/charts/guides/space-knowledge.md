@@ -22,9 +22,9 @@ A **space** holds what the charts installed in it know together: a **profile** o
 
 <Step title="Declare the blocks" id="blocks">
 
-In `chart.json`, list under `knowledge.blocks` the blocks the chart's agents may propose. A block of `scope: "space"` is shared by every chart of the space; a block of `scope: "chart"` belongs to this chart alone.
+A space is something only Alta OS has, so all of this goes in the engine's extension: `"requires": ["ai.altasystem.engine"]` at the root of `chart.json`, and `knowledge` in `extensions["ai.altasystem.engine"]`. List under `knowledge.blocks` the blocks the chart's agents may propose. A block of `scope: "space"` is shared by every chart of the space; a block of `scope: "chart"` belongs to this chart alone.
 
-```json [chart.json: knowledge]
+```json [chart.json: extensions → ai.altasystem.engine → knowledge]
 "knowledge": {
   "blocks": [
     { "id": "offer", "scope": "space", "title": { "en": "What is sold", "fr": "Ce qui est vendu" },
@@ -46,7 +46,7 @@ At this point `alta lint` passes with the warning <ErrorRef id="chart.knowledge-
 
 A chart that only reads a space block lists it in `reads`. It needs no copy of the title.
 
-```json [chart.json: knowledge]
+```json [chart.json: extensions → ai.altasystem.engine → knowledge]
 "knowledge": {
   "reads": ["offer", "voice"],
   "blocks": [{ "id": "channels", "scope": "chart", "title": { "en": "Where it posts", "fr": "Où il publie" } }]
@@ -61,7 +61,7 @@ When no chart of the space declares a block read here, the consent says so and t
 
 `knowledge.writes` lists the kinds of documents the chart's agents write. On the machine a kind carries the chart's id: the kind `campaign-plan` of the chart `marketing` is `marketing.campaign-plan`. `fresh` says after how long a document of this kind is old, from `1d` to `365d`.
 
-```json [chart.json: knowledge]
+```json [chart.json: extensions → ai.altasystem.engine → knowledge]
 "writes": [{ "kind": "campaign-plan", "fresh": "30d", "title": { "en": "Campaign plan", "fr": "Plan de campagne" } }]
 ```
 
@@ -71,10 +71,12 @@ A document is a Markdown file with a short header. A document an agent writes is
 
 <Step title="Allow the tools" id="tools">
 
-An agent reaches the knowledge of its space through four Alta tools: `knowledge.read`, `knowledge.search`, `knowledge.write` and `knowledge.propose`. Add them to the `allow` list of the agent's permissions, next to the tools it already has:
+An agent reaches the knowledge of its space through four Alta tools: `knowledge.read`, `knowledge.search`, `knowledge.write` and `knowledge.propose`. Give them in the same extension, by the agent's id; they are added to the tools of the core:
 
-```json [chart.json: agents]
-"permissions": { "tools": { "allow": ["knowledge.read", "knowledge.search", "knowledge.write", "knowledge.propose"] } }
+```json [chart.json: extensions → ai.altasystem.engine → agents]
+"agents": {
+  "editor": { "tools": ["knowledge.read", "knowledge.search", "knowledge.write", "knowledge.propose"] }
+}
 ```
 
 `knowledge.propose` needs a block in `blocks`, `knowledge.write` a kind in `writes`, and any of the four a `knowledge` declaration: <ErrorRef id="chart.knowledge-tool" />. Write the names as they are here: a name such as `mcp.alta.knowledge_read` is refused (<ErrorRef id="chart.tool" />).

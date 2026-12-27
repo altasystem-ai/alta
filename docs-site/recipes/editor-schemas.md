@@ -16,14 +16,14 @@ Write the JSON Schemas into your project once:
 alta schemas --out .alta/schemas
 ```
 
-The command answers with one line, such as `wrote 23 schemas to` followed by the folder. Then tell VS Code which schema goes with which file, in `.vscode/settings.json`:
+The command answers with one line, such as `wrote 24 schemas to` followed by the folder. Then tell VS Code which schema goes with which file, in `.vscode/settings.json`:
 
 <!-- example: examples/recipes/vscode/settings.json -->
 ```json [.vscode/settings.json]
 (drawn from the example)
 ```
 
-Open `chart.json`: typing `"kind": "` lists the chart kinds, and a misspelled field is underlined.
+Open `chart.json`: typing `"` in `agent` lists its fields, and a misspelled field is underlined.
 
 ## How it works
 

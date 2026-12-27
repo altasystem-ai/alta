@@ -1,4 +1,4 @@
-// System › Sources and System › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
+// Settings › Sources and Settings › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
 // that adds one (a drawer of those this machine can take: AddDrawer). An account is chosen model by model: Accounts
 // shows no defaults beside the list. Machine says the defaults of the machine's own parts (WhichDoesWhat), each with
 // its "Change": a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an
@@ -38,7 +38,9 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
   }, [doc]);
   const closeSignin = useCallback(() => {
     setOpen(null);
-    if (source.checkSignins) source.checkSignins().then(reload, reload); else reload();
+    // What the sign-in just changed is already in the document; every other sign-in is read again behind.
+    reload();
+    source.checkSignins?.().then(reload, reload);
   }, [source, reload]);
   const addLabel = view === "accounts" ? t(lang, "accounts.add") : t(lang, "sources.add");
   // The sign-ins of these connections read again now (RFC 0038 §3): only when one of them lists sign-ins.
@@ -63,12 +65,19 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
     </span>
   );
   // The proof of a run: an add, a login the document did not hold when it opened (the runtime's logins read again
-  // first); an order or a removal, its run.
+  // first); a reconnect, that login signed in; an order or a removal, its run.
   const proveRun = useCallback(async (): Promise<"pass" | "fail" | "unverifiable"> => {
     if (open?.drawer !== "run" || open.run.executor !== "account.add") return "pass";
     if (!source.checkAccounts) return "unverifiable";
     await source.checkAccounts().catch(() => undefined);
-    const now = accountIds(await source.system().catch(() => null), open.run.args.provider);
+    const doc = await source.system().catch(() => null);
+    // A reconnect: that login is there and signed in.
+    const again = open.run.args.account;
+    if (again) {
+      const a = doc?.connections?.find(c => c.id === `provider/${open.run.args.provider}`)?.accounts?.find(x => x.id === again);
+      return a && a.state !== "signed-out" ? "pass" : "fail";
+    }
+    const now = accountIds(doc, open.run.args.provider);
     return now.some(id => !open.before.includes(id)) ? "pass" : "fail";
   }, [open, source]);
   // Closing a run that changed an account: the runtime's logins read again first, so the list shown is the new one.
@@ -84,7 +93,6 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
     <>
       {view === "accounts" ? (
         <>
-          <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.accounts") })}</p>
           <div className="system-head"><h1>{tr(lang, "system.accounts.title")}</h1>{action}</div>
           <p className="lead">{tr(lang, "system.accounts.lead")}</p>
           <AccountsMaster lang={lang} doc={doc} catalog={catalog} selected={selected} signin={signin} run={r => setOpen({ drawer: "run", run: r, before: accountIds(doc, r.args.provider) })} />
@@ -96,19 +104,20 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
           use={(kind, to) => setOpen({ drawer: "change", kind: kind as Kind, to })} />
       )}
-      {open?.drawer === "change" && <ChangeDrawer kind={open.kind} to={open.to} lang={lang} source={source} doc={doc} catalog={catalog} onClose={close} onDone={reload} />}
+      {open?.drawer === "change" && <ChangeDrawer kind={open.kind} to={open.to} lang={lang} client={client} source={source} doc={doc} catalog={catalog} onClose={close} onDone={reload} />}
     </>
   );
 }
 
 /**
  * Which does what, then the agents that keep their own, for the parts of the machine (a local model, a dedicated
- * browser or database) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
+ * browser or database, who ranks the memory's search) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
  */
 export function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
-  const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
-  const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === "machine"), own: all.own.filter(o => sectionOf(o.provider) === "machine") };
+  // Who ranks the memory's search is a setting of the memory, on this machine, whichever service it goes to.
+  const here = (x: { kind: string; provider?: string }) => x.kind === "rerank" || (!!x.provider && providerSection(x.provider) === "machine");
+  const v = { defaults: all.defaults.filter(here), own: all.own.filter(here) };
   if (!v.defaults.length && !v.own.length) return null;
   const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");
   const kinds = [...new Set(v.own.map(o => t(lang, `kind.${o.kind}` as Key)))].join(lang === "fr" ? " », « " : "”, “");

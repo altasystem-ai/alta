@@ -4,9 +4,10 @@
 // Only local, read-only git commands are run (listed in GIT_READ_ONLY); there is no network code in this file.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { treeDigest, type PackFile } from "../../../packages/sdk/src/index";
+import { readChart, readTree } from "../../../packages/sdk/src/node";
 import { check, type CheckReport } from "./check";
 
 /** The only git subcommands publish runs: all local and read-only. */
@@ -71,17 +72,24 @@ export async function publish(dir: string, opts: { cwd?: string; git?: Git } = {
   if (!r.pushed) r.problems.push("this commit is not on any remote branch yet (as last fetched): push it first");
   const remoteName = remotes.out.split("\n").map(l => l.trim()).find(l => l && !l.includes("->"))?.split("/")[0] ?? "origin";
   const url = git(["remote", "get-url", remoteName], top.out);
-  r.remote = url.code === 0 ? url.out : undefined;
-  const https = r.remote ? httpsOf(r.remote) : undefined;
+  // What is said and pasted never holds the user name and the password (a token) of the address.
+  r.remote = url.code === 0 ? url.out.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, (m, scheme) => (/^ssh:/i.test(m) && !m.slice(6, -1).includes(":") ? m : scheme)) : undefined;
+  const https = url.code === 0 ? httpsOf(url.out) : undefined;
   if (!https) r.problems.push(r.remote ? `the remote ${r.remote} has no https address the import can clone without credentials` : "no remote");
-  // The tree digest of the folder, over the files git tracks there (what a clone of the commit holds).
-  const tracked = git(["ls-files", "-z", "--", "."], abs);
-  const files: PackFile[] = tracked.out.split("\0").filter(Boolean).map((p: string) => ({ path: p, bytes: new Uint8Array(readFileSync(join(abs, p))) }));
+  // The tree digest of the folder as `alta package` and the import read a clone of the commit: the files git tracks
+  // there (one git ignores is not in the clone), a link followed, without what a pack leaves out.
+  const tracked = new Set(git(["ls-files", "-z", "--", "."], abs).out.split("\0").filter(Boolean));
+  const root = realpathSync(abs);
+  const inClone = (p: string) => tracked.has(p) || tracked.has(relative(root, realpathSync(join(abs, p))).split(sep).join("/"));
+  const files: PackFile[] = readTree(abs).filter(f => inClone(f.path));
   if (!files.length) r.problems.push("no tracked file in the folder");
+  // The registry checks a commit out without following links: its digest would be another one.
+  const links = git(["ls-files", "-s", "--", "."], abs).out.split("\n").filter(l => l.startsWith("120000 ")).map(l => l.split("\t")[1]);
+  if (links.length) r.problems.push(`a link in the folder (${links.slice(0, 3).join(", ")}): put the file itself, a charts repository takes no link`);
   if (https && r.commit && files.length) r.source = { git: https, ...(r.ref ? { ref: r.ref } : {}), commit: r.commit, sha256: treeDigest(files) };
   if (r.source) {
     let id = "";
-    try { id = String(JSON.parse(readFileSync(join(abs, "chart.json"), "utf8")).id ?? ""); } catch { /* not a chart: no pointer */ }
+    try { id = String(readChart(abs)?.id ?? ""); } catch { /* not a chart: no pointer */ }
     if (/^[a-z][a-z0-9-]{1,40}$/.test(id)) r.pointer = { file: `sources/${id}.json`, content: { git: r.source.git, commit: r.source.commit, ...(r.ref ? { ref: r.ref } : {}), ...(r.path && r.path !== "." ? { path: r.path } : {}), sha256: r.source.sha256 } };
   }
   return finish(r);
@@ -91,7 +99,6 @@ function finish(r: PublishReport): PublishReport {
   r.ok = r.problems.length === 0;
   r.steps = r.ok ? [
     "Nothing was sent: publishing is a dry run in this version.",
-    `Put this source in your chart.json (origin "community")${r.path && r.path !== "." ? `; the content is in the folder ${r.path} of the repository` : ""}, commit and push.`,
     "When the store imports it, it clones this commit, recomputes the tree digest and refuses any difference.",
     r.pointer
       ? `To list it in a charts repository, open a pull request there that adds ${r.pointer.file} with the pointer above; its review builds the index entry (see https://docs.altasystem.ai/reference/advanced/specs/alta-index-0.1).`
@@ -106,7 +113,7 @@ export function formatPublish(r: PublishReport): string {
   if (r.repo) lines.push(`  repository: ${r.repo}${r.path && r.path !== "." ? ` (folder ${r.path})` : ""}`);
   if (r.remote) lines.push(`  remote: ${r.remote}`);
   if (r.commit) lines.push(`  commit: ${r.commit}${r.pushed ? " (pushed)" : ""}`);
-  if (r.source) lines.push("  source:", ...JSON.stringify(r.source, null, 2).split("\n").map(l => `    ${l}`));
+  if (r.source && !r.pointer) lines.push("  source:", ...JSON.stringify(r.source, null, 2).split("\n").map(l => `    ${l}`));
   if (r.pointer) lines.push(`  pointer for a charts repository (${r.pointer.file}):`, ...JSON.stringify(r.pointer.content, null, 2).split("\n").map(l => `    ${l}`));
   lines.push(...r.steps.map((s, i) => `  ${i + 1}. ${s}`));
   return lines.join("\n");

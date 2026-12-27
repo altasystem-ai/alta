@@ -1,8 +1,8 @@
 {
-  "$comment": "Twice each weekday: a script reads, read only, the replies of the last 3 days to the emails this space sent, and the delivery failures, through the machine's Google connection, and marks those that ask to stop and those that bounced (both end every email to that address; any reply ends the follow-ups). When something new came, the agent sorts it and writes what waits for the owner, with an answer prepared for each reply that is interested. Nothing is sent from this flow.",
+  "$comment": "Twice each weekday: a script reads, read only, the replies come since the last reading to the emails this space sent (from the address written to, from another one of the same company, or under the same subject), and the delivery failures, through the machine's Google connection, and marks those that ask to stop and those that bounced (both end every email to that address; any reply ends the follow-ups). The first reading of the day comes before the flow outreach, which sends no follow-up while the replies of the last day are not read. When something new came, the agent sorts it and writes what waits for the owner, with an answer prepared for each reply that is interested. Nothing is sent from this flow.",
   "schema": "alta.flow/0.1",
   "id": "replies",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": { "en": "Sort the replies", "fr": "Trier les réponses" },
   "summary": {
     "en": "Reads the replies to the emails sent, ends the follow-ups of those who answered or asked to stop, and says which replies wait for the owner, with an answer prepared.",
@@ -10,7 +10,7 @@
   },
   "chart": "sales",
   "inputs": {},
-  "on": [{ "schedule": "30 9 * * 1-5" }, { "schedule": "30 16 * * 1-5" }],
+  "on": [{ "schedule": "30 7 * * 1-5" }, { "schedule": "30 16 * * 1-5" }],
   "services": [
     { "id": "google", "title": { "en": "Gmail, read only", "fr": "Gmail, en lecture seule" }, "hosts": ["gmail.googleapis.com", "oauth2.googleapis.com"], "data": [], "spends": "none" }
   ],

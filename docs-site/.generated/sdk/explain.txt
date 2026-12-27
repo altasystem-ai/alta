@@ -1,3 +1,3 @@
-error: chart.json: kind: unknown kind agnet (agent, team, module, package, skill, system, runtime, content, bundle) (chart.kind) [chart.kind] (see https://docs.altasystem.ai/reference/errors#chart-kind)
-fix: Use agent, team, module, package, skill, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
-docs: https://docs.altasystem.ai/reference/errors#chart-kind
+error: chart.json: kind: there is no field kind here; there are schema, name, version, description, displayName, author, license, homepage, repository, keywords, agent, agents, plugins, needs, questions, automations, checks, platforms, requires, extensions (chart.core) [chart.core] (see https://docs.altasystem.ai/reference/errors#chart-core)
+fix: Write what the message says at the place it names; the core page lists every field.
+docs: https://docs.altasystem.ai/reference/errors#chart-core

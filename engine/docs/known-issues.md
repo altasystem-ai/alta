@@ -2,6 +2,10 @@
 
 Every problem met while installing an Alta Brain, with its cause, the fix that worked and what to do **before** it happens on the next Mac. First collected on a Mac mini (Apple silicon, macOS 27, OpenClaw 2026.11) in November 2026. Add a row each time an install hits something new; when a module page is fixed, keep the entry and link the fix.
 
+This page is a log: each row says what was true on its day. The `install.sh` it names (with its numbered steps) was one
+script for the whole install; today the base is `engine/install-alta-os.sh` and the rest are the parts of
+[`STEPS.md`](../STEPS.md). The playbook's module pages (`modules/<page>.md`) and the cards are not in this repository.
+
 Status: **open** = the playbook still has the problem; **page** = fixed in the module page; **issue #n** = reported upstream.
 
 Outcome (alta-system/install, 2026-11-25): **fixed** = a step or check in `install.sh` or the Engine's `alta-bootstrap`,

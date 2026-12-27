@@ -1,4 +1,4 @@
-// The render values of a release (docs/standards/alta-chart-0.1.md §9, "Render marks"): what each `{{name}}` mark of an
+// The render values of a release (docs/standards/alta-chart-extensions-0.2.md §9, "Render marks"): what each `{{name}}` mark of an
 // agent's text files becomes on this machine. They are read when a revision is recorded (install, upgrade, rollback)
 // and kept in the release record as `render`, so every later render of that revision writes the same text.
 //

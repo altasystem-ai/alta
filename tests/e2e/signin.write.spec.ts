@@ -7,7 +7,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test, nameMain } from "./fixtures";
 
 const SHOTS = process.env.ALTA_E2E_SHOTS;
 async function shot(page: Page, name: string) {
@@ -21,7 +21,7 @@ function beforeSignIn() {
   const home = process.env.ALTA_E2E_WRITE_HOME!, steps = join(home, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
   writeFileSync(join(steps, "machine.json"), JSON.stringify({ part: "machine", status: "ok", at: new Date().toISOString(), engine: "fake", summary: {} }));
-  writeFileSync(join(home, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  nameMain(home, "Nova");
   for (const f of [".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json"]) rmSync(join(home, f), { force: true });
   forgetRelease();
 }
@@ -91,9 +91,8 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
   await shot(page, "signin-4-refused-phone");
   await page.setViewportSize(DESK);
   await signin.locator('[data-part="again"]').click();
-  const agree = signin.locator('alta-agreement [data-part="action"]');
-  await expect(open.or(agree)).toBeVisible({ timeout: 15_000 });
-  if (await agree.isVisible().catch(() => false)) await agree.click();
+  // Agreed to already: it starts again by itself, with a new link.
+  await expect(open).toBeVisible({ timeout: 15_000 });
 
   // The right code: signed in, the step proves itself.
   await expect(field).toBeVisible({ timeout: 15_000 });

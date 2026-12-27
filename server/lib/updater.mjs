@@ -24,6 +24,6 @@ export function startUpdates(send) {
   shell = send || null;
   if (!ON) return;
   try { updater.tidy(); } catch { /* tidying old downloads is best effort */ }
-  setTimeout(() => void updater.check(), 15_000).unref();
-  setInterval(() => void updater.check(), CHECK_EVERY_MS).unref();
+  setTimeout(() => void updater.check({ own: true }), 15_000).unref();
+  setInterval(() => void updater.check({ own: true }), CHECK_EVERY_MS).unref();
 }

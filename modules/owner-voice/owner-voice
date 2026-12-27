@@ -1,0 +1,8 @@
+#!/bin/zsh
+# owner-voice: the owner's voice, known and recognised on this machine only (module owner-voice).
+# What it does and its commands: owner_voice.py. This file only starts it with the module's own Python.
+set -euo pipefail
+ROOT=${0:A:h}
+source $ROOT/lib.sh
+[[ -x $OV_ENV/bin/python ]] || { print '{"ok": false, "error": "the module owner-voice is not installed"}'; exit 3; }
+exec $OV_ENV/bin/python -I $ROOT/owner_voice.py "$@"

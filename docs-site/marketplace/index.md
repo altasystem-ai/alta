@@ -25,7 +25,7 @@ The first fetches the store's index and prints the number of charts, followed by
 |---|---|
 | **Store** | The public listing of charts at `registry.altasystem.ai`. On a machine, it is the repository named `alta`. |
 | **Charts repository** | A place that serves an index of charts over https. Anyone can host one; the store is one of them. |
-| **The community registry** | The GitHub repository [`altasystem-ai/registry`](https://github.com/altasystem-ai/registry) that feeds the store. A chart is listed there by pull request. |
+| **The community registry** | The GitHub repository [`altasystem-ai/registry`](https://github.com/altasystem-ai/registry) that feeds the store. A chart is listed there by pull request; Alta's own charts are listed there too. |
 | **Index** | The file a charts repository serves, `index.json`: every version of every chart, with its digest, what it needs online and its review status. |
 
 Every other term is in the [glossary](/reference/glossary).
@@ -58,6 +58,8 @@ Any other charts repository works the same way from step 3 on: it serves a signe
 | You want to | Start with |
 |---|---|
 | Install a chart someone else published | [Find and install a chart](/marketplace/find-and-install) |
+| Install an Agent Plugin: skills and MCP servers | [Install a plugin](/marketplace/install-a-plugin) |
+| Share skills and MCP servers with several programs | [Publish a plugin](/marketplace/publish-a-plugin) |
 | Use a charts repository other than the store | [Add a repository](/marketplace/add-a-repository) |
 | List your chart in the store | [Publish a chart](/marketplace/publish), then [How charts are reviewed](/marketplace/review) |
 | Host charts for a team or a community | [Run a charts repository](/marketplace/run-a-repository) |
@@ -73,7 +75,7 @@ Any other charts repository works the same way from step 3 on: it serves a signe
 ## Where it stands
 
 - **The store is open.** `alta` knows it as the repository `alta`, with the public key of its index built in. `alta repo update` refuses an index that this key did not sign.
-- **Every chart of the store is free.** Paid charts are not open: a charts repository of tier `community` cannot list one.
+- **Every chart of the store is free.** Paid charts are not open.
 - **Publishing is a pull request** to the community registry. `alta publish` prepares it and sends nothing.
 - **Installing needs Alta OS.** `alta search`, `alta pull` and `alta chart inspect` run on any machine with Node 20 or later; `alta install` goes through the server of Alta OS ([Install a chart on a Mac](/start/first-install)).
 - **No chart of the store carries its publisher's signature today.** [`alta verify`](/reference/cli/verify) checks who signed an index, or a chart that comes with an attestation.

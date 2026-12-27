@@ -15,9 +15,9 @@ quests to an existing branch: `mergeFragments(game, fragments)`, `checkFragment(
 `QuestDef` adds to 0.1: `type` (absent = `campaign`), `reset` (daily), `repeat` (repeatable), `origin`
 (repair, personal), `target` (entity id), `expires`, `support`.
 
-`Step.kind`: `manual | choice | check | action | command | link | mission`, or a kind drawn by a client feature
-(`registerStepKind`; the validator checks the format `^[a-z][a-z0-9-]{1,31}$`; unknown at run time, it renders as
-`action`). New step fields: `arch`, `mission`, `run` (an executor of the closed list, `PerOS<RunSpec>`),
+`Step.kind`: `manual | choice | check | action | command | link | mission`, or a kind registered in code
+(`registerStepKind`). `alta lint` refuses any other kind (`step.kind`); `checkGame` checks only the format of a kind it
+does not know, `^[a-z][a-z0-9-]{1,31}$`, and the game draws it as `action`. New step fields: `arch`, `mission`, `run` (an executor of the closed list, `PerOS<RunSpec>`),
 `cmd` and `open` as `PerOS<string>`.
 
 Host on steps and choices: `Step.host` (`HostCond`, see [platform](platform.md)) hides a step
@@ -25,7 +25,7 @@ outside that host, like `os` does outside its system. A choice is a `Choice { id
 hint?, recommended? }`: `host` shows it only there; `off: { host, why }` shows it there greyed, with its reason, and it
 cannot be picked; `resources` shows it greyed the same way where the machine has less, with a line that names what is
 missing (see [resources](resources.md): a resource not measured is never refused, and `off` comes first when both
-hold). A step may declare `resources` too: it then says what is missing instead of its "Do it"; `hint` is the one-line promise under the label and `recommended` the "Recommended" tag (neither
+hold). A step may declare `resources` too: it then says what is missing instead of the button that runs it; `hint` is the one-line promise under the label and `recommended` the "Recommended" tag (neither
 changes the evaluation). `choicesFor(step, host)` gives the choices of a host, each with its `off` reason.
 
 ## Types and cycles
@@ -53,9 +53,8 @@ gives `{ key, endsAt }`.
 - Checks resolved by the core from what the client holds (`CORE_CHECKS`): `answer`, `entity { id, state[] }`,
   `world { kind, state[], min?, max? }`, `mission`, `seen { key }` (a scene watched or skipped: `Save.seen`;
   `"trailer"` is the trailer of any world), and `item { id }` when `ctx.items` is given. Checks the server runs
-  include `signin { mind: claude | codex }` (the player is signed in to that tool) and `model { mind: claude | codex |
-  local }` (OpenClaw thinks with that mind): see [runs, routes, checks](runs-routes-checks.md). They are never
-  declarable by hand. `serverChecks(game)` is what the server runs.
+  include `signin { tool }` (the player is signed in to that tool) and `model { mind: claude | codex |
+  local }` (OpenClaw thinks with that mind): see [runs, routes, checks](runs-routes-checks.md). `serverChecks(game)` is what the server runs.
 - `unavailable`: a quest whose `support` (or its branch's) does not match `ctx.host` (see [platform](platform.md)).
   An unavailable quest of an `optional` act does not block the chain. A quest that has required steps for this
   system but none for this host mode is unavailable with the reason `host` (no `support` needed): this is how the
@@ -63,7 +62,7 @@ gives `{ key, endsAt }`.
   (`core.arrive`) exclude each other in act 0, which is optional. The journal does not list a campaign quest
   unavailable for the reason `host`. `unavailableOn(quest, branch, host)` gives the same answer for one host.
 
-## Generated quests (lot Q2)
+## Generated quests
 
 Pure functions in `core/quests/sources/` build the generated branches; the client registers them as quest sources
 (`client/features/generated`), and the core plays them like any other branch.
@@ -83,8 +82,9 @@ A generated quest that leaves the game keeps the xp it won: `evaluate()` adds th
 
 `checkGame(g)` refuses: unknown type; daily without `reset`; bad `at`; `repeat` outside repeatable; repair or
 personal without `origin`; `run` naming an executor outside the closed list or one that does not accept the step's
-OS; `run.args` outside the executor's declared arguments; a `signin`, `model` or `seen` check without its `mind` or `key`;
-a `PerOS` table with an unknown OS; bad `support`; duplicate uids; unknown `requires`. Generated branch ids
+OS; `run.args` outside the executor's declared arguments; a `signin`, `model` or `seen` check without its `tool`, `mind` or `key`;
+a `PerOS` table with an unknown OS; bad `support`; duplicate uids. An unknown `requires` is not refused: the quest
+stays locked. Generated branch ids
 (`_repair`, `_system`, `_personal`, and any id starting with `_` from a client source) are reserved.
 
 It also refuses an unknown `host` on a step or a choice; an `off` without `why` in English and French, or with an

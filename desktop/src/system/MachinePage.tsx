@@ -1,4 +1,4 @@
-// System › Machine (#system/machine): Alta OS itself, only as the routes already say it. Its version and update state
+// Settings › This Mac (#system/machine): Alta OS itself, only as the routes already say it. Its version and update state
 // (GET /api/update, the Mac app's; "Check" asks the server to look), the system chart's release (the document), the
 // language of the pages (the switch the left bar has too), the guard's repair policy and alert channel (the document's
 // `repair` and `alert`, in the standard's words), what the server may do (the capabilities GET /api/game reports, each
@@ -73,7 +73,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
   type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
   const [changing, setChanging] = useState<{ kind: Kind; to?: string } | null>(null);
   const [signin, setSignin] = useState<SigninOpen | null>(null);
-  const closeSignin = () => { setSignin(null); if (source.checkSignins) source.checkSignins().then(reload, reload); else reload(); };
+  const closeSignin = () => { setSignin(null); reload(); source.checkSignins?.().then(reload, reload); };
   const [caps, setCaps] = useState<Record<string, boolean> | undefined>();
   const [telemetry, setTelemetry] = useState<Telemetry | undefined>();
   useEffect(() => {
@@ -92,7 +92,6 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
   const yes = (on: boolean) => tr(lang, on ? "system.machine.yes" : "system.machine.no");
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.machine") })}</p>
       <h1>{tr(lang, "system.machine.title")}</h1>
       <p className="lead">{tr(lang, "system.machine.lead")}</p>
       <div className="system-columns">
@@ -198,7 +197,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
           )}
         </div>
       </div>
-      {changing && <ChangeDrawer kind={changing.kind} to={changing.to} where="machine" lang={lang} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
+      {changing && <ChangeDrawer kind={changing.kind} to={changing.to} where="machine" lang={lang} client={session.client} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
       {signin && <SigninDrawer open={signin} lang={lang} client={session.client} source={source} onClose={closeSignin} />}
     </>
   );

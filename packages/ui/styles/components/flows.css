@@ -39,6 +39,7 @@
   :where([data-aui="flow-header"], [data-aui="run-header"]) :where([data-part="crumb"]):hover { text-decoration: underline; }
   :where([data-aui="flow-header"], [data-aui="run-header"]) :where([data-part="crumb-here"]) { color: var(--aui-color-ink); }
 
+  :where([data-aui="flow-header"], [data-aui="run-header"]) > :where([data-part="error"]) { margin-top: var(--aui-space-3); }
   :where([data-aui="flow-list"], [data-aui="flow-header"], [data-aui="run-header"]) :where([data-part="title"]) {
     font-family: var(--aui-font-display); font-weight: var(--aui-weight-normal); font-size: var(--aui-text-2xl); line-height: 1.15;
     letter-spacing: var(--aui-tracking-title);
@@ -72,8 +73,8 @@
     font-size: var(--aui-text-sm); color: inherit;
   }
   :where([data-aui="flow-list"]) :where([data-part="asking-row"], [data-part="row"]):hover { background: color-mix(in srgb, var(--aui-color-ink) 4%, transparent); }
-  :where([data-aui="flow-list"]) :where([data-part="asking-step"]) { font-weight: var(--aui-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :where([data-aui="flow-list"]) :where([data-part="asking-run"], [data-part="asking-ask"], [data-part="asking-since"]) { color: var(--aui-color-ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where([data-aui="flow-list"]) :where([data-part="asking-step"]) { font-weight: var(--aui-weight-medium); overflow-wrap: anywhere; }
+  :where([data-aui="flow-list"]) :where([data-part="asking-run"], [data-part="asking-ask"], [data-part="asking-since"]) { color: var(--aui-color-ink-soft); overflow-wrap: anywhere; }
   :where([data-aui="flow-list"]) :where([data-part="asking-answer"]) {
     display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--aui-space-4);
     border: var(--aui-border) solid var(--aui-action-quiet-line); font-weight: var(--aui-weight-medium);

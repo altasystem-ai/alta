@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,14 @@ class TestRedaction(unittest.TestCase):
         self.assertEqual(out["c"], "password reset")
         self.assertEqual(n[0], 2)
 
+    def test_a_value_named_as_a_secret(self):
+        n = [0]
+        out = ae.redact({"token": "hunter2222", "x": [{"api_key": "abcdef12", "accessToken": "abcdef12"}],
+                         "tokens": "12 thousand", "secret": True, "password": "no", "keyword": "gardens"}, n)
+        self.assertEqual(out, {"token": "[REDACTED]", "x": [{"api_key": "[REDACTED]", "accessToken": "[REDACTED]"}],
+                               "tokens": "12 thousand", "secret": True, "password": "no", "keyword": "gardens"})
+        self.assertEqual(n[0], 3)
+
     def test_card_numbers_luhn_only(self):
         n = [0]
         self.assertEqual(ae.redact("card 4111 1111 1111 1111", n), "card [REDACTED]")
@@ -188,6 +197,24 @@ class TestCli(Base):
         self.assertEqual(rc, 1)
         self.assertIn("shorter than its witness", out)
 
+    def test_a_rewrite_stays_said_after_the_next_event(self):
+        jdir = self.env["ALTA_EVENTS_DIR"]
+        for change in (lambda s: s.replace("system.ping", "system.pong", 1), lambda s: "", None):
+            shutil.rmtree(jdir, ignore_errors=True)
+            self.emit("system.ping", {})
+            jf = os.path.join(jdir, next(f for f in os.listdir(jdir) if f.startswith("journal-")))
+            if change:
+                text = change(slurp(jf))
+                with open(jf, "w") as f:
+                    f.write(text)
+            else:
+                os.remove(jf)
+            self.emit("system.ping", {})
+            self.emit("system.ping", {})
+            rc, out = self.run_cli("check")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("rewritten or removed", out)
+
     def test_overlay_type_and_delivery(self):
         self.overlay(["video.edited"], extra='[types."video.edited"]\nversion = 1\ndescription = "edit done"\n'
                                               '[types."video.edited".route]\ntarget = "report"\n')
@@ -227,7 +254,6 @@ class TestCli(Base):
 # ---------------------------------------------------------------- opt-in Gateway hooks step (transform + setup)
 
 import http.server  # noqa: E402
-import shutil  # noqa: E402
 import threading  # noqa: E402
 
 NODE = shutil.which("node")
@@ -247,6 +273,26 @@ try {
 
 
 @unittest.skipUnless(NODE, "node not installed")
+class TestJournalCutShort(Base):
+    def test_a_line_cut_short_stops_no_new_event(self):
+        rc, out = self.run_cli("emit", "system.ping", "--data", "{}")
+        self.assertEqual(rc, 0, out)
+        d = os.path.join(self.dir, "j")
+        journal = os.path.join(d, next(n for n in os.listdir(d) if n.startswith("journal-")))
+        with open(journal, "a") as f:
+            f.write('{"rec":"event","event":{"v":1,"id":"ev-')   # the disk was full
+        for _ in range(2):
+            rc, out = self.run_cli("emit", "system.ping", "--data", "{}")
+            self.assertEqual(rc, 0, out)
+        rc, out = self.run_cli("list")
+        self.assertIn("OK list 3", out)
+        rc, out = self.run_cli("replay", "--pending")
+        self.assertEqual(rc, 0, out)
+        rc, out = self.run_cli("check")   # and the broken line is said
+        self.assertEqual(rc, 1, out)
+        self.assertIn("1 problem(s)", out)
+
+
 class TestHooksTransform(Base):
     """The transform as the Gateway runs it: a copy in a transforms dir with its sidecar, called with { payload }."""
 

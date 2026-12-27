@@ -3,12 +3,14 @@
 These are the install steps that used to live in install.sh, then in `alta-bootstrap install` (one run of everything,
 removed in Alta OS: every part is its own command now, `alta-step <part> plan|apply|check`).
 
-  part machine:  H1 machine name (ALTA_COMPUTER_NAME)  H2 power: never sleep on AC  H3 CLI packages (Homebrew)
-                 H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips)  H5 PATH directories searchable
-                 H6 folders (~/alta_system, ~/.local/bin)  R5 OpenClaw app (signed DMG)  R6 OpenClaw CLI
+  part machine:  H1 machine name (ALTA_COMPUTER_NAME)  H2 power: never sleep on AC  H5 PATH directories searchable
+                 H6 folders (~/alta_system, ~/.local/bin)  R6 OpenClaw CLI: only what the first
+                 agent needs, so that it answers as early as possible
   part mind:     R2 your Daemon's model (local/claude/codex)  R3 Claude Code  R4 its sign-in  R7 OpenClaw model provider
                  R8 main agent id  R9 Gateway service  R10 inference check (one live turn, apply only)  R11 Telegram
                  R13 1Password (on a saved yes)  (local transcription is the module chart local-transcription)
+  part tools:    H3 CLI packages (Homebrew)  H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips)
+                 R5 OpenClaw app (signed DMG): after the first agent answers, before the parts that use them
   part memory:   R1 Bun (user) and gbrain  (S3 is alta-bootstrap's)  G1 gbrain in the Gateway
   part modules:  Y1 "Daemon · rhythm" on once  Y2 every automation on once, then the install marker
 
@@ -34,7 +36,9 @@ import time
 import unicodedata
 
 import alta_platform as P
+import alta_brain_server as BS
 import alta_ollama as OL
+import alta_own_work as OW
 import alta_runtime as RT
 
 HOME = os.path.expanduser("~")
@@ -271,13 +275,26 @@ def path_prepend(*dirs):
 
 
 def shell(script, out_stream, timeout=None, stdin=None):
-    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc."""
+    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc: of the first program of the
+    pipeline that failed (pipefail), so a download that failed is never read as an install that worked."""
     try:
-        p = subprocess.run(["/bin/bash", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
+        p = subprocess.run(["/bin/bash", "-o", "pipefail", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
                            stderr=subprocess.STDOUT, timeout=timeout)
         return p.returncode
     except (OSError, subprocess.TimeoutExpired):
         return 1
+
+
+def install_script(script, o):
+    """shell() for an installer that downloads, tried again when it fails. rc of the last try."""
+    return P.tried_again(lambda: shell(script, o.stream), lambda rc: rc == 0, o.say)
+
+
+def install_pkg(name, o, **how):
+    """P.pkg_install, tried again when it fails: (ok, rc). Not when trying again changes nothing: 2 (not packaged here),
+    124 (stopped after its time), 127 (no package manager)."""
+    ok, rc = P.tried_again(lambda: P.pkg_install(name, **how), lambda r: r[0] or r[1] in (2, 124, 127), o.say)
+    return ok or (rc != 2 and P.pkg_installed(name, cask=bool(how.get("cask")))), rc
 
 
 def append_log_run(argv, log, stdin=None, env_=None, timeout=None):
@@ -305,7 +322,7 @@ CHOICES = {"telegram": ("yes", "later"), "briefing": ("yes", "no"), "tablet": ("
            "setup": ("done",),
            # The player's default channel and embeddings provider, written by the game when the chart alta-os binds
            # its needs (RFC 0003 §7)
-           "channel": ("telegram", "none"), "embeddings": ("ollama", "openai", "voyage")}
+           "channel": ("telegram", "none"), "embeddings": ("ollama", "openai", "voyage"), "rerank": ("none", "voyage")}
 TEXT = {"daemon_name": 24, "briefing_time": 5, "briefing_topics": 1000, "first_priority": 140, "owner_name": 60,
         "language": 40, "timezone": 64}
 
@@ -395,12 +412,12 @@ class Machine:
         self.model_asked = bool(self.model)   # chosen for this run (--model, the game): OpenClaw follows it (R7)
         self.local_model = ""
         self.ollama_pull = None
+        self.apps_fetch = None   # the apps of H4, downloaded while H3 installs
         self.claude = ""
         self.claude_ok = False
         self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
         self.oc_live = False
         self.openclaw_ok = False
-        self.prefetch = None
         self.tg = {"token": "", "group": "", "owner_id": "", "bot": "", "bot_id": "", "skip": False, "pending": False}
         self.handoff = ""
         self.setup_here = False
@@ -428,7 +445,7 @@ CASKS_GUI = ("tailscale-app", "google-chrome", "obsidian")
 
 
 def chosen_apps():
-    """The apps of H4: those named in ALTA_APPS (`alta-step machine … --apps LIST`, "none" for none), else all of them."""
+    """The apps of H4: those named in ALTA_APPS (`alta-step tools … --apps LIST`, "none" for none), else all of them."""
     v = env("ALTA_APPS")
     return CASKS_GUI if not v else tuple(c for c in CASKS_GUI if c in v.split(","))
 
@@ -479,19 +496,25 @@ def h2_power(m):
 def h3_packages(m):
     o = m.out
     o.step("H3")
-    for f in FORMULAE + P.EXTRA_FORMULAE:
+    tools = FORMULAE + P.EXTRA_FORMULAE
+    # The apps come after (H4): their files are downloaded meanwhile. One install at a time, as before.
+    if m.writes and P.DESKTOP_APPS and not flag("SKIP_GUI_APPS"):
+        apps = [c for c in chosen_apps() if not P.pkg_installed(c, cask=True)]
+        m.apps_fetch = P.cask_fetch(apps) if apps else None
+    for i, f in enumerate(tools):
         if P.pkg_installed(f):
             o.ok(f)
         elif not m.writes:
             o.diff(P.pkg_hint(f))
         else:
-            done, rc = P.pkg_install(f)
+            o.say(f"downloading the command line tools: {100 * i // len(tools)}%")
+            done, rc = install_pkg(f, o)
             if done:
                 o.ok(f"{f} (installed)")
             elif rc == 2:   # Linux: not packaged by the distribution
                 o.warn(f"{f} is not packaged here: {P.pkg_hint(f)}")
             else:
-                o.warn(f"{P.pkg_hint(f)} failed")
+                o.fail(f"{P.pkg_hint(f)} failed. Run this step again")   # the others go on, the part is not done
 
 
 def h4_apps(m):
@@ -505,8 +528,22 @@ def h4_apps(m):
     apps = chosen_apps()
     if not apps:
         m.out.ok("no app chosen")
-    for c in apps:
-        install_cask(m, c)
+    if m.apps_fetch:
+        # Still downloading: waited for, since Homebrew refuses two downloads of one file. Failed: the install downloads it.
+        secs, since = int(env("CASK_TIMEOUT", "900")) * len(apps), time.time()
+        while m.apps_fetch.poll() is None:
+            if time.time() - since > secs:
+                P.kill_tree(m.apps_fetch.pid)
+                m.apps_fetch.wait()
+                break
+            m.out.say("downloading the apps")
+            try:
+                m.apps_fetch.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                pass
+        m.apps_fetch = None
+    for i, c in enumerate(apps):
+        install_cask(m, c, (i, len(apps)))
 
 
 def h5_path_dirs(m):
@@ -542,8 +579,8 @@ def h6_folders(m):
     o.ok("~/alta_system, ~/.local/bin")
 
 
-MACHINE_BASE = (("H1", h1_machine_name), ("H2", h2_power), ("H3", h3_packages), ("H4", h4_apps),
-                ("H5", h5_path_dirs), ("H6", h6_folders))
+MACHINE_BASE = (("H1", h1_machine_name), ("H2", h2_power), ("H5", h5_path_dirs), ("H6", h6_folders),
+                ("H3", h3_packages), ("H4", h4_apps))
 
 
 # ------------------------------------------------------------------ R1 Bun (user) and gbrain
@@ -555,10 +592,11 @@ def r1_bun_gbrain(m):
         o.ok("bun " + run([bun, "--version"], timeout=30)[1].strip())
     elif not m.writes:
         o.diff("install bun for this user (bun.sh)")
-    elif shell("curl -fsSL https://bun.sh/install | bash >/dev/null", o.stream) == 0:
+    elif install_script("curl -fsSL https://bun.sh/install | bash >/dev/null", o) == 0 and os.access(bun, os.X_OK):
         o.ok("bun installed")
     else:
-        o.warn("bun install failed")
+        o.fail("bun did not install: the memory's program needs it. Check the network, then run this step again")
+        return "fail"
     path_prepend(os.path.join(HOME, ".local", "bin"), os.path.join(HOME, ".bun", "bin"))
     # G3: the gbrain install step, pinned to the stable branch. alta-bootstrap S3 then runs one shared
     # `gbrain serve --http` (G1); model names come from the gbrain config, not from script defaults (G2).
@@ -567,12 +605,17 @@ def r1_bun_gbrain(m):
     elif not m.writes:
         o.diff("install gbrain (bun add -g github:garrytan/gbrain#stable)")
     else:
-        try:
-            rc = subprocess.run([which("bun") or bun, "add", "-g", "github:garrytan/gbrain#stable"],
-                                stdin=subprocess.DEVNULL, stdout=o.stream, stderr=subprocess.STDOUT).returncode
-        except OSError:
-            rc = 1
-        o.ok("gbrain installed") if rc == 0 else o.warn("gbrain install failed")
+        def add():
+            try:
+                return subprocess.run([which("bun") or bun, "add", "-g", "github:garrytan/gbrain#stable"],
+                                      stdin=subprocess.DEVNULL, stdout=o.stream, stderr=subprocess.STDOUT).returncode
+            except OSError:
+                return 1
+        rc = P.tried_again(add, lambda rc: rc == 0, o.say)
+        if rc != 0 or not which("gbrain"):
+            o.fail("the memory's program (gbrain) did not install. Check the network, then run this step again")
+            return "fail"
+        o.ok("gbrain installed")
 
 
 # ------------------------------------------------------------------ R2 your Daemon's model
@@ -600,6 +643,10 @@ def local_model_start(m):
     if m.model != "local" or not m.writes:
         return
     m.local_model = env("ALTA_LOCAL_MODEL") or local_model_for_ram()
+    # Its program comes with the mind: the other packages (H3, part tools) are installed after the first agent answers.
+    if not P.pkg_installed("ollama"):
+        done, _ = install_pkg("ollama", m.out)
+        m.out.ok("ollama (installed)") if done else m.out.fail(f"{P.pkg_hint('ollama')} failed. Run this step again")
     ok, detail = OL.ensure_serve(wait=False, say=m.out.say)
     if not ok:
         m.out.warn(f"Ollama could not be set up as a service: {detail}")
@@ -719,10 +766,11 @@ def r3_claude_code(m):
         o.ok(run([local, "--version"], timeout=30)[1].strip())
     elif not m.writes:
         o.diff("install Claude Code (claude.ai/install.sh)")
-    elif shell("curl -fsSL https://claude.ai/install.sh | bash", o.stream) == 0:
+    elif install_script("curl -fsSL https://claude.ai/install.sh | bash", o) == 0:
         o.ok("claude installed")
     else:
-        o.warn("Claude Code install failed")
+        o.fail("Claude Code did not install. Check the network, then run this step again")
+        return "fail"
     m.claude = local if os.access(local, os.X_OK) else (which("claude") or "")
 
 
@@ -907,15 +955,44 @@ def r4_claude_signin(m):
             break
 
 
-# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI (prefetched)
-# Card 10ddaac5: nothing waits for the user. The app DMG and the CLI download while the user signs in to Claude in a
-# second window; their own steps then only report (or redo in the foreground if needed).
+# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI
+# R6, the CLI and its Gateway, is what the first agent needs: the part machine installs it. R5, the app, is a window on
+# the same agent (about 300 MB): the part tools installs it, once the agent answers.
+def with_percent(o, what, percent, job, share=(0, 1)):
+    """Runs job() and says how far it is as percent() (0 to 100) goes up, so a page shows it on a slow network. Never above
+    95: only the end of the step says it is there. `share`: this download is the i-th (from 0) of n in its step, and the
+    percentage said is the step's. Returns what job() returns, raises what it raises."""
+    every, last, got = float(env("ALTA_PULL_POLL", "3") or 3), 0, {}
+
+    def work():
+        try:
+            got["value"] = job()
+        except BaseException as e:   # raised again below, in the step
+            got["error"] = e
+
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    while True:
+        th.join(every)
+        if not th.is_alive():
+            break
+        pct = int((100 * share[0] + min(95, percent())) / share[1])
+        if pct > last:
+            o.say(f"downloading {what}: {pct}%")
+            last = pct
+    if "error" in got:
+        raise got["error"]
+    return got["value"]
+
+
 OC_RELEASES = "https://api.github.com/repos/openclaw/openclaw/releases?per_page=30"
 OC_RELEASES_PAGE = "https://github.com/openclaw/openclaw/releases"
+# The app's own update feed: each release with the oldest macOS it opens on (26.2 since 2026.10.10, 15.0 before).
+OC_APPCAST = "https://raw.githubusercontent.com/openclaw/openclaw/main/appcast.xml"
 
 
 def oc_app_asset():
-    """(name, url, sha256) of the newest stable release's arm64 DMG, or None."""
+    """(name, url, sha256, bytes) of the newest stable release's arm64 DMG, or None."""
     rc, out, _ = run(["curl", "-fsSL", "--retry", "3", OC_RELEASES], timeout=120)
     try:
         rels = json.loads(out) if rc == 0 else []
@@ -926,28 +1003,64 @@ def oc_app_asset():
             continue
         for a in rel.get("assets") or []:
             if re.fullmatch(r"OpenClaw-[0-9.]+-arm64\.dmg", a.get("name", "")):
-                return a["name"], a.get("browser_download_url", ""), (a.get("digest") or "").replace("sha256:", "", 1)
+                return a["name"], a.get("browser_download_url", ""), (a.get("digest") or "").replace("sha256:", "", 1), a.get("size") or 0
     return None
+
+
+def version_tuple(text):
+    """(26, 2) for "26.2"; () when it does not start with a number."""
+    m = re.match(r"\d+(?:\.\d+)*", str(text or "").strip())
+    n = [int(x) for x in m.group(0).split(".")] if m else []
+    while n and n[-1] == 0:
+        n.pop()
+    return tuple(n)
+
+
+def oc_app_too_new():
+    """(macOS the newest OpenClaw app needs, macOS of this Mac) when it would not open here, else None (also when either
+    is not known: the download then goes on). An older app is never taken instead: it refuses the state the current
+    OpenClaw CLI writes."""
+    rc, here, _ = run(["sw_vers", "-productVersion"], timeout=15)
+    here = here.strip()
+    if rc != 0 or not version_tuple(here):
+        return None
+    rc, feed, _ = run(["curl", "-fsSL", "--retry", "3", OC_APPCAST], timeout=60)
+    needs = {}
+    for item in re.findall(r"<item>.*?</item>", feed if rc == 0 else "", re.S):
+        v = re.search(r"<sparkle:shortVersionString>\s*([0-9.]+)", item)
+        n = re.search(r"<sparkle:minimumSystemVersion>\s*([0-9.]+)", item)
+        if v and n:
+            needs[version_tuple(v.group(1))] = n.group(1)
+    if not needs:
+        return None
+    need = needs[max(needs)]
+    return (need, here) if version_tuple(here) < version_tuple(need) else None
 
 
 def oc_app_install(o):
     if P.app_installed("OpenClaw"):
         o.ok(f"already in {P.apps_dir()}")
         return
+    old = oc_app_too_new()
+    if old:
+        o.ok(f"no OpenClaw app on this Mac: it needs macOS {old[0]} or later (here: {old[1]}). The CLI and its Gateway do "
+             "the work; after an update of macOS, this step installs the app")
+        return
     asset = oc_app_asset()
     if not asset or not asset[1]:
         o.warn(f"No arm64 DMG found (GitHub API unreachable or rate-limited?): download it from {OC_RELEASES_PAGE}")
         return
-    name, url, digest = asset
+    name, url, digest, size = asset
     tmp = tempfile.mkdtemp()
     dmg = os.path.join(tmp, name)
     try:
         o.say(f"downloading {name}")
         # each stage reports its own failure (the old single "download or mount failed" hid which one)
         try:
-            dl_rc = subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "3", "--retry-all-errors",
-                                    "--progress-bar", "-o", dmg, url], stdin=subprocess.DEVNULL, stdout=o.stream,
-                                   stderr=o.stream).returncode
+            dl_rc = with_percent(o, "the OpenClaw app", lambda: 100 * os.path.getsize(dmg) / size if size and os.path.exists(dmg) else 0,
+                                 lambda: subprocess.run(["curl", "-fsSL", "--retry", "3", "--retry-delay", "3", "--retry-all-errors",
+                                                         "-o", dmg, url], stdin=subprocess.DEVNULL, stdout=o.stream,
+                                                        stderr=o.stream).returncode)
         except OSError:
             dl_rc = 127
         if dl_rc != 0:
@@ -987,45 +1100,28 @@ def oc_version():
     return (run(["openclaw", "--version"], timeout=30)[1].strip().splitlines() or ["openclaw"])[0]
 
 
-def prefetch_openclaw(m):
-    if not m.writes or flag("ALTA_NO_PREFETCH"):
-        return
-    if (P.app_installed("OpenClaw") or not P.DESKTOP_APPS) and which("openclaw"):
-        return
-    os.makedirs(os.path.join(HOME, "alta_system"), exist_ok=True)
-    log = os.path.join(HOME, "alta_system", ".install-openclaw-prefetch.log")
+# What the CLI's packages put in npm's cache on an empty machine (openclaw 2026.12): npm says no percentage by itself, so
+# the one shown is what has arrived against what is expected.
+OC_CLI_BYTES = 360 * 1024 * 1024
 
-    def work():
-        with open(log, "w") as f:
-            po = Out("install", stream=f)
+
+def npm_cache_bytes():
+    """How much npm's cache holds now, its files still arriving included."""
+    top, total = os.path.join(env("npm_config_cache") or os.path.expanduser("~/.npm"), "_cacache"), 0
+    for d, _, files in os.walk(top):
+        for f in files:
             try:
-                if not flag("SKIP_OPENCLAW_APP") and P.DESKTOP_APPS:
-                    oc_app_install(po)
-                if not oc_find():
-                    shell(OC_CLI_INSTALL, f)
-            except Exception as e:  # a background download never stops the install; its own steps redo it
-                f.write(f"prefetch: {e}\n")
-
-    m.prefetch = threading.Thread(target=work, daemon=True)
-    m.prefetch.start()
-    m.out.ok(f"OpenClaw app and CLI downloading in the background (log: {log.replace(HOME, '~', 1)})")
-
-
-def prefetch_join(m):
-    if not m.prefetch:
-        return
-    if m.prefetch.is_alive():
-        m.out.say("waiting for the background OpenClaw download to finish")
-    m.prefetch.join()
-    m.prefetch = None
+                total += os.lstat(os.path.join(d, f)).st_size
+            except OSError:   # npm moves a file once it is whole
+                pass
+    return total
 
 
 def r5_openclaw_app(m):
-    if flag("SKIP_OPENCLAW_APP"):
+    if flag("SKIP_OPENCLAW_APP") or not oc_find():   # another runtime: nothing of OpenClaw here
         return
     o = m.out
     o.step("R5")
-    prefetch_join(m)
     if not P.DESKTOP_APPS:
         o.ok("no OpenClaw app on Linux: the CLI and its Gateway service (systemd --user) do the work")
     elif P.app_installed("OpenClaw"):
@@ -1041,14 +1137,15 @@ def r6_openclaw_cli(m):
         return
     o = m.out
     o.step("R6")
-    prefetch_join(m)
     if oc_find():
         o.ok(oc_version())
         return
     if not m.writes:
         o.diff("install the OpenClaw CLI (openclaw.ai/install.sh --no-onboard)")
         return
-    code = shell(OC_CLI_INSTALL, o.stream)
+    before = npm_cache_bytes()
+    code = with_percent(o, "OpenClaw", lambda: 100 * (npm_cache_bytes() - before) / OC_CLI_BYTES,
+                        lambda: install_script(OC_CLI_INSTALL, o))
     if oc_find():
         o.ok("installed: " + oc_version())
     else:
@@ -1127,6 +1224,104 @@ def oc_quick_onboard(m):
     return False
 
 
+# What a model of this computer does without: tools with another way in (`exec` runs programs, `edit` and `write` files,
+# a question is asked in the answer) or that start more turns of the one model there is. Their texts are read before
+# every first answer: 58,000 characters without this, 47,000 with it (OpenClaw 2026.12.20, 2026-12-24).
+LOCAL_DENY = ["apply_patch", "ask_user", "github_read", "github_search", "openclaw", "progress_card", "session_project",
+              "sessions_spawn", "sessions_yield", "subagents", "agents_wait"]
+# How long the model stays in memory after an answer. Ollama keeps what the model has read as long as it is loaded; the
+# service's own 2 minutes (engine/scripts/brain) made it read everything again at almost every question.
+LOCAL_KEEP = "1h"
+# How long OpenClaw waits for the next words of the model, in seconds. Its own 5 minutes cut a slow answer while the model
+# still read the question, then asked everything again; the summary of a long conversation had 3 (VM of 16 GB, 2026-12-25).
+LOCAL_WAIT = 1800
+
+
+def oc_local_profile(m):
+    """OpenClaw's settings for a model of this computer, each only when unset: the tools it does without
+    (`tools.byProvider.ollama`, which touches no other provider), how long it stays loaded (the `keep_alive` of its
+    requests), and how long its answers and the summaries of a conversation are waited for. Docs:
+    gateway/config-tools/tool-policy, providers/ollama/recipes, gateway/local-models, concepts/agent-loop (timeouts)."""
+    ref = oc_default_model()
+    if not m.writes or not ref.startswith("ollama/"):
+        return
+    done = []
+    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP),
+                        ("models.providers.ollama.timeoutSeconds", LOCAL_WAIT), ("agents.defaults.compaction.timeoutSeconds", LOCAL_WAIT)):
+        rc, out, _ = run(["openclaw", "config", "get", path], timeout=60)
+        if rc == 0 and out.strip():
+            continue
+        done.append(append_log_run(["openclaw", "config", "set", path, json.dumps(value, separators=(",", ":")), "--strict-json"],
+                                   m.log, timeout=60) == 0)
+    if done and all(done):
+        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, it stays loaded between questions, and a slow answer is waited for")
+    elif done:
+        m.out.warn("OpenClaw did not accept the settings of a model of this computer: its first answers take longer")
+
+
+# What the main agent reads before its first answer, in tokens: OpenClaw's own words, the engine's blocks, the tools left
+# by LOCAL_DENY (47,000 characters), then the first words of a conversation. And the longest a first answer may take before the person is told.
+LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 14000, 80, 180
+
+
+def local_speed(m):
+    """A model of this computer answers the test question, which is short, long before it can answer as the agent: its
+    speed is measured, and a computer too slow for it is said, for the person to choose (VM of 16 GB, 2026-12-24: 7 to
+    19 tokens a second, no answer in 5 minutes, and the install said it was ready). The estimate stays in the log: past
+    LOCAL_SLOW_S it is no promise, since a conversation only gets longer (said 6 min, the first answer took 28, and the
+    next never came, 2026-12-25). ALTA_LOCAL_SLOW=keep: chosen."""
+    ref = oc_default_model()
+    if not ref.startswith("ollama/"):
+        return
+    m.out.say("measuring how fast this computer reads with this model")
+    got = OL.speed(ref.split("/", 1)[1])
+    if not got:
+        m.out.warn("the speed of the model could not be measured")
+        return
+    first = LOCAL_READS / got[0] + LOCAL_WRITES / got[1]
+    minutes = max(1, round(first / 60))
+    said = f"{got[0]:.0f} tokens read a second: about {f'{minutes} min' if first >= 60 else f'{first:.0f} s'} before a first answer"
+    if first <= float(env("ALTA_LOCAL_SLOW_S") or LOCAL_SLOW_S):
+        m.out.ok(said)
+        own_work_back(m)
+    elif env("ALTA_LOCAL_SLOW") == "keep":
+        m.out.warn(f"{said} (kept, as chosen)")
+        own_work_paused(m)
+    else:
+        m.out.need("local_slow", f"this computer is slow for this model: {said}",
+                   answer="alta-step mind apply --model claude|codex, or --model local --slow keep")
+        m.out.warn(f"this computer is slow for this model: {said}")
+
+
+def own_work_paused(m):
+    """The AI is too slow to work on its own and to answer at the same time (lib/alta_own_work.py). Once: one the owner
+    turns on after that stays on."""
+    if OW.paused() is not None:
+        return
+    jobs = all_jobs()
+    if jobs is None:
+        m.out.warn("could not read your automations: run this step again to pause the ones that would slow the answers down")
+        return
+    done = [j["declarationKey"] for j in jobs if OW.own(j) and j.get("enabled") and oc(["automations", "disable", str(j["id"])])[0] == 0]
+    OW.pause(done)
+    m.out.ok("the work the agents do on their own is paused: this computer is too slow to do it and to answer at the same time")
+
+
+def own_work_back(m):
+    """The AI is no longer a slow one: what was paused for it is on again."""
+    keys = OW.paused()
+    if keys is None:
+        return
+    jobs = all_jobs()
+    if jobs is None or any(oc(["automations", "enable", str(j["id"])])[0] != 0
+                           for j in jobs if j.get("declarationKey") in keys and not j.get("enabled")):
+        m.out.warn("could not turn the paused automations on again: run this step again")
+        return
+    OW.over()
+    if keys:
+        m.out.ok(f"{len(keys)} automation(s) paused for a slow AI are on again")
+
+
 def verify_tools(model):
     """The commands the final check looks for. Linux: the distribution's python3 (3.9+), and Homebrew only where it
     is the package manager (the Ubuntu VM run, 2026-12-03, reported 'missing: brew python3.13')."""
@@ -1166,39 +1361,6 @@ def oc_answers(m):
     finally:
         shutil.rmtree(d, ignore_errors=True)
     return m.oc_live
-
-
-def alta_first_conversation(m):
-    """Alta's BOOTSTRAP.md in the main workspace: the agent asks its last questions in chat (card 10ddaac5). Also run
-    right after OpenClaw creates the main agent: the Alta window's chat opens as soon as OpenClaw answers, and
-    OpenClaw's own first-run BOOTSTRAP.md then asked "What would you like to call me?" although the Daemon's name was
-    already given (clean M4 Pro run, 2026-12-02). Never overwrites an existing Alta file."""
-    if not m.writes:
-        return
-    ws = RT.runtime_path("workspace")
-    if not os.path.isdir(ws) or os.path.exists(os.path.join(ws, ".alta-onboarding-done")):
-        return
-    try:
-        if "Alta: first conversation" in open(os.path.join(ws, "BOOTSTRAP.md"), encoding="utf-8").read():
-            return
-    except OSError:
-        pass
-    engine = env("ALTA_ENGINE_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src = os.path.join(engine, "install", "onboarding", "BOOTSTRAP.md")
-    if m.welcome_tmp and os.path.isfile(os.path.join(m.welcome_tmp, "install", "onboarding", "BOOTSTRAP.md")):
-        src = os.path.join(m.welcome_tmp, "install", "onboarding", "BOOTSTRAP.md")
-    if not os.path.isfile(src):
-        return   # Alta OS ships no onboarding window (install/onboarding): the game asks these questions
-    tmp = os.path.join(ws, "BOOTSTRAP.md.tmp")
-    try:
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, os.path.join(ws, "BOOTSTRAP.md"))
-        open(os.path.join(ws, ".alta-onboarding-done"), "a").close()
-        m.out.ok("your agent will ask its last questions in the chat (BOOTSTRAP.md)")
-    except OSError:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        m.out.warn(f"onboarding questions missing from {engine}/install/onboarding: run this script again")
 
 
 def oc_lan_discovery_off(m):
@@ -1286,9 +1448,10 @@ def r7_provider(m):
     # Claude CLI route was "indeterminate", so no setup ran and the inference check reopened the OpenClaw setup.
     if not P.user_services_ready():
         o.warn("the user service folder is writable by others: OpenClaw will not install its Gateway there")
+    # Whether the model answers or not: Alta OS connects Claude before this step, and R9 then starts the Gateway for the
+    # first time without `openclaw onboard` (fresh VM, 2026-12-24).
+    oc_lan_discovery_off(m)
     answers = oc_answers(m)
-    if not answers:
-        oc_lan_discovery_off(m)   # before `openclaw onboard --install-daemon` starts the Gateway for the first time
     current = oc_default_model() if answers else ""
     if answers and oc_other_mind(m, current):
         oc_follow_choice(m, current)
@@ -1335,7 +1498,6 @@ def r8_main_agent(m):
         o.warn("no agent with id 'main' (openclaw agents list): the engine installs into 'main'. Run 'openclaw agents add "
                f"main --workspace {RT.runtime_home(tilde=True)}/workspace' and move the channel bindings, or re-run the onboarding with "
                "--agent-name main")
-    alta_first_conversation(m)   # before the Alta window's chat can reach the Daemon
 
 
 def r9_gateway(m):
@@ -1386,6 +1548,9 @@ def r10_inference(m):
     if m.model == "claude" and m.claude_refusal and not m.oc_live:
         o.warn("inference check not run: Claude refuses to answer (said above)")
         return
+    if m.model == "local":
+        oc_local_profile(m)
+        o.say("asking the local model a test question")
     for attempt in (1, 2):
         if oc_answers(m):
             o.ok("the model answers")
@@ -1400,6 +1565,10 @@ def r10_inference(m):
         if attempt == 1 and m.tty.ok:
             o.say("The model did not answer. The OpenClaw setup opens again: choose or re-sign the provider.")
             tty_run(OC_WIZARD, m.tty)
+    if m.openclaw_ok and m.model == "local":
+        local_speed(m)
+    elif m.openclaw_ok:
+        own_work_back(m)
     if not m.openclaw_ok:
         o.warn("inference check failed: run 'openclaw agent exec \"Reply with exactly: smoke-ok\"' to see why, then re-run this script")
 
@@ -1704,7 +1873,7 @@ def r11_telegram(m):
 
 
 # ------------------------------------------------------------------ R13 1Password (optional)
-def install_cask(m, cask):
+def install_cask(m, cask, share=(0, 1)):
     o = m.out
     if P.pkg_installed(cask, cask=True):
         o.ok(cask)
@@ -1713,7 +1882,7 @@ def install_cask(m, cask):
         o.diff(P.pkg_hint(cask, cask=True))
         return
     secs = int(env("CASK_TIMEOUT", "900"))
-    ok, rc = P.pkg_install(cask, cask=True, timeout=secs)
+    ok, rc = with_percent(o, cask, P.cask_download(cask), lambda: install_pkg(cask, o, cask=True, timeout=secs), share)
     if ok:
         o.ok(f"{cask} (installed)")
     elif rc == 2:
@@ -1733,11 +1902,24 @@ def r13_onepassword(m):
 
 
 # ------------------------------------------------------------------ the machine phase inside plan / apply / check
+def memory_answers(m):
+    """The memory's server answers, waited for. False after a FAIL."""
+    if BS.wait(say=m.out.say):
+        return True
+    m.out.fail(BS.NO_ANSWER)
+    return False
+
+
 def g1_memory_gateway(m):
-    """G1 (part memory): gbrain in the Gateway. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway."""
+    """G1 (part memory): gbrain in the runtime. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway, once
+    the memory's server answers."""
     m.out.step("G1")
+    if m.writes and not memory_answers(m):
+        return "fail"
+    if RT.current() == "hermes":
+        return g1_memory_hermes(m)
     if not which("openclaw"):
-        m.out.diff("OpenClaw is not installed yet (part machine)") if not m.writes else m.out.warn("OpenClaw is not installed yet")
+        m.out.diff("OpenClaw is not installed yet (part machine)") if not m.writes else m.out.fail("OpenClaw is not installed yet")
         return
     if oc(["config", "get", "mcp.servers.gbrain"])[0] == 0:
         m.out.ok("mcp.servers.gbrain is set: your agents reach your memory")
@@ -1746,6 +1928,35 @@ def g1_memory_gateway(m):
         m.out.diff(f"connect gbrain to the Gateway (one scoped token in {RT.runtime_home(tilde=True)}/.env, mcp.servers.gbrain, one restart)")
         return
     gbrain_into_gateway(m)
+
+
+def hermes(argv, timeout=60):
+    own = os.path.join(HOME, ".local", "bin", "hermes")   # where its installer puts it
+    prog = which("hermes") or (own if os.access(own, os.X_OK) else None)
+    return run([prog] + argv, timeout=timeout) if prog else (127, "", "hermes is not installed")
+
+
+def g1_memory_hermes(m):
+    """G1 with Hermes: its gateway looks at its settings once a minute, so nothing is restarted."""
+    o = m.out
+    rc = hermes(["config", "get", "mcp_servers.gbrain"])[0]
+    if rc == 127:
+        o.diff("Hermes is not installed yet") if not m.writes else o.fail("Hermes is not installed yet")
+        return
+    if rc == 0:
+        o.ok("mcp_servers.gbrain is set: the agent reaches its memory")
+        return
+    if not m.writes:
+        o.diff(f"connect gbrain to Hermes (one scoped token in {RT.runtime_home(tilde=True)}/.env, mcp_servers.gbrain)")
+        return
+    if not gbrain_token(o, "hermes"):
+        return
+    entry = json.loads(GBRAIN_MCP_ENTRY)
+    entry.pop("transport")
+    if hermes(["config", "set", "mcp_servers.gbrain", json.dumps(entry)])[0] != 0:
+        o.fail("could not connect the memory to Hermes: run this step again")
+        return
+    o.ok(f"the agent reaches its memory (gbrain, on {P.HERE} only), within a minute")
 
 
 def y1_rhythm(m):
@@ -1778,9 +1989,16 @@ STEP_FNS.update(R1=r1_bun_gbrain, R2=r2_model, R3=r3_claude_code, R4=r4_claude_s
                 R11=r11_telegram, R13=r13_onepassword, G1=g1_memory_gateway, Y1=y1_rhythm, Y2=y2_automations)
 
 
+# The steps that install or set up OpenClaw itself. Another runtime is installed and given its mind by its own adapter
+# (runtimes/<id>), before the part mind: these steps then do not exist.
+OPENCLAW_STEPS = ("R5", "R6", "R7", "R8", "R9", "R10", "R11", "Y1", "Y2")
+
+
 def machine_phase(opts, report, need_fn, ids):
     """The machine-library steps of one part (alta-bootstrap --part, engine/STEPS.md), in the order given, as report
     lines. opts: mode, non_interactive, steps (an optional subset). True when apply may go on."""
+    if RT.current() != RT.DEFAULT:
+        ids = [i for i in ids if i not in OPENCLAW_STEPS]
     print("== machine steps " + " ".join(ids))
     why = P.supported()
     if why:
@@ -1793,8 +2011,6 @@ def machine_phase(opts, report, need_fn, ids):
         for rid in ids:
             if only and rid not in only:
                 continue
-            if rid == "R4":
-                prefetch_openclaw(m)
             if rid in ("R3", "R4", "R7") and "R2" in m.needed:
                 continue
             if STEP_FNS[rid](m) == "fail" and m.writes:
@@ -1802,13 +2018,49 @@ def machine_phase(opts, report, need_fn, ids):
     except Stop as e:
         report.line("FAIL", m.out.where or "machine", str(e))
         return False
-    finally:
-        prefetch_join(m)
     return True
 
 
 GBRAIN_MCP_ENTRY = ('{"url":"http://127.0.0.1:3131/mcp","transport":"streamable-http",'
                     '"headers":{"Authorization":"Bearer ${GBRAIN_MCP_BEARER}"}}')
+
+
+def gbrain_token(o, client):
+    """One token of the memory's server for the runtime's agents, scoped read,write, kept only in the runtime's .env
+    (0600) as GBRAIN_MCP_BEARER. True when it is there. It stays in this process's memory: never in an argv, a log or
+    the output."""
+    gb = which("gbrain")
+    if not gb:
+        o.fail("your memory (gbrain) is not installed yet: run this step again")
+        return False
+    if not P.service_status("ai.altasystem.gbrain-mcp"):
+        o.fail("your memory's server is not running yet: run this step again")
+        return False
+    envf = RT.runtime_path(".env")
+    try:
+        old = open(envf, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        old = []
+    except (OSError, UnicodeDecodeError):   # never written over: it holds the runtime's other keys
+        o.fail(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
+               "then run this command again")
+        return False
+    if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
+        _, out, _ = run([gb, "auth", "create", client, "--scopes", "read,write"], timeout=60)
+        tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
+        if not re.fullmatch(r"gbrain_[A-Za-z0-9_-]{16,}", tok):
+            o.fail("could not give your agents access to your memory: ask your Daemon (gbrain-local, shared serve)")
+            return False
+        new = [l for l in old if not l.startswith("GBRAIN_MCP_BEARER=")] + ["GBRAIN_MCP_BEARER=" + tok]
+        os.makedirs(os.path.dirname(envf), exist_ok=True)
+        tmp = envf + ".alta-tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(new) + "\n")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, envf)
+        tok = ""
+    return True
 
 
 def gbrain_into_gateway(m):
@@ -1820,44 +2072,20 @@ def gbrain_into_gateway(m):
     o = m.out
     if not which("openclaw"):
         return
-    gb = which("gbrain")
-    if not gb:
-        o.warn("your memory (gbrain) is not installed yet: run this command again")
-        return
     if oc(["config", "get", "mcp.servers.gbrain"])[0] == 0:
         return   # connected already, any form: kept
-    if not P.service_status("ai.altasystem.gbrain-mcp"):
-        o.warn("your memory's server is not running yet: run this command again")
+    if not gbrain_token(o, "openclaw-gateway"):
         return
-    envf = RT.runtime_path(".env")
-    try:
-        old = open(envf, encoding="utf-8").read().splitlines()
-    except OSError:
-        old = []
-    if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
-        _, out, _ = run([gb, "auth", "create", "openclaw-gateway", "--scopes", "read,write"], timeout=60)
-        tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
-        if not re.fullmatch(r"gbrain_[A-Za-z0-9_-]{16,}", tok):
-            o.warn("could not give your agents access to your memory: ask your Daemon (gbrain-local, shared serve)")
-            return
-        new = [l for l in old if not l.startswith("GBRAIN_MCP_BEARER=")] + ["GBRAIN_MCP_BEARER=" + tok]
-        os.makedirs(os.path.dirname(envf), exist_ok=True)
-        tmp = envf + ".alta-tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write("\n".join(new) + "\n")
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, envf)
-        tok = ""
     if oc(["config", "set", "mcp.servers.gbrain", GBRAIN_MCP_ENTRY, "--strict-json"])[0] != 0:
-        o.warn("could not connect your memory to OpenClaw: ask your Daemon (gbrain-local, shared serve)")
+        o.fail("could not connect your memory to OpenClaw: ask your Daemon (gbrain-local, shared serve)")
         return
     oc(["gateway", "restart"], timeout=120)
     o.ok(f"your agents reach your memory (gbrain, on {P.HERE} only)")
 
 
 def all_jobs():
-    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when it cannot be read."""
+    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when any page of it cannot
+    be read: a part of the list is never taken for the whole."""
     def call(argv):
         rc, out, _ = oc(argv)
         try:
@@ -1865,13 +2093,16 @@ def all_jobs():
         except ValueError:
             return None
     page, jobs = call(["automations", "list", "--all", "--json"]), []
-    while page:
-        jobs += page.get("jobs") or []
+    while isinstance(page, dict):
+        found = page.get("jobs") or []
+        jobs += found
         if not page.get("hasMore"):
-            break
+            return jobs
+        if not found:
+            break   # a page that says there is more and gives nothing: never asked for again and again
         page = call(["gateway", "call", "cron.list", "--params",
                      json.dumps({"includeDisabled": True, "offset": page.get("nextOffset", len(jobs)), "limit": 200})])
-    return jobs if jobs or page is not None else None
+    return None
 
 
 def rhythm_job():
@@ -1894,11 +2125,17 @@ def rhythm_on(m):
     if not job:
         o.warn("\"Daemon · rhythm\" is not there yet: run this command again")
         return
-    if job[0] == "off" and oc(["automations", "enable", job[1]])[0] != 0:
+    held = OW.paused() is not None
+    if held:
+        OW.pause(["alta:rhythms:ritual"])
+    elif job[0] == "off" and oc(["automations", "enable", job[1]])[0] != 0:
         o.warn("could not turn on \"Daemon · rhythm\": ask your Daemon to turn it on")
         return
     os.makedirs(os.path.dirname(mark), exist_ok=True)
     open(mark, "a").close()
+    if held:
+        o.ok("\"Daemon · rhythm\" stays paused while this computer's AI is too slow for it")
+        return
     o.ok("\"Daemon · rhythm\" is on: your Daemon runs the checkpoints of the cycle (planning, check-in, scorecard, cleanup)")
 
 
@@ -1923,7 +2160,8 @@ def automations_on(m):
         return
     off = [j for j in jobs if not j.get("enabled") and j.get("id")]
     held = [j for j in off if AUTOMATION_NEEDS.get(j.get("declarationKey")) and not which(AUTOMATION_NEEDS[j["declarationKey"]])]
-    off = [j for j in off if j not in held]
+    slow = [j for j in off if OW.paused() is not None and OW.own(j)]
+    off = [j for j in off if j not in held and j not in slow]
     failed = [j.get("name") or str(j.get("id")) for j in off if oc(["automations", "enable", str(j["id"])])[0] != 0]
     if failed:
         o.warn(f"could not turn on {len(failed)} automation(s) ({', '.join(failed[:3])}): run this command again")
@@ -1931,10 +2169,13 @@ def automations_on(m):
     for j in held:
         o.ok(f"\"{j.get('name') or j['id']}\" stays off: it needs {AUTOMATION_NEEDS[j['declarationKey']]}, "
                "which is not installed; turn it on in the Alta app once it is")
+    if slow:
+        OW.pause([j["declarationKey"] for j in slow])
+        o.ok(f"{len(slow)} automations stay paused: this computer's AI is too slow to work on its own and to answer at the same time")
     os.makedirs(os.path.dirname(INSTALL_MARKER), exist_ok=True)
     with open(INSTALL_MARKER, "w") as f:
         f.write(time.strftime("%Y-%m-%dT%H:%M:%S%z") + "\n")
-    o.ok(f"your {len(jobs) - len(held)} automations are on ({len(off)} turned on now); pause any of them in the Alta app, Automations")
+    o.ok(f"your {len(jobs) - len(held) - len(slow)} automations are on ({len(off)} turned on now); pause any of them in the Alta app, Automations")
 
 
 def path_dirs_unsearchable():

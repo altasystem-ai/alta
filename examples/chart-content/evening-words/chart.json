@@ -1,41 +1,43 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "evening-words",
+  "schema": "alta.chart/0.2",
+  "name": "evening-words",
   "version": "1.0.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Evening words",
     "fr": "Mots du soir"
   },
-  "summary": {
+  "description": {
     "en": "One quest to wind down, and the game's own words for its install.",
     "fr": "Une quête pour décompresser, et les mots du jeu pour son installation."
   },
-  "why": {
-    "en": "A content chart carries data for one app and runs nothing.",
-    "fr": "Un chart de contenu porte des données pour une app et ne lance rien."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "verified": true,
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": []
-  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "kind": "content",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "why": {
+        "en": "A content chart carries data for one app and runs nothing.",
+        "fr": "Un chart de contenu porte des données pour une app et ne lance rien."
+      }
+    },
     "alta.world": {
       "$comment": "Read by Alta World only (docs/standards/alta-world-extension-0.1.md). Another app installs this chart without it.",
       "quests": {

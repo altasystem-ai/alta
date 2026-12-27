@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -34,7 +35,7 @@ const SOCIAL = join(ROOT, "examples/chart-agent/social-posts");
 
 /** A chart of two agents: both may say events, both may write knowledge, only `editor` may read it. */
 const team = (id = "desk") => ({
-  ...JSON.parse(readFileSync(join(SOCIAL, "chart.json"), "utf8")), id, space: undefined, mcp: undefined,
+  ...chartAt(join(SOCIAL, "chart.json")), id, space: undefined, mcp: undefined,
   agents: [
     { id: "writer", name: { en: "Writer", fr: "Rédaction" }, files: ["SOUL.md"], permissions: { tools: { allow: ["fs.read", "mcp.alta.event_emit", "knowledge.write"], deny: ["shell.run"] } } },
     { id: "editor", name: { en: "Editor", fr: "Édition" }, files: ["SOUL.md"], permissions: { tools: { allow: ["mcp.alta.event_emit", "mcp.alta.event_names", "knowledge.write", "knowledge.read"], deny: [] } } },
@@ -47,7 +48,7 @@ const team = (id = "desk") => ({
 function install(chart: any, scope: string) {
   const folder = join(HOME, "charts", `${scope}-${chart.id}`);
   cpSync(SOCIAL, folder, { recursive: true });
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
+  writeShape(folder, chart);
   const dir = scope === "machine" ? join(HOME, ".local/state/alta/charts", chart.id) : join(HOME, ".local/state/alta/spaces", scope, "charts", chart.id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: chart.id, version: "0.1.0", folder, revision: 1 }));

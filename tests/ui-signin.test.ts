@@ -122,7 +122,7 @@ describe("sign-in flow: what goes wrong", () => {
     expect(f.signin.get().state).toBe("done");
     f.stop();
   });
-  it("the link expires after the tool's minutes: the run is stopped, and again starts over", async () => {
+  it("the link expires after the tool's minutes: the run is stopped, and one press starts it over", async () => {
     const clock = manualClock();
     const client = createFakeClient("signin-expire", { page: "http://127.0.0.1/", executor: "signin.cli" });
     const f = createSigninStore({ client, tool: "claude", flow: "link-code", host: REF_HOSTS.local, auto: true, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, now: () => clock.now });
@@ -136,9 +136,10 @@ describe("sign-in flow: what goes wrong", () => {
     await clock.advance(11 * 60_000);
     expect(f.signin.get().state).toBe("expired");
     expect(client.requests.some(q => q.path === "/api/runs/cancel")).toBe(true);
+    // One press: the same sign-in starts over by itself, with a new link.
     f.signin.send({ type: "again" });
-    await clock.advance(1000);
-    expect(f.signin.get().state).toBe("ready");
+    await clock.advance(2000);
+    expect(f.signin.get().state).toBe("waiting");
     f.stop();
   });
   it("switching kind plans again with the new flow; while waiting, the run is stopped first", async () => {

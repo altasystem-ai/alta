@@ -5,11 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, type Flow } from "../core/flows/flow";
+import { chartAt } from "./helpers/charts";
 
 const CHART = join(__dirname, "../examples/chart-flow/voice-tasks");
 const FLOW = join(CHART, "flows/voice-tasks");
 const flow = (): Flow => JSON.parse(readFileSync(join(FLOW, "flow.json"), "utf8"));
-const chart = () => JSON.parse(readFileSync(join(CHART, "chart.json"), "utf8"));
+const chart = () => chartAt(join(CHART, "chart.json"));
 
 describe("the flow voice-tasks", () => {
   it("is valid with its files and the agents of its chart", () => {

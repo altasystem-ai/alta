@@ -107,7 +107,7 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   files/<id>.<ext>                a file the owner added (pdf, png, jpg, webp, txt, md, csv); its header is a document
   index.json                      one row per document, rebuilt from the headers (alta knowledge reindex)
   words.json                      the word index of §4, rebuilt the same way
-  removed/                        what the owner removed, kept 30 days
+  removed/                        what the owner removed, kept 30 days from then (the server cleans it at its start and once a day); a profile that no longer reads
 ```
 
 What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
@@ -221,9 +221,9 @@ An agent that allows a knowledge tool needs the declaration: the consent shows w
 A space block that a chart reads and no chart of the space declares is a line of its consent ("Reads the block offer,
 which no chart of this space fills yet.") and a warning at install, not a refusal: the owner may write it.
 
-**Widening.** A new block, a new read or a new kind is a widening (alta-chart-0.1 §8, `knowledgeWidenings`): the
-consent again; so is a knowledge tool newly allowed (a `tool` widening). A wider `max` is not; a narrower one is
-refused while a text of the profile is longer.
+**Widening.** A new block, a new read or a new kind is a widening (alta-chart-extensions-0.2 §8, `knowledgeWidenings`): the
+consent again; so is a knowledge tool newly allowed (a `tool` widening). Another `max` is not; a narrower one holds
+for the next text: a longer one already in the profile stays.
 
 **The consent**, one line per declaration (`knowledgeLines`): "Reads the profile of the space: offer, voice." / « Lit
 le profil de l'espace : offer, voice. »; "Can propose: How it speaks. Only the owner confirms." / « Peut proposer : Sa
@@ -277,7 +277,7 @@ machine. A file of the owner is searched by its title and note, not the text ins
 
 **Search, with embeddings (optional, per space).** The owner may turn on search by meaning for one space, with the
 executor `knowledge.meaning { space, state: "on", provider }` (a plan card, the owner's agreement, the capability
-`install`; `state: "off"` turns it off). `provider` is one of the embeddings providers of alta-chart-0.1 §4a: `ollama`
+`install`; `state: "off"` turns it off). `provider` is one of the embeddings providers of alta-chart-extensions-0.2 §4a: `ollama`
 (on the machine, `qwen3-embedding:0.6b`, nothing leaves it), `openai` or `voyage` (online, with the key the memory's
 embeddings already use; the memory's own model of that provider, else `text-embedding-3-small` or `voyage-4`). The
 card of a cloud provider says that the texts of the space's documents, and the words of each search, are sent to it.
@@ -311,7 +311,7 @@ The first that applies, in this order:
 |---|---|
 | `replaced` | a later document `supersedes` it |
 | `disputed` | it `disputes` a confirmed block or document, and the owner has made no gesture on it since |
-| `stale` | older than its kind's `fresh`, or marked stale by the owner |
+| `stale` | older than its kind's `fresh`, or marked stale by the owner (confirming it takes the mark away) |
 | `current` | none of the above |
 
 The engine never decides that two texts contradict each other (no model call in the engine). An agent that finds
@@ -340,11 +340,13 @@ seal = "hs256:" + hex(HMAC-SHA256(key, JSON.stringify([space, key of the block o
 this one), `at` its time. A document is never rewritten (a new version is a new document): its seal is made with
 `rev` 1, its text, and the `at` of its header; a document whose seal does not hold is read as not confirmed.
 The key is made by the server on the machine and kept in the owner's keychain (service `alta-knowledge`, account `seal`, written through `security -i` on its standard input; elsewhere, and on every test or
-sandboxed machine, `~/.config/alta/knowledge.key`, mode 600); the pure functions take it as a parameter. A
+sandboxed machine, `~/.config/alta/knowledge.key`, mode 600); the pure functions take it as a parameter. A new
+key is made only when there is none: when the keychain is locked or refuses, nothing is read as confirmed or written
+until it answers, and the key is never replaced. A
 `confirmed` whose seal does not hold is read as `proposed` (reason `SealInvalid`), and the machine's document says so.
 The seal stops a file edited by hand or by a program; it is not a boundary against a program that runs as the owner
 with the key's access, which no agent of a community chart can be (`exec.mode` is `deny` outside origin `alta`,
-alta-chart-0.1 §8).
+alta-chart-extensions-0.2 §8).
 
 ## 7. A flow or a step requires a block
 
@@ -412,18 +414,23 @@ data: an uninstall never takes it away).
 
 ```
 GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title, scope, state, change?, rev,
-                                                         confirmed?, proposed?, declared: <chart id>[] } } }
+                                                         confirmed?, proposed?, declined?, declared: <chart id>[],
+                                                         max, hint?, ask?, reason? } }, titles }
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
-                                                      { rows, total, next?, choices: { kinds, by } }: one page,
+                                                      { rows, total, next?, choices: { kinds, by }, titles }: one page,
                                                       as knowledge_search; choices: the kinds and authors of
                                                       every document of the space, for a page's filters
-GET  /api/spaces/<space>/documents/<id>               { header, status, body }; a file with ?file=1
+GET  /api/spaces/<space>/documents/<id>               { header, status, body, titles }; a file with ?file=1
 POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body, about? } → 201 { id }
 PUT  /api/spaces/<space>/files/<name>?title=&note=    a file of the owner, its bytes as they are, ≤ 25 MB → 201 { id }
 POST /api/spaces/<space>/documents/<id>               { do: "confirm" | "unconfirm" | "stale" | "remove" }
 POST /api/spaces/<space>/reindex                      {} → { documents, problems }: the index rebuilt from the headers
 ```
+
+`titles` gives the words a page shows for the ids these answers carry, `{ kinds, charts, agents, blocks }`, each an
+object of id → Text: the kinds (the engine's four, and `writes[].title` of the charts of the space), the charts, their
+agents (`<chart id>/<agent id>`) and the blocks. The id of a chart that left the space has no title: a page shows the id.
 
 The route's two filters beyond the tool's: `by` (a chart id, `owner` or `engine`: the documents it wrote, which the
 page of one instance lists) and `thread` (a thread id: its `thread.result`, which a thread's page links to). A row
@@ -432,8 +439,10 @@ rows at a time and offers the next 20 ("Show 20 more" / « Afficher 20 de plus �
 many ("20 of 45 shown" / « 20 sur 45 affichés »).
 
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
-is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
-`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
+is, `note` is the text of its document (searched, with its title). `<name>` is the file's own name, encoded
+(`encodeURIComponent`), 200 characters at most: spaces, accents and parentheses are kept, a `/` or a `\` is refused. A refusal is `{ error, reason }`: `StaleRev`,
+`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`,
+`BadInput`, `NoDocument` and `NoFile` (404), `Demo` (403: a server started as a demo).
 A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the
 machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `NotReadable`, `TooManyProposals`,
 `TooManyDocuments`.

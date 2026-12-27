@@ -2,15 +2,16 @@
 // displayed size, rotation, frame rate, sound), its shots (ffmpeg's scene detection), and its words with their times
 // (whisper-cli and the model of the chart local-transcription, on this machine, when they are there). Each rush is kept
 // as rushes/<id>.json in the instance's folder, which the other flows of the chart read; the text of its document is
-// written in docs/<id>.md for the next step. The rushes folder is only read: nothing is written in it.
+// written in docs/<id>.md for the next step. A rush indexed while no transcription was installed is read again once it
+// is there. The rushes folder is only read: nothing is written in it.
 import { readdirSync, rmSync, statSync, writeFileSync, lstatSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import {
-  VIDEO, done, extOf, fail, ffmpegTools, fileIn, folder, instanceHome, probe, readJson, round, run, settingsOf, sha, step, tool, writeJson,
+  VIDEO, done, extOf, fail, ffmpegTools, folder, instanceHome, probe, readJson, round, run, settingsOf, sha, step, tool, writeJson,
 } from "./lib.mjs";
 
-/** At most this many new rushes per run; the others wait for the next one. */
+/** At most this many rushes per run; the others wait for the next one. A file that cannot be read takes no place. */
 const PER_RUN = 12;
 const MODEL = join(homedir(), ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
 
@@ -118,17 +119,25 @@ function docOf(r) {
   return `${text}\n`;
 }
 
+/** What the index kept of a rush, or undefined (none, or a file that cannot be read: the rush is indexed again). */
+function keptOf(id) {
+  try { return readJson(join(store, `${id}.json`)); } catch { return undefined; }
+}
+
 const missing = transcriptionMissing();
 const all = videos(settings.rushes);
 const todo = [];
 for (const p of all) {
   const st = lstatSync(p);
   const id = idOf(p, st);
-  if (!fileIn(store, `${id}.json`)) todo.push({ p, st, id });
+  const kept = keptOf(id);
+  const again = !!kept && !missing && kept.noTranscription === true;
+  if (!kept || again) todo.push({ p, st, id, again });
 }
-const now = todo.slice(0, PER_RUN);
 const indexed = [], unreadable = [];
-for (const { p, st, id } of now) {
+let waiting = 0;
+for (const { p, st, id, again } of todo) {
+  if (indexed.length >= PER_RUN) { waiting++; continue; }
   const info = probe(ffprobe, p);
   const name = relative(settings.rushes, p);
   if (!info || !info.video) { unreadable.push(name); continue; }
@@ -139,7 +148,7 @@ for (const { p, st, id } of now) {
     shots: shots(p, info.duration), transcribed: false, words: [],
   };
   if (!info.audio) { rec.transcribed = true; }
-  else if (missing) rec.why = missing;
+  else if (missing) { rec.why = missing; rec.noTranscription = true; }
   else {
     const w = words(p, id);
     if (w.why) rec.why = w.why;
@@ -147,14 +156,16 @@ for (const { p, st, id } of now) {
   }
   writeJson(join(store, `${id}.json`), rec);
   writeFileSync(join(docs, `${id}.md`), docOf(rec));
-  indexed.push({ id, name, title: `Rush ${name}`, duration: rec.duration, shots: rec.shots.length, words: rec.words.length, transcribed: rec.transcribed, doc: `docs/${id}.md` });
+  indexed.push({ id, name, title: `Rush ${name}`, duration: rec.duration, shots: rec.shots.length, words: rec.words.length, transcribed: rec.transcribed, ...(again ? { again: true } : {}), doc: `docs/${id}.md` });
 }
 writeJson(join(out, "index.json"), {
-  folder: settings.rushes, indexed, unreadable, waiting: todo.length - now.length, known: all.length - todo.length,
+  folder: settings.rushes, indexed, unreadable, waiting, known: all.length - todo.length,
   transcription: missing ? { available: false, why: missing } : { available: true },
 });
-const parts = [`${indexed.length} new rushes indexed`];
-if (todo.length > now.length) parts.push(`${todo.length - now.length} wait for the next run`);
+const redone = indexed.filter(r => r.again).length;
+const parts = [`${indexed.length - redone} new rushes indexed`];
+if (redone) parts.push(`${redone} read again for their words`);
+if (waiting) parts.push(`${waiting} wait for the next run`);
 if (unreadable.length) parts.push(`${unreadable.length} not readable`);
 if (missing && indexed.length) parts.push(`no words: ${missing}`);
 done(parts.join(", "));

@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
+import { launchServer, pastFirstDocument, sandboxEnv, ROOT, type Running } from "./helpers/server";
 import { main, EXIT } from "../tools/cli/src/world/cli";
 import { ageWords, systemLines } from "../tools/cli/src/release";
 
@@ -68,11 +68,12 @@ describe("alta status, through a test server", () => {
     const env = sandboxEnv();
     home = env.ALTA_USER_HOME;
     srv = await launchServer([], { env, home });
+  await pastFirstDocument(home);
     process.env.ALTA_TOKEN = "test-token";
     process.env.ALTA_USER_HOME = home;
-  }, 20000);
-  afterAll(() => {
-    srv?.stop();
+  }, 30000);
+  afterAll(async () => {
+    await srv?.stop();
     for (const [k, v] of [["ALTA_TOKEN", was.token], ["ALTA_USER_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });   // the server just killed may still be writing there
   });

@@ -23,7 +23,7 @@ const PAGE: Record<string, string> = {
   step: "quests", input: "quests", argValue: "quests", quest: "quests", act: "quests", skill: "quests", branch: "quests", fragment: "quests",
   support: "support", beat: "onboarding", screens: "onboarding", onboarding: "onboarding", shot: "cinematics", scene: "cinematics", cinematics: "cinematics",
   glyph: "universe", layer: "universe", link: "universe", art: "universe", universe: "universe",
-  chart: "chart", chartSource: "chart", part: "chart", value: "chart", signin: "chart", agent: "chart", automation: "chart", chartEvent: "chart", threadPeer: "chart", threadTask: "chart", service: "chart", hook: "chart", alive: "chart", repair: "chart", catalog: "chart", license: "chart", text2: "chart", worldExtension: "chart-extension", when: "chart", check: "chart", need: "chart", resources: "chart",
+  chart: "chart", "core-agent": "chart", "core-plugin": "chart", "core-need": "chart", "core-question": "chart", "core-automation": "chart", "core-check": "chart", part: "chart", value: "chart", signin: "chart", agent: "chart", automation: "chart", chartEvent: "chart", threadPeer: "chart", threadTask: "chart", service: "chart", hook: "chart", alive: "chart", repair: "chart", catalog: "chart", license: "chart", text2: "chart", worldExtension: "chart-extension", when: "chart", check: "chart", need: "chart", resources: "chart",
 };
 
 const doc = computed(() => Object.entries(files).find(([p]) => p.endsWith(`/${props.schema}.json`))?.[1]);
@@ -36,6 +36,8 @@ const L = computed(() => fr.value
   : { required: "required", optional: "optional", def: "Default", values: "Values", orNull: "or null", perOs: "or one per system", missing: "Unknown object" });
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** The name of an object of the core of a chart, as a reader says it: `core-agent` is an agent. */
+const typeName = (t: string) => t.replace(/\bcore-/g, "");
 /** Inline code in a description: `x` → <code>x</code> (nothing else is Markdown). */
 const md = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const when = (s: string) => md(fr.value ? s.replace(/^when /, "si ").replace(/ is /, " vaut ").replace(/ or /g, " ou ") : s);
@@ -54,7 +56,7 @@ const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
           <dt>
             <a class="alta-field-name" :href="`#${f.anchor}`"><code>{{ f.name }}</code></a>
             <span class="alta-field-type">
-              <a v-if="f.ref" :href="refHref(f.ref)">{{ f.type }}</a><template v-else>{{ f.type }}</template>
+              <a v-if="f.ref" :href="refHref(f.ref)">{{ typeName(f.type) }}</a><template v-else>{{ typeName(f.type) }}</template>
               <template v-if="f.perOs">, {{ L.perOs }}</template><template v-if="f.nullable">, {{ L.orNull }}</template>
             </span>
             <span class="alta-field-req" :class="{ 'is-required': f.required }">{{ f.required ? L.required : L.optional }}</span>

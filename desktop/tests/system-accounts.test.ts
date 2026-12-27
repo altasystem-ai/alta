@@ -31,7 +31,7 @@ describe("which does what", () => {
   it("reads the document's defaults, and the agents that keep their own with why", () => {
     const v = accountsView(DEMO_SYSTEM, DEMO_CATALOG);
     expect(v.defaults.map(d => [d.kind, d.provider, d.tier])).toEqual([["mind", "claude", "strong"], ["channel", "telegram", undefined], ["embeddings", "ollama", undefined]]);
-    expect(v.defaults[0].follow.map(f => f.ref)).toEqual(["machine/alta-os", "machine/briefing"]);
+    expect(v.defaults[0].follow.map(f => f.ref)).toEqual(["machine/alta-os"]);
     expect(v.own).toMatchObject([{ ref: "default/core-agents", kind: "mind", provider: "gemini", why: "picked" }]);
   });
   it("the demo's plan says what moves; its agreement is refused", async () => {
@@ -39,7 +39,7 @@ describe("which does what", () => {
     expect(plan).toMatchObject({ from: "claude", signins: [], kept: [{ instance: "default/core-agents", why: "picked" }] });
     expect(plan.choices.find(c => c.provider === "claude")?.current).toBe(true);
     expect(plan.services[0].name).toBe("Gemini API");
-    expect(Object.keys(planRevisions(plan))).toEqual(["machine/alta-os", "machine/briefing"]);
+    expect(Object.keys(planRevisions(plan))).toEqual(["machine/alta-os"]);
     await expect(systemDemo().bind!("mind", "gemini", planRevisions(plan))).rejects.toMatchObject({ status: 403, reason: "Demo" });
   });
 });

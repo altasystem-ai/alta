@@ -77,7 +77,7 @@ alta verify <chart folder | archive | index.json> [--attestation <file>] [--key 
 alta verify reading-log --key quiet-lab.pub
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Lit les fichiers et les clés nommés, sur cette machine ; rien n'est envoyé.</p>
 
 <p class="alta-api-caption">Against the keys of a repository added here</p>
 
@@ -85,7 +85,7 @@ alta verify reading-log --key quiet-lab.pub
 alta verify reading-log-0.2.0.alta.tar --repo community
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Lit les fichiers et les clés nommés, sur cette machine ; rien n'est envoyé.</p>
 
 </template>
 </ToolTabs>

@@ -22,9 +22,9 @@ An **event** says that something happened: an order was paid, a draft is ready, 
 
 <Step title="Declare the events" id="declare">
 
-In `chart.json`, list each event with a name, a title in English and French, and the facts it carries: `needs` for the facts every event has, `may` for the ones it may have.
+In `chart.json`, events go in the engine's extension: `"requires": ["ai.altasystem.engine"]` at the root, and `events` in `extensions["ai.altasystem.engine"]`. List each event with a name, a title in English and French, and the facts it carries: `needs` for the facts every event has, `may` for the ones it may have.
 
-```json [chart.json: events]
+```json [chart.json: extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready",
     "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" },
@@ -77,18 +77,19 @@ flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/
 
 A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. `--id <id>` makes the same fact said twice count once.
 
-**From an agent**, with a tool, not a shell. Add the tool `mcp.alta.event_emit` to the agent's `allow` list in `chart.json`, next to the tools it already has, and tell the agent when to use it in its own instructions (a file of `agents/<id>/`):
+**From an agent**, with a tool, not a shell. Only Alta OS has the tool `mcp.alta.event_emit`, so it is given in the same extension, by the agent's id. Tell the agent when to use it in its instructions:
 
-```json [chart.json: an agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```json [chart.json: extensions → ai.altasystem.engine → agents]
+"agents": { "editor": { "tools": ["mcp.alta.event_emit"] } }
 ```
 
-The tool takes the event's full name and its facts. It is served by Alta's own MCP server for the chart's instance: no chart declares that server. A chart whose agents allow one of its tools gets a part made for it, `alta`, which connects the agents at install, with its plan card and its proof. `alta template studio` lists that part.
+The tool takes the event's full name and its facts. It is served by Alta's own MCP server for the chart's instance: no chart declares that server. A chart whose agents have one of its tools gets a step for it, `alta`, which connects the agents at install. `alta template studio` lists it.
 
 **From a flow**, without code: list the event in the `emits` of a step, and the step says it when it is done.
 
 ```json [flow.json: a step]
-{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+{ "id": "publish", "title": { "en": "Publish the draft", "fr": "Publier le brouillon" },
+  "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
   "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
 ```
 
@@ -133,7 +134,7 @@ A flow also starts at a time, with a schedule instead of an event:
 ]
 ```
 
-A trigger `alta lint` refuses is <ErrorRef id="flow.on" />.
+A trigger `alta lint` refuses is <ErrorRef id="flow.on" />, its pace <ErrorRef id="flow.on-pace" />, its schedule <ErrorRef id="flow.on-schedule" />.
 
 </Step>
 
@@ -141,7 +142,7 @@ A trigger `alta lint` refuses is <ErrorRef id="flow.on" />.
 
 ## Start a flow on what the engine says {#engine-events}
 
-The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). `flows-inngest event names` lists them with their facts. No program or agent may say them: the machine refuses.
+The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). It also says what the agents' runtime does on its own: a turn that failed (`agent.turn.failed`), an agent that gave another one work (`agent.messaged`), a command that waits for an approval (`approval.asked`, `approval.closed`), an automation that ran or failed (`automation.done`, `automation.failed`), a skill an agent learned (`skill.learned`). `flows-inngest event names` lists them with their facts. `emit`, the machine's server and the agents' tool refuse to say them.
 
 A flow starts on one as on a chart's event. This one hands each refusal of an agent to another agent, which writes what to change:
 
@@ -154,7 +155,8 @@ A flow starts on one as on a chart's event. This one hands each refusal of an ag
   { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
 ],
 "steps": [
-  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+  { "id": "analyse", "title": { "en": "Analyse the refusal", "fr": "Analyser le refus" },
+    "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
 ]
 ```
 

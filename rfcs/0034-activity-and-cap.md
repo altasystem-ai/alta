@@ -24,7 +24,7 @@ after the first (`thread.answered`, `turn` ≥ 2), counted for `<chart>/<agent>`
 
 **2. A cap held by the code.** `[activity]` of `system.toml`: `per_agent` (default 200) and `per_space` (default 1000)
 messages a day of the owner. Before the engine gives a message, it counts the day's messages in the journal; at the cap,
-the message is not sent: the step fails without retry, the mission is refused (429), the thread stops. The event
+the message is not sent: the step waits for the next day, the mission is refused (429), the thread stops. The event
 `agent.capped` says it, facts only.
 
 **3. A document, `alta.activity/0.1`.** Built by the engine from the journal, for a space (or the machine scope) and a

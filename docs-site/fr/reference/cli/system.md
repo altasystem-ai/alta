@@ -34,7 +34,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 | Nom | | Description |
 |---|---|---|
 | `bind` | **requis** | bind: the machine's default provider of a kind. The plan says the agents that follow the default and change with it (each a new revision, its steps listed), those that keep their own and why, what leaves the machine through the new provider, and its sign-in when it is not connected yet. With --yes, the default is written and each of those agents changed; a failure on one is said and leaves the others changed. The server must be started with --allow-install. |
-| `kind` | **requis** | The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page, alta space channel). |
+| `kind` | **requis** | The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page). |
 | `provider` | **requis** | A provider of that kind (claude, codex, gemini, antigravity, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …). |
 
 </div>
@@ -78,7 +78,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 alta system bind mind gemini
 ```
 
-<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Change it</p>
 
@@ -86,7 +86,7 @@ alta system bind mind gemini
 alta system bind mind gemini --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 </template>
 </ToolTabs>

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""tests/charts-check.py [MODULES]: read-only check of the module and package charts (<id>/chart.json, alta.chart/0.1)
+"""tests/charts-check.py [MODULES]: read-only check of the module and package charts (<id>/chart.json, alta.chart/0.2)
 against their folders. `alta lint --repo` checks each chart against the standard; this checks what the engine relies on
 when it installs them (engine/lib/alta_chart.py):
 
-FAIL: a chart that is not JSON or not alta.chart/0.1, an id that is not its folder name, a version that is not semver,
+FAIL: a chart that is not JSON or not alta.chart/0.2, an id that is not its folder name, a version that is not semver,
 a kind other than module or package (or agent or team: the chart of a space, installed by the owner's server, never by
 alta-bootstrap), a project chart (space.scope "project", RFC 0029: installed into one project's folder by the owner's
 server) that ships an install script or a kind other than module, a required chart (requires.charts) that does not exist (alta-os is the engine's own
@@ -11,10 +11,12 @@ chart, engine/chart.json), a package a module uses (package.module.packages) tha
 that requires a draft one, a dependency cycle, an install/check script missing, not executable or outside its folder,
 a folder at the root with module files but no chart. Exit 0 = no FAIL. Python 3.9+, standard library only.
 """
-import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "engine", "lib"))
+import alta_chart  # noqa: E402
 
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$")
@@ -29,17 +31,11 @@ def fail(msg):
 
 
 def load(folder):
-    p = os.path.join(folder, "chart.json")
     try:
-        with open(p, encoding="utf-8") as f:
-            c = json.load(f)
-    except (OSError, ValueError) as e:
-        fail(f"{os.path.basename(folder)}/chart.json: {e}")
+        return alta_chart.load(folder)
+    except alta_chart.ChartError as e:
+        fail(str(e))
         return None
-    if not isinstance(c, dict) or c.get("schema") != "alta.chart/0.1":
-        fail(f"{os.path.basename(folder)}/chart.json: not an alta.chart/0.1 chart")
-        return None
-    return c
 
 
 def main(repo):

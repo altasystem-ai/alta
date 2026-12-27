@@ -24,7 +24,7 @@ export function PageStopped({ lang, page, error, retry }: { lang: Lang; page: st
           <p><code data-part="error">{errorLine(error)}</code></p>
           <p>
             <button type="button" className="aui-button" onClick={retry}>{tr(lang, "boundary.retry")}</button>{" "}
-            <a href="#system" data-part="back">{tr(lang, "boundary.back", { page: tr(lang, "nav.system") })}</a>
+            <a href="#system" data-part="back">{tr(lang, "boundary.back", { page: tr(lang, "nav.settings") })}</a>
           </p>
         </div>
       </div>

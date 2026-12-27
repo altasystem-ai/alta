@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/knowledge/seal.ts"><code>core/knowledge/seal.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The seal of what the owner confirmed (alta-knowledge-0.1 §6): `hs256:` and the HMAC-SHA256, in hex, of what was confirmed (the space, the block's key or the document's id, the revision, the text, the time), with a key the owner's server keeps on the machine. Pure: no disk, no keychain, no crypto library. The key is given by the caller (the server reads it from the owner's keychain); SHA-256 is written here so that the same code runs everywhere.
+The seal of what the owner confirmed (alta-knowledge-0.1 §6): `hs256:` and the HMAC-SHA256, in hex, of what was confirmed (the space, the block's key or the document's id, the revision, the text, the time), with a key the owner's server keeps on the machine. Pure: no disk, no keychain, no crypto library. The key is given by the caller (the server reads it from the owner's keychain).
 
 **Standards that cite this file**: [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
 
@@ -20,14 +20,6 @@ What a seal says: `hs256:` and 64 hex digits.
 
 ```ts
 const SEAL = /^hs256:[0-9a-f]{64}$/
-```
-
-### `sha256` <Badge type="info" text="function" />
-
-SHA-256 of bytes.
-
-```ts
-function sha256(data: Uint8Array): Uint8Array
 ```
 
 ### `hmacSha256` <Badge type="info" text="function" />

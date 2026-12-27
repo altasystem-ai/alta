@@ -6,7 +6,7 @@ answers the verbs, each writing one over an executor of `exec/`, each check over
 
 ## The owner label and `observe` (alta-runtime §3.2)
 
-The server gives each object a chart creates an owner label, `{ chart, revision }`: in `agent.render` (the agent and
+The server gives each object a chart creates an owner label, `{ chart, revision, space?, project? }`: in `agent.render` (the agent and
 the automations of its `RenderInput`, or a skill a chart's part installs) and in `automation.set`. Once the step went
 well, the adapter keeps it; `observe {}` returns it beside everything OpenClaw holds.
 
@@ -36,7 +36,11 @@ owner the server gave (a chart cannot write one); `agent.remove` and the undo of
 label away. A labels file that cannot be read makes the three lists of `observe` `"unknown"`, and the next render
 writes it again.
 
-**`observe {}`** reads three commands of OpenClaw, read only, in parallel: `openclaw agents list --json`,
+**What an agent was given: `<OpenClaw home>/alta-files.json`**, beside it (mode 0600): for each agent, the files and
+skills of the chart the last render wrote. A new render takes to the archive those the chart no longer gives, and
+leaves everything else in the workspace, which the agent wrote.
+
+**`observe {}`** reads three commands of OpenClaw, read only, in parallel, then the skills of each other agent (`skills list --agent <id>`): `openclaw agents list --json`,
 `openclaw cron list --all --json` (the Gateway on 127.0.0.1) and `openclaw skills list --agent main --json`. No model call, no
 network beyond the loopback. It returns:
 
@@ -59,7 +63,8 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   `crestodian`. `openclaw agents add` rewrites any other id in silence; the adapter fails when its `agentId` differs.
 - **An agent's config** at `agent.render`, for every agent: `agents.entries.<id>.tools` (`allow`/`deny` with the units
   of the server `alta` written as the instance's `alta-<10 hex>`, `agentToAgent.send` = the other agents of its
-  instance or none, `message.crossContext` off for an agent of a space that writes on a channel) and
+  instance or none, `message.crossContext` off for an agent of a space that writes on a channel, `fs.workspaceOnly`
+  for an agent whose chart gives tools without `shell.run`) and
   `agents.entries.<id>.subagents.allowAgents`. A unit whose server part is over 30 characters or whose name is over 64
   is refused (OpenClaw would cut it).
 - **MCP servers**: 30 characters at most; `codex.agents` lists the instance's agents that allow one of its tools.
@@ -71,6 +76,8 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
 - **`agents delete`** deletes the agent's workspace, its state and its conversations (to the Trash when there is one):
   `agent.archive` copies the workspace into the archive of the removed instance first, and removes
   `~/.openclaw/agents/<id>/` only when OpenClaw left it empty.
+- **A flow's step** works in the run's folder: `send` with `dir` first makes the step's session with that root
+  (`gateway call sessions.create`, `cwd`), so an agent held to its workspace opens the run's files there, and no other.
 - **`send`**: any agent of the grammar, 16000 characters, a lower-case session (`alta-thread-<id>`), `--timeout`, exit 75
   answered `running: true`, 8000 characters kept of an answer (the adapter's rule).
 - **A step of a space**: `agent.create`, `agent.archive`, `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect` and
@@ -80,7 +87,12 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
 - **A space's Telegram group** (`exec/channel-group.mjs`, `bind { kind: "channel", args: { group, agent, chat?, topic? } }`):
   the group allowed (`channels.telegram.groups.<chat id>`), routed by a peer binding in `bindings` or a topic's
   `agentId`; the adapter's map `<OpenClaw home>/alta-groups.json` (0600) keeps `<space>--<talk id>` → chat id. The owner
-  creates the group and adds the bot; until its chat id is given, the card waits.
+  creates the group and adds the bot; the adapter finds it in what `openclaw logs --json` says of the groups the bot met,
+  never by reading the bot in OpenClaw's place, and the card lists what is left to do in Telegram (`todo`).
+- **The owner's own group, one topic per agent** (`exec/channel-topics.mjs`, `bind { kind: "channel", args: { topics: true,
+  names, owner?, kept? } }`): a topic made once per agent of `agents list` (`createForumTopic`), each routed by
+  `channels.telegram.groups.<chat id>.topics.<id>.agentId`, General (topic `1`) to `main`; the map keeps it under `*`. Played
+  on a real OpenClaw by `scripts/ci/live-telegram-group.mjs`.
 
 Tests: `tests/openclaw-spaces.test.ts`, on the fake OpenClaw (which rewrites ids as the real one does).
 
@@ -104,3 +116,26 @@ or the server stops. Read in OpenClaw's `docs/cli/acp.md` and `src/acp/translato
 
 Tests: `tests/sessions.test.ts`, on the fake bridge `tests/fakes/openclaw/commands/acp.mjs`. Not tried on a real
 OpenClaw yet.
+
+A replayed history (`session.load`) is given without what OpenClaw added to it (`replayed` in `lib/sessions.mjs`): the
+note `[Working directory: …]` the Gateway puts before an owner's text is removed, and in the session of an automation
+(`agent:<agent>:cron:<job>`) the instruction of a run with the Gateway's frame, which the bridge replays as the agent's
+words, is given as the asking side's, so the instruction and the answer are two items.
+
+## Automations (alta-runtime §3.6)
+
+`lib/automations.mjs` answers the four automation verbs over OpenClaw's scheduler (`openclaw cron`, the same program
+as `openclaw automations`). Read in the type declarations and the docs of the package `openclaw` (2026.9), `cron`:
+
+- **A job's key** is its declaration key when it has one no other job bears, else its id: the name `observe` gives it.
+- **Listing** is `cron list --all --json` (`{ jobs }`): `schedule` (`cron` with `expr` and `tz`, `every` with
+  `everyMs`, `at`) becomes the standard's `when`; a job something else than the clock starts has none.
+  `state.lastRunStatus` `error` is `failed`. `delivery.mode` `announce` is `deliver: true`, `none` is `false`.
+- **Runs** are `cron runs <id> --limit <n> --json` (`{ entries }`), each with its `sessionKey`: the session of §3.5.
+- **A new automation** is `cron add --declaration-key alta-<10 hex> --name … --agent … --cron … --tz … --message …
+  --session isolated --announce|--no-deliver --json`; a change is `cron edit <id>` with the same body; one time is
+  `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way.
+- **An automation a chart declares** is listed, and refused (`ChartOwned`) to `write` and `remove`, unless the input carries the `owner` of the
+  same chart, space and project; a new one is then declared under the chart's own key, and labelled.
+
+Tests: `tests/automations.test.ts`, on the fake scheduler `tests/fakes/openclaw/commands/cron.mjs`.

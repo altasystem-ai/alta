@@ -31,5 +31,17 @@ alta-flow answer <run> text-review@en yes
 alta-flow answer <run> client-review@nl-be no "the intro is cut"
 ```
 
+`start` needs two things on the machine:
+
+- **An agent runtime whose agents see images** (`motion` and `check-video` use the tool `media.see`). Without a
+  runtime, `start` answers `no agent runtime on this machine`; with Claude Code (`ALTA_FLOW_AGENTS=claude`) it
+  refuses these two steps. For Claude Code, take the chart
+  [`course-localization-crew`](../../chart-flow/course-localization-crew/README.md), which does them with scripts.
+- **The HeyGen key** of `avatar`: a line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` (mode 600). For
+  the stub, any value does.
+
+Without a `profiles` file, the run first waits for the profile of each language:
+`alta-flow answer <run> profile@en --text "…"`.
+
 `alta-flow` is `node server/flows/cli.mjs`. Add `--engine inngest` to `start` to run on Inngest
 (`runners/inngest/README.md`).

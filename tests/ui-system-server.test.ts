@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
+import { launchServer, pastFirstDocument, sandboxEnv, ROOT, type Running } from "./helpers/server";
 import { itemOf, liveOrDemo, loadSystem, systemSource, tabGroups } from "../packages/ui-core/src/index";
 import { DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
 
@@ -18,8 +18,9 @@ beforeAll(async () => {
   home = env.ALTA_USER_HOME;
   cpSync(join(ROOT, "examples", "charts-repo", "charts", "night-reading"), join(env.ALTA_CHARTS, "night-reading"), { recursive: true });
   srv = await launchServer([], { env, home });
-}, 20000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+  await pastFirstDocument(home);
+}, 30000);
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 it("reads the real route: not read yet, then the machine's document", async () => {
   const modes: string[] = [];

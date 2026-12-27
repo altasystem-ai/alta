@@ -1,4 +1,4 @@
-// What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"):
+// What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"):
 // `locality`, one word a person can filter on, and `external.services`, the online services behind it, each with its
 // hosts, phase, account and the data that leaves the machine.
 //
@@ -14,6 +14,7 @@ import { repairKind } from "./repairs";
 import { holds, needKey, refOf, whenProblems, withDefaults, type Value, type When } from "./values";
 import { RUNTIMES } from "../runtimes/registry";
 import { netTools } from "../runtimes/tools";
+import { withAsked } from "./asked";
 import { candidates, isNeedRef, needRefOf, needService, needsOf, provider, siteService, sitesOf } from "./needs";
 import { mcpNet } from "./mcp";
 
@@ -91,10 +92,16 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       google: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"] },
       // modules/remarkable-tools: rmapi and the reMarkable cloud.
       remarkable: { net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"] },
+      // modules/remarkable-channel/scripts/install.sh: pymupdf, rmscene and rmc from PyPI, and the folders on the tablet.
+      "remarkable-channel": { net: "install", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering", "pypi.org", "files.pythonhosted.org"] },
       // modules/ipad: iCloud Drive (the system syncs the folder).
       ipad: { net: "run", hosts: ["*.icloud.com"] },
+      // modules/email: one mail through Gmail, by alta-google (its OAuth client once from Alta's site).
+      email: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"] },
       // modules/local-voice/install.sh: mlx-audio from PyPI, the Qwen3-TTS weights from Hugging Face; offline after.
       "local-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
+      // modules/owner-voice/scripts/install.sh: sherpa-onnx from PyPI, the voice model from Hugging Face; offline after.
+      "owner-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
       // modules/local-transcription/install.sh: the whisper model from Hugging Face, once; offline after.
       "local-transcription": { net: "install", hosts: ["huggingface.co", "*.huggingface.co"] },
       // modules/flows-inngest/scripts/install.sh: the Inngest server from its GitHub release, its SDK from npm; offline after.
@@ -332,7 +339,7 @@ function toolNet(tool: unknown, flow: unknown, hostsArg: unknown): { net: Servic
 
 // ---------------------------------------------------------------- levels
 
-const servicesOf = (c: ChartLike): ExternalService[] => (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []);
+const servicesOf = (raw: ChartLike): ExternalService[] => { const c = withAsked(raw); return (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []); };
 /** The services the bound providers of the needs add (generated from the provider table, never declared). */
 export function needServices(c: ChartLike, chosen: Record<string, unknown>): (ExternalService & { need: string })[] {
   const out: (ExternalService & { need: string })[] = [];
@@ -367,6 +374,12 @@ export function localityFloor(c: ChartLike, o: { values?: Record<string, unknown
     reasons.push({ field: u.field, why: u.why, ...(u.hosts ? { hosts: u.hosts } : {}) });
   }
   return { level, reasons };
+}
+
+/** The level of a chart whose author did not say it: its floor, and the services it lists, with its default answers. */
+export function localityWorkedOut(c: ChartLike): Locality {
+  const chosen = withDefaults(c.values, {});
+  return maxLevel(localityFloor(c).level, servicesLevel(servicesOf(c).filter(s => holds(s.when, chosen))));
 }
 
 /** The level of one release, from the values its owner chose: its floor, and the declared services that apply. */
@@ -422,9 +435,9 @@ export const httpsUrlProblem = (u: unknown): string | undefined => {
 
 /**
  * The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
- * (computed by the caller, which owns the list of kinds).
+ * (computed by the caller, which owns the list of kinds). `workedOut`: the author was not asked, the locality comes from core/charts/short.ts.
  */
-export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
+export function externalProblems(c: ChartLike, o: { dataKind: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
   const out: ExternalProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -476,7 +489,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
   // ---- what lint can see must be declared (every choice of values). A chart that says nothing, and need not, only
   // gets the warning below: a chart written before these keys stays valid.
   const reported = new Set<string>();
-  const declares = c.locality !== undefined || c.external !== undefined || o.mustDeclare;
+  const declares = !o.workedOut && (c.locality !== undefined || c.external !== undefined);
   for (const chosen of declares ? valueCombos(c) : []) {
     const here = services.filter(s => holds(s.when, chosen) && Array.isArray(s.phase));
     for (const u of netUses(c, chosen, o.executors)) {
@@ -496,12 +509,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
 
   // ---- the declared level
   const loc = c.locality;
-  if (loc === undefined) {
-    const floor = localityFloor(c, { executors: o.executors });
-    const msg = `say what it needs of the network: local, local-first or cloud${floor.level !== "local" ? ` (what it names makes it at least ${floor.level})` : ""}`;
-    if (o.mustDeclare) say("chart.locality-required", "locality", msg); else warn("chart.locality-required", "locality", msg);
-    return out;
-  }
+  if (loc === undefined) return out;
   if (!LOCALITIES.includes(loc as Locality)) { say("chart.locality", "locality", "local, local-first or cloud"); return out; }
   const declared = loc as Locality;
   const floor = localityFloor(c, { executors: o.executors });
@@ -532,7 +540,8 @@ export function externalWidenings(old: ChartLike, next: ChartLike): string[] {
   const out: string[] = [];
   const a = new Map(servicesOf(old).map(s => [s.id, s])), b = servicesOf(next);
   for (const s of b) {
-    const o = a.get(s.id);
+    // The same hosts under another id are the same service.
+    const o = a.get(s.id) ?? [...a.values()].find(x => (s.hosts ?? []).length > 0 && (s.hosts ?? []).every(h => (x.hosts ?? []).includes(h)));
     if (!o) { out.push(`service ${s.id}`); continue; }
     for (const h of s.hosts ?? []) if (!(o.hosts ?? []).includes(h)) out.push(`host ${s.id}:${h}`);
     for (const d of s.data ?? []) if (d !== "none" && !(o.data ?? []).includes(d)) out.push(`data ${s.id}:${d}`);

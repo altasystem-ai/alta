@@ -23,7 +23,7 @@ Enregistrer ce script sous `validate-file.mjs` :
 (tiré de l'exemple)
 ```
 
-Le lancer sur un chart dont la version n'est pas semver. Les deux premières commandes en fabriquent un, `broken.json`, à partir d'un nouveau chart :
+Le lancer sur un chart dont la version n'a pas trois nombres. Les deux premières commandes en fabriquent un, `broken.json`, à partir d'un nouveau chart :
 
 ```sh [Terminal]
 alta chart new my-agent --kind agent
@@ -32,9 +32,9 @@ node validate-file.mjs broken.json
 ```
 
 ```text [Sortie]
-broken.json › version: version: a semver version such as 0.1.0 (chart.version) [chart.version]
-  fix: Write a version such as `"0.1.0"`.
-  docs: https://docs.altasystem.ai/reference/errors#chart-version
+broken.json › version: version: three numbers, such as 1.0.0 (chart.core) [chart.core]
+  fix: Write what the message says at the place it names; the core page lists every field.
+  docs: https://docs.altasystem.ai/reference/errors#chart-core
 1 problem(s) in broken.json
 ```
 

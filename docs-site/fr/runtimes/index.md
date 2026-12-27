@@ -26,14 +26,14 @@ alta runtime list
 Un adaptateur est du code du dépôt Alta OS, un dossier par runtime sous `runtimes/<id>/`, relu comme toute liste fermée et jamais téléchargé. Il contient :
 
 - son **manifeste**, `runtime.json` : ce qu'est le runtime, les versions auxquelles il parle, où il tourne, le niveau de chaque capacité, les fournisseurs qu'il sait utiliser, les réparations qu'il fait, et lesquels de ses propres outils donnent chaque outil Alta ;
-- son code, `adapter.mjs`, qui répond à douze **verbes** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) et peut répondre à douze de plus (`observe`, `mcp.set`, les trois verbes des téléphones et les sept verbes de session), chaque entrée et chaque sortie en JSON ;
+- son code, `adapter.mjs`, qui répond à douze **verbes** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) et peut répondre à vingt-quatre de plus (`observe`, `mcp.set`, les trois verbes des téléphones, les deux des comptes, les sept verbes de session, les quatre verbes d'automatisation, les trois qui écoutent le runtime, les deux qui cherchent les compétences publiques et `runtime.keep`), chaque entrée et chaque sortie en JSON ;
 - ses tests, et son **chart de runtime** `runtime-<id>`, le chart de sorte `runtime` qui installe le runtime et prouve qu'il est en vie.
 
 Les exécuteurs et les vérifications qu'un chart nomme restent les mêmes listes fermées. Ceux qui agissent sur le runtime (`agent.create`, `automation.enable`, `channel.connect`, `runtime.recover`…) sont envoyés à l'adaptateur du runtime auquel le chart est lié. Le serveur résout tout ce dont un adaptateur a besoin (les fichiers de l'agent, son modèle, ses outils, ses compétences) et le lui envoie dans l'entrée du verbe : un adaptateur ne lit jamais les fichiers d'Alta. Le contrat complet est sur la [page de référence](/fr/runtimes/reference).
 
 ## Les capacités
 
-Une capacité est une chose qu'un chart peut demander à un runtime, dans une liste fermée de quatorze : `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`. Un runtime offre chacune à un **niveau** :
+Une capacité est une chose qu'un chart peut demander à un runtime, dans une liste fermée de quinze : `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`, `accounts`. Un runtime offre chacune à un **niveau** :
 
 | Niveau | Sens |
 |---|---|
@@ -110,13 +110,13 @@ L'étape d'accord dit le résultat en une ligne : « Point du matin tournera sur
 Rien, la plupart du temps. Quand il le faut :
 
 - `needs.runtime` restreint le choix : `{ "accept": ["openclaw"], "prefer": ["openclaw"], "why": {…} }`.
-- `requires.runtime` donne les versions avec lesquelles il marche : `{ "openclaw": ">=2026.11.0" }`.
-- `automations[].optional: true` laisse le chart s'installer sans cette automatisation sur un runtime qui ne sait pas lancer d'horaires.
-- Les `permissions.tools` d'un agent nomment des **outils Alta** (`fs.read`, `shell.run`, `web.browse`…), les mêmes mots sur tous les runtimes. Chaque adaptateur les traduit en ses propres outils. Un outil que le runtime ne sait donner qu'avec un outil interdit est laissé de côté, jamais élargi.
+- `requires.runtime`, dans l'extension du moteur, donne les versions avec lesquelles il marche : `{ "openclaw": ">=2026.11.0" }`.
+- `automations.<id>.optional: true`, dans la même extension, laisse le chart s'installer sans cette automatisation sur un runtime qui ne sait pas lancer d'horaires.
+- Les `tools` et `deny` d'un agent nomment des **outils Alta** (`fs.read`, `shell.run`, `web.browse`…), les mêmes mots sur tous les runtimes. Chaque adaptateur les traduit en ses propres outils. Un outil que le runtime ne sait donner qu'avec un outil interdit est laissé de côté, jamais élargi.
 - Un bloc au nom d'un runtime, `x-<id>`, garde ce que seul ce runtime sait faire (aujourd'hui une automatisation lancée par un fichier déclencheur, pour les charts d'Alta). Tout autre adaptateur l'ignore, donc un objet qui ne marche que par lui doit être facultatif.
 
 <NextSteps :items="[
   { title: 'Référence de l’adaptateur', text: 'Le manifeste, les verbes, les outils Alta, l’aiguillage.', link: '/fr/runtimes/reference', kind: 'reference' },
   { title: 'Écrire un adaptateur', text: 'alta runtime new, puis alta runtime test.', link: '/fr/runtimes/write-an-adapter', kind: 'guide' },
-  { title: 'Besoins', text: 'L’esprit et la messagerie, liés une fois et réutilisés.', link: '/fr/charts/concepts/needs', kind: 'concept' },
+  { title: 'Besoins', text: 'Le modèle et la messagerie, liés une fois et réutilisés.', link: '/fr/charts/concepts/needs', kind: 'concept' },
 ]" />

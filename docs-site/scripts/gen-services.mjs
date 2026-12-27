@@ -25,15 +25,15 @@ export const COMMANDS = [
   `alta template ${CHART}`,
   `alta template ${CHART} --local-only`,
 ];
-/** The edits of the guide: what the reader changes in chart.json at each step. */
-export const CHANNEL = { kind: "telegram" };
-export const TELEGRAM = {
-  id: "telegram", name: "Telegram",
-  purpose: { en: "The agent writes on Telegram.", fr: "L'agent écrit sur Telegram." },
-  hosts: ["api.telegram.org"], phase: ["run"], account: "free", data: ["messages"],
+/** The edits of the guide: what the reader changes in chart.json at each step, in the engine's extension or in the core. */
+export const ENGINE = "ai.altasystem.engine";
+export const SIGNINS = { github: { use: "signin.cli", args: { tool: "gh", flow: "device-code", hosts: "github.com" }, proof: { type: "signin", tool: "gh" }, why: { en: "To read the open pull requests.", fr: "Pour lire les demandes de fusion ouvertes." } } };
+export const GITHUB = {
+  id: "github", name: "GitHub",
+  purpose: { en: "The agent reads the open pull requests.", fr: "L'agent lit les demandes de fusion ouvertes." },
+  hosts: ["github.com", "api.github.com"], phase: ["run"], account: "free", signin: "github", data: ["identifiers"],
 };
-export const NEEDS = { mind: {}, channel: {} };
-export const NEED_CHANNEL = "need:channel";
+export const NEEDS = { channel: {} };
 
 const json = v => JSON.stringify(v, null, 2) + "\n";
 const ok = (r, where, code = 0) => { if (r.code !== code) throw new Error(`gen-services: ${where} exited ${r.code}, not ${code}:\n${r.out}`); return r.out; };
@@ -49,28 +49,26 @@ export function generate() {
     const args = i => COMMANDS[i].split(" ").slice(1);
     const out = {};
 
-    // 1. A chart that says local while it reaches the network.
-    write({ ...base, locality: "local" });
+    const withEngine = (engine, core = {}) => ({ ...base, ...core, requires: [ENGINE], extensions: { [ENGINE]: engine } });
+
+    // 1. A chart that says local while its agent searches the web.
+    write(withEngine({ locality: "local" }, { agent: { ...base.agent, tools: ["web.search"] } }));
     out[".generated/services/lint-local.txt"] = ok(alta(args(0), dir), "lint (local)", 1);
 
-    // 2. The agent talks on Telegram, named, and no service says so.
-    const withChannel = { ...base, agents: base.agents.map((a, i) => (i === 0 ? { ...a, channel: CHANNEL } : a)) };
-    write(withChannel);
-    out[".generated/services/lint-channel.txt"] = ok(alta(args(1), dir), "lint (channel)", 1);
-    out[".generated/services/channel.json"] = json({ channel: CHANNEL });
+    // 2. The owner signs in to GitHub, and the service written forgets a host the sign-in reaches.
+    write(withEngine({ signins: SIGNINS, external: { services: [{ ...GITHUB, hosts: ["api.github.com"] }] } }));
+    out[".generated/services/lint-signin.txt"] = ok(alta(args(1), dir), "lint (sign-in)", 1);
+    out[".generated/services/signin.json"] = json({ requires: [ENGINE], extensions: { [ENGINE]: { signins: SIGNINS } } });
 
     // 3. The service declared.
-    const declared = { ...withChannel, locality: "cloud", external: { services: [TELEGRAM] } };
-    write(declared);
+    write(withEngine({ signins: SIGNINS, external: { services: [GITHUB] } }));
     out[".generated/services/lint-ok.txt"] = ok(alta(args(2), dir), "lint (declared)");
-    out[".generated/services/telegram.json"] = json(TELEGRAM);
-    out[".generated/services/external.json"] = json({ locality: declared.locality, external: declared.external });
+    out[".generated/services/external.json"] = json({ external: { services: [GITHUB] } });
 
-    // 4. A channel need in place of the name and the service: the owner's own channel.
-    const needed = { ...base, needs: NEEDS, agents: base.agents.map((a, i) => (i === 0 ? { ...a, channel: NEED_CHANNEL } : a)) };
-    write(needed);
+    // 4. A channel need: the owner's own channel, with nothing to declare.
+    write({ ...base, needs: NEEDS });
     out[".generated/services/lint-need.txt"] = ok(alta(args(3), dir), "lint (need)");
-    out[".generated/services/needs.json"] = json({ needs: NEEDS, channel: NEED_CHANNEL });
+    out[".generated/services/needs.json"] = json({ needs: NEEDS });
 
     // 5. The install plan, with the owner's own choices, then with "100% local"; and the consent step's text.
     out[".generated/services/template.txt"] = ok(alta(args(4), dir), "template");

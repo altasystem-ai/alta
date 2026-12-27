@@ -1,7 +1,8 @@
 // The adapter hermes (runtimes/hermes/, docs/standards/alta-runtime-0.1.md §3) on the fake Hermes of tests/fakes/hermes,
 // every verb called through the dispatcher's call() (its input and its answer cross as JSON). A temporary home,
 // ALTA_SANDBOX=1: the real Hermes is never run, its real installer never downloaded.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { chartToQuests } from "../core/quests/from-chart";
 import { observeConformance } from "../core/runtimes/observe";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
@@ -19,6 +21,7 @@ Object.assign(process.env, sandboxEnv(home, { ALTA_HERMES: join(FAKES, "hermes")
 const R = await import("../server/runtimes/index.mjs" as any);
 const J = await import("../server/lib/jobs.mjs" as any);
 const AG = await import("../runtimes/hermes/lib/agent.mjs" as any);
+const CF = await import("../runtimes/hermes/lib/config.mjs" as any);
 const HH = join(home, ".hermes");
 const P = join(HH, "profiles", "brief");
 const call = (verb: string, input: any = {}, mode = "apply", ctx: any = {}) => R.call("hermes", verb, input, mode, ctx);
@@ -29,7 +32,7 @@ const jobs = (p = P) => JSON.parse(readFileSync(join(p, "cron", "jobs.json"), "u
 const mode = (f: string) => statSync(f).mode & 0o777;
 
 /** Hermes installed (its stamp, as the installer writes it), its gateway on (a live pid) or off. */
-function installed(gateway = true, version = "0.23.6") {
+function installed(gateway = true, version = "1.0.8") {
   mkdirSync(join(HH, "hermes-agent"), { recursive: true });
   writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: version }));
   if (gateway) writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "running", served_profiles: ["default"] }));
@@ -60,20 +63,20 @@ describe("describe and detect", () => {
     expect(m).toEqual(JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8")));
     expect(checkRuntime(m)).toEqual([]);
     expect(m).toMatchObject({ id: "hermes", chart: "runtime-hermes", local: true });
-    expect(m.capabilities).toMatchObject({ "exec.allowlist": "none", "multi-agent": "none", "permissions.tools": "assisted", skills: "assisted", "agent.files": "assisted" });
+    expect(m.capabilities).toMatchObject({ "exec.allowlist": "none", "multi-agent": "assisted", "permissions.tools": "assisted", skills: "assisted", "agent.files": "assisted" });
     expect(m.tools.always ?? []).toEqual([]);
     expect(m.tools.mcp).toBe("mcp__{server}__{tool}");
   });
   it("detect reads the install stamp and the gateway's state file: no program runs (no update check)", async () => {
     expect(await call("detect", {}, "check")).toMatchObject({ present: false });
     installed(false);
-    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "0.23.6", inRange: true, healthy: false });
+    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "1.0.8", inRange: true, healthy: false });
     writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "running" }));
     expect(await call("detect", {}, "check")).toMatchObject({ present: true, inRange: true, healthy: true });
     writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: 2 ** 22 + 7, gateway_state: "running" }));
     expect(await call("detect", {}, "check")).toMatchObject({ healthy: false });
-    installed(true, "0.24.1");
-    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "0.24.1", inRange: false });
+    installed(true, "1.1.0");
+    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "1.1.0", inRange: false });
     expect(hermesCalls()).toEqual([]);
     expect(R.helpers("hermes").installed()).toBe(true);
   });
@@ -91,7 +94,7 @@ describe("runtime.install", () => {
     for (let i = 0; i < 100 && J.jobState(r.job)?.running; i++) await new Promise(res => setTimeout(res, 50));
     expect(J.jobState(r.job)).toEqual({ running: false, ok: true });
     const seen = hermesCalls().map(c => `${c.bin} ${c.argv.join(" ")}`);
-    expect(seen).toContain("hermes-install --non-interactive --skip-computer-use");
+    expect(seen).toContain("hermes-install --non-interactive --skip-computer-use --commit a6a705983d77be85fa50121eb5f7768f4f6c321d");
     expect(seen).toContain("hermes gateway install --start-now");
     // idempotent: plan after apply says nothing to do, apply again runs nothing
     expect(await call("runtime.install", {}, "plan")).toMatchObject({ already: true, writes: [] });
@@ -99,6 +102,42 @@ describe("runtime.install", () => {
     expect(await call("runtime.install", {}, "apply")).toMatchObject({ ok: true, changed: false });
     expect(hermesCalls()).toEqual([]);
     expect(await call("runtime.install", {}, "check")).toEqual({ ok: true });
+  });
+  it("a Mac with no git: the card says Apple's window comes first, the install waits for the tools, then goes on; the window closed is said", async () => {
+    const end = async (job: string) => { for (let i = 0; i < 200 && J.jobState(job)?.running; i++) await new Promise(res => setTimeout(res, 50)); return J.jobState(job); };
+    process.env.ALTA_XCODE_SELECT = join(FAKES, "../apple/xcode-select");
+    try {
+      const card = await call("runtime.install", {}, "plan");
+      expect(card.command).toMatch(/^xcode-select --install; bash install\.sh/);
+      expect(card.body.fr).toContain("outils en ligne de commande d'Apple");
+      expect(card.body.fr).toContain("son icône est dans le Dock");
+      process.env.FAKE_APPLE_TOOLS = "closed";
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/their window was closed/) });
+      process.env.FAKE_APPLE_TOOLS = "none";
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/session must be open on its screen/) });
+      expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(false);
+      delete process.env.FAKE_APPLE_TOOLS;
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toEqual({ running: false, ok: true });
+      expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(true);
+    } finally { delete process.env.ALTA_XCODE_SELECT; delete process.env.FAKE_APPLE_TOOLS; }
+  });
+  it("the installer's download: a 429 is asked again, in the end said with what to do; a 404 is said at once", async () => {
+    const { download } = await import("../runtimes/hermes/lib/install.mjs" as any);
+    const answers: number[] = [];
+    let asked = 0;
+    const server = createServer((_req, res) => { asked++; res.statusCode = answers.shift() ?? 200; res.end("script"); });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+    const url = `http://127.0.0.1:${(server.address() as any).port}/install.sh`, waits = [5, 5];
+    try {
+      answers.push(429, 503);
+      expect(String(await download(url, { waits }))).toBe("script");
+      expect(asked).toBe(3);
+      answers.push(429, 429, 429);
+      await expect(download(url, { waits })).rejects.toThrow(/limits downloads for now \(429\), try again in a few minutes/);
+      asked = 0; answers.push(404);
+      await expect(download(url, { waits })).rejects.toThrow(/the answer was 404/);
+      expect(asked).toBe(1);
+    } finally { server.close(); }
   });
   it("present and in range without its gateway: only the gateway, in the turn (no job)", async () => {
     installed(false);
@@ -146,7 +185,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(hermesCalls()).toEqual([]);
     expect(jobs()).toHaveLength(1);
     expect(await call("check", { type: "agent", id: "brief" }, "check")).toMatchObject({ status: "pass" });
-    expect(await call("check", { type: "skill", id: "news", agent: "brief" }, "check")).toMatchObject({ status: "pass" });
+    expect(await call("check", { type: "skill", name: "news", agent: "brief" }, "check")).toMatchObject({ status: "pass" });
     expect(await call("check", { type: "automation", key: "brief", chart: "morning-brief", agent: "brief", enabled: false }, "check")).toMatchObject({ status: "pass" });
   });
   it("a change: the old file goes to the archive, the job is edited (never doubled), the toolsets follow", async () => {
@@ -175,7 +214,24 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(await call("agent.render", only, "check")).toEqual({ ok: true });
     expect(await call("agent.render", only, "plan")).toMatchObject({ already: true });
     expect(hermesCalls()).toEqual([]);
-    expect(await call("check", { type: "skill", id: "news" }, "check")).toMatchObject({ status: "pass" });
+    expect(await call("check", { type: "skill", name: "news" }, "check")).toMatchObject({ status: "pass" });
+  });
+  it("a skill whose script alone changed is given again; the servers of a config in YAML are read", async () => {
+    installed();
+    const dir = join(mkdtempSync(join(tmpdir(), "alta-hermes-skill-")), "news");
+    mkdirSync(join(dir, "scripts"), { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), "---\nname: news\n---\nRead the news.");
+    writeFileSync(join(dir, "scripts", "get.py"), "print(1)\n");
+    const only = { agent: "main", skills: [{ id: "news", dir }] };
+    expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
+    expect(await call("agent.render", only, "check")).toEqual({ ok: true });
+    writeFileSync(join(dir, "scripts", "get.py"), "print(2)\n");
+    expect(await call("agent.render", only, "check")).toEqual({ ok: false });
+    expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
+    expect(readFileSync(join(HH, "skills", "news", "scripts", "get.py"), "utf8")).toBe("print(2)\n");
+    writeFileSync(join(HH, "config.yaml"), "model:\n  default: qwen3:8b\nmcp_servers:\n  docs:\n    url: https://mcp.example.com\n    headers:\n      enabled: no\n  \"old-one\":\n    command: npx\n    enabled: false\nterminal:\n  cwd: /tmp\n");
+    expect(CF.cfgOf("main").mcp_servers).toEqual({ docs: { url: "https://mcp.example.com" }, "old-one": { enabled: false } });
+    expect(CF.cfgOf("main").terminal.cwd).toBe("/tmp");
   });
   it("the spec's other forms: the server's error, no tools (Hermes' default toolsets), a skill from Hermes' hub", async () => {
     installed();
@@ -209,13 +265,16 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     const m = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8"));
     expect(AG.toolsFor({ allow: [], deny: ["memory.use"] }, { ...m, tools: { ...m.tools, always: ["memory.use"] } }).unenforceable).toEqual(["memory.use"]);
     // an MCP tool takes Hermes' own name
-    // (the tools of Alta's own server are not in the map: this adapter registers no MCP server, so they are narrowed)
-    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff).toEqual({ docs: ["search"] });
-    expect(AG.toolsFor({ allow: ["knowledge.read", "thread.open"], deny: [] }, m).narrowed).toEqual(["knowledge.read", "thread.open"]);
+    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff.docs).toEqual(["search"]);
+    // the tools of Alta's own server are mapped: the ones not allowed are off, and nothing is narrowed
+    const own = AG.toolsFor({ allow: ["knowledge.read", "thread.open"], deny: [] }, m, "alta-3f9a0c71e2");
+    expect(own.narrowed).toEqual([]);
+    expect(own.mcpOff["alta-3f9a0c71e2"]).not.toContain("knowledge_read");
+    expect(own.mcpOff["alta-3f9a0c71e2"]).toContain("knowledge_write");
     // a unit of the server `alta` names the instance's own server (RenderInput.alta)
-    expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff).toEqual({ "alta-3f9a0c71e2": ["event_emit"] });
+    expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff["alta-3f9a0c71e2"]).toContain("event_emit");
   });
-  it("reads the real Hermes' YAML config (block lists, as v0.23.6 writes them) without a YAML library", async () => {
+  it("reads the real Hermes' YAML config (block lists, as v1.0.8 writes them) without a YAML library", async () => {
     installed();
     await call("agent.render", input(), "apply");
     const c = cfg();
@@ -223,7 +282,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
       "model:", `  default: ${c.model.default}`, "  provider: custom", "  base_url: http://192.168.64.1:11435/v1", "terminal:", `  cwd: ${c.terminal.cwd}`,
       "agent:", "  max_turns: 90", "  disabled_toolsets:", ...c.agent.disabled_toolsets.map((t: string) => `    - ${t}`), "  reasoning_effort: medium", "_config_version: 56", "",
     ].join("\n"));
-    expect(AG.cfgOf("brief")).toMatchObject({ model: { default: "qwen3:8b", provider: "custom" }, terminal: { cwd: join(P, "workspace") }, agent: { disabled_toolsets: c.agent.disabled_toolsets } });
+    expect(CF.cfgOf("brief")).toMatchObject({ model: { default: "qwen3:8b", provider: "custom" }, terminal: { cwd: join(P, "workspace") }, agent: { disabled_toolsets: c.agent.disabled_toolsets } });
     expect(await call("agent.render", input(), "check")).toEqual({ ok: true });
     expect(await call("agent.render", input(), "plan")).toMatchObject({ already: true });
   });
@@ -273,19 +332,53 @@ describe("bind", () => {
   it("mind local: an OpenAI-compatible endpoint in the profile's config; plan, apply, check", async () => {
     installed();
     await call("agent.render", input(), "apply");
-    const b = { kind: "mind", provider: "local", agent: "brief", args: { baseUrl: "http://192.168.64.1:11435/v1", model: "qwen3:8b", context: 65536 } };
+    const asked: any[] = [];
+    // Ollama as 0.40.25 answers: a model's own limit in /api/show, a variant made by /api/create.
+    let kind: "ollama" | "other" = "ollama", max = 131072;
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", d => { body += d; }).on("end", () => {
+        const a = body ? JSON.parse(body) : null;
+        asked.push([req.url, a]);
+        if (kind === "other") { res.statusCode = 404; return res.end("not found"); }
+        const known = a?.model === "qwen3:8b";
+        if (req.url === "/api/show" && !known) { res.statusCode = 404; return res.end("{}"); }
+        res.end(JSON.stringify(req.url === "/api/version" ? { version: "0.40.25" } : req.url === "/api/show" ? { model_info: { "qwen3.context_length": max } } : { status: "success" }));
+      });
+    });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+    const baseUrl = `http://127.0.0.1:${(server.address() as any).port}/v1`;
+    const b = { kind: "mind", provider: "local", agent: "brief", args: { baseUrl, model: "qwen3:8b", context: 65536 } };
     expect(await call("bind", b, "validate")).toEqual([]);
     expect((await call("bind", b, "plan")).writes).toEqual(["~/.hermes/profiles/brief/config.yaml"]);
     expect(await call("bind", b, "apply")).toEqual({ ok: true });
-    expect(cfg().model).toMatchObject({ provider: "custom", base_url: "http://192.168.64.1:11435/v1", default: "qwen3:8b", ollama_num_ctx: "65536" });
+    // The window is served only when the model carries it: a variant of the same weights.
+    expect(asked.at(-1)).toEqual(["/api/create", { model: "qwen3:8b-alta-65536", from: "qwen3:8b", parameters: { num_ctx: 65536 }, stream: false }]);
+    expect(cfg().model).toMatchObject({ provider: "custom", base_url: baseUrl, default: "qwen3:8b-alta-65536", context_length: "65536" });
     expect(await call("bind", { ...b, args: { ...b.args, context: 4096 } }, "validate")).toEqual([expect.stringMatching(/64000 tokens or more/)]);
     expect(await call("bind", b, "check")).toEqual({ ok: true });
+    // A model that cannot hold what Hermes needs is refused in words, and nothing is written.
+    max = 40960;
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen3:8b" } }, "apply")).toEqual({ ok: false, error: "qwen3:8b holds a conversation of 40960 tokens at most, and 64000 are needed: choose another model" });
+    expect(await call("bind", { ...b, args: { baseUrl, model: "absent" } }, "apply")).toEqual({ ok: false, error: "Ollama does not have the model absent: ollama pull absent" });
+    expect(cfg().model.default).toBe("qwen3:8b-alta-65536");
+    // Another server serves the window it was started with: the model as it is, that window beside it.
+    kind = "other";
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen", context: 80000 } }, "apply")).toEqual({ ok: true });
+    expect(cfg().model).toMatchObject({ default: "qwen", context_length: "80000" });
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen" } }, "apply")).toEqual({ ok: true });
+    expect(cfg().model.context_length).toBeUndefined();
+    await new Promise(r => server.close(r));
+    expect(await call("bind", b, "apply")).toEqual({ ok: false, error: `no model server answers at ${baseUrl.replace("/v1", "")}` });
+    // Another mind: nothing of the local model stays.
+    expect(await call("bind", { kind: "mind", provider: "codex", agent: "brief" }, "apply")).toEqual({ ok: true });
+    expect(cfg().model).toEqual({ provider: "openai-codex", default: "gpt-6.1-sol" });
     expect(await call("bind", { ...b, args: { baseUrl: "http://me:pw@host/v1" } }, "validate")).toEqual([expect.stringMatching(/no account/)]);
     expect(await call("bind", { kind: "mind", provider: "gemini" }, "validate")).toEqual([expect.stringMatching(/provider: claude, codex, local/)]);
   });
   it("the step a chart generates for a mind need (runtime.bind) works on Hermes: named Hermes, applied, proven by model { mind }", async () => {
     installed();
-    const chart = { schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs: { mind: {} },
+    const chart = { schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs: { mind: {} },
       agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }], parts: [], proofs: { ready: [] } } as any;
     for (const [mind, provider] of [["claude", "anthropic"], ["codex", "openai-codex"]] as const) {
       // Hermes provides the mind: the generated part is there, titled with Hermes' manifest title.
@@ -302,10 +395,67 @@ describe("bind", () => {
       expect((await call("bind", verbInput, "plan")).blocked).toBeUndefined();
       expect(await call("bind", verbInput, "apply")).toEqual({ ok: true });
       expect(cfg(HH).model.provider).toBe(provider);
+      // The model as Hermes' provider writes it: with the maker in front, Hermes puts a warning in each answer.
+      expect(cfg(HH).model.default).toBe(mind === "claude" ? "claude-opus-5-6" : "gpt-6.1-sol");
+      expect(await call("bind", verbInput, "check")).toEqual({ ok: true });
       // Its proof is answered by Hermes (never unverifiable), read only.
       expect(await call("check", step.check, "check")).toMatchObject({ status: "pass" });
     }
     expect(await call("check", { type: "model", mind: "gemini" }, "check")).toMatchObject({ status: "unverifiable" });
+  });
+  it("a chart's model on a profile that thinks with Claude: named as Hermes names it; the owner's own choice stays at a second bind", async () => {
+    installed();
+    const claude = { kind: "mind", provider: "claude" };
+    await call("bind", claude, "apply");
+    writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { provider: "anthropic", default: "claude-haiku-5-5" } }));
+    expect(await call("bind", claude, "apply")).toEqual({ ok: true });
+    expect(cfg(HH).model.default).toBe("claude-haiku-5-5");
+    const i = input({ model: "anthropic/claude-sonnet-5-5" });
+    expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+    expect(cfg().model.default).toBe("claude-sonnet-5-5");
+    expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+  });
+  it("a model or a .env that could not be read is not written over: the bind stops and says so", async () => {
+    installed();
+    const claude = { kind: "mind", provider: "claude" }, own = { model: { provider: "anthropic", default: "claude-haiku-5-5" } };
+    writeFileSync(join(HH, "config.yaml"), JSON.stringify(own));
+    for (const k of ["model.provider", "model.default"]) {
+      process.env.FAKE_HERMES_UNREAD = k;
+      try { expect(await call("bind", claude, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("did not answer") }); } finally { delete process.env.FAKE_HERMES_UNREAD; }
+      expect(cfg(HH)).toEqual(own);
+    }
+    // A .env that leads to itself: there, and not readable.
+    symlinkSync(".env", join(HH, ".env"));
+    expect(await call("bind", { kind: "channel", provider: "telegram", primary: true, args: { to: "8734062810" } }, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("could not be read") });
+    expect(lstatSync(join(HH, ".env")).isSymbolicLink()).toBe(true);
+  });
+  it("the model Hermes is set on wins over the default tier's, of the same maker only, and its change reaches the agent at the next render", async () => {
+    installed();
+    const set = (provider: string, model: string) => writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { provider, default: model } }));
+    const i = input({ model: "anthropic/claude-opus-5-6", modelDefault: true });
+    for (const model of ["claude-opus-5-5", "claude-sonnet-5-6"]) {
+      set("anthropic", model);
+      expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+      expect(cfg().model.default).toBe(model);
+      expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+    }
+    set("openai-codex", "gpt-6-astra");
+    expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+    expect(cfg().model.default).toBe("claude-opus-5-6");
+  });
+  it("an agent made before Claude is bound keeps its chart's model; another maker's mind gets the model Alta names", async () => {
+    installed();
+    const i = input({ model: "anthropic/claude-haiku-5-5" });
+    expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+    expect(cfg().model.default).toBe("anthropic/claude-haiku-5-5");
+    const bind = async (provider: string) => { const b = { kind: "mind", provider, agent: "brief" }; expect(await call("bind", b, "apply")).toEqual({ ok: true }); expect(await call("bind", b, "check")).toEqual({ ok: true }); };
+    await bind("claude");
+    expect(cfg().model).toMatchObject({ provider: "anthropic", default: "claude-haiku-5-5" });
+    expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+    await bind("codex");
+    expect(cfg().model.default).toBe("gpt-6.1-sol");
+    await bind("claude");
+    expect(cfg().model.default).toBe("claude-haiku-5-5");
   });
   it("mind claude with a key: the key goes to the profile's .env (mode 600), never argv, never the journal", async () => {
     installed();
@@ -341,6 +491,31 @@ describe("bind", () => {
     const ch = await call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check");
     expect(ch).toMatchObject({ status: "pass" });
     expect(JSON.stringify(ch)).not.toContain(token);
+    // Hermes' own word for the channel: still connecting is not connected; refused fails, with its code and not its message.
+    const said = async (platforms: any) => {
+      writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "running", platforms }));
+      return call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check");
+    };
+    expect(await said({ "brief:telegram": { state: "retrying", error_code: "adapter_unavailable" } })).toMatchObject({ status: "unverifiable", detail: expect.stringContaining("connecting Telegram for brief (adapter_unavailable)") });
+    expect(await said({ telegram: { state: "connected" } })).toMatchObject({ status: "unverifiable" });
+    const bad = await said({ "brief:telegram": { state: "fatal", error_code: "invalid_token", error_message: `refused ${token}` } });
+    expect(bad).toMatchObject({ status: "fail", detail: expect.stringContaining("(invalid_token)") });
+    expect(JSON.stringify(bad)).not.toContain(token);
+    // As the real one on a refused token: the whole gateway says `degraded`, and still serves its agents and other channels.
+    const degraded = async (platforms: any, more: any = {}) => {
+      writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "degraded", exit_reason: null, platforms, ...more }));
+      return call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check");
+    };
+    const fatal = { state: "fatal", error_code: "telegram_auth_error", error_message: `refused ${token}`, needs_attention: false, writer_pid: process.pid };
+    expect(await degraded({ "brief:telegram": fatal })).toMatchObject({ status: "fail", detail: expect.stringContaining("(telegram_auth_error)") });
+    expect(await call("check", { type: "runtime", state: "alive" }, "check")).toMatchObject({ status: "pass" });
+    expect(await degraded({ telegram: fatal, "brief:telegram": { state: "connected", writer_pid: process.pid } })).toMatchObject({ status: "pass" });
+    // A line left by a gateway that ended says nothing of this one; a gateway its watchdog stops, or that starts, is not up.
+    expect(await degraded({ "brief:telegram": { ...fatal, writer_pid: 2 ** 22 + 7 } })).toMatchObject({ status: "unverifiable", detail: expect.stringContaining("is connecting") });
+    for (const st of [{ exit_reason: "loop_wedged" }, { gateway_state: "starting" }]) {
+      expect(await degraded({}, st)).toMatchObject({ status: "unverifiable", detail: expect.stringContaining("starting or stopping") });
+      expect(await call("check", { type: "runtime", state: "alive" }, "check")).toMatchObject({ status: "fail", detail: expect.stringContaining("starting or stopping") });
+    }
     // a second token replaces the line, never a second line
     await call("bind", b, "apply", { secrets: { token: "999:other" } });
     expect(readFileSync(join(P, ".env"), "utf8").match(/TELEGRAM_BOT_TOKEN=/g)).toHaveLength(1);
@@ -455,16 +630,16 @@ describe("checks and the verbs not done yet", () => {
     expect(await call("check", { type: "runtime", id: "openclaw" }, "check")).toMatchObject({ status: "unverifiable" });
     expect(await call("check", { type: "model" }, "check")).toMatchObject({ status: "unverifiable" });
   });
-  it("runtime.update, config.set, read: not yet, nothing run", async () => {
+  it("config.set, read: not yet, nothing run", async () => {
     installed();
-    for (const v of ["runtime.update", "config.set", "read"]) {
+    for (const v of ["config.set", "read"]) {
       expect(await call(v, {}, "apply"), v).toEqual({ ok: false, error: "not yet" });
       expect((await call(v, {}, "plan")).blocked, v).toBeTruthy();
     }
     expect(hermesCalls()).toEqual([]);
   });
   it("the fakes: only files of tests/fakes run", () => {
-    expect(readdirSync(FAKES).sort()).toEqual(["hermes", "install"]);
+    expect(readdirSync(FAKES).sort()).toEqual(["acp.mjs", "hermes", "install", "plugin-host.py"]);
   });
 });
 
@@ -580,17 +755,17 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     const up = { ...owner, revision: 3 };
     expect((await call("agent.render", { ...only, owner: up }, "plan")).writes).toEqual(["~/.hermes/alta-owner.json"]);
   });
-  it("the conformance charts: after hello and clock are rendered, observe shows what expect.json says (drill: blocked on Hermes)", async () => {
+  it("the conformance charts: once each is rendered, observe shows what expect.json says", async () => {
     installed();
     const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
     const want = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/expect.json"), "utf8")).observe.after;
     const state = join(home, ".local/state/alta");
     const lines: string[] = [];
-    for (const c of ["hello", "clock"]) {
+    for (const c of ["hello", "clock", "drill"]) {
       mkdirSync(join(state, "charts", c), { recursive: true });
       writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision: 2, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
         installedAt: "2026-12-07T00:00:00Z", conditions: {}, folder: join(ROOT, "runtimes/conformance", c) }));
-      const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8"));
+      const chart = chartAt(join(ROOT, "runtimes/conformance", c, "chart.json"));
       for (const a of chart.agents) {
         const i = renderInput({ chart: c, agent: a.id });
         for (const f of i.files) lines.push(...f.text.split("\n").map((l: string) => l.trim()).filter((l: string) => l.length > 24));

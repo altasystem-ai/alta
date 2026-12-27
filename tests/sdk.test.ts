@@ -62,7 +62,7 @@ describe("the SDK carries core/ as it is", () => {
     const cases: [unknown, protocol.Kind | undefined][] = [
       [{ schema: "alta.game/0.1" }, "game"], [{ schema: "alta.game/0.2" }, "game"], [{ schema: "alta.quests/0.2" }, "quests"],
       [{ schema: "alta.onboarding/0.1" }, "onboarding"], [{ schema: "alta.cinematics/0.1" }, "cinematics"], [{ schema: "alta.universe/0.1" }, "universe"],
-      [{ schema: "alta.chart/0.1" }, "chart"], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
+      [{ schema: "alta.chart/0.2" }, "chart"], [{ schema: "alta.chart/0.1" }, "chart"], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
       [{ schema: "alta.catalog/0.1" }, undefined],
       [{ schema: "alta.weather/9" }, undefined], [{}, undefined], [null, undefined],
     ];
@@ -370,6 +370,7 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
     for (const e of sdk.executorTable()) expect(e.does.length, e.id).toBeGreaterThan(20);
     expect(sdk.executorParams("agent.render-main")).toEqual([{ name: "name", kind: "text", required: true, max: 40, pattern: MAIN_NAME_PATTERN }]);
     expect(sdk.executorParams("channel.connect")).toEqual([{ name: "channel", kind: "choice", required: true, values: ["telegram", "whatsapp", "slack", "discord"] }, { name: "token", kind: "secret", required: false }, { name: "app_token", kind: "secret", required: false },
+      { name: "owner", kind: "text", required: false, max: 24, pattern: "^[UW][A-Z0-9]{5,20}$" },
       { name: "space", kind: "text", required: false, pattern: "^[a-z][a-z0-9-]{1,31}$" }, { name: "talk", kind: "text", required: false, pattern: "^[a-z][a-z0-9-]{0,31}$" }]);
     expect(sdk.executorParams("shell.run")).toBeUndefined();
     // The check types: the protocol's list, less `script` (a bridge, never written by an author), then the game's

@@ -42,30 +42,36 @@ export const BASE_PHASES: readonly TablePhase[] = [
 ];
 
 /**
- * The six parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+ * The eight parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
  * engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
  * (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
  */
 export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> = {
   machine: [
     phase("settings", "Name and power settings", "Nom et alimentation", 0.5),
-    phase("tools", "Command line tools", "Outils en ligne de commande", 4),
-    phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
-    ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
-      "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),
+    ofRuntime("runtime", n => n, "The agents' program", "Le programme des agents", 2),
     phase("commands", "Alta's commands and skills", "Commandes et compétences d'Alta", 0.5),
   ],
   mind: [
     phase("model", "Its model", "Son modèle", 1),
     // R3 and R4 install and sign in Claude Code only for the Claude mind (the engine's default).
     when(phase("claude", "Claude Code", "Claude Code", 1), "model", ["claude"]),
-    // R7 waits for the local model's download when the mind is local: the engine's percentage moves it.
-    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for the agents", "Le modèle, réglé pour les agents", 5),
+    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for the agents", "Le modèle, réglé pour les agents", 2),
+    // R7 waits for the local model's download when the mind is local: by far the longest, moved by the engine's percentage.
+    when(phase("download", "Downloading the AI", "Téléchargement de l'IA", 40), "model", ["local"]),
     phase("agent", "The main agent and its service", "L'agent principal et son service", 1),
     phase("test", "A test question", "Une question d'essai", 1),
+    // A model of this machine reads the agent's first words in seconds or in minutes: the page says it can be long.
+    when(phase("answer", "A test question, sometimes several minutes", "Une question d'essai, parfois plusieurs minutes", 3), "model", ["local"]),
+    when(phase("speed", "Measuring how fast it answers, sometimes several minutes", "Mesure de sa vitesse, parfois plusieurs minutes", 3), "model", ["local"]),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
     phase("onepassword", "1Password, if it was chosen", "1Password, s'il a été choisi", 0.2),
+  ],
+  tools: [
+    phase("packages", "Command line tools", "Outils en ligne de commande", 4),
+    phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
+    ofRuntime("app", n => t(`The ${n.en} app`, `L'app ${n.fr}`), "The agents' desktop app", "L'app de bureau des agents", 2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
@@ -87,7 +93,21 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("boards", "Task boards", "Tableaux de tâches", 0.5),
     phase("automations", "The automations", "Les automatisations", 1),
   ],
+  upkeep: [
+    // S6 downloads the model: the engine's percentage moves it. With a cloud embeddings provider there is none.
+    phase("model", "Downloading the memory's model (5.2 GB)", "Téléchargement du modèle de la mémoire (5,2 Go)", 20),
+    phase("autopilot", "The memory's maintenance", "L'entretien de la mémoire", 0.5),
+  ],
 };
+
+/**
+ * One module installed (`workflow.install`): the same part of the engine, whose boards and automations are checked again
+ * after it. The page says the module, then its end: never the names of what that part does for the others.
+ */
+export const MODULE_INSTALL_PHASES: readonly TablePhase[] = [
+  phase("module", "Installing its files", "Installation de ses fichiers", 8),
+  phase("finish", "The last checks", "Les dernières vérifications", 2),
+];
 
 /** A fresh start (engine/scripts/install/alta-fresh-start apply), by its stages F1 to F5. */
 export const FRESH_START_PHASES: readonly TablePhase[] = [
@@ -104,15 +124,30 @@ export const PKG_PHASES: readonly TablePhase[] = [
   phase("install", "Installing", "Installation", 1),
 ];
 
+/**
+ * `channel.connect` for WhatsApp: the runtime's plugin added when it is missing (about a minute, once), the account closed
+ * to everyone but its owner, the QR code asked, then the scan, which waits for a person. The other channels connect in a
+ * few seconds and have no phase.
+ */
+export const WHATSAPP_PHASES: readonly TablePhase[] = [
+  phase("plugin", "The WhatsApp plugin", "L'extension WhatsApp", 6),
+  phase("close", "Closed to the contacts and the groups", "Fermé aux contacts et aux groupes", 1),
+  phase("code", "The QR code", "Le QR code", 1),
+  phase("scan", "The phone's scan", "Le scan du téléphone", 2),
+].map(p => when(p, "channel", ["whatsapp"]));
+
 /** `ollama pull`: the layers with their percentage, then "verifying sha256 digest" and "writing manifest". */
 export const MODEL_PULL_PHASES: readonly TablePhase[] = [
   phase("download", "Downloading the model", "Téléchargement du modèle", 9),
   phase("verify", "Checking the download", "Vérification du téléchargement", 1),
 ];
 
+/** The `download` script of a module: its "downloading <what>: N%" lines. */
+export const MODULE_DOWNLOAD_PHASES: readonly TablePhase[] = [phase("download", "Downloading", "Téléchargement", 1)];
+
 /**
  * The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
- * started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+ * started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
  */
 export const RUNTIME_PHASES: readonly TablePhase[] = [
   phase("program", "The program", "Le programme", 4),

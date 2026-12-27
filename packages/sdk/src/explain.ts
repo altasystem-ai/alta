@@ -30,10 +30,10 @@ export interface Problem {
 
 /** The specification of each kind of document, and of a few topics. An app adds its kinds' (`registerExplain`). */
 export const GUIDES: Record<string, string> = {
-  chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
+  chart: "docs/standards/alta-chart-0.2.md", catalog: "docs/standards/alta-chart-extensions-0.2.md", license: "docs/standards/alta-chart-extensions-0.2.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
   spaces: "docs/standards/alta-spaces-0.1.md",
-  flow: "docs/standards/alta-flow-0.1.md", decisions: "docs/standards/alta-decisions-0.1.md", agreements: "docs/standards/alta-decisions-0.1.md", thread: "docs/standards/alta-thread-0.1.md", dashboard: "docs/standards/alta-dashboard-0.1.md", app: "docs/standards/alta-app-0.1.md", profile: "docs/standards/alta-knowledge-0.1.md", document: "docs/standards/alta-knowledge-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
+  flow: "docs/standards/alta-flow-0.1.md", decisions: "docs/standards/alta-decisions-0.1.md", agreements: "docs/standards/alta-decisions-0.1.md", thread: "docs/standards/alta-thread-0.1.md", dashboard: "docs/standards/alta-dashboard-0.1.md", memory: "docs/standards/alta-memory-0.2.md", app: "docs/standards/alta-app-0.1.md", profile: "docs/standards/alta-knowledge-0.1.md", document: "docs/standards/alta-knowledge-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md", steps: "docs/standards/runs-routes-checks.md",
 };
 /** The page of the rules of Alta OS's extension of a chart (`os.*`, core/os/extension.ts). */
@@ -96,7 +96,7 @@ export const STEP_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): signin check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.tool"), rule: "check.signin", guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): signin\.cli (tool|flow|hosts|token|proof)\b/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3] === "proof" ? "check" : `run.args.${m[3]}`), rule: `signin.${m[3]}`, guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): model check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.mind"), rule: "check.model", guide: GUIDES.signin })],
-  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|database|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
+  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|memory|rerank|flow-secret|database|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
   [/^([^\s/:]+)\/([^\s:]+): selector is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "selector"), rule: "step.selector" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],
@@ -143,6 +143,7 @@ const LICENSE_RULES: Rule[] = [
 /** The rule of a problem about one version of an index entry, from the words of checkIndex (core/charts/index-format.ts). */
 const indexVersionRule = (msg: string): [string, string] => {
   const f = /^(\w+)/.exec(msg)?.[1] ?? "";
+  if (/^plugin/.test(msg)) return ["index.plugin", "plugin"];
   if (/^(archive)/.test(msg)) return ["index.archive", "archive"];
   if (/^source/.test(msg)) return ["index.source", "source"];
   if (/^digest/.test(msg)) return ["index.digest", "digest"];
@@ -204,6 +205,10 @@ const DECISIONS_RULES: Rule[] = [
 const THREAD_RULES: Rule[] = [
   [/^(\S*): .* \((thread\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "thread" ? c.base : at(c, m[1]), rule: m[2] })],
 ];
+/** A memory: "<field>: <message> (memory.<rule>)", "memory" for the whole (core/memory/memory.ts). */
+const MEMORY_RULES: Rule[] = [
+  [/^(\S*): .* \((memory\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "memory" ? c.base : at(c, m[1]), rule: m[2] })],
+];
 /** A dashboard's manifest: "<field>: <message> (dashboard.<rule>)", "dashboard" for the whole (core/dashboards/dashboard.ts). */
 const DASHBOARD_RULES: Rule[] = [
   [/^(\S*): .* \((dashboard\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "dashboard" ? c.base : at(c, m[1]), rule: m[2] })],
@@ -238,7 +243,7 @@ const APP_RULES: Rule[] = [[/\((app\.[a-z-]+)\)$/, (m, c) => ({ field: at(c, /^(
 const KNOWLEDGE_RULES: Rule[] = [[/^(\S*): .* \(((?:profile|document)\.[a-z-]+)\)$/s, (m, c) => ({ field: ["profile", "header", "body"].includes(m[1]) ? c.base : at(c, m[1]), rule: m[2] })]];
 
 const TABLES: Record<string, Rule[]> = {
-  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, spaces: SPACES_RULES, decisions: DECISIONS_RULES, agreements: DECISIONS_RULES, thread: THREAD_RULES, dashboard: DASHBOARD_RULES, flow: FLOW_RULES, app: APP_RULES,
+  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, spaces: SPACES_RULES, decisions: DECISIONS_RULES, agreements: DECISIONS_RULES, thread: THREAD_RULES, dashboard: DASHBOARD_RULES, memory: MEMORY_RULES, flow: FLOW_RULES, app: APP_RULES,
   profile: KNOWLEDGE_RULES, document: KNOWLEDGE_RULES, unknown: [],
 };
 

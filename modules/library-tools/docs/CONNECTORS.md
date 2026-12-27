@@ -2,6 +2,8 @@
 
 A **connector** (called a *channel* in the code) is one Python file that teaches `library-fetch` how to find books in one source and fetch one file from it. The core takes care of the rest: config, ranking, caching search results, the licence gate, DRM detection, where files land, `source.json`, the purchase limits and the spend log.
 
+New to this? The tutorial [Write a book connector](https://docs.altasystem.ai/charts/guides/library-connector) goes from an empty file to a first book, and holds a prompt that asks an agent to do it. This page is the reference.
+
 This guide is written for humans and for agents. An agent that follows it end to end should produce a connector that passes `library-fetch contract`.
 
 ## 1. Where connectors live
@@ -129,11 +131,13 @@ A paid connector returns candidates with a `price` and implements `purchase()`. 
 | `get` refuses every paid candidate | core |
 | `buy` requires `--max <amount> <CURRENCY>` and `purchase.monthly_cap` in config | core |
 | Refuse on currency mismatch, quoted price > max, or month total + price > cap | core |
-| Log `attempt`, then `bought` or `failed`, to `$ALTA_LIBRARY_STATE/spend.jsonl` | core |
+| Log `attempt`, then `bought`, `refused` (nothing was paid) or `unknown`, to `$ALTA_LIBRARY_STATE/spend.jsonl` | core |
+| Count in the monthly cap what was bought, and the quoted price of each purchase whose end is not known | core |
+| **Raise `NotBought` when it is sure nothing was paid**; any other error (a timeout after the order) is `unknown` | connector, inside `purchase()` |
 | **Re-quote the live price and abort if it exceeds `max_price`** | connector, inside `purchase()` |
 | Place **one** order, download **one** file into `dest` | connector |
 | Return `{"file", "order_id", "amount", "currency"}` | connector |
-| Warn if the receipt amount exceeds the cap; file it with `order_id` and `paid` in `source.json` | core |
+| Warn if the receipt amount exceeds `--max` or is in another currency; file it with `order_id` and `paid` in `source.json` | core |
 | **Human approval of every `library-fetch buy` command** | agent runtime (exec approval policy) |
 
 Approval belongs to the runtime. In OpenClaw, set the exec approval policy so that any command matching `library-fetch buy*` asks the owner, while `search`, `get` and `buy --dry-run` stay free. An agent may propose a buy with `--dry-run`. It must never complete one alone, even if it passes `--max` itself.
@@ -176,4 +180,4 @@ A core connector also needs an offline unit test in `library_fetch/selftest.py` 
 - [ ] No secret, account email, device id or personal path in the file. Secrets are referenced by name only.
 - [ ] `available()` makes no network call. `fetch()` writes one file inside `dest` only.
 - [ ] Paid: `purchase()` re-quotes and aborts above `max_price`; one order per call; buy is gated by approval in your runtime.
-- [ ] Core only: added to `ALL` in `channels/__init__.py`, has a selftest, and has a line in README "Core connectors".
+- [ ] Core only: added to `ALL` in `channels/__init__.py`, has a selftest, and its hosts are in `external.services` (`book-sources`) of `modules/library/chart.json`.

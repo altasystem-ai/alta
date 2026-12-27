@@ -141,6 +141,20 @@ describe("an update, from the check to the swap", () => {
     expect(opts.detached).toBe(true);
   });
 
+  it("an app that did not quit: the update is ready again and says so, and the next press starts the swap again", async () => {
+    releases = [withDownload("0.2.7")];
+    const { u, calls } = updater({ quitWithinMs: 20 });
+    await u.check();
+    await u.download();
+    await u.wait();
+    expect(u.install().state).toBe("installing");
+    await expect.poll(() => u.state().state).toBe("ready");
+    expect(u.state()).toMatchObject({ canInstall: true, error: { code: "no-quit" } });
+    expect(u.install()).toMatchObject({ state: "installing", error: null });
+    expect(calls.spawn).toHaveLength(2);
+    expect(calls.quit).toBe(2);
+  });
+
   it("refuses a download whose sha256 is not the published one, and keeps nothing of it", async () => {
     releases = [withDownload("0.2.7")];
     served = Buffer.from(DMG.toString().replace("real", "fake"));
@@ -196,6 +210,24 @@ describe("an update, from the check to the swap", () => {
     const s = await u.check();
     expect(s.state).toBe("error");
     expect(s.error?.code).toBe("network");
+  });
+
+  it("a check of the server's own that fails says nothing; the one a person asked for says it, joined or not", async () => {
+    releases = [withDownload("0.2.7")];
+    let down = true;
+    const { u } = updater({ fetchFn: (async (x: string, init?: RequestInit) => { if (down) throw new Error("offline"); return fakeFetch(x, init); }) as typeof fetch });
+    expect(await u.check({ own: true })).toMatchObject({ state: "idle", error: null, checkedAt: null });
+    // A press while the server's own check runs: one check, whose failure is said.
+    const [, pressed] = await Promise.all([u.check({ own: true }), u.check()]);
+    expect(pressed).toMatchObject({ state: "error", error: { code: "network" } });
+    // What a press was told stays until a check succeeds.
+    expect(await u.check({ own: true })).toMatchObject({ state: "error", error: { code: "network" } });
+    down = false;
+    expect(await u.check({ own: true })).toMatchObject({ state: "available", error: null });
+    down = true;
+    // Two checks at once keep the version already found.
+    await Promise.all([u.check(), u.check()]);
+    expect(u.state()).toMatchObject({ state: "available", latest: { version: "0.2.7" } });
   });
 
   it("removes the downloads of versions that are not newer", () => {

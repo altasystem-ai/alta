@@ -1,7 +1,7 @@
 // Executors setup.alta-plan, setup.alta-apply and setup.alta-check: one part of the Alta install at a time, through
 // the engine's own command (engine/STEPS.md):
 //
-//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E] [--database D]
+//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E] [--rerank R] [--database D]
 //             [--answers FILE]
 //
 // - The plan card of every one of them is the part's `plan` (read only, no paid call): what will be done, what is
@@ -17,6 +17,9 @@
 // - apply streams: alta-step passes each report line on as alta-bootstrap prints it, so the progress moves during the
 //   part, not at its end.
 //
+// - The part upkeep downloads the memory's model (an hour on a slow network): its apply goes on as a job (../lib/jobs.mjs),
+//   so the machine is free for every other action meanwhile. The engine lets its own lock go during the download too.
+//
 // Secrets (apply only, way `page`): the agents part needs the Telegram bot token to create the agents' topics (engine
 // need `telegram_bot_token`). The need becomes a `secret` field of the card; the value comes with the agreement as the
 // run's one-time Buffer (`ctx.secret("telegram_token")`) and goes to `alta-step --secrets-stdin` as one JSON line on its
@@ -27,13 +30,17 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, phaseOfStep, stepOfLine } from "./alta.mjs";
+import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, partWords, phaseOfLine, phaseOfStep, stepOfLine } from "./alta.mjs";
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
+import { startJob } from "../lib/jobs.mjs";
 import { ownerSetup } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
+import { layModules, modulesInstalled } from "../lib/module-files.mjs";
+import { trimmed } from "../lib/secrets.mjs";
+import { forget as forgetAutomations } from "../lib/automations-follow.mjs";
 
 const N = await core("charts/needs.ts");
 
@@ -48,9 +55,18 @@ export function tokenKept() {
 }
 
 export const MODES = { "setup.alta-plan": "plan", "setup.alta-apply": "apply", "setup.alta-check": "check" };
-const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
+const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "remarkable-channel", "flows-inngest", "library", "email"];
 const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
+/** The parts whose apply goes on as a job, and how long a short one is waited for before it does. */
+export const JOB_PARTS = ["upkeep"];
+/**
+ * An apply that finds another one going (the engine takes one at a time, and refuses the second before it writes
+ * anything) is tried again until that one ends, every few seconds and at most this long (shorter in tests).
+ */
+const BUSY_POLL_MS = Number(process.env.ALTA_BUSY_POLL_MS) || 5000;
+const BUSY_WAIT_MS = Number(process.env.ALTA_BUSY_WAIT_MS) || 15 * 60_000;
+const JOB_AFTER_MS = 1500;
 
 /**
  * The channel the agents part sets up: the step's own, else the channel the machine is bound to (alta-chart §4a): the
@@ -66,7 +82,7 @@ export function channelOf(a) {
   return N.provider(id)?.word ?? "none";
 }
 
-/** The apps the machine part installs, as the engine names them: Chrome and Obsidian (`apps`), Tailscale (`remote`). */
+/** The apps the tools part installs, as the engine names them: Chrome and Obsidian (`apps`), Tailscale (`remote`). */
 export const appsOf = a => [...(a?.apps === false || a?.apps === "false" ? [] : ["google-chrome", "obsidian"]), ...(a?.remote === false || a?.remote === "false" ? [] : ["tailscale-app"])];
 
 /** The engine's argv after the program (and alta-step's own path when Python runs it). */
@@ -78,8 +94,10 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   const channel = channelOf(a);
   if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
+  if (a.rerank) v.push("--rerank", a.rerank);
+  if (a.slow) v.push("--slow", a.slow);
   if (a.database) v.push("--database", a.database);
-  if (a.part === "machine" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
+  if (a.part === "tools" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
   if (answersFile) v.push("--answers", answersFile);
   if (secrets) v.push("--secrets-stdin");
   return v;
@@ -93,7 +111,6 @@ export const SECRET_ARGS = {
   telegram_token: { part: "agents", name: () => "TELEGRAM_BOT_TOKEN" },
 };
 const plain = b => b >= 0x21 && b <= 0x7e && b !== 0x22 && b !== 0x5c;   // no space, quote or backslash: JSON as is
-const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
 
 /**
  * The secrets of the run for this part as JSON lines (a Buffer, built without any string of the value), or null; the
@@ -107,10 +124,7 @@ export function secretLines(a, ctx) {
     const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
     taken.push(buf);
     if (spec.part !== a.part) continue;
-    let st = 0, e = buf.length;
-    while (st < e && isSpace(buf[st])) st++;
-    while (e > st && isSpace(buf[e - 1])) e--;
-    const v = buf.subarray(st, e);
+    const v = trimmed(buf);
     if (v.length < 8 || v.length > 4096 || !v.every(plain)) return { taken, error: `${arg}: this does not look like a key (one line of letters, digits and signs)` };
     parts.push(Buffer.from(`{"name":"${spec.name(a)}","value":"`), v, Buffer.from(`"}\n`));
   }
@@ -144,7 +158,9 @@ function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
   if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
-  if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "machine") p.push("apps and remote belong to the machine part");
+  if (a.slow && (a.part !== "mind" || a.model !== "local")) p.push("slow belongs to the mind part, with the model local");
+  if (a.rerank && a.part !== "memory") p.push("rerank belongs to the memory part");
+  if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "tools") p.push("apps and remote belong to the tools part");
   if (a.database && a.part !== "memory") p.push("database belongs to the memory part");
   if (a.with) {
     const ids = a.with.split(",");
@@ -165,15 +181,19 @@ const t2 = (en, fr) => ({ en, fr });
 
 /**
  * What the card of the part memory adds about its embeddings (RFC 0005, "Compatibility"): another provider indexes the
- * whole memory again, and a cloud one is paid by the account of its key. Null for another part.
+ * whole memory again, and a cloud one is paid by the account of its key; and about its ranking (RFC 0066), which sends
+ * each search and never indexes anything again. Null for another part.
  */
 export function embeddingsWords(a) {
   if (a?.part !== "memory") return null;
   const p = N.providersOf("embeddings").find(x => x.word === a.embeddings);
   const again = t2("When the way the memory is indexed changes, the whole memory is indexed again.", "Quand la façon d'indexer la mémoire change, toute la mémoire est indexée à nouveau.");
-  if (!p || p.local || !p.service) return again;
-  return t2(`${again.en} With ${p.service.name}, the text of its pages goes to ${p.service.name} and the indexing costs money, paid by the account of the key.`,
-    `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.`);
+  const r = N.providersOf("rerank").find(x => x.word === a.rerank);
+  const ranked = r?.service ? t2(` ${r.service.name} ranks what the memory finds: each search and the excerpts to rank go to ${r.service.name}, paid by the account of the key.`,
+    ` ${r.service.name} classe ce que la mémoire trouve : chaque recherche et les extraits à classer partent chez ${r.service.name}, payé par le compte de la clé.`) : t2("", "");
+  if (!p || p.local || !p.service) return t2(again.en + ranked.en, again.fr + ranked.fr);
+  return t2(`${again.en} With ${p.service.name}, the text of its pages goes to ${p.service.name} and the indexing costs money, paid by the account of the key.${ranked.en}`,
+    `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.${ranked.fr}`);
 }
 /** Runs alta-step once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
 /**
@@ -187,7 +207,7 @@ async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   return withAnswers(a, async file => {
     const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin, env: await engineEnv() });
     const j = lastJson(r.stdout);
-    if (!j || j.schema !== "alta.step/1") {
+    if (!j || j.schema !== "alta.step/1" || ((r.timedOut || r.aborted) && j.status !== "ok")) {
       return { status: "engine", exit: r.code, steps: [], needs: [], missing: [], summary: {}, error: r.timedOut ? "the install took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-step exited ${r.code}`) };
     }
     return j;
@@ -200,6 +220,9 @@ const clean = l => ({ kind: String(l?.kind ?? "NOTE").slice(0, 8), where: String
 export function view(j, a) {
   const steps = (Array.isArray(j.steps) ? j.steps : []).slice(0, 120).map(clean);
   const count = k => steps.filter(s => s.kind === k).length;
+  // An engine that could not do its work says why on its last FAIL line: the card and the page show it.
+  const why = ["engine", "usage"].includes(j.status) && Array.isArray(j.steps) ? j.steps.filter(s => s?.kind === "FAIL").at(-1) : null;
+  const error = j.error ? String(j.error).slice(0, 300) : why ? clean(why).text : "";
   return {
     part: a.part, status: j.status, exit: j.exit,
     words: STATUS_WORDS[j.status] ?? STATUS_WORDS.engine,
@@ -210,7 +233,7 @@ export function view(j, a) {
     needs: (Array.isArray(j.needs) && j.needs.length ? j.needs : j.need ? [j.need] : []).slice(0, 12).map(n => mapNeed(n, { model: a.model })),
     ask: (Array.isArray(j.ask) ? j.ask : []).slice(0, 12).map(x => ({ key: String(x?.key ?? ""), question: String(x?.question ?? "").slice(0, 200), default: x?.default == null ? null : String(x.default).slice(0, 120) })),
     missing: Array.isArray(j.missing) ? j.missing.filter(p => PARTS.includes(p)) : [],
-    ...(j.error ? { error: String(j.error).slice(0, 300) } : {}),
+    ...(error ? { error } : {}),
   };
 }
 
@@ -228,12 +251,6 @@ export function failLead(v) {
   };
 }
 
-/** What the agents step asks of the owner in Telegram while it runs (alta-bootstrap O7, `tg_find_step`). */
-export const HELLO_NOTICE = {
-  en: "While this step runs, write hello in the Telegram group of the bot, within 3 minutes. The group needs Topics turned on, and the bot as an admin allowed to manage topics.",
-  fr: "Pendant cette étape, écrire hello dans le groupe Telegram du bot, dans les 3 minutes. Le groupe doit avoir les sujets activés, et le bot doit en être administrateur avec le droit de gérer les sujets.",
-};
-
 const make = id => {
   const mode = MODES[id];
   const ex = {
@@ -241,7 +258,7 @@ const make = id => {
     validate(a) { return validate(id, a ?? {}); },
     probe(_a) { const s = altaStep(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-step") }; },
     async plan(a, probe) {
-      const w = PART_WORDS[a.part];
+      const { ALTA_RUNTIME: runtime } = await engineEnv(), w = partWords(a.part, runtime);
       /** @type {import("./proc.mjs").PlanCard} */
       const card = {
         summary: `${mode === "apply" ? "Install" : mode === "check" ? "Check" : "Read the plan of"} the part ${a.part} of Alta`,
@@ -250,7 +267,7 @@ const make = id => {
         writes: mode === "apply" ? [`the part ${a.part} of Alta on this machine: ${w.what.en}`] : [],
         reversible: mode !== "apply",
         // The short list the card shows first (core/runs/card.ts): what this part installs, a few words each.
-        items: partItems(a.part, null, a.part === "machine" ? appsOf(a) : undefined),
+        items: partItems(a.part, null, a.part === "tools" ? appsOf(a) : undefined, runtime),
         ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
       };
       const emb = mode === "check" ? null : embeddingsWords(a);
@@ -269,15 +286,12 @@ const make = id => {
         fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
       });
       /** @type {import("./proc.mjs").PlanCard} */
-      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "machine" ? appsOf(a) : undefined), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
+      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "tools" ? appsOf(a) : undefined, runtime), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
         ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
-      // The engine finds the Telegram group from the owner's own hello in it, waiting 3 minutes (alta-bootstrap O7): the
-      // card says what to write, and where, before the button; without it the step waits, then fails.
-      if (mode === "apply" && a.part === "agents" && v.steps.some(s => s.kind === "DIFF" && /^O7\b/.test(s.where) && /hello/i.test(s.text ?? ""))) out.notice = HELLO_NOTICE;
       // The plan already says what would fail: the card says it before the button, never after a run that fails again.
       const lead = mode === "apply" ? failLead(v) : undefined;
       if (lead) out.lead = lead;
@@ -294,7 +308,24 @@ const make = id => {
       const sec = mode === "apply" ? secretLines(a, ctx) : { taken: [], stdin: null };
       try {
         if (sec.error) return { ok: false, part: a.part, error: sec.error };
-        return await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+        if (mode !== "apply" || !JOB_PARTS.includes(a.part)) {
+          const r = await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+          // Its proof is read next: never an answer kept from before the agreement.
+          if (mode === "apply") forgetAutomations();
+          // The agents it added get their topics in the owner's group, when there is one.
+          if (mode === "apply" && a.part === "agents" && r.ok) {
+            // Loaded here: an adapter runs this executor, and the topics act through the adapters.
+            const { topicsAfter } = await import("./channel-topics.mjs");
+            await topicsAfter({ signal, log });
+          }
+          return r;
+        }
+        const job = startJob();
+        const ended = ex.apply(a, { signal, log, progress, stdin: null }).catch(e => ({ ok: false, part: a.part, fails: [], error: String(e?.message ?? e).slice(0, 300) }))
+          .then(r => { job.end(r.ok, r.ok ? undefined : r.error); return r; });
+        // A short one answers with its end; a long one answers now and goes on.
+        const first = await Promise.race([ended, new Promise(r => setTimeout(() => r(null), JOB_AFTER_MS))]);
+        return first ?? { ok: true, part: a.part, job: job.id, running: true };
       } finally {
         sec.stdin?.fill(0);
         for (const b of sec.taken) b.fill(0);
@@ -314,14 +345,27 @@ const make = id => {
           progress?.(phase, within);
           return;
         }
+        const named = phaseOfLine(a.part, line);
+        if (named && named !== phase) { phase = named; within = 0; progress?.(phase, 0); }
         // A download inside the phase going ("downloading the local model qwen3:4b: 45%"): its own percentage.
         const pct = phase && /download/i.test(line) ? /(\d{1,3})\s?%/.exec(line) : null;
         if (pct) { within = Math.max(within, Math.min(99, Number(pct[1]))); progress?.(phase, within); }
       };
-      const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
+      const modules = mode === "apply" && a.part === "modules" && a.with ? a.with.split(",") : [];
+      for (const id of layModules(modules)) log?.(`the files of the module ${id} are those of the version installed`);
+      const once = () => step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
+      let j = await once();
+      if (mode === "apply" && j.status === "busy") log?.("another install is running: this one goes on when it ends");
+      for (const until = Date.now() + BUSY_WAIT_MS; mode === "apply" && j.status === "busy" && Date.now() < until && !signal?.aborted;) {
+        await new Promise(r => { const t = setTimeout(done, BUSY_POLL_MS); function done() { clearTimeout(t); signal?.removeEventListener("abort", done); r(null); } signal?.addEventListener("abort", done, { once: true }); });
+        if (!signal?.aborted) j = await once();
+      }
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
-      return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
+      if (ok) modulesInstalled(modules);
+      // Why it stopped, kept with the run and the part: the engine's own error, else its first FAIL line (without the number of its step), else what it asks.
+      const why = v.error ?? (v.fails[0] ? `${v.fails[0].where.replace(/^[A-Z]\d+ /, "")}: ${v.fails[0].text}` : v.ask[0]?.question);
+      return { ok, ...v, ...(ok ? {} : { error: why || `${a.part}: ${v.status}` }) };
     },
   };
   return ex;

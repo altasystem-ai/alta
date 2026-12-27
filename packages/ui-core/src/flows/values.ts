@@ -80,6 +80,7 @@ export function sayProblem(raw: string, f?: FieldSpec): Problem {
   if (/is shorter than (\d+)/.test(raw)) return { key: "values.problem.tooShort", vars: { min: n(/shorter than (\d+)/) } };
   if (/expected form/.test(raw)) return { key: "values.problem.pattern" };
   if (/e-mail/.test(raw)) return { key: "values.problem.email" };
+  if (/is not a time/.test(raw)) return { key: "values.problem.time" };
   if (/must be a number/.test(raw)) return { key: "values.problem.number" };
   if (/at least (-?[\d.]+)/.test(raw)) return { key: "values.problem.min", vars: { min: n(/at least (-?[\d.]+)/) } };
   if (/at most (-?[\d.]+)/.test(raw)) return { key: "values.problem.max", vars: { max: n(/at most (-?[\d.]+)/) } };

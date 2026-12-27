@@ -15,8 +15,6 @@ import { PACKAGED } from "./args.mjs";
 import { SANDBOX, assertSandbox } from "./sandbox.mjs";
 import { profileEnvs, runtimeBins } from "../runtimes/manifests.mjs";
 
-export const KNOWN = ["python3.13", "git", "brew", "claude"];
-
 // ~/.bun/bin: gbrain (the memory part installs it with Bun).
 // A program a desktop app brings with it, in /Applications or ~/Applications, searched last: Codex comes with the
 // ChatGPT app (ChatGPT.app/Contents/Resources/codex-cli/bin/codex), and a Mac that has the app has Codex.
@@ -34,7 +32,9 @@ const executable = p => { try { accessSync(p, constants.X_OK); return statSync(p
 const found = new Map();
 /** Full path of a program, or its bare name when it is nowhere (running it then fails as it did before). */
 export function bin(name) {
-  if (found.has(name)) return found.get(name);
+  const kept = found.get(name);
+  if (kept && executable(kept)) return kept;
+  found.delete(name);   // removed since: looked for again, never said to be there
   for (const dir of BIN_PATH) {
     const p = join(dir, name);
     // In the test sandbox (ALTA_SANDBOX=1) a program outside tests/fakes/ throws instead of running.

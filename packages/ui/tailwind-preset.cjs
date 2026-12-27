@@ -51,6 +51,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-pristine", ['&[data-state="pristine"]', '[data-state="pristine"] &']);
   addVariant("aui-proving", ['&[data-state="proving"]', '[data-state="proving"] &']);
   addVariant("aui-questions", ['&[data-state="questions"]', '[data-state="questions"] &']);
+  addVariant("aui-queued", ['&[data-state="queued"]', '[data-state="queued"] &']);
   addVariant("aui-readonly", ['&[data-state="readonly"]', '[data-state="readonly"] &']);
   addVariant("aui-ready", ['&[data-state="ready"]', '[data-state="ready"] &']);
   addVariant("aui-refused", ['&[data-state="refused"]', '[data-state="refused"] &']);
@@ -111,6 +112,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-ask-why", '& [data-part="ask-why"]');
   addVariant("aui-part-asked", '& [data-part="asked"]');
   addVariant("aui-part-asked-line", '& [data-part="asked-line"]');
+  addVariant("aui-part-asked-talks", '& [data-part="asked-talks"]');
   addVariant("aui-part-asked-title", '& [data-part="asked-title"]');
   addVariant("aui-part-asking", '& [data-part="asking"]');
   addVariant("aui-part-asking-answer", '& [data-part="asking-answer"]');
@@ -247,6 +249,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-field-hint", '& [data-part="field-hint"]');
   addVariant("aui-part-field-input", '& [data-part="field-input"]');
   addVariant("aui-part-field-label", '& [data-part="field-label"]');
+  addVariant("aui-part-field-switch", '& [data-part="field-switch"]');
+  addVariant("aui-part-field-words", '& [data-part="field-words"]');
   addVariant("aui-part-file", '& [data-part="file"]');
   addVariant("aui-part-file-chosen", '& [data-part="file-chosen"]');
   addVariant("aui-part-file-input", '& [data-part="file-input"]');
@@ -419,7 +423,9 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-revision-title", '& [data-part="revision-title"]');
   addVariant("aui-part-row", '& [data-part="row"]');
   addVariant("aui-part-row-action", '& [data-part="row-action"]');
+  addVariant("aui-part-row-bar", '& [data-part="row-bar"]');
   addVariant("aui-part-row-detail", '& [data-part="row-detail"]');
+  addVariant("aui-part-row-fill", '& [data-part="row-fill"]');
   addVariant("aui-part-row-icon", '& [data-part="row-icon"]');
   addVariant("aui-part-row-item", '& [data-part="row-item"]');
   addVariant("aui-part-row-label", '& [data-part="row-label"]');
@@ -472,6 +478,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-segment", '& [data-part="segment"]');
   addVariant("aui-part-segments", '& [data-part="segments"]');
   addVariant("aui-part-sentence", '& [data-part="sentence"]');
+  addVariant("aui-part-settle", '& [data-part="settle"]');
   addVariant("aui-part-sheet-grip", '& [data-part="sheet-grip"]');
   addVariant("aui-part-show", '& [data-part="show"]');
   addVariant("aui-part-show-window", '& [data-part="show-window"]');
@@ -539,8 +546,19 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-text", '& [data-part="text"]');
   addVariant("aui-part-tick", '& [data-part="tick"]');
   addVariant("aui-part-tile", '& [data-part="tile"]');
+  addVariant("aui-part-time-hour", '& [data-part="time-hour"]');
+  addVariant("aui-part-time-minutes", '& [data-part="time-minutes"]');
   addVariant("aui-part-timer", '& [data-part="timer"]');
   addVariant("aui-part-title", '& [data-part="title"]');
+  addVariant("aui-part-todo", '& [data-part="todo"]');
+  addVariant("aui-part-todo-acts", '& [data-part="todo-acts"]');
+  addVariant("aui-part-todo-back", '& [data-part="todo-back"]');
+  addVariant("aui-part-todo-item", '& [data-part="todo-item"]');
+  addVariant("aui-part-todo-link", '& [data-part="todo-link"]');
+  addVariant("aui-part-todo-look", '& [data-part="todo-look"]');
+  addVariant("aui-part-todo-next", '& [data-part="todo-next"]');
+  addVariant("aui-part-todo-text", '& [data-part="todo-text"]');
+  addVariant("aui-part-todo-title", '& [data-part="todo-title"]');
   addVariant("aui-part-tool", '& [data-part="tool"]');
   addVariant("aui-part-top", '& [data-part="top"]');
   addVariant("aui-part-track", '& [data-part="track"]');
@@ -556,6 +574,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-undo", '& [data-part="undo"]');
   addVariant("aui-part-unread", '& [data-part="unread"]');
   addVariant("aui-part-update", '& [data-part="update"]');
+  addVariant("aui-part-update-now", '& [data-part="update-now"]');
   addVariant("aui-part-use-side", '& [data-part="use-side"]');
   addVariant("aui-part-used", '& [data-part="used"]');
   addVariant("aui-part-user", '& [data-part="user"]');
@@ -572,6 +591,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-who", '& [data-part="who"]');
   addVariant("aui-part-why", '& [data-part="why"]');
   addVariant("aui-part-why-words", '& [data-part="why-words"]');
+  addVariant("aui-part-without", '& [data-part="without"]');
   addVariant("aui-part-word", '& [data-part="word"]');
   addVariant("aui-part-words", '& [data-part="words"]');
   addVariant("aui-part-writes", '& [data-part="writes"]');

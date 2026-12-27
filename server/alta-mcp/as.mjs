@@ -13,7 +13,6 @@
 
 import { agentsAllowing } from "./instance.mjs";
 
-export const REFUSALS = ["NotAllowed", "AgentUnknown", "AgentMissing"];
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code, refusal: true }); };
 
 export function resolveAgent(chart, tool, args, takesAs) {

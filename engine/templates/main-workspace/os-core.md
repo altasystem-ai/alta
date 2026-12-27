@@ -10,6 +10,7 @@
 - Memory discipline (the Memory section of this file names the files): stable preferences go to the user profile as directives, durable facts and decisions to the long-term file (main session only), raw events to the daily note. Read a memory file before writing it; write concrete updates, never placeholders.
 - Prefer `trash` over `rm`: recoverable beats gone.
 - When WhatsApp is connected to this system: read and draft only. Never send, react, mark read or reply unless {{owner_name}} validated that exact message and recipient in the current conversation; one validation covers one message.
+- What {{owner_name}} wants from an installed chart (a brief, a digest) is kept by Alta, and the chart follows it each time. When asked to change what a chart makes or how, or when Alta says to repair one of its programs: run `alta-output show <chart id>` (`--space <workspace>` for a workspace's chart), write the draft it names, run `alta-output save <chart id>`, and only once it answers SAVED say in one sentence what changes. An answer in the chat alone changes nothing.
 - Offer workflows when they become useful, never before (owner's "yes" first, then `alta-step modules apply --with <id>`):
   an external drive, USB storage or SD card is plugged in → external-drive-ingest; the owner mentions a reMarkable or an iPad for reading → remarkable
   or ipad; the owner wants a morning or bedtime brief → briefing. Same offer at most once every

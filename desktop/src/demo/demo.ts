@@ -13,6 +13,7 @@ import type { Host } from "@alta/core/platform/platform";
 import { servedGame, type FakeRelease } from "@alta/packages/ui/harness/wake";
 import { chartToQuests } from "@alta/core/quests/from-chart";
 import type { Chart } from "@alta/core/charts/chart";
+import { fromShort } from "@alta/core/charts/short";
 import { DEMO_CATALOG } from "@altasystem/ui-core/testing";
 import { allQuests, checkKey, type Check, type CheckResult, type Game, type QuestDef } from "@alta/core/quests/standard";
 
@@ -34,13 +35,20 @@ const CARDS: Record<string, PlanCard> = {
   },
   "part-base": BASE_CARD,
   "part-machine": {
-    title: L("Install OpenClaw and its tools", "Installer OpenClaw et ses outils"),
+    title: L("Install OpenClaw", "Installer OpenClaw"),
     items: [
       { name: "OpenClaw", what: L("the agent", "l'agent") },
+    ],
+    phases: [phase("folders", "Creating the folders", "Création des dossiers"), phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw")],
+    duration: L("1 to 5 min", "1 à 5 min"), size: L("about 500 MB", "environ 500 Mo"), ways: ["page", "terminal"],
+  },
+  "part-tools": {
+    title: L("Install the tools", "Installer les outils"),
+    items: [
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
     ],
-    phases: [phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw"), phase("tools", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep"), phase("folders", "Creating the folders", "Création des dossiers")],
-    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), ways: ["page", "terminal"],
+    phases: [phase("packages", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep")],
+    duration: L("2 to 10 min", "2 à 10 min"), size: L("about 700 MB", "environ 700 Mo"), ways: ["page"],
   },
   "part-bind-need-mind": {
     title: L("Connect OpenClaw to the chosen AI", "Brancher OpenClaw sur l'IA choisie"),
@@ -68,6 +76,12 @@ const CARDS: Record<string, PlanCard> = {
     ],
     phases: [phase("postgres", "Installing Postgres and pgvector", "Installation de Postgres et pgvector"), phase("gbrain", "Installing gbrain", "Installation de gbrain"), phase("embeddings", "Pulling the embedding model", "Téléchargement du modèle d'embeddings")],
     duration: L("5 to 15 min", "5 à 15 min"), size: L("about 2 GB", "environ 2 Go"), ways: ["page"],
+  },
+  "part-upkeep": {
+    title: L("Keep the memory in order", "Entretenir la mémoire"),
+    items: [{ name: "qwen3:8b", what: L("sorts and links the notes, on this Mac", "trie et relie les notes, sur ce Mac") }],
+    phases: [phase("model", "Downloading the memory's model (5.2 GB)", "Téléchargement du modèle de la mémoire (5,2 Go)"), phase("autopilot", "The memory's maintenance", "L'entretien de la mémoire")],
+    duration: L("5 min to 1 hour, in the background", "5 min à 1 heure, en arrière-plan"), size: L("5.2 GB", "5,2 Go"), ways: ["page"],
   },
   "part-agents": {
     title: L("The four agents", "Les quatre agents"),
@@ -120,9 +134,9 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
     // A chart of the catalog asked (the Charts page's drawer): its generated install quest, as the server renders it.
     game: async (_fresh?: boolean, install: string[] = []) => { for (const id of install) asked.add(id); return withInstalls(answer(), [...asked], host); },
     save: async () => structuredClone(save),
-    storeSave: async (next: unknown) => { save = structuredClone(next) as SaveAnswer; return { ok: true }; },
+    changeSave: async (changes: unknown) => { const x = structuredClone(changes) as SaveAnswer; save = { ...save, answers: { ...save.answers, ...x.answers }, ...(x.seen ? { seen: { ...save.seen, ...x.seen } } : {}) }; return { ok: true }; },
     // The release of alta-os: the consent, the mind picked, the name; the steps are rendered again with it.
-    chartConsent: async id => { passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
+    chartConsent: async (id, o) => { if (o?.adding) return { ok: true, chart: id, written: false }; passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
     chartInstall: async ({ id }) => { asked.add(id); return { ok: true, chart: id, version: "0.0.0", revision: 2, quest: `core.${id}.install` }; },
     chartUpdates: async ({ id, on }) => ({ ok: true, chart: id, version: "0.0.0", pinned: !on }),
     chartAnswer: async a => {
@@ -139,8 +153,8 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
 }
 
 /** The charts of this repository's modules/, as the demo's catalog lists them. */
-const MODULES = import.meta.glob("../../../modules/*/chart.json", { eager: true, import: "default" }) as Record<string, Chart>;
-const chartById = (id: string) => MODULES[`../../../modules/${id}/chart.json`];
+const MODULES = import.meta.glob("../../../modules/*/chart.json", { eager: true, import: "default" }) as Record<string, Record<string, unknown>>;
+const chartById = (id: string) => { const c = MODULES[`../../../modules/${id}/chart.json`]; return c && fromShort(c) as unknown as Chart; };
 /** The charts the demo machine has (its catalog's `installed`). */
 const HAVE: Record<string, string> = Object.fromEntries(DEMO_CATALOG.filter(c => c.installed).map(c => [c.id, c.installed!]));
 

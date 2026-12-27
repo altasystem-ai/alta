@@ -38,7 +38,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-tab` | the element | `discover`, `added`, `updates` |
 | `data-tab` | `tab` | `discover`, `added`, `updates` |
 | `data-connected` | `chip` | present or absent |
-| `data-update` | `update` | `due`, `pinned` |
+| `data-update` | `update` | `due`, `asks`, `pinned` |
 
 ## Events
 

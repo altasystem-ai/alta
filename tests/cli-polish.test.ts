@@ -94,7 +94,7 @@ describe("--json points at the published docs", () => {
       expect(p.docs).toMatch(new RegExp(`^${DOCS_URL}/${ruleInfo(p.rule)?.space === "world" ? "world/" : ""}reference/errors#`));
     }
     expect(guideUrl("docs/standards/README.md")).toBe(`${DOCS_URL}/reference/advanced/specs/`);
-    expect(guideUrl("docs/standards/alta-chart-0.1.md")).toBe(`${DOCS_URL}/reference/advanced/specs/alta-chart-0.1`);
+    expect(guideUrl("docs/standards/alta-chart-0.2.md")).toBe(`${DOCS_URL}/reference/advanced/specs/alta-chart-0.2`);
   });
 });
 

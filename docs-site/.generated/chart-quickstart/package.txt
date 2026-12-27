@@ -1,9 +1,9 @@
-packaged 4 files into ./morning-brief.alta.tar (7168 bytes)
-  archive sha256: 07204c8d7ca16689bdee428fb7cf62c247542a1a63d8984489ccc9ad67a6228a
-  tree digest (the source.sha256 of a chart): 8fe9a59505cf1e87372f9a4403485c66760870d7be2e37dfc674d12743e5e3d9
-  source block (the commit and the address come from `alta publish`):
+packaged 3 files into ./morning-brief.alta.tar (4096 bytes)
+  archive sha256: 36636a95b4728f52d5002048d2c2663cd43fcb2f9bd7022da6901b3e5bcce26a
+  tree digest (the sha256 of the chart's pointer): f4af106e779f2971b7658ae4255446e526b6917ec15d9ff276f5cb13c15c6ce3
+  pointer, sources/<name>.json in a charts repository (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "8fe9a59505cf1e87372f9a4403485c66760870d7be2e37dfc674d12743e5e3d9"
+      "sha256": "f4af106e779f2971b7658ae4255446e526b6917ec15d9ff276f5cb13c15c6ce3"
     }

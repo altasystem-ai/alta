@@ -15,11 +15,24 @@
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
 //                     channel.group (args.group: a space's group) exec/channel-group.mjs
+//                     channel.topics (args.topics: the owner's group, a topic per agent) exec/channel-topics.mjs, and on
+//                       WhatsApp (a community, a group per agent) exec/whatsapp-groups.mjs
+//                     channel.rooms (args.rooms: one per agent)  exec/channel-rooms.mjs, exec/slack-rooms.mjs
+//                     channel.read (args.read: the owner's messages, for the main agent) exec/whatsapp-read.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
 //                     runtime.bind (kind "channel", primary)     exec/channel-default.mjs (RFC 0041)
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
 //                     browser.signin (agent-chrome, args.site)   exec/browser-signin.mjs (kind "browser", RFC 0038)
 //   repair            runtime.recover                            exec/recover.mjs
+//                     runtime.link                               exec/link.mjs (the plugin of ../plugin, §3.7)
+//                     runtime.rollback                           exec/rollback.mjs (the last version that worked, §3.9)
+//                     runtime.settings                           exec/settings.mjs (the last settings that worked, §3.9)
+//                     channel.reconnect                          exec/channel-reconnect.mjs (a channel that gave up, §3.9)
+//   runtime.keep      {}                                         lib/restore-point.mjs (§3.9: a copy of its data while it works)
+//   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
+//   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
+//   skill.learned     { agent, skill } | {}                      lib/skills.mjs (§3.8: read only)
+//   skill.find, skill.read   { words }, { ref }                  lib/hub.mjs (§3.10: read only)
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
@@ -39,6 +52,10 @@
 //   session.mode      { session, mode }                          lib/sessions.mjs
 //   session.cancel    { session }                                lib/sessions.mjs
 //   session.close     { session }                                lib/sessions.mjs
+//   automation.list   {}                                         lib/automations.mjs (§3.6: read only)
+//   automation.runs   { key, n? }                                lib/automations.mjs (read only)
+//   automation.write  { key?, agent, title, when, text, deliver?, owner? }   lib/automations.mjs (no chart's, or `owner`'s own)
+//   automation.remove { key, owner? }                            lib/automations.mjs (no chart's, or `owner`'s own)
 //
 // The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
 // automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own
@@ -56,16 +73,25 @@ import agentChart, { agentFolder, cronArgs, locate, workspace } from "./exec/age
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
-import channelConnect, { botToken } from "./exec/channel-connect.mjs";
+import channelConnect, { checkToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
+import channelTopics from "./exec/channel-topics.mjs";
+import discordRooms from "./exec/channel-rooms.mjs";
+import slackRooms from "./exec/slack-rooms.mjs";
+import whatsappGroups from "./exec/whatsapp-groups.mjs";
+import whatsappRead from "./exec/whatsapp-read.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import channelDefault from "./exec/channel-default.mjs";
 import configSet from "./exec/config-set.mjs";
+import link from "./exec/link.mjs";
 import mainName from "./exec/main-name.mjs";
 import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
 import mindBind from "./exec/mind-bind.mjs";
 import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
+import rollback from "./exec/rollback.mjs";
+import settings from "./exec/settings.mjs";
+import channelReconnect from "./exec/channel-reconnect.mjs";
 import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
 import skillInstall from "./exec/skill-install.mjs";
 import skillGive from "./exec/skill-give.mjs";
@@ -76,11 +102,11 @@ import { accounts as readAccounts } from "./lib/accounts.mjs";
 import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
 import configCheck from "./checks/config.mjs";
-import identityCheck, { configNamed, identityName } from "./checks/identity.mjs";
+import identityCheck, { identityName } from "./checks/identity.mjs";
 import mcpCheck from "./checks/mcp.mjs";
 import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
 import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
-import skillCheck, { skillLister } from "./checks/skill.mjs";
+import skillCheck, { forget as forgetSkills, skillLister } from "./checks/skill.mjs";
 import transcriptionCheck from "./checks/transcription.mjs";
 import browserCheck from "./checks/browser.mjs";
 import * as identityMd from "./lib/identity-md.mjs";
@@ -90,6 +116,11 @@ import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
 import * as sessions from "./lib/sessions.mjs";
+import { learned } from "./lib/skills.mjs";
+import * as hub from "./lib/hub.mjs";
+import { keep } from "./lib/restore-point.mjs";
+import { events, linkState, setLimits } from "./lib/link.mjs";
+import * as automations from "./lib/automations.mjs";
 
 export { manifest };
 
@@ -109,16 +140,25 @@ const runtimeBind = {
   verify: a => (a?.kind === "channel" ? channelDefault.verify(a) : { ok: false, error: "no proof here" }),
 };
 
+/** channel.topics: a place per agent, as the channel has them. */
+const placePerAgent = { id: "channel.topics", ...Object.fromEntries(["validate", "probe", "plan", "run", "verify", "undo"].map(m => [m, (a, ...more) => (a?.channel === "whatsapp" ? whatsappGroups : channelTopics)[m](a, ...more)])) };
 /** The executor a step names, among those of this adapter. */
+/** The channels of each service: one executor, a file per service. */
+const roomsOf = a => (a?.channel === "slack" ? slackRooms : discordRooms);
+const channelRooms = {
+  id: "channel.rooms",
+  validate: a => roomsOf(a).validate(a), probe: a => roomsOf(a).probe(a), plan: (a, probe) => roomsOf(a).plan(a, probe),
+  run: (a, ctx) => roomsOf(a).run(a, ctx), verify: a => roomsOf(a).verify(a), undo: (a, ctx) => roomsOf(a).undo(a, ctx),
+};
 const EXECUTORS = {
   "runtime.install": install, "runtime.update": update,
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
   "skill.install": skillInstall, "skill.give": skillGive, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
-  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
+  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": placePerAgent, "channel.rooms": channelRooms, "channel.read": whatsappRead,
   // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
   "runtime.bind": runtimeBind,
-  "runtime.recover": recover, "agent.message": agentMessage,
+  "runtime.recover": recover, "runtime.link": link, "runtime.rollback": rollback, "runtime.settings": settings, "channel.reconnect": channelReconnect, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect, "browser.signin": browserSignin,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
   "account.add": accountAdd, "account.order": accountOrder, "account.remove": accountRemove,
@@ -135,6 +175,8 @@ const fail = msg => { throw Object.assign(new Error(msg), { code: "RuntimeLacksV
 
 /** The executors that take the verb's whole input (agent.render's RenderInput, mcp.set's McpInput), not only the step's arguments. */
 const WHOLE = new Set(["agent.create", "skill.give", "mcp.add", "mcp.remove"]);
+/** The executors that get the verb's `args` (who is paired, the agents' names: what the server adds), not the step's own. */
+const BOUND = new Set(["channel.group", "channel.topics", "channel.read"]);
 /** The fields of an input that are the dispatcher's envelope, not the verb's own. */
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
@@ -148,7 +190,7 @@ const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/, TALK = /^[a-z][a-z0-9-]{0,31}$/;
 const SPACED = new Set(["agent.create", "agent.archive", "skill.install", "mcp.add", "mcp.remove", "channel.connect", "channel.pair-approve", "browser.signin"]);
 function spaced(id, args, i) {
-  if (!SPACED.has(id) || !args || typeof args !== "object" || !("space" in args || "talk" in args || (id === "agent.archive" && args.main === true))) return { picked: args, problems: [] };
+  if (!SPACED.has(id) || !args || typeof args !== "object" || !("space" in args || "talk" in args || (id === "agent.archive" && (args.main === true || args.host !== undefined)))) return { picked: args, problems: [] };
   const { space, talk, ...picked } = args;
   const problems = [];
   if (space !== undefined && (typeof space !== "string" || !SPACE.test(space) || space.includes("--") || space.endsWith("-"))) problems.push("space: a space id");
@@ -157,7 +199,11 @@ function spaced(id, args, i) {
     else if (typeof talk !== "string" || !TALK.test(talk)) problems.push("talk: a channel group id of the space");
     else if (space === undefined) problems.push("talk: given with space");
   }
-  if (id === "agent.archive" && picked.main === true) {
+  if (id === "agent.archive" && picked.host !== undefined) {
+    // A plugin installed alone (alta-plugin-0.1 §8): its work is taken back from the agent that has it.
+    picked.agent = picked.host;
+    if (typeof i.agent === "string" && i.agent !== picked.host) problems.push(`agent: ${i.agent} is not the agent that has it`);
+  } else if (id === "agent.archive" && picked.main === true) {
     // The agent is the main agent (RFC 0032): its work is taken back from `main`, in whatever space.
     picked.agent = "main";
     if (typeof i.agent === "string" && i.agent !== "main") problems.push(`agent: ${i.agent} is not the main agent`);
@@ -181,12 +227,12 @@ function archiveOf(i) {
  */
 const LABELS = {
   // The main agent is never labelled as a chart's (RFC 0032): only the automations it was given are.
-  "agent.create": (i, a) => [...(a.main === true ? [] : [["agents", a.agent]]), ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
+  "agent.create": (i, a) => [...(a.main === true || a.host !== undefined ? [] : [["agents", a.agent]]), ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
   "skill.install": (i, a) => [["skills", String(a.ref ?? "").split("/")[1]]],
   "automation.enable": i => [["automations", i.key]], "automation.disable": i => [["automations", i.key]], "automation.run": i => [["automations", i.key]],
 };
 /** The labels a step takes away once it went well: the agent archived, or the agent created then undone. */
-const UNLABELS = { "agent.archive": (i, a) => (a.main === true ? keysOfBack(a).map(k => ["automations", k]) : [["agents", a.agent]]) };
+const UNLABELS = { "agent.archive": (i, a) => (a.main === true || a.host !== undefined ? keysOfBack(a).map(k => ["automations", k]) : [["agents", a.agent]]) };
 const keysOfBack = a => (Array.isArray(a.automations) ? a.automations.filter(k => typeof k === "string") : []);
 
 /** What a step's labels add to its plan card: the labels file, in `writes`. */
@@ -199,14 +245,14 @@ const labelled = (id, i, card) => (LABELS[id] && ownerOf(i?.owner) && Array.isAr
  */
 function verb(steps, pick) {
   const of = i => {
-    const [id, given] = i?.step ? [i.step.do, i.step.args ?? {}] : (pick(i ?? {}) ?? []);
+    const [id, given] = i?.step ? [i.step.do, BOUND.has(i.step.do) ? { channel: i.provider, ...(i.args ?? {}) } : i.step.args ?? {}] : (pick(i ?? {}) ?? []);
     if (!steps.includes(id) || !EXECUTORS[id]) fail(`openclaw: ${String(id)} is not a step of this verb`);
     const { picked, problems } = spaced(id, given, i ?? {});
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
     // agent.archive gets the folder of the archive the server names (RemoveInput.archive), beside the step's arguments.
     const archive = id === "agent.archive" ? archiveOf(i) : null;
     // agent.archive of the main agent's work (RFC 0032): the skills and automations RemoveInput names, to take back.
-    const back = id === "agent.archive" && picked?.main === true ? { skills: Array.isArray(i?.skills) ? i.skills : [], automations: Array.isArray(i?.automations) ? i.automations : [] } : null;
+    const back = id === "agent.archive" && (picked?.main === true || picked?.host !== undefined) ? { ...(picked.host !== undefined ? { host: i?.host ?? {} } : {}), skills: Array.isArray(i?.skills) ? i.skills : [], automations: Array.isArray(i?.automations) ? i.automations : [] } : null;
     return { id, ex: EXECUTORS[id], args: whole ?? { ...picked, ...(archive ? { archive } : {}), ...(back ?? {}) }, checked: picked, problems };
   };
   const card = async (id, ex, args, probe, env, i) => labelled(id, i, await ex.plan(args, probe, env));
@@ -242,7 +288,7 @@ function verb(steps, pick) {
       const r = await ex.undo(args, { ...ctx, result: i.result, state: i.kept });
       if (r?.ok === true && id === "agent.create") try {
         if (args.main === true) for (const au of args.automations ?? []) { if (typeof au?.key === "string") unlabel("automations", au.key); }
-        else unlabel("agents", args.agent);
+        else if (args.host === undefined) unlabel("agents", args.agent);
       } catch { ctx.log?.("the owner label was not taken away"); }
       return r;
     },
@@ -261,6 +307,13 @@ async function check(i, ctx = {}) {
   if (typeof env.skills !== "function") env.skills = defaultSkills;
   if (k.type === "runtime") {
     if (k.id !== undefined && k.id !== manifest.id) return { status: "unverifiable", detail: `runtime: ${String(k.id)} is not this runtime${via}` };
+    if (k.state === "linked") {
+      const s = linkState(ctx.profile);
+      return s === "linked" ? { status: "pass", detail: `OpenClaw tells Alta what happens${via}` }
+        : s === "none" || s === "stopped" ? { status: "unverifiable", detail: `${s === "none" ? "OpenClaw is not set up yet" : "no running Gateway has Alta's plugin loaded"}${via}` }
+        : s === "old" ? { status: "fail", reason: "outdated", detail: `Alta's plugin in OpenClaw is not the current one${via}` }
+        : { status: "fail", detail: `Alta's plugin is not in OpenClaw${via}` };
+    }
     return runtimeCheck(k, manifest, via);
   }
   const fn = CHECKS[k.type];
@@ -280,30 +333,39 @@ const verbs = {
       : Array.isArray(i.skills) && i.skills.length && typeof i.skills[0]?.dir === "string" ? ["skill.give", { agent: i.agent, skill: i.skills[0].id }]
       : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ...(i.chart ? { chart: i.chart } : {}), ref: i.skills[0]?.id }]
         : i.agent === "main" && typeof i.name === "string" ? ["agent.render-main", { name: i.name }] : null),
-  "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent, ...(i.main === true ? { main: true } : {}) }]),
+  "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent, ...(i.main === true ? { main: true } : {}), ...(i.host !== undefined ? { host: i.agent } : {}) }]),
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
   // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
   // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
-  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "runtime.bind", "transcription.connect", "browser.signin"], i =>
+  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "channel.topics", "channel.rooms", "channel.read", "runtime.bind", "transcription.connect", "browser.signin"], i =>
     i.kind === "browser" ? (i.provider === "agent-chrome" && typeof i.args?.site === "string" ? ["browser.signin", { site: i.args.site }] : null)
       : i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
-      : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
-  repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
+      : i.kind !== "channel" ? null : i.args?.read === true ? ["channel.read", { channel: i.provider, ...i.args }] : i.args?.rooms === true ? ["channel.rooms", (({ rooms: _r, ...rest }) => ({ channel: i.provider, ...rest }))(i.args)] : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider, ...(i.args?.owner !== undefined ? { owner: i.args.owner } : {}) }]),
+  repair: verb(["runtime.recover", "runtime.link", "runtime.rollback", "runtime.settings", "channel.reconnect"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
-  send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
+  send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(typeof i.dir === "string" ? { dir: i.dir } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
   // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.
   "mcp.set": verb(["mcp.add", "mcp.remove"], i => [i.state === "off" ? "mcp.remove" : "mcp.add", { chart: i.chart, server: i.server }]),
   "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   // The logins of a mind (RFC 0039 §4): one more, their order, one less.
   "account.set": verb(["account.add", "account.order", "account.remove"], i =>
-    i.state === "add" ? ["account.add", { provider: i.provider }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
+    i.state === "add" ? ["account.add", { provider: i.provider, ...(i.account ? { account: i.account } : {}) }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
   // What OpenClaw keeps of each mind's logins (RFC 0039 §4): read only, never a secret.
   accounts: () => readAccounts(),
+  // A copy of OpenClaw's data while it works, for runtime.rollback (§3.9): called by the guard only.
+  "runtime.keep": (i, ctx) => keep(i, ctx),
+  // What happens in OpenClaw, and Alta's caps held in it (§3.7): called by the server only.
+  events,
+  "limits.set": setLimits,
+  "skill.learned": learned,
+  // The public skills an agent could be given (§3.10): read only, nothing is installed.
+  "skill.find": hub.find,
+  "skill.read": hub.read,
   locate: (i, ctx) => locate(i, ctx),
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.
@@ -320,6 +382,10 @@ const verbs = {
   "session.mode": sessions.mode,
   "session.cancel": sessions.cancel,
   "session.close": sessions.close,
+  "automation.list": automations.list,
+  "automation.runs": automations.runs,
+  "automation.write": automations.write,
+  "automation.remove": automations.remove,
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */
@@ -335,9 +401,9 @@ const helpers = {
   /** The runtime's own page to talk to the agent, for app.open { app: "chat" }: the argv that opens it in the browser. */
   chat: { name: "OpenClaw", argv: ["dashboard"] },
   /** The main agent's name shown in the game, read from the runtime's files. */
-  identityName, configNamed, identityMd,
-  lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,
-  forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
+  identityName, identityMd,
+  lastModel, verdict, LOCAL_PROVIDERS, skillLister, checkToken, macNode, KEYS,
+  forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes, skill: forgetSkills },
   program,
   /** Transcription of a recording by the runtime (voice.hear): argv, command, providers(), transcribe(), leaves(). */
   transcriber,

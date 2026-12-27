@@ -34,7 +34,7 @@ between spaces.
 
 ## 1. A chart says whom its agents talk to
 
-On an agent's entry of a chart ([alta-chart-0.1](alta-chart-0.1) §9):
+On an agent's entry of a chart ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9):
 
 ```
 threads?: {
@@ -87,12 +87,12 @@ The answer carries the kind (`task` when a task is named) and the limits the thr
 task's own `timeout` when it has one (`limitsOf` fills the defaults).
 
 **Only a chart installed in a space declares threads**: a chart whose scope is `space` (`chartScope`,
-[alta-spaces-0.1](alta-spaces-0.1)): kinds `agent` and `team` by default, a chart that says `space.scope: "space"`;
+[alta-spaces-0.1](alta-spaces-0.1)): kinds `agent`, `team` and `bundle` by default, a chart that says `space.scope: "space"`;
 never a system, runtime, package or skill chart, nor an agent or team chart that lists `services` or `hooks` without
 saying its scope.
 
 **Consent and widening.** The install step of a chart lists, per agent, whom it may ask, who may ask it and the tasks
-it takes. A new peer, a new task or a higher limit is a widening (`threadsWidenings`, alta-chart-0.1 §8): the consent
+it takes. A new peer, a new task or a higher limit is a widening (`threadsWidenings`, alta-chart-extensions-0.2 §8): the consent
 again.
 
 ## 2. The tools: `thread.open` and `thread.read`
@@ -123,7 +123,7 @@ as `mcp.alta.thread_open` or `mcp.alta.thread_read` (`chart.tool`).
 | Last line | Means |
 |---|---|
 | none, or `{"thread":"reply"}` | the answer goes to the other agent, which gets the next turn |
-| `{"thread":"done","note":"…"}` | closes the thread with its result; on a task, only the receiver says it, and a `files` task must have written a new file in the result folder |
+| `{"thread":"done","note":"…"}` | closes the thread with its result; on a task, only the receiver says it, and a `files` task must have a file in the result folder: every file there, whatever the turn that wrote it, is the result |
 | `{"thread":"declined","note":"…"}` | the receiver will not take it (not its work, a question it cannot answer) |
 | `{"refused":"why"}` | it must not be done: closes as `refused`, never asked again |
 
@@ -142,7 +142,7 @@ approval and no payment." (`PEER_WORDS`).
 `nextThread(thread, by, end, facts, task?)` (pure) keeps a turn of the side the thread waits for, then closes the
 thread (`done`, `declined`, `refused`, or `limit` at its last turn) or waits for the other side. It refuses, and
 changes nothing: a closed thread, the wrong side, an `invalid` end, `declined` by the opener, `done` by the opener of a
-task, a `files` task done with no new file in the result folder (a fact the engine gives). `closeThread(thread, state,
+task, a `files` task done with no file in the result folder (a fact the engine gives). `closeThread(thread, state,
 at, note?, files?)` closes it otherwise: `expired` (a turn not answered in time), `failed` (no answer after one
 retry), `stopped` (by the owner, the removal of an instance, or the cap of messages of the day,
 [alta-activity-0.1](alta-activity-0.1) §3).
@@ -252,14 +252,15 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
 - **Its own folders only.** Before each turn the engine copies into the agent's own working folder (the runtime's
   `locate`): `<work>/threads/<thread id>/turns/<n>.md`, `files/<n>/` and an empty `result/`. A `files` task is done
   once a file that was not there before the turn is in `<work>/threads/<thread id>/result/`; the engine copies it to
-  the thread's `result/`. The files an opener gives must be regular files inside its own folders, 25 MB in all.
+  the thread's `result/`. The files an opener gives must be regular files inside its own folders, 25 MB in all. No symbolic link there is followed: one in the place of a folder
+  or a file the engine writes is replaced, and a link in `result/` is not a file of the result.
 - **One retry.** An answer the engine cannot keep (no answer, a last line that is `invalid`, a text that looks like a
   secret, an empty reply, a turn the format refuses such as `done` with no new file) is asked once more, the message
   saying why; a second one closes the thread as `failed` with that reason. A turn not answered within its wait (and five
   seconds of grace) closes it as `expired`.
 - **The closing message.** When a thread closes, the opener gets one last message with the result (its files copied
   to `<work>/threads/<thread id>/result/`); its answer is kept in `turns/close.md`. It gets none when it closed the
-  thread itself (`done` or `refused`), when the owner stopped it, or while the space is paused.
+  thread itself (`done` or `refused`), when it closed as `stopped` (by the owner, an agent of it removed, the daily cap of messages reached), or while the space is paused.
 - **The depth.** A thread opened by an agent while the engine waits for its answer to a turn of another thread is that
   thread's child (`parent`, `depth` one more), and its chain is the agents of the threads above it.
 - **Stop, pause, removal.** Stopping closes a waiting thread as `stopped` and drops the answer of the turn in flight.
@@ -268,7 +269,8 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
 - **The archive.** A closed thread older than 90 days goes to `~/.local/share/archive/<date>/spaces/<space>/threads/`.
 
 A refusal of `thread.open` or `thread.read` is `{ code, message }`: a reason of `mayTalk` (§1), or `TurnedOff`,
-`NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NoInstance`, `NoAgent`,
+`NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NotAllowed` (the agent does not
+allow the tool), `NoInstance`, `NoAgent`,
 `AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
 `BadTo`, `NoPeer` (no agent of the space is `to`), `LeadIdle` (`to` is a role the machine's main agent holds in the
 space, and no instance gives it its work: its directing is off, RFC 0032; nothing is sent to it), `PeerAmbiguous` (`to` names several agents that would answer),

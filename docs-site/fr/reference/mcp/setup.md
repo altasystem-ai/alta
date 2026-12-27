@@ -44,6 +44,6 @@ Les clients qui lisent un fichier de configuration prennent la même commande. M
 
 ## Ce que l'agent peut faire {#tools}
 
-Onze outils : pour apprendre (`docs`, `schema`, `executors`, `checks`), pour écrire (`scaffold`, `list`, `read`, `write`) et pour vérifier (`step`, `check`, `pack`). Chacun est sur [Outils du MCP auteur](/fr/reference/mcp/tools), avec ses arguments et un exemple. Le serveur ne lance jamais de commande et n'ouvre jamais le réseau.
+Onze outils pour les charts et les étapes : pour apprendre (`docs`, `schema`, `executors`, `checks`), pour écrire (`scaffold`, `list`, `read`, `write`) et pour vérifier (`step`, `check`, `pack`). Chacun est sur [Outils du MCP auteur](/fr/reference/mcp/tools), avec ses arguments, et un exemple pour les principaux. Le serveur ne lance jamais de commande et n'ouvre jamais le réseau.
 
 [Avec un agent IA](/fr/start/agents) montre une première session.

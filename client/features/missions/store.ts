@@ -38,7 +38,6 @@ export function markRead(id: string) { const s = readSet(); s.add(id); localStor
 export const outNow = () => M.list.filter(m => m.state === "out");
 export const busy = (agent: string) => M.list.some(m => m.agent === agent && m.state === "out");
 export const latestFor = (key: string) => [...M.list].filter(m => m.key === key).sort((a, b) => b.sentAt.localeCompare(a.sentAt))[0];
-export const flightOf = (id: string) => M.flights.get(id);
 /** A mission whose orb has not landed yet counts as out for the interface. */
 export const landed = (m: Listed) => m.state !== "out" && !!M.flights.get(m.id)?.landedAt;
 export const shownState = (m: Listed): MissionState => (m.state === "out" || !landed(m) ? "out" : m.state);

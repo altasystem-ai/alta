@@ -58,6 +58,14 @@ const ENGINE_KINDS = ["owner.note", "owner.file", "owner.said", "thread.result"]
 type EngineKind = (typeof ENGINE_KINDS)[number];
 ```
 
+### `ENGINE_KIND_TITLES` <Badge type="info" text="const" />
+
+The titles of the engine's kinds, as a page shows them; a chart gives those of its own (`knowledge.writes[].title`).
+
+```ts
+const ENGINE_KIND_TITLES: Record<EngineKind, { en: string; fr: string }>
+```
+
 ### `DOCUMENT_SOURCES` <Badge type="info" text="const" />
 
 ```ts

@@ -9,11 +9,17 @@
 # foreground and runs `alta runtime test openclaw --live` against it: each conformance chart's agents rendered,
 # checked, located, their automations turned on and off, observed, then removed (hello, clock, drill: two agents
 # that talk to each other), and the two instances of one space kept apart (threads). Then the channel connections of
-# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs).
+# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs),
+# and the Telegram group with one topic per agent is played to its end (scripts/ci/live-telegram-group.mjs), then Telegram
+# connected and paired after an install made without a channel (scripts/ci/live-telegram-install.mjs).
+# Then an agent is sent a video and answers with a voice note (scripts/ci/live-agent-voice.mjs).
+# WhatsApp follows on a Gateway of its own (scripts/ci/live-whatsapp.mjs): the phone linked by the QR code, then a contact
+# and a group that write and get nothing, and the owner who writes and gets the agent's answer.
 # A release of the Mac app waits for this script to pass on the machine that builds it (docs/oss/RELEASE-PROCESS.md).
 #
 # Nothing of the account's own OpenClaw is read or changed:
-#   - HOME and ALTA_USER_HOME are a new folder under RUNNER_TEMP (or TMPDIR), removed at the end;
+#   - HOME and ALTA_USER_HOME are a new folder under the system's temporary folder (TMPDIR), removed at the end. Not
+#     under RUNNER_TEMP: a runner of the account keeps it inside the account's home, which the sandbox refuses;
 #   - the OpenClaw profile "alta-ci" (its own state folder, its own service name: a `gateway restart` never names the
 #     account's service), every OPENCLAW_* variable inherited from the caller dropped;
 #   - its own Gateway port (ALTA_LIVE_PORT, default 29789, far from 18789 and the ports derived from it), refused when
@@ -44,7 +50,7 @@ command -v node >/dev/null || die "node is not on PATH"
 command -v npm >/dev/null || die "npm is not on PATH"
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then die "something already listens on 127.0.0.1:$PORT"; fi
 
-BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+BASE="${TMPDIR:-/tmp}"
 WORK="$(mktemp -d "${BASE%/}/alta-live.XXXXXX")"
 WORK="$(cd "$WORK" && pwd -P)"
 case "$WORK" in
@@ -124,6 +130,28 @@ say "== the app's channel connections on the same OpenClaw"
 node scripts/ci/live-channels.mjs
 channels=$?
 [ "$channels" -eq 0 ] || result=1
+
+say "== the Telegram group with one topic per agent on the same OpenClaw"
+node scripts/ci/live-telegram-group.mjs
+group=$?
+[ "$group" -eq 0 ] || result=1
+
+say "== Telegram connected and paired after an install without a channel"
+node scripts/ci/live-telegram-install.mjs
+install=$?
+[ "$install" -eq 0 ] || result=1
+
+say "== an agent hears a video and answers aloud"
+node scripts/ci/live-agent-voice.mjs
+voice=$?
+[ "$voice" -eq 0 ] || result=1
+
+say "== WhatsApp linked, a stranger writes, the owner writes"
+kill "$GW_PID" 2>/dev/null || true
+for _ in $(seq 1 30); do kill -0 "$GW_PID" 2>/dev/null || break; sleep 1; done
+node scripts/ci/live-whatsapp.mjs --port "$PORT"
+whatsapp=$?
+[ "$whatsapp" -eq 0 ] || result=1
 set -e
 
 # No service of the profile was left behind (the Gateway ran in the foreground only).
@@ -137,7 +165,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     say ""
     say "OpenClaw \`$("$OC" --version 2>/dev/null | head -n 1)\`, profile \`$PROFILE\`, a throwaway home, Gateway on port $PORT."
     say ""
-    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels), see the job's log."; fi
+    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels; Telegram group: exit $group; Telegram after the install: exit $install; a video heard and an answer aloud: exit $voice; WhatsApp: exit $whatsapp), see the job's log."; fi
     if [ -n "$ALTA_LIVE_TELEGRAM_TOKEN" ]; then say "Telegram: played with the test bot."; else say "Telegram: a made-up token; the bot's answer was not tried."; fi
   } >>"$GITHUB_STEP_SUMMARY"
 fi

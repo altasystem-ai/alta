@@ -83,7 +83,7 @@ PHASES = {
 }
 PHASE_ORDER = ["new", "first-quarter", "full", "last-quarter"]
 
-# The rituals: one OpenClaw skill each (workflow rhythms: workflows/rhythms/skills/<skill>/SKILL.md), led by the
+# The rituals: one OpenClaw skill each (modules/rhythms/plugins/rhythms/skills/<skill>/SKILL.md), led by the
 # Daemon (main agent). "with": the core agents whose written work the ritual reads (reports, inbox, ledgers); a ritual
 # never messages them. Tech first (name, does, function, cadence), then the correspondence (sky, element, holling,
 # inspiration). Owner-facing copy is English.
@@ -140,9 +140,9 @@ RITUALS = {
 }
 RITUAL_ORDER = ["planning", "checkin", "scorecard", "cleanup", "quarterly", "charter"]
 
-# Inside each checkpoint: what its skill reads, how it decides, what it gives (workflows/rhythms/skills/<skill>/SKILL.md
-# is the procedure; this is its summary for the pages and `alta-rhythm rituals`). `example` is an illustrative run with
-# generic content, always shown as an example, never as the owner's data.
+# Inside each checkpoint: what its skill reads, how it decides, what it gives
+# (modules/rhythms/plugins/rhythms/skills/<skill>/SKILL.md is the procedure; this is its summary for the pages and
+# `alta-rhythm rituals`). `example` is an illustrative run with generic content, always shown as an example, never as the owner's data.
 RUNBOOK = {
     "planning": {
         "reads": ["the last Scorecard and Cleanup notes", "the board: open, waiting on you, closed",

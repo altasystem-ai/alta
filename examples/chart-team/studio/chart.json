@@ -1,263 +1,187 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "studio",
+  "schema": "alta.chart/0.2",
+  "name": "studio",
   "version": "0.1.0",
-  "kind": "team",
-  "title": {
+  "displayName": {
     "en": "Studio",
     "fr": "Studio"
   },
-  "summary": {
+  "description": {
     "en": "A writer and an editor who work on the drafts.",
     "fr": "Un rédacteur et un relecteur pour les brouillons."
   },
-  "author": "Alta",
+  "author": {
+    "name": "Alta"
+  },
   "license": "LicenseRef-Proprietary",
-  "price": "paid",
-  "origin": "alta",
-  "locality": "local-first",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos",
-        "arch": [
-          "arm64"
-        ]
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "resources": {
-    "cpu": 2,
-    "memory": "4Gi",
-    "disk": "2Gi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": "^0.1.0"
-      },
-      {
-        "id": "google",
-        "version": ">=0.2.1",
-        "optional": true
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "needs": {
-    "mind": {}
-  },
-  "values": {
-    "folder": {
-      "kind": "path",
-      "label": {
-        "en": "Where are the drafts?",
-        "fr": "Où sont les brouillons ?"
-      }
-    }
-  },
-  "agents": [
-    {
-      "id": "writer",
-      "name": {
+  "agents": {
+    "writer": {
+      "instructions": [
+        "agents/writer/SOUL.md",
+        "agents/writer/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Writer",
         "fr": "Rédacteur"
       },
-      "role": "operator",
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "agent.send"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse",
-            "secrets.use"
-          ]
-        }
-      }
+      "tools": [
+        "fs.write",
+        "agent.send"
+      ]
     },
-    {
-      "id": "editor",
-      "name": {
+    "editor": {
+      "instructions": [
+        "agents/editor/SOUL.md",
+        "agents/editor/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Editor",
         "fr": "Relecteur"
       },
-      "role": "reviewer",
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "agent.send",
-            "channel.send"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse",
-            "secrets.use"
-          ]
-        }
-      },
-      "wake": [
-        "studio-review"
+      "tools": [
+        "fs.write",
+        "agent.send"
       ]
     }
-  ],
-  "automations": [
-    {
-      "key": "studio-review",
+  },
+  "questions": {
+    "folder": {
+      "ask": {
+        "en": "Where are the drafts?",
+        "fr": "Où sont les brouillons ?"
+      },
+      "type": "text"
+    }
+  },
+  "automations": {
+    "review": {
       "title": {
         "en": "Evening review",
         "fr": "Relecture du soir"
       },
       "agent": "editor",
       "schedule": {
-        "cron": "0 18 * * 1-5",
-        "tz": "owner"
+        "cron": "0 18 * * 1-5"
       },
-      "message": "automations/studio-review.message.md",
-      "spends": "model"
-    }
-  ],
-  "events": [
-    {
-      "name": "draft.ready",
-      "title": {
-        "en": "A draft is ready to review",
-        "fr": "Un brouillon est prêt à relire"
-      },
-      "needs": [
-        "draft"
-      ],
-      "may": [
-        "file",
-        "words"
-      ]
-    },
-    {
-      "name": "review.done",
-      "title": {
-        "en": "The evening review is done",
-        "fr": "La relecture du soir est faite"
-      },
-      "may": [
-        "drafts",
-        "file"
-      ]
-    }
-  ],
-  "flows": [
-    "flows/review-draft"
-  ],
-  "parts": [
-    {
-      "id": "writer",
-      "do": "agent.create",
-      "args": {
-        "agent": "writer"
-      },
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "writer"
-        }
-      ]
-    },
-    {
-      "id": "editor",
-      "do": "agent.create",
-      "args": {
-        "agent": "editor"
-      },
-      "requires": [
-        "writer"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "editor"
-        }
-      ]
-    },
-    {
-      "id": "review",
-      "do": "automation.enable",
-      "args": {
-        "key": "studio-review"
-      },
-      "requires": [
-        "editor"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "studio-review",
-          "enabled": true
-        }
-      ]
-    },
-    {
-      "id": "review-flow",
-      "do": "flow.add",
-      "args": {
-        "flow": "review-draft"
-      },
-      "requires": [
-        "editor"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "review-draft"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "writer"
-      },
-      {
-        "type": "agent",
-        "id": "editor"
+      "prompt": {
+        "file": "automations/studio-review.message.md"
       }
-    ],
-    "alive": [
-      {
-        "id": "reviewed",
-        "check": {
-          "type": "automation",
-          "key": "studio-review",
-          "ranWithinHours": 80
+    }
+  },
+  "checks": {
+    "reviewed": {
+      "title": {
+        "en": "Evening review",
+        "fr": "Relecture du soir"
+      },
+      "automation": "review",
+      "late": "2h"
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos",
+            "arch": [
+              "arm64"
+            ]
+          },
+          {
+            "os": "linux"
+          }
+        ],
+        "hosted": "ok"
+      },
+      "resources": {
+        "cpu": 2,
+        "memory": "4Gi",
+        "disk": "2Gi"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": "^0.1.0"
+          },
+          {
+            "id": "google",
+            "version": ">=0.2.1",
+            "optional": true
+          }
+        ]
+      },
+      "events": [
+        {
+          "name": "draft.ready",
+          "title": {
+            "en": "A draft is ready to review",
+            "fr": "Un brouillon est prêt à relire"
+          },
+          "needs": [
+            "draft"
+          ],
+          "may": [
+            "file",
+            "words"
+          ]
         },
-        "every": "6h"
-      }
-    ]
+        {
+          "name": "review.done",
+          "title": {
+            "en": "The evening review is done",
+            "fr": "La relecture du soir est faite"
+          },
+          "may": [
+            "drafts",
+            "file"
+          ]
+        }
+      ],
+      "flows": [
+        "flows/review-draft"
+      ],
+      "agents": {
+        "writer": {
+          "role": "operator"
+        },
+        "editor": {
+          "role": "reviewer"
+        }
+      },
+      "values": {
+        "folder": {
+          "kind": "path"
+        }
+      },
+      "parts": [
+        {
+          "id": "review-flow",
+          "do": "flow.add",
+          "args": {
+            "flow": "review-draft"
+          },
+          "requires": [
+            "agent-editor"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "review-draft"
+            }
+          ],
+          "last": true
+        }
+      ]
+    },
+    "ai.altasystem.store": {
+      "price": "paid"
+    }
   }
 }

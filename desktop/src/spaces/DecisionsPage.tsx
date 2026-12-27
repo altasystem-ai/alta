@@ -7,7 +7,7 @@
 // Words: strings-decisions.ts. The list and the decision open are decisions-view.tsx, shared with DecisionsTab.tsx:
 // here grouped by space, in the document's order, the machine's own items last.
 import { useEffect, useMemo, useState } from "react";
-import type { SpacesSource } from "@altasystem/ui-core";
+import { titledSpaces, type SpacesSource } from "@altasystem/ui-core";
 import { decisionsHash, type DecisionsRoute } from "../chrome/pages";
 import type { Lang } from "../i18n/strings";
 import { Frame } from "./frame";
@@ -18,13 +18,14 @@ export interface DecisionsPageProps { lang: Lang; source: SpacesSource; route: D
 
 export function DecisionsPage({ lang, source, route, example }: DecisionsPageProps) {
   const decisions = useMemo(() => decisionsSourceFor(source), [source]);
-  const [titles, setTitles] = useState<{ id: string; title: string }[]>([]);
+  const [spaces, setSpaces] = useState<{ id: string; title: string }[]>([]);
   useEffect(() => {
     let gone = false;
     // The spaces' titles come from the machine's document; without it, the ids stand in for them.
-    source.system().then(d => { if (!gone) setTitles(d.spaces.map(s => ({ id: s.id, title: s.title }))); }, () => {});
+    source.system().then(d => { if (!gone) setSpaces(d.spaces.map(s => ({ id: s.id, title: s.title }))); }, () => {});
     return () => { gone = true; };
   }, [source]);
+  const titles = useMemo(() => titledSpaces(spaces, lang), [spaces, lang]);
   return (
     <Frame id="decisions">
       <p className="eyebrow">{t(lang, "title")}</p>

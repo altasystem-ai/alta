@@ -6,9 +6,9 @@
 // the folder (what `project.read` gives: until it is read, the page says so), and its removal (POST …/remove/plan, then
 // POST …/remove with the plan's digest; the folder is never moved or deleted), and "Ask the team" (AskTeam.tsx: the
 // executor project.run through the run engine, its plan card agreed by the owner).
-// The page has three tabs (RFC 0042): Overview (`…/projects/<project>`: a new session in the project, its sessions that
+// The page has four tabs (RFC 0042, and the automations of a project): Overview (`…/projects/<project>`: a new session in the project, its sessions that
 // wait, run and ended last: ProjectOverview.tsx), Sessions (`…/sessions`: the project's sessions, the list of the
-// Sessions page) and Context (`…/context`: what its sessions share, ProjectContext.tsx, then its folder and what is
+// Sessions page), Automations (`…/automations`: what runs on its own in the project, ../automations/ProjectAutomations.tsx) and Context (`…/context`: what its sessions share, ProjectContext.tsx, then its folder and what is
 // installed in it).
 // Props: props.ts ProjectProps. Words: strings-projects.ts.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
@@ -30,9 +30,10 @@ import { SessionsList } from "../sessions/SessionsList";
 import { sessionsSourceOf } from "../sessions/source";
 import { sessionsHash } from "../chrome/pages";
 import { spaceAgents } from "@altasystem/ui-core";
+import { ProjectAutomations, useProjectAutomations } from "../automations/ProjectAutomations";
 import "../sessions/sessions.css";
 import { t } from "./strings-projects";
-import "./threads.css";
+import "./sections.css";
 import "./projects.css";
 
 const said = (x: unknown, lang: Lang) => textOf(x as never, lang);
@@ -70,9 +71,11 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
   const sessions = useMemo(() => sessionsSourceOf(session), [session]);
   const agents = useMemo(() => spaceAgents(space), [space]);
   const rows = useProjectSessions(sessions, space.id, project.id);
+  const automations = useProjectAutomations(session, space.id, project.id);
   const tabs = [
     { id: undefined, label: t(lang, "tabs.overview") },
     { id: "sessions" as const, label: t(lang, "tabs.sessions"), count: rows?.sessions.length ? `${rows.sessions.length}${rows.next ? "+" : ""}` : undefined },
+    { id: "automations" as const, label: t(lang, "tabs.automations"), count: automations.page?.automations.length ? String(automations.page.automations.length) : undefined },
     { id: "context" as const, label: t(lang, "tabs.context") },
   ];
   const [open, setOpen] = useState<Open>();
@@ -116,11 +119,12 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
       </nav>
       {tab === undefined && <ProjectOverview lang={lang} source={source} sessions={sessions} space={space} project={project} agents={agents} rows={rows} />}
       {tab === "sessions" && <SessionsList lang={lang} source={sessions} space={space} agents={agents} projects={[]} inProject={project.id} />}
+      {tab === "automations" && <ProjectAutomations lang={lang} project={project} state={automations} />}
       {tab === "context" && <ProjectContextTab lang={lang} source={source} space={space} project={project} agents={agents} />}
       {tab === "context" && <div className="instance-grid">
         <div className="instance-col">
           <section className="instance-section" data-part="charts" aria-label={t(lang, "charts.title")}>
-            <h2 className="threads-section">{t(lang, "charts.title")}</h2>
+            <h2 className="spaces-section">{t(lang, "charts.title")}</h2>
             {project.instances.length === 0 ? <p>{t(lang, "charts.none")}</p> : (
               <ul className="instance-rows">
                 {project.instances.map(i => (
@@ -136,7 +140,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
             )}
           </section>
           <section className="instance-section" data-part="offer" aria-label={t(lang, "charts.offer")}>
-            <h2 className="threads-section">{t(lang, "charts.offer")}</h2>
+            <h2 className="spaces-section">{t(lang, "charts.offer")}</h2>
             {error !== undefined ? <p className="spaces-refused" role="alert">{t(lang, "charts.failed", { error: String((error as Error)?.message ?? error) })}</p>
               : !offer ? <p aria-busy="true">{t(lang, "charts.reading")}</p>
               : offer.length === 0 ? <p>{t(lang, made?.length ? "charts.offerAll" : "charts.offerNone")}</p>
@@ -160,7 +164,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
         </div>
         <div className="instance-col">
           <section className="instance-section" data-part="folder" aria-label={t(lang, "page.folder")}>
-            <h2 className="threads-section">{t(lang, "page.folder")}</h2>
+            <h2 className="spaces-section">{t(lang, "page.folder")}</h2>
             <dl className="spaces-rows">
               <div><dt>{t(lang, "page.path")}</dt><dd data-part="path">{folder ? <code className="space-project-path">{folder.path}</code> : folders === undefined ? "…" : <span className="spaces-muted">{t(lang, "page.folderHidden")}</span>}</dd></div>
               {folder && <div><dt>{t(lang, "page.created")}</dt><dd>{fullDate(folder.createdAt, lang)}</dd></div>}
@@ -179,7 +183,7 @@ function TeamSection({ lang, project, space, session, example }: { lang: Lang; p
   const [asking, setAsking] = useState(false);
   return (
     <section className="instance-section" data-part="team" aria-label={t(lang, "team.title")}>
-      <h2 className="threads-section">{t(lang, "team.title")}</h2>
+      <h2 className="spaces-section">{t(lang, "team.title")}</h2>
       <p>{t(lang, "team.lead")}</p>
       {!installed ? <p className="spaces-missing" data-part="team-none">{t(lang, "team.none")}</p> : (
         <>

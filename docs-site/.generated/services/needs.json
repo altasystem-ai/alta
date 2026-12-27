@@ -1,7 +1,5 @@
 {
   "needs": {
-    "mind": {},
     "channel": {}
-  },
-  "channel": "need:channel"
+  }
 }

@@ -1,0 +1,5 @@
+ok   support-desk (chart)
+     runs on: openclaw, hermes (without channel.send, fs.read, fs.write)
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 0 errors, 0 warnings, 2 skipped (no schema)

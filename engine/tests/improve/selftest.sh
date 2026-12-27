@@ -102,6 +102,8 @@ ids=( $(/usr/bin/python3 -I -c 'import json,sys; print(" ".join(json.loads(l)["i
 r=()
 for n in 1 2 3 4; do r+=( "$($AI decide ${ids[$n]} card --lane 0 --module demo --kind doc-fix | head -1 | cut -c1-40)" ); done
 expect "3 L0 accepted" "${r[1]}|${r[2]}|${r[3]}" '^ACCEPT.*\|ACCEPT.*\|ACCEPT'
+left=$(( ${#ids[@]} - 3 ))
+expect "status counts the signals decided since the collect" "$($AI status --json)" "\"open\": $left,"
 expect "4th L0 refused by the night cap" "${r[4]}" '^REFUSE cap: 3 lane-0'
 out=$($AI decide ${ids[5]} card --lane 2 --module demo --kind new-module | head -1)
 expect "5th card of the day (lane 2) accepted, blocked + wait:owner" "$out" 'wait:owner.*"status": "blocked"'
@@ -140,6 +142,24 @@ if command -v node >/dev/null; then
   expect "collector reports 0 open after every signal is decided" "$real" '"signals": 0'
   h=$(node $T/run-trigger.mjs $TRIG "$real" '{}')
   expect "real quiet-day collect -> trigger does not fire" "$h" '"fire":false'
+  # a collect in the background: the trigger waits, reads it once it ended, and a lost one is an error, said once
+  print -r -- 'sleep 2' > $T/slow-inv.sh
+  bg() { ALTA_IMPROVE_INVENTORY=$T/slow-inv.sh $AI collect --background --json; }
+  s=$SECONDS; b1=$(bg); b2=$(bg)
+  expect "background: started, then running, without waiting" "$((SECONDS - s < 2)) $b1 $b2" '^1 .*"started".*"running"'
+  for t in daily weekly monthly; do
+    w=$(node $T/run-trigger.mjs ${TRIG:h}/$t.trigger.js "$b2" '{"firedDate": "2026-03-04"}')
+    expect "$t: a collect still running -> no fire, what was fired is kept" "$w" '"fire":false.*"firedDate":"2026-03-04"'
+  done
+  for i in {1..40}; do b3=$(bg); [[ $b3 == *running* ]] || break; sleep 0.5; done
+  expect "background: then what the collect found, again for an hour" "$b3 $(bg)" '^\{"date".*\{"date"'
+  : > $T/state/collect-later.out
+  /usr/bin/python3 -I -c 'import json,sys,time; json.dump({"pid": 2**22 + 7, "started": time.time()}, open(sys.argv[1], "w"))' $T/state/collect-later.json
+  b4=$(bg); b5=$(bg)
+  expect "background: a collect that was stopped is said once, then started again" "$b4 $b5" '"lost".*"started"'
+  l=$(node $T/run-trigger.mjs $TRIG "$b4" '{}' 2>&1)
+  expect "lost collect -> the automation says its error" "$l" 'stopped before its end'
+  for i in {1..40}; do [[ $(bg) == *running* ]] || break; sleep 0.5; done
 else
   bad "node not found: trigger cases not run"
 fi

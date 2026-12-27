@@ -25,7 +25,6 @@ import { pick } from "../../core/platform/platform";
 import { isStepKind } from "../../core/steps/step";
 import { isSceneKey, type QuestView, type StepView } from "../../core/quests/standard";
 import { S } from "../app/state";
-import { $ } from "../app/dom";
 import { L, T } from "../app/i18n";
 import { token } from "../app/api";
 import { poll, questOf, recompute } from "../app/engine";
@@ -47,7 +46,7 @@ type RailEl = HTMLElement & {
 type ChainEl = HTMLElement & { bodyFor?: BodyFor; planExtra?: PlanExtra; answers?: Record<string, unknown>; show(q: { id: string; title?: unknown }, steps: ChainStep[]): void; focusCurrent(): void; rehost(id: string): void };
 
 /** Who decides the quest in the rail: the guide (its beat), else the player. */
-const focus: { beat?: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[]; words?: Record<string, OnbStep> }; picked?: string } = {};
+const focus: { beat?: { uid: string; auto?: boolean; only?: string[]; words?: Record<string, OnbStep> }; picked?: string } = {};
 let rail: RailEl | null = null;
 let provider: HTMLElement | null = null;
 
@@ -204,8 +203,8 @@ function tight() {
   document.body.classList.toggle("railNarrow", inset.right > 0 && innerWidth - inset.right < 1020);
 }
 
-/** The guide plays a quest beat: its quest is in the rail, with the narrator's line on its current step. */
-export function railBeat(b: { uid: string; line?: (sv: StepView) => unknown; auto?: boolean; only?: string[]; words?: Record<string, OnbStep> } | null) {
+/** The guide plays a quest beat: its quest is in the rail. */
+export function railBeat(b: { uid: string; auto?: boolean; only?: string[]; words?: Record<string, OnbStep> } | null) {
   focus.beat = b ?? undefined;
   syncRail();
 }
@@ -251,7 +250,7 @@ function aside(sv: StepView) {
  * One step of the game as the chain draws it. `served`: the step as the server rendered it, before a guide's words (a
  * chart's step reads its answer there).
  */
-export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served = sv.step): ChainStep {
+export function chainStepOf(v: QuestView, sv: StepView, served = sv.step): ChainStep {
   const s = sv.step;
   // A chart's consent, need or value (RFC 0003 §7): its answer goes to the release, proven by its check.
   const release = releaseOf(s as QuestStepLike);
@@ -268,7 +267,7 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served =
   return {
     id: s.id, title: s.title as ChainStep["title"], kind, proof: word ? "word" : "machine",
     done: isDone(sv), optional: !!s.optional,
-    ...(line ? { why: line as ChainStep["why"] } : s.hint ? { hint: s.hint as ChainStep["hint"] } : {}),
+    ...(s.hint ? { hint: s.hint as ChainStep["hint"] } : {}),
     ...(value ? { value } : {}),
     ...(s.cta ? { cta: s.cta as ChainStep["cta"] } : {}), ...(s.lead ? { lead: s.lead as ChainStep["lead"] } : {}),
     ...(v.status === "locked" ? { locked: T("ui.step.later") } : aside(sv) ? { locked: stepGate(sv) ?? T(sv.check?.reason ? `ui.step.reason.${sv.check.reason}` : "ui.step.failingHelp") } : {}),
@@ -308,7 +307,7 @@ export function syncRail() {
   // the quest's.
   const steps = shownSteps(v, b?.auto, b?.only).map(sv => {
     const w = b?.words?.[sv.step.id];
-    const c = chainStepOf(v, w ? { ...sv, step: inGuideWords(sv.step, w) } : sv, b?.line?.(sv), sv.step);
+    const c = chainStepOf(v, w ? { ...sv, step: inGuideWords(sv.step, w) } : sv, sv.step);
     return w ? { ...c, ...(w.title ? { title: w.title as ChainStep["title"] } : {}), ...(w.hint && c.hint ? { hint: w.hint as ChainStep["hint"] } : {}) } : c;
   });
   chain.show({ id: v.quest.uid, title: v.quest.title as never }, steps);
@@ -364,4 +363,3 @@ function worded(e: CustomEvent) {
 export function focusRail() { rail?.focusCurrent(); }
 /** Whether the focus is in the rail. */
 export const railHasFocus = () => !!rail && rail.contains(document.activeElement);
-export const railElement = () => rail ?? ($("rail") as RailEl | null);

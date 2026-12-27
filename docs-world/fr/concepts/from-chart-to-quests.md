@@ -31,7 +31,7 @@ alta world template morning-brief
 
 <!-- example: docs-site/.generated/chart-quickstart/template-game.txt -->
 ```text [Sortie]
-(drawn from the CLI)
+(tiré de la CLI)
 ```
 
 ## Ce qu'un auteur écrit

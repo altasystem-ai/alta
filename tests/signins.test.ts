@@ -1,15 +1,18 @@
 // The sign-ins of a machine (RFC 0038): their state, the connections that list them, the rule that checks them, the
 // readings the server keeps, and the agent's browser profile read without a secret (runtimes/openclaw/lib/browser.mjs).
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { BROWSER_SITE } from "../core/steps/checks";
-import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, channelHeld, channelSignins, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
+import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, channelHeld, channelSignins, channelToPair, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
 import { connectionRows, type SystemConnection } from "../core/system/connections";
 import { PROVIDERS, providerConnection } from "../core/charts/needs";
 import { connectionRow } from "../packages/ui-core/src/flows/connections";
 
+// Loaded by Node itself: the bundler of the tests does not know this built-in module.
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 const lib = await import("../runtimes/openclaw/lib/browser.mjs" as any);
 const server = await import("../server/system/signins.mjs" as any);
 
@@ -75,6 +78,22 @@ describe("the connections that list them", () => {
       ["signin-search-console", "Google: Search Console and Analytics", "missing", { use: "connector.connect", args: { id: "google", services: "search-console-analytics" } }],
     ]);
     expect(by["chart/google"]![1].title.fr).toBe("Google : Search Console et Analytics");
+  });
+  it("a connector is used for what its account allowed, never for all its chart could do", async () => {
+    const directions = { can: ["read" as const, "send" as const], uses: ["read" as const, "send" as const] };
+    const at = (reading?: object) => withSignins([row("chart/google", { chart: "google", directions })], { releases: [google], readings: reading ? { [signinKey(google, "signin-google")]: { readAt: NOW, ...reading } as never } : {}, now: NOW, spaces: [] })[0];
+    expect(at({ status: "pass", grants: ["read"] }).directions).toEqual({ can: ["read", "send"], uses: ["read"] });
+    expect(at({ status: "pass", grants: ["read", "send"] }).directions.uses).toEqual(["read", "send"]);
+    expect(at({ status: "fail" }).directions.uses).toEqual([]);
+    expect(at().directions.uses).toEqual([]);
+    // The page shows what it is used for, not what it could be.
+    expect(connectionRow({ ...at({ status: "pass", grants: ["read"] }), status: "connected" } as never, { todo: [], releases: [], spaces: [] } as never, [] as never).directions).toEqual([{ dir: "read", used: true }]);
+    // A chart whose sign-in is no account's (the tablet's) keeps what it declares.
+    const tablet: SigninRelease = { ...google, chart: "remarkable", signins: [{ id: "remarkable", use: "signin.cli", args: { tool: "remarkable" }, proof: { type: "signin", tool: "remarkable" } }] };
+    expect(withSignins([row("chart/remarkable", { chart: "remarkable", directions })], { releases: [tablet], readings: {}, now: NOW, spaces: [] })[0].directions.uses).toEqual(["read", "send"]);
+    // The reading keeps what the check says, in the closed words only.
+    const kept = await server.readSignins([], { now: Date.parse(NOW), home: dir(), carries: () => true, check: async () => ({ status: "pass", grants: ["read", "unknown"] }) });
+    expect(Object.values(kept).every((x: any) => JSON.stringify(x.grants) === '["read"]')).toBe(true);
   });
   it("a space's sites list one sign-in per site, from the proof or the space's record, each with its browser.signin", () => {
     expect(by["sites/bakery"]!.map(s => [s.title.en, s.state, s.expires, s.renew])).toEqual([
@@ -169,6 +188,19 @@ describe("every account is read once for the machine, used or not", () => {
 });
 
 describe("a renewal dates the sign-in from when it ended", () => {
+  it("two readings that overlap: the slow one, begun before a sign-in, never writes over what was read after it", async () => {
+    const home = mkdtempSync(join(tmpdir(), "signins-overlap-")), t0 = Date.parse(NOW);
+    let signed = false, go = () => {};
+    const held = new Promise<void>(r => { go = r; });
+    // The first reading saw Voyage AI not signed in, and still waits for another program.
+    const slow = server.readSignins([], { now: t0, home, check: async (k: any) => { const was = signed; await held; return { status: was ? "pass" : "fail" }; } });
+    signed = true;
+    const after = await server.readSignins([], { now: t0 + 1000, force: true, home, check: async () => ({ status: "pass" }) });
+    go();
+    expect(await slow).toEqual(after);
+    expect(Object.values(server.storedReadings(home)).map((r: any) => r.status)).not.toContain("fail");
+  });
+
   it("a sign-in run that ended well moves `since` of its account, even when it was already signed in", async () => {
     // Seen on a Mac: Claude renewed, its keychain item rewritten, Accounts still said "Connected since Dec 16".
     const home = dir();
@@ -214,6 +246,21 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await read(4002);
     expect(reads).toBe(4);
   });
+  it("the runtime linked or changed: every channel is read again at once, and again while it does not answer yet", async () => {
+    const home = dir(), t0 = Date.parse(NOW), key = accountSigninKey("whatsapp", "signin-need-whatsapp");
+    let now = "fail";
+    const check = async (k: any) => ({ status: k.type === "channel" && k.id === "whatsapp" ? now : "fail" });
+    const read = (s: number, only?: any) => server.readSignins([], { now: t0 + s * 1000, only, home, check });
+    expect((await read(0))[key].status).toBe("fail");
+    server.noteSignedIn("runtime.link", {}, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("runtime.link", {});
+    expect(only({ key, check: { type: "channel", id: "whatsapp" }, chart: "", space: "machine" })).toBe(true);
+    expect(only({ key: "k", check: { type: "signin", tool: "claude" }, chart: "", space: "machine" })).toBe(false);
+    now = "unverifiable";   // the Gateway restarts
+    expect((await read(61, only))[key].status).toBe("fail");
+    now = "pass";
+    expect((await read(70))[key].status).toBe("pass");
+  });
   it("after a channel connected, only that channel's sign-ins are read at once; every other one is kept for the slower reading", async () => {
     const home = dir(), t0 = Date.parse(NOW);
     const asked: string[] = [];
@@ -222,10 +269,10 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await server.readSignins([], { now: t0, home, check });
     slack = true;
     asked.length = 0;
-    server.noteSignedIn("channel.pair-approve", { channel: "slack" }, { now: t0 + 60_000, home });
-    const only = server.signinsOfRun("channel.pair-approve", { channel: "slack" });
+    server.noteSignedIn("channel.connect", { channel: "slack" }, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("channel.connect", { channel: "slack" });
     const got = await server.readSignins([], { now: t0 + 61_000, only, home, check });
-    expect(asked.sort()).toEqual(["slack", "slack:paired"]);
+    expect(asked.sort()).toEqual(["slack"]);
     expect(accountSignedIn("slack", got)).toBe(true);
     // The others stay as they were, and are still read by the next document (the run made them stale).
     expect(got[accountSigninKey("telegram", "signin-need-telegram")].readAt).toBe(NOW);
@@ -237,6 +284,12 @@ describe("a renewal dates the sign-in from when it ended", () => {
     const claude = server.signinsOfRun("signin.cli", { tool: "claude", flow: "link-code" });
     expect(claude({ key: "k", check: { type: "signin", tool: "claude" }, chart: "", space: "machine" })).toBe(true);
     expect(claude({ key: "k", check: { type: "signin", tool: "codex" }, chart: "", space: "machine" })).toBe(false);
+    // The sign-in a chart asks for itself (the Google chart's) is read at once too: its page said "missing" until the
+    // slow reading of every proof had ended.
+    const google = JSON.parse(readFileSync(new URL("../modules/google/chart.json", import.meta.url), "utf8")).extensions["ai.altasystem.engine"].signins.google;
+    expect(server.signinsOfRun(google.use, google.args)({ key: "k", check: google.proof, chart: "google", space: "machine" })).toBe(true);
+    const site = server.signinsOfRun("browser.signin", { site: "example.com", space: "shop" });
+    expect(["shop", "default"].map(space => site({ key: "k", check: { type: "browser", site: "example.com" }, chart: "sales", space }))).toEqual([true, false]);
     expect(server.signinsOfRun("pkg.install", { pkg: "jq" })).toBeNull();
     expect(server.signinsOfRun("channel.group", {})).toBeNull();
   });
@@ -281,6 +334,23 @@ describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
     expect(wa).toMatchObject({ kind: "channel", status: "connected", from: "owner", usedBy: [], directions: { uses: [] } });
     expect(rows().find(r => r.id === "provider/whatsapp")).toMatchObject({ status: "available" });
   });
+  it("a bot that answers with nobody paired on it says it waits for the pairing, never that it is not connected", () => {
+    const pass = { status: "pass" as const, readAt: NOW }, fail = { status: "fail" as const, readAt: NOW };
+    const bot = accountSigninKey("telegram", "signin-need-telegram"), pair = accountSigninKey("telegram", "signin-need-telegram-pair");
+    expect(channelToPair("telegram", { [bot]: pass, [pair]: fail })).toBe(true);
+    // Paired; a pairing not read; no bot; a channel that pairs nobody.
+    expect(channelToPair("telegram", { [bot]: pass, [pair]: pass })).toBe(false);
+    expect(channelToPair("telegram", { [bot]: pass })).toBe(false);
+    expect(channelToPair("telegram", { [bot]: fail, [pair]: fail })).toBe(false);
+    expect(channelToPair("whatsapp", { [accountSigninKey("whatsapp", "signin-need-whatsapp")]: pass })).toBe(false);
+    const setup = (health: "missing" | "healthy") => ({ chart: "alta-os", space: "machine", system: true, health, bindings: { channel: "telegram" }, needs: { channel: { health } } });
+    const of = (releases: ReturnType<typeof setup>[]) => connectionRows({ releases, catalog: [], spaces: [], toPair: id => id === "telegram" }).find(r => r.id === "provider/telegram")!;
+    expect(of([])).toMatchObject({ status: "available", waits: "pairing" });
+    expect(of([setup("missing")])).toMatchObject({ status: "connected", waits: "pairing" });
+    expect(of([setup("healthy")]).waits).toBeUndefined();
+    // Not in place yet: its button goes on where it stopped.
+    expect(connectionRow(of([setup("missing")]), null, [], ["provider/telegram"])).toMatchObject({ group: "available", waits: "pairing", action: { do: "page", there: false } });
+  });
   it("every available account has Connect, every sign-in of a connected one Renew: its own action, never a chart's step", () => {
     const base = rows(id => id === "claude");
     const withS = withSignins(base, { releases: [], readings: { [accountSigninKey("claude", "signin-need-claude")]: { status: "pass", readAt: NOW } }, now: NOW, spaces: [] });
@@ -300,8 +370,26 @@ describe("the agent's browser profile (OpenClaw)", () => {
     expect(lib.hostKeys("www.instagram.com")).toEqual(["www.instagram.com", ".www.instagram.com", "instagram.com", ".instagram.com"]);
     const sql = lib.sessionSql("www.instagram.com", Date.parse(NOW));
     expect(sql).toMatch(/^select count\(\*\), max\(expires_utc\) from cookies where is_persistent = 1/);
-    expect(sql).not.toMatch(/\bname\b|\bvalue\b|encrypted/);
+    expect(sql).toMatch(/ and name in \('sessionid'\);$/);
+    expect(sql).not.toMatch(/select[^;]*\bname\b[^;]*from|\bvalue\b|encrypted/);
+    expect(lib.sessionSql("shop.example.com", 0)).not.toMatch(/\bname\b/);
+    expect(lib.sessionCookies("notfacebook.com")).toBeUndefined();
     for (const bad of ["x'; drop table cookies; --", "localhost", "a b.com", "HTTP://x.com"]) expect(() => lib.sessionSql(bad, 0)).toThrow();
+  });
+
+  it("a visit is not a sign-in: Facebook's visitor cookies keep no session, its own one does", () => {
+    const db = new DatabaseSync(":memory:"), end = (Date.parse(days(400)) + 11644473600000) * 1000;
+    db.exec("create table cookies (host_key text, name text, is_persistent integer, expires_utc integer)");
+    const add = (name: string) => db.prepare("insert into cookies values ('.facebook.com', ?, 1, ?)").run(name, end);
+    const kept = () => {
+      const q = db.prepare(lib.sessionSql("www.facebook.com", Date.parse(NOW)));
+      q.setReadBigInts(true);
+      return Number(Object.values(q.get() as object)[0]);
+    };
+    for (const n of ["datr", "sb", "fr"]) add(n);
+    expect(kept()).toBe(0);
+    add("c_user");
+    expect(kept()).toBe(1);
   });
 
   it("the window's argv opens the profile on one site, with the keychain OpenClaw chose, never a debugging port", () => {

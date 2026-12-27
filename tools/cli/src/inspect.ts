@@ -8,7 +8,7 @@ import { CHART_ID } from "../../../core/charts/catalog";
 import type { Chart } from "../../../core/charts/chart";
 import { riskOf } from "../../../core/charts/risk";
 import type { IndexChart } from "../../../core/charts/index-format";
-import { packDir } from "../../../packages/sdk/src/node";
+import { packDir, readChart } from "../../../packages/sdk/src/node";
 import { chartsIn, releaseRecords, repoFolders, type ChartIO } from "./release";
 import { cachedIndexes, machinePaths } from "./repos";
 
@@ -25,21 +25,21 @@ interface Found { chart?: Chart; folder?: string; from: string; index?: { repo: 
 function find(what: string, io: ChartIO): Found | string {
   const at = resolve(io.cwd, what);
   if (existsSync(join(at, "chart.json"))) {
-    const c = readJson(join(at, "chart.json"));
-    return c ? { chart: c as Chart, folder: at, from: "this folder" } : `${join(at, "chart.json")} is not JSON`;
+    const c = readChart(at) as Chart | undefined;
+    return c ? { chart: c, folder: at, from: "this folder" } : `${join(at, "chart.json")} is not JSON`;
   }
   if (!CHART_ID.test(what)) return `${what}: neither a chart folder nor a chart id`;
   const indexed = cachedIndexes().flatMap(c => (c.index.charts?.[what] ? [{ repo: c.name, entry: c.index.charts[what] }] : []))[0];
   for (const r of repoFolders()) {
     const hit = chartsIn(r.path).find(x => x.chart.id === what);
-    if (hit) return { chart: hit.chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : r.name === "local" ? "a copy made by alta install <folder>" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
+    if (hit) return { chart: (readChart(hit.folder) ?? hit.chart) as Chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : r.name === "local" ? "a copy made by alta install <folder>" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
   }
   const pulled = machinePaths().pulled;
   // The copies `alta install <folder>` made come first, as the server's catalog reads them.
   if (existsSync(pulled)) for (const repo of ["local", ...(readdirSync(pulled) as string[]).filter(n => !n.startsWith(".") && n !== "local").sort()]) {
     const d = join(pulled, repo, what);
-    const c = readJson(join(d, "chart.json"));
-    if (c?.id === what) return { chart: c as Chart, folder: d, from: repo === "local" ? "a copy made by alta install <folder>" : `pulled from ${repo}`, ...(indexed ? { index: indexed } : {}) };
+    const c = readChart(d) as Chart | undefined;
+    if (c?.id === what) return { chart: c, folder: d, from: repo === "local" ? "a copy made by alta install <folder>" : `pulled from ${repo}`, ...(indexed ? { index: indexed } : {}) };
   }
   if (indexed) return { from: `the index of ${indexed.repo} (not pulled: alta pull ${what})`, index: indexed };
   return `no chart ${what} here: not a folder, not in this machine's folders, not pulled, not in a cached index (alta search)`;
@@ -58,12 +58,15 @@ function versionsOf(id: string, f: Found): Json {
     revisions: releases.map(r => ({ revision: r.revision, version: r.version, reason: r.reason, date: r.date })) };
 }
 
+/** The files an agent is written from, as the author names them. */
+const filesOf = (a: Json): string[] => ((a.files ?? []) as (string | { from: string[] })[]).flatMap(f => (typeof f === "string" ? [f] : f.from));
+
 /** The chart in a few lines: what it is, what it asks for, how risky. */
 function summaryLines(c: Chart): string[] {
   const x = c as unknown as Json;
   const risk = riskOf(c);
   const lines = [`${c.id} ${c.version} (${c.kind})  ${en(c.title)}`, `  ${en(c.summary)}`];
-  const who = x.publisher?.name ?? x.author;
+  const who = x.author;
   const row = (k: string, v: unknown) => { if (v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) lines.push(`${k.padEnd(13)} ${Array.isArray(v) ? v.join(", ") : String(v)}`); };
   row("publisher:", who);
   row("license:", x.license);
@@ -74,7 +77,7 @@ function summaryLines(c: Chart): string[] {
   row("capabilities:", x.capabilities);
   for (const a of (x.agents ?? []) as Json[]) {
     const t = a.permissions?.tools ?? {};
-    lines.push(`${"agent:".padEnd(13)} ${a.id} (${en(a.name)}): files ${(a.files ?? []).join(", ") || "none"}; tools ${(t.allow ?? []).join(", ") || "none"}${(t.deny ?? []).length ? `, never ${(t.deny as string[]).join(", ")}` : ""}`);
+    lines.push(`${"agent:".padEnd(13)} ${a.id} (${en(a.name)}): files ${filesOf(a).join(", ") || "none"}; tools ${(t.allow ?? []).join(", ") || "none"}`);
   }
   row("requires:", ((x.requires?.charts ?? []) as Json[]).map(r => `${r.id}${r.version ? ` ${r.version}` : ""}${r.optional ? " (optional)" : ""}${r.when ? ` (when ${r.when.value} is ${r.when.is.join(" or ")})` : ""}`));
   row("values:", Object.entries((x.values ?? {}) as Json).map(([k, v]) => `${k}${v?.default !== undefined ? ` = ${JSON.stringify(v.default)}` : ""}`));

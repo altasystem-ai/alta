@@ -25,7 +25,7 @@ const INSTALL_SCHEMA = "alta.install/0.1"
 The parts, each a separate, idempotent command (P2: "machine only" is the only mode).
 
 ```ts
-type Part = "machine" | "mind" | "memory" | "agents" | "map" | "modules";
+type Part = "machine" | "mind" | "tools" | "memory" | "agents" | "map" | "modules" | "upkeep";
 ```
 
 ### `PARTS` <Badge type="info" text="const" />
@@ -44,14 +44,6 @@ type Target = "macos" | "docker";
 
 ```ts
 const TARGETS: readonly Target[]
-```
-
-### `TARGET_OS` <Badge type="info" text="const" />
-
-The OS a target runs on (docker = the Linux image).
-
-```ts
-const TARGET_OS: Readonly<Record<Target, OS>>
 ```
 
 ### `Verb` <Badge type="info" text="type" />
@@ -90,12 +82,6 @@ interface PartCheck { schema: typeof INSTALL_SCHEMA; part: Part; target: Target;
 
 ```ts
 interface PartApply { schema: typeof INSTALL_SCHEMA; part: Part; target: Target; ok: boolean; did: string[]; skipped: string[]; error?: string }
-```
-
-### `InstallOutput` <Badge type="info" text="type" />
-
-```ts
-type InstallOutput = PartPlan | PartCheck | PartApply;
 ```
 
 ### `installArgs` <Badge type="info" text="function" />

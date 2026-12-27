@@ -16,6 +16,7 @@ import { forgetReads, sharingReads } from "./checks/run.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
+import { forget as forgetSkills } from "./checks/skill.mjs";
 import { sources } from "./sources.mjs";
 import { catalogInstall, fromChart, installed, installedCharts } from "./lib/releases.mjs";
 import { core } from "./lib/core.mjs";
@@ -97,6 +98,8 @@ const STALE_MS = 10 * 60 * 1000;
  */
 let results = new Map();
 let running = new Map();
+/** What the checks said before the last freshen: served for the quests a request does not name, while they run again. */
+let before = new Map();
 /** The system map the results were read against: a new map, the checks that read it (`module`, a script) again. */
 let resultsOf = "";
 let freshAt = 0;
@@ -115,9 +118,9 @@ export function freshen(written = false, { reads = true } = {}) {
   // A "Check again" right after a release record (whose answers were kept) still reads the programs again: the owner
   // may have changed something outside Alta just before.
   if (!written && !readsKept && Date.now() - freshAt <= 2000) return;
-  freshAt = Date.now(); checkGen++; results = new Map(); running = new Map();
+  freshAt = Date.now(); checkGen++; before = new Map([...before, ...results]); results = new Map(); running = new Map();
   readsKept = !reads;
-  if (reads) { forgetReads(); forgetModels(); forgetChannels(); forgetNodes(); }
+  if (reads) { forgetReads(); forgetModels(); forgetChannels(); forgetNodes(); forgetSkills(); }
 }
 
 /** One check's result: kept, shared with the same check running, or read now. */
@@ -137,18 +140,27 @@ function checkOnce(k, c, env) {
  * The results of these checks. A result read within FRESH_MS is served as it is; an older one (up to STALE_MS, with no
  * write of this server since) is served at once while the check runs again behind (`behind`), so that a page opens on
  * what was last read; a check never read waits for its answer. Every write of this server and "Check again" drop them.
+ *
+ * With `asked` (the checks of the quests the request names), only those are waited for: the others are served as they
+ * were before the drop and run again once those have answered. A step of a chart being added or removed is so proven by
+ * the reading of its own quest, however many charts the machine has.
  */
-async function checkResults(seen, env, mapKey) {
-  if (mapKey !== resultsOf) { resultsOf = mapKey; for (const [k, r] of results) if (r.type === "module" || r.type === "script") results.delete(k); }
-  const now = Date.now(), out = {}, wait = [];
+async function checkResults(seen, env, mapKey, asked) {
+  if (mapKey !== resultsOf) { resultsOf = mapKey; for (const m of [results, before]) for (const [k, r] of m) if (r.type === "module" || r.type === "script") m.delete(k); }
+  const now = Date.now(), out = {}, wait = [], later = [];
   let behind = false;
   for (const [k, c] of seen) {
     const r = results.get(k);
     if (r && now - r.at < FRESH_MS) out[k] = r.value;
     else if (r && now - r.at < STALE_MS) { out[k] = r.value; behind = true; checkOnce(k, c, env); }
-    else wait.push(checkOnce(k, c, env).then(v => { out[k] = v; }));
+    else {
+      const old = asked?.size && !asked.has(k) ? before.get(k) : undefined;
+      if (old && now - old.at < STALE_MS) { out[k] = old.value; behind = true; later.push([k, c]); }
+      else wait.push(checkOnce(k, c, env).then(v => { out[k] = v; }));
+    }
   }
   await Promise.all(wait);
+  for (const [k, c] of later) if (!results.has(k)) checkOnce(k, c, env);
   return { checks: out, behind };
 }
 
@@ -162,7 +174,7 @@ export async function warm() {
  * charts merged in. Files only, no check: a plan of a step (routes/runs.mjs) never waits for a round of checks, each of
  * which may run the runtime's own program (slow on a busy machine).
  */
-export async function quests({ install = [] } = {}) {
+export async function quests({ install = [], remove = [] } = {}) {
   const w = await world();
   let g, gameSource;
   try {
@@ -173,23 +185,29 @@ export async function quests({ install = [] } = {}) {
   const frags = await fragments();
   if (frags.list.length) g = mergeFragments(g, frags.list);
   // The installed Agent Charts: the install plan of each becomes its install (and, when asked, remove) quest
-  // (docs/standards/alta-chart-0.1.md §15).
+  // (docs/standards/alta-chart-extensions-0.2.md §15).
   // A chart a quest's `from` renders is played by those quests: its generated install quest stays out of the game
   // unless it is asked (`install`). It is still the plan of its release: an upgrade, the CLI, a todo of the system
   // view ask for it and drive it, whatever installed the chart.
   const host = describeHost();
+  // `remove`: the uids of the remove quests asked before their removal is agreed to (nothing is marked by asking).
   // `install` names an instance as `<chart>` (the machine scope or `default`) or `<space>/<chart>`. A `from` quest
   // plays a chart of the machine scope or of `default` only: an instance of another space always has its install quest.
   const played = new Set(F.fromQuests(g).keys());
   // A project instance is `<space>/<chart>@<project>` (RFC 0029 §3).
   const keyOf = x => (x.options?.project ? `${x.options.space ?? "default"}/${x.chart.id}@${x.options.project}` : x.options?.space && x.options.space !== "default" ? `${x.options.space}/${x.chart.id}` : x.chart.id);
-  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
+  /** @param {any} x */
+  const removeUid = x => FC.chartQuestUid(x.chart.id, x.options?.space, "remove", "core", x.options?.project);
+  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment({ ...x, removing: x.removing || remove.includes(removeUid(x)) }, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
-  const asked = DEMO ? [] : install.map(k => {
+  // A demo that may write a release (--allow-install) serves none: it would not play the release once written. Any other
+  // demo writes nothing: it serves the plan of a machine that has no chart (as the `from` quests below), to be read.
+  const asked = DEMO && CAPS.install ? [] : install.map(k => {
     const [space, idAt] = k.includes("/") ? k.split("/") : [undefined, k];
     const [id, project] = idAt.split("@");
+    if (DEMO) { const x = fromChart(id, host, { demo: true }); return x && { ...x, options: { ...x.options, asking: true, ...(space && space !== "default" ? { space } : {}) } }; }
     return catalogInstall(id, host, project ? `${space}@${project}` : space);
   }).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
@@ -225,15 +243,17 @@ export async function servesPlan(id, space0) {
   return (g.branches ?? []).some(b => (b.quests ?? []).some(q => q.uid === uid && (q.steps ?? []).length));
 }
 
-export async function game({ install = [] } = {}) {
-  const { w, g, gameSource, frags, charts } = await quests({ install });
+/** `only`: the uids of the quests whose checks are waited for; none: every check. */
+export async function game({ install = [], only = [] } = {}) {
+  const { w, g, gameSource, frags, charts } = await quests({ install, remove: only });
   const bridges = await readJson(BRIDGES);
-  const seen = new Map();
+  const seen = new Map(), asked = new Set();
   for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {
     const k = JSON.stringify(Object.keys(st.check).sort().reduce((o, x) => ({ ...o, [x]: st.check[x] }), {}));
     seen.set(k, st.check);
+    if (only.includes(q.uid)) asked.add(k);
   }
-  const { checks, behind } = await checkResults(seen, { home: HOME, map: w.map, bridges, skills }, String(w.mtime ?? "demo"));
+  const { checks, behind } = await checkResults(seen, { home: HOME, map: w.map, bridges, skills }, String(w.mtime ?? "demo"), asked);
   const host = describeHost();
   // Lot Q2: probes and tasks for the generated quests, with the results of the checks they use.
   const gen = await sources({ controlUi, world: w });

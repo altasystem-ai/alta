@@ -13,3 +13,6 @@ export function nameOf(ref: string, doc: SystemDocument | null, catalog: readonl
 /** "A, B and C" / "A, B et C". */
 export const listIn = (lang: Lang, items: readonly string[]): string =>
   new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(items);
+
+/** A provider's title inside a sentence: a name keeps its capital, words ("A model on this machine") lose theirs. */
+export const inSentence = (title: string): string => title.replace(/^(A|An|Un|Une) /, w => w.toLowerCase());

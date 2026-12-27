@@ -1,4 +1,4 @@
-// A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and
+// A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): what the install plan, the guard loop and
 // the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.
@@ -7,7 +7,8 @@ import { isBundle, withBundleProofs } from "./bundle";
 import { isProjectChart } from "../projects/chart";
 import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
-import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
+import { bindingValues, bindsRuntime, needRefOf, needsOf, NO_PROVIDER, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
+import { withAsked } from "./asked";
 import type { Repair } from "./repairs";
 import { runtimeById } from "../runtimes/registry";
 import { bindRuntime } from "../runtimes/select";
@@ -36,8 +37,8 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
  * subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
  * `primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
  * and its proof; another chart's lets the runtime think with the provider, its default unchanged. A system chart's
- * channel need bound to a channel whose person is paired (RFC 0041) gives the runtime's default destination: after the
- * pairing, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
+ * channel need bound to a channel whose owner is known (RFC 0041) gives the runtime's default destination: after its
+ * last sign-in, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
  */
 export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined {
   const p = provider(b.provider);
@@ -137,6 +138,25 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
   return resolveCheckNeeds(k, n => boundTo(bindings, n)?.id);
 }
 
+/** How often a channel's proof is read. */
+const CHANNEL_EVERY = "15m";
+
+/**
+ * The system chart with the channels the machine holds and no chart is bound to (RFC 0076): a WhatsApp linked for the
+ * main agent alone answers people as any other, so its proof is read and it is started again when it gave up. Its proof
+ * is the sign-in's own (somebody may still have to pair: no breakdown), its repair the one that needs nobody.
+ */
+export function withHeldChannels(c: Chart, held: readonly string[]): Chart {
+  const alive: AliveProof[] = [...(c.proofs?.alive ?? [])], repairs: Repair[] = [...(c.repairs ?? [])];
+  for (const id of held) {
+    const p = provider(id), check = p?.signins[0]?.proof, mend = p?.repairs.filter(r => r.kind === "channel.reconnect") ?? [];
+    if (!p || p.kind !== "channel" || !check || alive.some(a => a.id === `need-${id}`)) continue;
+    for (const r of mend) if (!repairs.some(x => x.id === r.id)) repairs.push({ id: r.id, kind: r.kind, args: { ...r.args } } as Repair);
+    alive.push({ id: `need-${id}`, check, every: CHANNEL_EVERY, ...(mend.length ? { repair: mend.map(r => r.id) } : {}) });
+  }
+  return { ...c, proofs: { ...c.proofs, alive }, repairs };
+}
+
 /**
  * The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
  * `requires` becomes the provider's sign-in (when it must be connected), agents get the provider as a pinned channel,
@@ -145,6 +165,7 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
 export function expandChart(c: Chart, bindings: Record<string, Binding>, o: ExpandOptions = {}): Chart {
   // A bundle (RFC 0037): nothing to bind, its ready proofs generated, one chart check per member.
   if (isBundle(c)) return withBundleProofs(c);
+  c = withAsked(c);
   const carries = o.carries ?? (() => true);
   const needs = needsOf(c);
   const signins: Record<string, Signin> = { ...(c.signins ?? {}) };
@@ -196,12 +217,14 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   // provider, without `is`): an `ollama` service proof is not read on a machine that thinks with Claude.
   const bound = bindingValues(bindings);
   const needHolds = (w: AliveProof["when"]) => !w || !("need" in w) || (w.is ? w.is.some(x => String(x) === String(bound[`need:${w.need}`])) : bound[`need:${w.need}`] !== undefined);
+  // What tells two proofs apart: the check, its repairs, and the value `when` names (one proof per answer, each kept).
+  const same = (check: unknown, a: AliveProof) => JSON.stringify([check, a.repair ?? [], a.when && "value" in a.when ? a.when : null]);
   for (const a of c.proofs?.alive ?? []) {
     if (!needHolds(a.when)) continue;
     const k = proofOf(a.check);
     // Two proofs left with the same check and repairs (ollama-up and ollama-up-mind when Ollama serves both needs) are
     // read once: the first one, so one failure never runs the same repair twice in a round.
-    if (k && !alive.some(x => JSON.stringify([x.check, x.repair ?? []]) === JSON.stringify([k, a.repair ?? []]))) alive.push({ ...a, check: k });
+    if (k && !alive.some(x => same(x.check, x) === same(k, a))) alive.push({ ...a, check: k });
   }
   const repairs: Repair[] = [...(c.repairs ?? [])];
   const carried = new Set<string>();
@@ -214,7 +237,11 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     carried.add(p.id);
     if (p.kind !== "mind") for (const m of p.models ?? []) if (!models.includes(m)) models.push(m);
     for (const r of p.repairs) if (!repairs.some(x => x.id === r.id)) repairs.push({ id: r.id, kind: r.kind, args: { ...r.args } } as Repair);
-    if (!alive.some(x => x.id === `need-${p.id}`)) alive.push({ id: `need-${p.id}`, check: p.proof, every: "1h", ...(p.repairs.length ? { repair: p.repairs.map(r => r.id) } : {}) });
+    // A provider that runs as a service here, which the guard can start again, is read at each round: its proof is a local
+    // read, and an hour of outage is long. A channel that gave up answers nobody: every quarter of an hour. The others (a
+    // sign-in) ask a program or a service: once an hour.
+    const every = p.repairs.some(r => r.kind === "service.restart") ? "5m" : p.kind === "channel" ? CHANNEL_EVERY : "1h";
+    if (!alive.some(x => x.id === `need-${p.id}`)) alive.push({ id: `need-${p.id}`, check: p.proof, every, ...(p.repairs.length ? { repair: p.repairs.map(r => r.id) } : {}) });
   }
   const agents = (c.agents ?? []).map(a => {
     const out: ChartAgent = { ...a };
@@ -254,3 +281,10 @@ export const withBindings = (values: Record<string, unknown>, b: Record<string, 
 /** Bindings as kept in a release record (need id → provider), and back. */
 export const bindingIds = (b: Record<string, Binding>): Record<string, string> =>
   Object.fromEntries(Object.values(b).filter(x => x.provider && x.status !== "unmet" && x.status !== "skip").map(x => [x.need, x.provider!]));
+/**
+ * What a release record keeps of its needs (alta-chart-extensions-0.2 §4): the provider of each bound need, and `none` for an
+ * optional need the owner left unticked (rule 0), so that the steps, an upgrade and the guard leave it out too. A need
+ * left out because nothing is connected keeps nothing: it is decided again when something is.
+ */
+export const recordedIds = (b: Record<string, Binding>): Record<string, string> =>
+  ({ ...bindingIds(b), ...Object.fromEntries(Object.values(b).filter(x => x.status === "skip" && x.rule === 0).map(x => [x.need, NO_PROVIDER])) });

@@ -74,7 +74,7 @@ alta telemetry [on|off|status] [--json]
 alta telemetry status
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Lit ou écrit le choix gardé sur cette machine ; rien n'est envoyé.</p>
 
 <p class="alta-api-caption">Turn it off</p>
 
@@ -82,7 +82,7 @@ alta telemetry status
 alta telemetry off
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Lit ou écrit le choix gardé sur cette machine ; rien n'est envoyé.</p>
 
 </template>
 </ToolTabs>

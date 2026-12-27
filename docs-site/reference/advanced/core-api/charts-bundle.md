@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/bundle.ts"><code>core/charts/bundle.ts</code></a> · <code>npm run docs:gen</code></p>
 
-A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): a whole service installed in one go. Its only content is a list of published charts, `requires.charts`, each installed as its own instance with its own release, role, values and needs. Nothing is copied: a bundle names its members, and the install plan installs the ones that are missing after one consent. Pure: no disk, no clock.
+A bundle chart (kind `bundle`, RFC 0037, alta-chart-extensions-0.2 §3 "Bundles"): a whole service installed in one go. Its only content is a list of published charts, `requires.charts`, each installed as its own instance with its own release, role, values and needs. Nothing is copied: a bundle names its members, and the install plan installs the ones that are missing after one consent. Pure: no disk, no clock.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

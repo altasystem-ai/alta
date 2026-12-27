@@ -42,7 +42,7 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 ### Selectors: what a `from` quest renders of a chart
 
 A quest with `from` (alta-game-0.3) gets its action steps from a chart's install, with generated ids (`part-<id>`,
-`need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-0.1 §15). Which of them exist depends on
+`need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-extensions-0.2 §15). Which of them exist depends on
 the machine and on the provider each need is bound to. Each generated step, as the game serves it, carries the
 selector it comes with (`selector`, computed from the chart and its bindings: `"need:mind"` on `need-mind`,
 `signin-need-claude` and `part-bind-need-mind`, `"value:name"` on `part-main`, `"ready"` on every `ready-<n>`). An entry
@@ -138,7 +138,8 @@ A quest beat may play the generated install quest of any chart of the server's c
 `<space>/<chart>` for an instance of another space, at most 8, ids the catalog does not have left out), and the server serves it (`catalogInstall`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs), rendered by [`server/game.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/game.mjs)): before the chart
 has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
 (`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
-asked or not. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,
+asked or not. A screen that asks its questions before one agreement sends that consent with `adding: true` first
+(alta-chart §14, "Before the agreement"): the answers are kept and the chart is not installed until it is agreed to. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,
 but asked, the server serves it all the same, installed or not (the plan of its release: an upgrade drives it). `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
 (`installQuestChart`, [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart)). An interface uses it to show "the plan" of a chart its system view
 lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
@@ -195,12 +196,23 @@ itself and stops only where the person is needed. `<alta-setup>` of `@altasystem
 ```
 Screens {
   questions: { id, title: Text, lead?: Text,
-               asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
+               when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0058)
+               asks: { step: StepRef, heading?: Text, ideas?: string[],
+                       machineIdeas?: true,                   the names its chart value proposes (RFC 0060)
+                       when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0059)
+                       switch?: { on, off },                  drawn as a switch under the question before it (RFC 0066)
+                       downloads?: { choice, mb, here?: true }[],  what a choice downloads (RFC 0060)
+                       off?: { choice, when: { step, is }, why: Text }[] }[] }[]  what an earlier answer rules out (RFC 0065)
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
                when?: { step: StepRef, is: string[] },  shown only for these answers
                asks?: Text,                             what it asks of the person, said beforehand
                optional?: { on: boolean, answer?: StepRef },
-               size?: number (MB), minutes?: number }[]
+               size?: number (MB), minutes?: number,
+               saves?: { has: string, size: number }[],  what of `size` a machine that has it does not download
+               models?: { has: string, size: number, memory?: number (GB) }[],  the AI it downloads, by memory (RFC 0067)
+               there?: { title: Text, why?: Text },      its words when nothing is left to download (RFC 0067)
+               background?: boolean,                      nothing waits for it (RFC 0051)
+               ahead?: { after: StepRef, do: string, args: object } }[]   downloaded before its turn (RFC 0072)
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
   answers?:  { step: StepRef, is?: string, as?: StepRef }[]
   time?:     Text
@@ -210,6 +222,16 @@ StepRef = "<beat id>/<step id>"
 
 - A question screen asks one step or a few that go together. A step whose answer leaves nothing to choose (a database
   when none is found on the machine) is not shown.
+- A question with `when` waits for the answer of a question asked before it. With another answer, or when that one is not
+  asked itself, its steps are neither asked nor done, and what its own answer would bring is left out.
+- One of the questions of a screen may have its own `when` (RFC 0059): the hour of what a switch of the same screen turns
+  on. `machineIdeas` proposes, under a text, the names the chart's value reads on this machine; `downloads` says on a
+  choice what it downloads, or that it is there already (`here`) (RFC 0060).
+- `switch` draws a question of two choices as one switch, with the words of its step: `on` is the choice a yes gives,
+  `off` the other one, which is what is proposed. It goes with `when`: the option appears under the answer that brings it,
+  and nothing is asked, kept nor sent for another one.
+- `off` greys a choice while an earlier answer is one of `is`, with its reason (RFC 0065): it is neither picked nor
+  proposed, and an answer given before no longer counts.
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
   estimates, used for the total and the progress.
 - `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without
@@ -217,6 +239,33 @@ StepRef = "<beat id>/<step id>"
 - `card` is what is being made, drawn beside the questions and filled in by the answers.
 - `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
   question that no screen shows and that has no such answer is asked when the install reaches it.
+- `saves` (optional) names the programs and local AI models of a line that the machine may have already (`HOLDS` of
+  [`core/platform`](https://github.com/altasystem-ai/alta/tree/main/core/platform), read as `host.holds`): their share of `size` is left out of the total and of the time left.
+- `models` (optional, RFC 0067) is the local AI model a line downloads when it depends on the memory of the machine: from
+  the most memory to the least, the first whose `memory` the machine has, the last one without `memory`. It says the size
+  and what the machine may have already, so it goes without `size` and `saves`.
+- What a line brings, a later line that `saves` the same does not download again. When all of what a line `saves` is there
+  already or comes with a line before it, it says the words of `there` (optional, RFC 0067) in place of its own.
+- The line a run belongs to says what it does and how far it is. A download the install waits for stands on the line of
+  what waits for it, never on one in the background.
+- `background` (optional, RFC 0051) marks a line nothing waits for, such as a large model that only sorts the memory. An
+  interface stays on the install until every other line is done, then opens the app; the lines in the background go on
+  behind, under the same agreement, and the person is told when one needs them. They are the last lines of the guide.
+- `ahead` (optional, RFC 0072) is what a line downloads before its turn, beside the lines being installed: `do`, an
+  executor that only downloads (`model.pull`, `module.download`), and its `args`, once the step `after` of a line before
+  it is done. It starts under the agreement given for the whole install. One thing is installed at a time, always: the line's own
+  steps run in their turn and find the files there. An interface starts nothing ahead on a slow network (under 180 MB a
+  minute, as seen so far), since what comes first would wait longer. Each line shows its own progress. A download that
+  fails is tried again, then left to the line's own steps; it never stops the install. The server keeps it going when the
+  page is closed, and the page opened again follows it.
+- An install agreed to is kept in the server's save until it ends (`answers.going.<chart>`: when, then the charts it
+  installs), so it goes on by itself when the app is opened again. Once only the lines in the background are left it says
+  so (`behind`): the machine's document says it too (`setup.behind`, [alta-system-1](https://docs.altasystem.ai/reference/advanced/specs/alta-system-1) §3c), and the
+  interface carries on with them and shows how far they are. An install left for seven days before that is agreed to again.
+  What it saw of the network is kept beside it (`answers.network.<chart>`: MB downloaded, minutes it took), so the time
+  left starts from the speed seen when the app is opened again. The page keeps what it showed last (its percentage, and
+  a step stopped on a choice only the person can make): opened again, the percentage does not go back, and the choice is
+  asked at once, without running the step again to ask the same.
 - `screens.beats` (optional), `{ id, when: { step, is } }`: a beat one answer brings (a chart required for that answer
   only). With another answer, none of its questions, lines or steps is asked, listed or done.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
@@ -251,4 +300,5 @@ StepRef = "<beat id>/<step id>"
 9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
    its own, the list of what the chart asks for (`beat.consent-hint`);
 10. `screens` in a file that declares 0.1 or 0.2, with no install line, an id missing or repeated, a question asked
-   twice, or naming something that is not a step of a quest beat of the guide (`onboarding.screens`).
+   twice, a line in the background before one that is not, an `ahead` whose executor does more than download, or naming something that is not a step of a quest beat of the guide
+   (`onboarding.screens`).

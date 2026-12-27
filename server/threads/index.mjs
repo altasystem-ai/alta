@@ -35,7 +35,8 @@ export function instanceOf(chart, runtime = null, main = []) {
   const roleOf = Object.fromEntries(Object.entries(SP.chartRoles(chart)).map(([role, agent]) => [agent, role]));
   return {
     chart: chart.id, title: chart.title, runtime,
-    agents: (Array.isArray(chart.agents) ? chart.agents : []).filter(a => isObj(a) && typeof a.id === "string").map(a => ({
+    // The agent its plugins go to is another's: it is not one of this instance.
+    agents: (Array.isArray(chart.agents) ? chart.agents : []).filter(a => isObj(a) && typeof a.id === "string" && a.on === undefined).map(a => ({
       id: a.id, name: a.name, ...(roleOf[a.id] ? { role: roleOf[a.id] } : {}), ...(isObj(a.threads) ? { threads: a.threads } : {}), tools: allowedTools(a),
       // The machine's main agent (RFC 0032, the release's `main`): reached in the runtime as `main`.
       ...(Array.isArray(main) && main.includes(a.id) ? { as: SP.MAIN_AGENT } : {}),
@@ -93,7 +94,7 @@ export function threadsFor(home = HOME) {
     emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch { /* an event never stops the thread */ } },
     writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc, { home }) : null),
     // The cap of messages of the day (alta-activity-0.1 §3): a demo moves nothing, so holds nothing.
-    hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })),
+    hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })?.error ?? null),
   });
   relays.set(home, relay);
   return relay;

@@ -1,0 +1,76 @@
+{
+ "sections": {
+  "recap": {
+   "items": [
+    {
+     "text": "Le devis est parti chez l'imprimeur à 16:40."
+    },
+    {
+     "text": "Appel avec Maxime : la couverture reste bleue, une deuxième épreuve vendredi."
+    },
+    {
+     "text": "Trois mails traités, un attend demain."
+    }
+   ]
+  },
+  "night": {
+   "items": [
+    {
+     "text": "Déplacer l'appel avec l'imprimeur à mercredi ?"
+    },
+    {
+     "text": "Garder le vendredi matin libre pour l'épreuve ?"
+    }
+   ]
+  },
+  "tomorrow": {
+   "items": [
+    {
+     "time": "08:14",
+     "text": "Lever du soleil",
+     "note": "pluie l'après-midi"
+    },
+    {
+     "time": "09:30",
+     "text": "Réunion d'équipe"
+    },
+    {
+     "time": "15:00",
+     "text": "Billets de train"
+    }
+   ]
+  },
+  "coach": {
+   "text": "Une chose bien faite vaut mieux que trois commencées."
+  },
+  "scores": {
+   "items": [
+    {
+     "text": "Énergie"
+    },
+    {
+     "text": "Humeur"
+    },
+    {
+     "text": "Journée"
+    },
+    {
+     "text": "Passion"
+    },
+    {
+     "text": "Stress"
+    },
+    {
+     "text": "Repas"
+    }
+   ]
+  },
+  "journal": {
+   "items": [
+    {
+     "text": "Ce qui reste de la journée"
+    }
+   ]
+  }
+ }
+}

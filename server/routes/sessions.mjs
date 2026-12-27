@@ -55,7 +55,7 @@ const demoOff = res => send(res, 403, { error: "turned off", demo: true });
 
 /** One event of a stream: its name, and one JSON object on one `data:` line. */
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-function startStream(req, res) {
+export function startStream(req, res) {
   res.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "Connection": "keep-alive", "X-Accel-Buffering": "no",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
@@ -63,7 +63,11 @@ function startStream(req, res) {
   res.write(": open\n\n");
   const beat = setInterval(() => { try { res.write(": beat\n\n"); } catch { /* the reader is gone: `close` ends the stream */ } }, HEARTBEAT_MS);
   beat.unref?.();
-  return { write: (event, data) => { if (!res.writableEnded) res.write(frame(event, data)); }, onClose: fn => req.on("close", () => { clearInterval(beat); fn(); }) };
+  return { write: (event, data) => { if (!res.writableEnded) res.write(frame(event, data)); }, onClose: fn => {
+    const end = () => { clearInterval(beat); fn(); };
+    // The reader may have left while the session opened: its `close` is past, and would never be said again.
+    if (res.destroyed || req.destroyed && req.socket?.destroyed) end(); else req.on("close", end);
+  } };
 }
 
 function listQuery(url) {

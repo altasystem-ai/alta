@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "alta-rfc-0027-"));
@@ -20,14 +21,14 @@ const state = join(home, ".local/state/alta");
 function chartFolder(): string {
   const dir = join(mkdtempSync(join(tmpdir(), "alta-rfc-0027-chart-")), "morning-brief");
   cpSync(join(ROOT, "examples/chart-agent/morning-brief"), dir, { recursive: true });
-  const c = JSON.parse(readFileSync(join(dir, "chart.json"), "utf8"));
+  const c = brief();
   c.skills = [{ slug: "tea", path: "skills/tea" }, { slug: "walks", path: "skills/walks" }];
   c.agents[0].skills = ["tea", "walks"];
-  writeFileSync(join(dir, "chart.json"), JSON.stringify(c, null, 2));
-  for (const s of ["tea", "walks"]) { mkdirSync(join(dir, "skills", s, "notes"), { recursive: true }); writeFileSync(join(dir, "skills", s, "SKILL.md"), `---\nname: ${s}\n---\n# ${s}\n`); writeFileSync(join(dir, "skills", s, "notes", "one.md"), "a note\n"); }
+  writeShape(dir, c);
+  for (const s of ["tea", "walks"]) { const at = join(dir, "plugins/own/skills", s, "notes"); mkdirSync(at, { recursive: true }); writeFileSync(join(at, "one.md"), "a note\n"); }
   return dir;
 }
-const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const brief = (): any => chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
 const agentRules = (c: unknown) => chartProblems(c as never).filter(p => p.rule === "chart.agent").map(p => `${p.field}: ${p.msg}`);
 
 describe("the validator and the schema", () => {
@@ -35,7 +36,6 @@ describe("the validator and the schema", () => {
     const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }] };
     c.agents = [{ ...c.agents[0], skills: ["tea"] }];
     expect(agentRules(c)).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, c)).toEqual([]);
   });
   it("refuses a slug the chart does not ship, a hub skill, and a slug listed twice", () => {
     const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }, { ref: "@someone/walks", version: "1.0.0", sha256: "0".repeat(64) }] };
@@ -55,7 +55,7 @@ describe("a skill of the chart is given to an agent (chart.skill-unlisted)", () 
     c.agents = [{ ...c.agents[0], skills: ["tea"] }];
     const p = unlisted(c);
     expect(p.map(x => [x.field, x.severity ?? "error"])).toEqual([["skills[1]", "error"]]);
-    expect(p[0].msg).toBe(`walks is given to no agent: list it in the skills of the agent that uses it (agents[].skills), such as "skills": ["walks"] in ${c.agents[0].id}`);
+    expect(p[0].msg).toBe(`walks is given to no agent: list it in the skills of the agent that uses it, such as "skills": ["walks"] in ${c.agents[0].id}`);
     // Listed: nothing to say. A hub skill is a part's (skill.install), never an agent's list.
     expect(unlisted({ ...c, agents: [{ ...c.agents[0], skills: ["tea", "walks"] }] })).toEqual([]);
     expect(unlisted({ ...c, skills: [{ ref: "@someone/walks", version: "1.0.0", sha256: "0".repeat(64) }], agents: [{ ...c.agents[0], skills: undefined }] })).toEqual([]);
@@ -70,7 +70,7 @@ describe("a skill of the chart is given to an agent (chart.skill-unlisted)", () 
     for (const id of readdirSync(join(ROOT, "modules"))) {
       const f = join(ROOT, "modules", id, "chart.json");
       if (!existsSync(f)) continue;
-      expect(unlisted(JSON.parse(readFileSync(f, "utf8"))).map(p => p.msg), id).toEqual([]);
+      expect(unlisted(chartAt(f)).map(p => p.msg), id).toEqual([]);
     }
   });
 });
@@ -99,14 +99,14 @@ describe("agent.create gives the agent its skills", () => {
 
   it("the RenderInput carries each skill as { id, dir }, the folder of the installed chart", () => {
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
-    expect(i.skills).toEqual([{ id: "tea", dir: join(folder, "skills/tea") }, { id: "walks", dir: join(folder, "skills/walks") }]);
+    expect(i.skills).toEqual([{ id: "tea", dir: join(folder, "plugins/own/skills/tea") }, { id: "walks", dir: join(folder, "plugins/own/skills/walks") }]);
   });
   it("OpenClaw: the card counts them, the apply copies them into <workspace>/skills/<id>/, links left out", async () => {
-    symlinkSync("/etc/hosts", join(folder, "skills", "tea", "hosts"));
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
     const card = await R.call("openclaw", "agent.render", i, "plan");
     expect(card.body.en).toMatch(/^Its 3 text files and 2 skills go into its own folder/);
     expect(card.body.fr).toMatch(/^Ses 3 fichiers texte et 2 compétences/);
+    symlinkSync("/etc/hosts", join(folder, "plugins/own/skills/tea/hosts"));   // put there since the chart was read
     const r = await R.call("openclaw", "agent.render", i, "apply", { log() {} });
     expect(r.ok).toBe(true);
     const ws = join(home, ".openclaw", "workspace-brief");

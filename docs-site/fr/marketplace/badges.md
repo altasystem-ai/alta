@@ -8,12 +8,12 @@ description: "Officiel, vérifié, communauté, retiré : ce que promet chaque b
 
 À la fin de cette page, chaque badge d'un chart se comprend : ce qu'il promet, ce qui le soutient, et lesquels le store affiche aujourd'hui. Un badge dit qui se tient derrière un chart et qui l'a vérifié. Il y en a peu, chacun soutenu par quelque chose que chacun peut vérifier, et aucun ne dit « sûr ».
 
-Quel que soit le badge, un chart ne nomme que des actions qu'Alta OS connaît déjà, et rien ne change sur une machine avant que son propriétaire accepte le plan.
+Quel que soit le badge, un chart ne nomme que des actions qu'Alta OS connaît déjà, et son plan d'installation liste chaque changement avec son annulation.
 
 > **Alpha.** Le store est en alpha : les dépôts de charts, le format de l'index et la relecture peuvent encore changer.
 
 <svg class="alta-diagram" viewBox="0 0 480 452" role="img" aria-labelledby="st-title-fr">
-  <title id="st-title-fr">De l'éditeur au badge : un dépôt git, un commit épinglé, une empreinte, l'index et sa relecture, le badge, puis l'accord du propriétaire.</title>
+  <title id="st-title-fr">De l'éditeur au badge : un dépôt git, un commit épinglé, une empreinte, l'index et sa relecture, le badge, puis le plan d'installation.</title>
   <defs><marker id="st-arrow-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">1. Un dépôt git</text><text class="dim" x="40" y="54">celui de l'éditeur, en https</text>
@@ -31,7 +31,7 @@ Quel que soit le badge, un chart ne nomme que des actions qu'Alta OS connaît d�
   <text x="40" y="346">5. Le badge</text><text class="dim" x="40" y="366">officiel, vérifié ou communauté</text>
   <path class="line" d="M240 380V394" marker-end="url(#st-arrow-fr)"/>
   <rect class="box owner" x="20" y="398" width="440" height="50" rx="10"/>
-  <text x="40" y="428">6. L'accord du propriétaire, sur le plan</text>
+  <text x="40" y="428">6. Le plan d'installation, chaque changement listé</text>
 </svg>
 
 ## Les badges
@@ -52,9 +52,9 @@ Le niveau est celui de l'éditeur, pas du chart : un éditeur obtient `verified`
 
 | Badge | Dans le store |
 |---|---|
-| Officiel | Aucun : le store est un dépôt communautaire. Les charts d'Alta sont livrés avec Alta OS. |
+| Officiel | Les charts d'Alta. Ils sont livrés avec Alta OS, et le store les liste aussi : une nouvelle version de l'un d'eux arrive ainsi sur une machine sans nouvelle version d'Alta OS. |
 | Vérifié | Affiché sur aucune version : l'index ne porte aucune relecture signée. Un éditeur demande le niveau `verified` dans une issue du registre communautaire, et un modérateur vérifie qui il est. |
-| Communauté | Tous les charts listés. |
+| Communauté | Tous les autres charts listés. |
 | Retiré, Obsolète | Fixés par un modérateur, avec la raison. |
 
 Les règles sont dans le [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md) du registre (en anglais).

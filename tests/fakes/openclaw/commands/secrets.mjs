@@ -2,7 +2,7 @@
 // the size of an entry in $ALTA_USER_HOME/.fake-openclaw-secrets.json: never the value, so a test can search every file of
 // its home for the secret and find it nowhere.
 //   secrets store set <NAME> --kind secret --value-file -    the value on standard input (refused: --value for a secret)
-//   secrets store list --json                                names and kinds, never values
+//   secrets store list --json                                an array of names and kinds, never values (2026.12.19)
 //   secrets store rm <NAME>... --yes
 // FAKE_OPENCLAW_SECRETS_ECHO=1: a badly behaved program that prints what it read on its output (the executor must not
 // let it through).
@@ -18,7 +18,7 @@ const NAME = /^[A-Z][A-Z0-9_]{0,127}$/;
 export default async ({ argv, stdin, env }) => {
   if (argv[0] !== "store") return { code: 2, stderr: "only `secrets store` is faked\n" };
   const s = read(env);
-  if (argv[1] === "list") return { stdout: JSON.stringify({ entries: Object.entries(s).map(([name, e]) => ({ name, kind: e.kind })) }) + "\n" };
+  if (argv[1] === "list") return { stdout: JSON.stringify(Object.entries(s).map(([name, e]) => ({ name, kind: e.kind }))) + "\n" };
   if (argv[1] === "rm") {
     for (const n of argv.slice(2).filter(a => NAME.test(a))) delete s[n];
     save(env, s);

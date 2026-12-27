@@ -55,34 +55,38 @@ export class AltaChartPreview extends AltaElement {
     const heading = this.node("heading", "h2", "preview-title");
     this.text(heading, this.t("charts.preview"));
     if (!c) { this.setState("empty"); this.root([heading]); return; }
+    // The pane names the chart: the drawer beside it asks and installs, and never says which one.
+    const name = textOf(c.title as never, this.langOf);
+    this.text(heading, this.t("charts.preview.of", { name }));
     const chosen = this.chosen;
     const shown = (c.previews ?? []).filter(p => holds(p.when as When | undefined, chosen));
     if (shown.length) { this.setState("previews"); this.root([heading, this.previews(c, shown)]); return; }
     // No preview to show: the pane says what the chart adds, under a title that says so.
     this.setState("takes");
-    this.text(heading, this.t("charts.preview.contents"));
+    this.text(heading, this.t("charts.preview.contents", { name }));
     this.root([heading, this.takes(c)]);
   }
 
   private previews(c: ListedChart, shown: NonNullable<ListedChart["previews"]>): HTMLElement {
     const box = this.node("stage", "figure", "stage");
-    const p = shown.find(x => x.file === this.picked) ?? shown[0];
+    const fileOf = (x: (typeof shown)[number]) => textOf(x.file as never, this.langOf);
+    const p = shown.find(x => textOf(x.file as never, "en") === this.picked) ?? shown[0], file = fileOf(p);
     const media = this.node(`media:${p.kind}`, p.kind === "audio" ? "audio" : "img", "media") as HTMLImageElement | HTMLAudioElement;
     if (media instanceof HTMLAudioElement) media.controls = true;
     else { media.alt = textOf(p.caption as never, this.langOf); media.decoding = "async"; }
-    if (media.dataset.file !== `${c.id}/${p.file}`) {
-      media.dataset.file = `${c.id}/${p.file}`;
+    if (media.dataset.file !== `${c.id}/${file}`) {
+      media.dataset.file = `${c.id}/${file}`;
       media.removeAttribute("src");
-      void chartFileUrl(this.source, c.id, p.file).then(url => { if (url && media.dataset.file === `${c.id}/${p.file}`) media.src = url; });
+      void chartFileUrl(this.source, c.id, file).then(url => { if (url && media.dataset.file === `${c.id}/${file}`) media.src = url; });
     }
     const cap = this.node("caption", "figcaption", "caption");
     const words = this.node("caption-words", "span", "caption-words");
-    this.text(words, textOf(p.caption as never, this.langOf));
+    this.text(words, textOf(p.caption as never, this.langOf).replace(/ ([?!:;])/g, "\u00a0$1"));
     const pick = shown.length > 1 ? this.node("pick", "div", "pick", { role: "group" }) : null;
     if (pick) {
       this.attr(pick, "aria-label", this.t("charts.preview.pick"));
       this.kids(pick, shown.map((x, i) => {
-        const b = this.button(`pick:${x.file}`, "pick-one", () => { this.picked = x.file; this.requestRender(); });
+        const b = this.button(`pick:${textOf(x.file as never, "en")}`, "pick-one", () => { this.picked = textOf(x.file as never, "en"); this.requestRender(); });
         this.text(b, String(i + 1));
         this.attr(b, "aria-label", textOf(x.caption as never, this.langOf));
         this.attr(b, "aria-pressed", x === p ? "true" : "false");
@@ -132,7 +136,7 @@ export class AltaChartPreview extends AltaElement {
     const takes = bars.length ? this.node("takes-title", "h3", "takes-title") : null;
     if (takes) this.text(takes, this.t("charts.preview.takes"));
     const online = this.node("online-title", "h3", "takes-title"); this.text(online, this.t("charts.preview.online"));
-    const services = (c.services ?? []);
+    const services = (c.services ?? []).filter(s => holds(s.when as When | undefined, this.chosen));
     const list = this.node("online", "ul", "online");
     this.kids(list, services.length ? services.map(s => { const li = this.node(`online:${s.id}`, "li", "online-item"); this.text(li, s.name); return li; })
       : [(() => { const li = this.node("offline", "li", "online-item"); this.text(li, this.t("charts.preview.offline")); return li; })()]);

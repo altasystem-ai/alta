@@ -74,7 +74,7 @@ export function AddChart(p: AddChartProps) {
         <p className="eyebrow"><a className="spaces-back" href={list}>{title}</a></p>
         {why && <p className="notice" role="note" data-part="shown">{why}</p>}
         {row ? <ChartCard lang={lang} row={row} space={space.id} project={project?.id} full /> : <p className="notice" role="alert">{t(lang, project ? "project.missing" : "missing", { chart })}</p>}
-        <p><a className="link" href={team}>{t(lang, project ? "project.back" : "back")}</a></p>
+        <p className="space-add-back"><a className="link" href={team}>{t(lang, project ? "project.back" : "back")}</a></p>
       </Frame>
     );
   }
@@ -93,8 +93,8 @@ export function AddChart(p: AddChartProps) {
   );
 }
 
-/** A need's kind in words (alta-chart-0.1 §4a, NEED_KINDS); a kind this page does not know, as written. */
-const KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech", "transcription"] as const;
+/** A need's kind in words (alta-chart-extensions-0.2 §4a, NEED_KINDS); a kind this page does not know, as written. */
+const KINDS = ["mind", "channel", "browser", "embeddings", "rerank", "database", "speech", "transcription"] as const;
 const kindWord = (k: string, lang: Lang) => ((KINDS as readonly string[]).includes(k) ? t(lang, `kind.${k}` as `kind.${(typeof KINDS)[number]}`) : k);
 
 /** Why a chart cannot be added now, in the catalog's words. */
@@ -173,6 +173,7 @@ function AddOne({ lang, space, session, system, go, refresh, chart, row, catalog
       talk: () => picksRef.current,
       said: (pk, e) => setHeard(h => ({ ...h, [pk.need]: e ? t(lang, "talk.refused", { error: refusalOf(e, lang) }) : t(lang, "talk.sent", { group: groups.find(g => g.id === pk.talk)?.title ?? pk.talk }) })),
     }),
+    added: refresh,
     done: () => { refresh(); go(project ? spacesHash({ view: "project", space: space.id, project: project.id }) : spacesHash({ view: "space", space: space.id, tab: "team" })); },
     ...(made ? { made } : {}),
     // The drawer is made once for this chart and space: the words of a refusal follow the language it was opened in.

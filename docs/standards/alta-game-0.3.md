@@ -46,6 +46,7 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 | `choice` | buttons or list | one of `choices` (same shape as `Step.choices`) |
 | `email` | e-mail field | a plain address (`x@y.z`, 254 characters at most) |
 | `path` | text field | starts with `~/` or `/Volumes/`, no `..`; the server resolves it, refuses it outside those roots and checks `must` (`exist`, `dir`, `file`) |
+| `time` | time field | a time of the day, `HH:MM`, two digits for the hour (`07:00`) |
 | `number` | number field | a finite number between `min` and `max` |
 | `boolean` | box | true or false |
 | `secret` | password field | not empty, 4096 characters at most; nothing else is read |
@@ -68,8 +69,8 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 
 An executor declares what a step may give it (`ExecutorInfo.args`, see [runs, routes, checks](runs-routes-checks.md)):
 a closed list of values, or the kind of a value (`{ kind, values?, max?, min?, pattern?, required? }`). `checkGame`
-checks every reference: the input exists, its kind fits the argument (the same kind; a `choice`, `email` or `path`
-into a `text`; a `choice` whose choices are all in a closed list), and every input feeds an argument or is saved.
+checks every reference: the input exists, its kind fits the argument (the same kind; a `choice`, `email`, `path`
+or `time` into a `text`; a `choice` whose choices are all in a closed list), and every input feeds an argument or is saved.
 
 ### Secrets
 
@@ -121,7 +122,7 @@ the result (what the player heard, read or was told); a state of the machine has
 ## A quest that renders a chart: `from`
 
 A quest may take its action steps from a chart's generated install steps (RFC 0003 §4; the steps and their ids:
-[alta-chart §15](alta-chart-0.1.md#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
+[alta-chart §15](alta-chart-extensions-0.2.md#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
 [alta-world-extension-0.1](alta-world-extension-0.1.md)):
 
 ```

@@ -26,7 +26,7 @@ fail() { print "FAIL $*"; fails=$((fails+1)); }
 
 [[ -f $ROOT/chart.json ]] && ok "chart.json" || fail "chart.json missing at $ROOT"
 for s in remarkable remarkable-redraw; do
-  [[ -f $ROOT/skills/$s/SKILL.md ]] && ok "skill $s" || fail "skill $s missing"
+  [[ -f $ROOT/plugins/remarkable/skills/$s/SKILL.md ]] && ok "skill $s" || fail "skill $s missing"
 done
 for c in $CMDS; do
   src=$ROOT/$c

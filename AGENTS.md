@@ -18,7 +18,7 @@ that covers it (`docs/standards/README.md` lists one page per contract, with its
   errors-page anchor), in the JSON schemas, and in the docs reference (`npm run docs:ref`). A change to a format
   goes through an [RFC](rfcs/README.md).
 - **The protocol knows no app.** A chart, a step, a check or an executor never names an app; what an app shows of a
-  chart is an extension the app specifies and validates (`alta-chart-0.1` §3a). An app registers what is its own
+  chart is an extension the app specifies and validates (`alta-chart-extensions-0.2` §3a). An app registers what is its own
   (its formats, its validators, its routes, its commands) in code, at a composition point.
 - **What the engine does, an author can do.** Every proof and every action the engine or an app ships built in must
   be declarable by an author in a chart or a content file, and must pass `alta lint`. When you add one, add an author
@@ -82,6 +82,19 @@ never above it:
   is not finished. Nothing is asked of the owner that the installed version cannot do.
 - A release of the app is announced only after the flows it changes reached level 4 on the installed version.
 - A defect a person reports is fixed as its kind, with a test that keeps the kind away, not as the one line they saw.
+
+### The real tests have their accounts
+
+Each developer connects their test accounts once (`npm run test:accounts`: Claude, the reMarkable, Telegram, Google).
+Before a real test, `npm run test:accounts -- --check` says which ones answer; `--vm <vm>` signs a test VM in.
+
+A test on a real machine never stops at Claude's sign-in, and never reports "no Claude account": the account of the tests
+is kept on the owner's Mac. `zsh scripts/vm-test/claude-test-token.sh` checks that Claude answers with it, and makes it
+again when Claude refuses it; `--vm <vm>` signs a test VM in, `--home <dir>` a temporary home on the Mac.
+`npm run test:vm -- <dmg>` does all of it, from a blank Mac to the app used step by step. Read its last lines only (one per
+step, then `RESULT:`), and a screenshot only when a step says FAIL; a step SKIPPED is reported as not tried. One step again,
+on a VM kept with `--keep`: `node scripts/vm-test/play-app.mjs --vm <vm> --only <step>`. A local model never replaces Claude
+in silence. When the token is refused: [scripts/vm-test/README.md](scripts/vm-test/README.md#the-claude-account-of-the-tests).
 
 ## 5. Writing
 

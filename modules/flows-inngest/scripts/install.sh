@@ -122,8 +122,11 @@ else
 fi
 
 # 7 · services
-service() {   # service <label> <verb> <log name> <port>
-  local label=$1 verb=$2 log=$FI_LOGS/$3.log port=$4 file=$FI_AGENTS/$1.plist plist
+# macOS slows a Background service (processor and disk) when the machine is busy. Inngest gives its queue 10 s to
+# answer, with no setting to change it, then stops: so the queue and Inngest are Interactive (never slowed), and the
+# worker, which answers Inngest, is Standard.
+service() {   # service <label> <verb> <log name> <port> <process type>
+  local label=$1 verb=$2 log=$FI_LOGS/$3.log port=$4 type=$5 file=$FI_AGENTS/$1.plist plist
   plist=$(cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -134,7 +137,7 @@ service() {   # service <label> <verb> <log name> <port>
   </array>
   <key>WorkingDirectory</key><string>$FI_STATE</string>
   <key>EnvironmentVariables</key><dict><key>ALTA_ENGINE</key><string>${runner:h:h}/engine</string><key>ALTA_FLOWS_HOME</key><string>$FI_STATE</string></dict>
-  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>$type</string>
   <key>StandardOutPath</key><string>$log</string><key>StandardErrorPath</key><string>$log</string>
 </dict></plist>
 EOF
@@ -162,9 +165,9 @@ if (( SERVICE )); then
   [[ -n $busy ]] && ! fi_server_ok && print "WARN port $FI_PORT is used by $busy: set ALTA_INNGEST_PORT to a free port and run this again"
   wasup=0; $FI_LAUNCHCTL print gui/$UID/$FI_SERVER >/dev/null 2>&1 && wasup=1
   workerup=0; $FI_LAUNCHCTL print gui/$UID/$FI_WORKER >/dev/null 2>&1 && workerup=1
-  service $FI_QUEUE queue alta-flows-queue $FI_QUEUE_PORT
-  service $FI_SERVER server alta-flows-inngest $FI_PORT
-  service $FI_WORKER worker alta-flows-worker $FI_WORKER_PORT
+  service $FI_QUEUE queue alta-flows-queue $FI_QUEUE_PORT Interactive
+  service $FI_SERVER server alta-flows-inngest $FI_PORT Interactive
+  service $FI_WORKER worker alta-flows-worker $FI_WORKER_PORT Standard
   # a server that ran before the queue was there starts again, to keep its runs in the queue from now on
   if (( newqueue && wasup )); then print "RESTART $FI_SERVER (it now keeps its runs in the queue)"; run $FI_LAUNCHCTL kickstart -k gui/$UID/$FI_SERVER || true; fi
   # a worker that already ran keeps the code it loaded: it starts again, to run this checkout as it is now (an update

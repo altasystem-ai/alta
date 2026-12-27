@@ -14,6 +14,7 @@ import { installPlan } from "../core/charts/plan";
 import { checkProblems } from "../core/steps/checks";
 import { checkRuntime } from "../core/runtimes/runtime";
 import { altaServerName } from "../core/spaces/spaces";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-openclaw-spaces-"));
@@ -69,6 +70,13 @@ describe("what an agent of a space gets (agent.render)", () => {
     expect(c.tools.agentToAgent).toEqual({ send: [`${SPACE}--editor`] });
     expect(c.tools.message).toEqual({ crossContext: { allowWithinProvider: false, allowAcrossProviders: false } });
     expect(c.subagents).toEqual({ allowAgents: [`${SPACE}--writer`] });
+  });
+  it("file tools that stay in the agent's own folder, unless it runs programs, which open any file", () => {
+    const fs = (t?: object) => AC.agentConfig({ agent: "brief", ...(t ? { tools: t } : {}), instanceAgents: ["brief"] }).tools.fs;
+    expect(fs({ allow: ["fs.read"], deny: [] })).toEqual({ workspaceOnly: true });
+    expect(fs({ allow: ["fs.read", "shell.run"], deny: ["shell.run"] })).toEqual({ workspaceOnly: true });
+    expect(fs({ allow: ["fs.read", "shell.run"], deny: [] })).toBeUndefined();
+    expect(fs()).toBeUndefined();
   });
   it("no agent to send to without a multi tool; nothing about messages outside a space", () => {
     const c = AC.agentConfig({ agent: "brief", owner: { chart: "b", revision: 1 }, tools: { allow: ["fs.read", "channel.send"], deny: [] }, instanceAgents: ["brief", "other"] });
@@ -145,6 +153,18 @@ describe("send: any runtime name, a thread's session, OpenClaw's own timeout", (
     expect(AM.MAX_REPLY).toBe(8000);
     expect(AM.timeoutArgs(180000)).toEqual(["--timeout", "180"]);
   });
+  it("roots the session in the folder the turn is given (a flow's run) before the turn, and sends nothing when it is not there", async () => {
+    const turn = { agent: "atelier-nord--writer", text: "Hello", session: "flow:r1:read:r1:a1" };
+    expect(await call("send", { ...turn, dir: home }, "apply")).toMatchObject({ ok: true });
+    const [root, sent] = calls(home).slice(-2).map(c => c.argv);
+    expect(root.slice(0, 4)).toEqual(["gateway", "call", "sessions.create", "--admin"]);
+    expect(JSON.parse(root.at(-1)!)).toEqual({ key: "agent:atelier-nord--writer:flow:r1:read:r1:a1", agentId: "atelier-nord--writer", cwd: home });
+    expect(sent[0]).toBe("agent");
+    const n = calls(home).length;
+    expect(await call("send", { ...turn, dir: join(home, "gone") }, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("no such file or directory") });
+    expect(calls(home).slice(n).some(c => c.argv[0] === "agent")).toBe(false);
+    expect(AM.default.validate({ agent: "main", text: "x", dir: home })).toHaveLength(1);
+  });
   it("passes --timeout and the session key; exit 75 says the agents it waits for still run", async () => {
     const r = await call("send", { agent: "atelier-nord--writer", text: "Hello", session: "alta-thread-th-abc123def456", timeoutMs: 60000 }, "apply");
     expect(r).toMatchObject({ ok: true });
@@ -203,7 +223,7 @@ describe("the agents of a space and the runtime's session tools (alta-runtime §
     expect(hermes.separation).toBeUndefined();
   });
   it("the plan of an instance of a space other than default: no runtime-wide step, no words about the session tools, a plain agent proof", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "runtimes/conformance/hello/chart.json"));
     const plan = (space?: string, runtime = "openclaw") => installPlan(c, { runtime, ...(space ? { space } : {}) });
     const s = plan(SPACE).install.steps as any[];
     expect(s.some(x => String(x.run?.do).startsWith("runtime.config") || /separate/.test(x.id))).toBe(false);

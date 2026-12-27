@@ -116,7 +116,7 @@ ok   my-pack/quests.json (quests)
 
 <TryIt cmd="alta world dev my-pack">
 
-Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne une maison à tes notes**. La démo joue un Mac, sur sa propre machine : tu vois l'étape du dossier macOS et la commande macOS, pas celles de Linux.
+Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne une maison à tes notes**. La démo joue le système de ta propre machine : sur un Mac, tu vois l'étape du dossier macOS et la commande macOS, pas celles de Linux. Ajoute `&host=local` à l'adresse pour jouer un Mac depuis n'importe quelle machine, ou `&host=hosted` pour jouer un monde hébergé.
 
 </TryIt>
 
@@ -138,7 +138,7 @@ Un `check` ne peut pas être une table par système : il est refusé comme une v
 - [Exécuteurs](https://docs.altasystem.ai/fr/reference/standards/executors) : les systèmes de chaque action.
 
 <NextSteps :items="[
-  { title: 'Faire une étape qui le fait', text: 'Demander, lancer après un oui, prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Demander ce qu’il faut, le lancer, le prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Systèmes', text: 'Systèmes et mondes hébergés.', link: '/fr/concepts/platforms', kind: 'concept' },
   { title: 'Valider en CI', text: 'alta lint --json à chaque push.', link: '/fr/guides/tools/validate-ci', kind: 'guide' },
 ]" />

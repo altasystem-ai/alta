@@ -29,3 +29,4 @@ if (argv[0] === "account") {
   process.stdout.write(`User: ${/^user: (.+)$/m.exec(readFileSync(conf, "utf8"))?.[1] ?? "old@example.invalid"}, SyncVersion: 1.5\n`);
 }
 if (argv[0] === "ls") process.stdout.write("[d]\tBooks\n[d]\tAlta\n");
+if (argv[0] === "find") process.stdout.write("[d] /\n[d] /Books\n[f] /Books/A novel\n[d] /Journal\n[d] /Journal/2026\n[f] /Journal/2026/Notes\n[d] /trash\n");

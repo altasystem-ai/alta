@@ -12,6 +12,7 @@ import { HEALTH_STATUSES as CORE_HEALTH, REPAIR_RESULTS, SYSTEM_FORMAT, SYSTEM_R
 import { REPAIR_KIND_IDS } from "../core/charts/repairs";
 import { en } from "../packages/ui-core/src/strings/en";
 import { fr } from "../packages/ui-core/src/strings/fr";
+import rhythms from "../modules/rhythms/chart.json";
 import demoDoc from "../content/demo/system.demo.json";
 import copyEn from "../content/copy/en/system.json";
 import copyFr from "../content/copy/fr/system.json";
@@ -32,7 +33,7 @@ describe("the demo: the demo machine's document, as it is", () => {
   it("its catalog is the charts' own: every installed chart in it, at its version, and the ones only available", () => {
     for (const r of DEMO_SYSTEM.releases.filter(x => x.chart !== "rhythms")) expect(DEMO_CATALOG.find(c => c.id === r.chart)).toMatchObject({ version: r.version, installed: r.version });
     // Rhythms waits for its update, its automatic updates off.
-    expect(DEMO_CATALOG.find(c => c.id === "rhythms")).toMatchObject({ version: "0.1.2", installed: "0.1.1", update: "pinned" });
+    expect(DEMO_CATALOG.find(c => c.id === "rhythms")).toMatchObject({ version: rhythms.version, installed: "0.1.1", update: "pinned" });
     expect(DEMO_CATALOG.filter(c => !c.installed).map(c => c.id)).toEqual(["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]);
     expect(DEMO_CATALOG.find(c => c.id === "alta-os")!.agents!.at(-1)).toEqual({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
   });
@@ -73,7 +74,7 @@ describe("every value has words", () => {
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 14, agent: 7, skill: 9, automation: 8, connection: 7, proof: 25 });
+    expect(tabCounts(v)).toEqual({ chart: 14, agent: 7, skill: 9, automation: 10, connection: 5, proof: 25 });
     expect(tabCounts(v, { outside: true }).agent).toBe(8);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
@@ -85,10 +86,11 @@ describe("systemView(): charts and objects, grouped", () => {
     expect(tabGroups(view(), "proof").find(g => g.group === "todo")!.items.map(i => i.key)).toEqual([K("briefing", "proof", "ready/1")]);
     expect(tabGroups(view(), "agent", { outside: true }).map(x => x.group)).toEqual(["installed", "outside"]);
   });
-  it("a todo goes to an object only when its step names it exactly (part-, ready-, need-), else stays with its chart", () => {
+  it("a todo goes to an object only when its step names it exactly (part-, ready-, need-, the chart's own signin-), else stays with its chart", () => {
     expect(todoObject("part-install")).toEqual({ kind: "proof", local: "part/install" });
     expect(todoObject("ready-2")).toEqual({ kind: "proof", local: "ready/2" });
     expect(todoObject("need-channel")).toEqual({ kind: "connection", local: "channel" });
+    expect(todoObject("signin-google")).toEqual({ kind: "connection", local: "signin-google" });
     for (const s of ["value-name", "signin-need-telegram"]) expect(todoObject(s)).toBeUndefined();
     const doc = structuredClone(DEMO_SYSTEM);
     // A degraded object with no todo of its own: shown as it is, not "to do", no action; its reason's todo is the chart's.
@@ -140,7 +142,7 @@ describe("systemView(): charts and objects, grouped", () => {
     expect(itemOf(systemView(doc, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("core-agents", "agent", "operator"))!.role).toBe("");
   });
   it("the chart it comes from, the contents of a chart, a local id", () => {
-    expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Points du jour" } });
+    expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Briefs" } });
     expect(localId(K("alta-os", "proof", "alive/ollama-up"))).toBe("alive/ollama-up");
     expect(itemOf(view(), "chart:alta-os")!.contents).toHaveLength(9);
   });

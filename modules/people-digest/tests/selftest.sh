@@ -44,6 +44,12 @@ t "a broken config stops with PEOPLE_DIGEST_ERROR" eval 'out=$(PEOPLE_DIGEST_CON
 t "check FAILs on a broken config" eval 'PEOPLE_DIGEST_CONFIG=$T/owner/bad.json HOME=$H zsh $ROOT/scripts/check.sh >/dev/null; [[ $? -ne 0 ]]'
 t "without config dear_names is off" eval 'out=$(HOME=$T/empty PEOPLE_DIGEST_CONFIG=$T/none.json /usr/bin/python3 -I -c "import runpy; print(len(runpy.run_path(\"$ROOT/people-digest.py\")[\"parse_dear\"]()))") && [[ $out == 0 ]]'
 t "watch-list accept writes to the configured watch list only" eval 'nd --watchlist-accept "Alice Martin" --relation amie >/dev/null && grep -q "Alice Martin" $T/owner/wl.md && [[ ! -e $H/.openclaw ]]'
+# birthdays: the watch list holds "Marie" and "Alice Martin"
+mkdir -p $T/bd; print -r -- $'| name | relation | channels | why |\n|--|--|--|--|\n| Marie | soeur | whatsapp | |\n| Alice Martin | amie | whatsapp | |' > $T/bd/wl.md
+print -r -- "{\"watchlist\": \"$T/bd/wl.md\", \"out_root\": \"$T/bd/out\"}" > $T/bd/cfg.json
+print -r -- $'#!/bin/sh\necho \'{"success": true, "data": []}\'' > $T/bd/wacli; chmod +x $T/bd/wacli
+bd() { HOME=$T/bd PEOPLE_DIGEST_CONFIG=$T/bd/cfg.json WACLI_BIN=$T/bd/wacli /usr/bin/python3 -I $ROOT/people-digest.py "$@"; }
+t "a birthday goes to the same name only, else it is said under its own" eval 'print "[\"Jean-Marie Le Goff\", \"Alice Martin\"]" | bd --social-birthdays facebook && out=$(bd --social --print-brief) && print -r -- $out && [[ $out == *"- Jean-Marie Le Goff : anniv"* && $out == *"- Alice Martin : anniv"* && $out != *"- Marie : anniv"* ]]'
 # link transitions
 mkdir -p $T/stale/people-digest && cp $ROOT/people-digest.py $T/stale/people-digest/ && ln -sfn $T/stale/people-digest/people-digest.py $L
 t "check FAILs on a link to another copy" eval 'out=$(chk); [[ $? -ne 0 && $out == *"FAIL $L resolves to"* ]]'

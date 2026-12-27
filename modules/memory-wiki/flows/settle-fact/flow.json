@@ -1,0 +1,124 @@
+{
+  "$comment": "The owner settles one fact seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script reads the row in the brain, finds the claim that gave that fact and writes the owner's word on it; the step that follows writes the brain. Started from a page that shows the facts, with the page and the row.",
+  "schema": "alta.flow/0.1",
+  "id": "settle-fact",
+  "version": "0.1.2",
+  "title": {
+    "en": "Keep, leave out or correct a fact of the memory",
+    "fr": "Garder, écarter ou corriger un fait de la mémoire"
+  },
+  "summary": {
+    "en": "Takes one fact of a page of the memory, by its row. Kept, it becomes the owner's confirmed word. Left out, it is forgotten. Corrected, the words given replace it, as the owner's own.",
+    "fr": "Prend un fait d'une page de la mémoire, par sa ligne. Gardé, il devient la parole confirmée du propriétaire. Écarté, il est oublié. Corrigé, les mots donnés le remplacent, comme ceux du propriétaire."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "page": {
+      "kind": "text",
+      "required": true,
+      "label": {
+        "en": "The page of the fact",
+        "fr": "La page du fait"
+      },
+      "hint": {
+        "en": "Its name in the brain, as people/a-name or projects/a-name.",
+        "fr": "Son nom dans le cerveau, comme people/un-nom ou projects/un-nom."
+      }
+    },
+    "row": {
+      "kind": "text",
+      "required": true,
+      "label": {
+        "en": "The row of the fact",
+        "fr": "La ligne du fait"
+      },
+      "hint": {
+        "en": "Its number in the table of facts of the page.",
+        "fr": "Son numéro dans la table des faits de la page."
+      }
+    },
+    "decision": {
+      "kind": "choice",
+      "required": true,
+      "label": {
+        "en": "What is done with it",
+        "fr": "Ce qui en est fait"
+      },
+      "choices": [
+        {
+          "id": "keep",
+          "label": {
+            "en": "Keep",
+            "fr": "Garder"
+          }
+        },
+        {
+          "id": "drop",
+          "label": {
+            "en": "Leave out",
+            "fr": "Écarter"
+          }
+        },
+        {
+          "id": "correct",
+          "label": {
+            "en": "Correct",
+            "fr": "Corriger"
+          }
+        }
+      ]
+    },
+    "said": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "The right words",
+        "fr": "Les mots justes"
+      },
+      "hint": {
+        "en": "Only to correct: the sentence kept in its place.",
+        "fr": "Seulement pour corriger : la phrase gardée à sa place."
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "settle",
+      "title": {
+        "en": "Keep the word given",
+        "fr": "Garder la parole donnée"
+      },
+      "by": "script",
+      "run": "scripts/settle.mjs",
+      "writes": [
+        "word"
+      ],
+      "spends": "none",
+      "timeout": "10m"
+    },
+    {
+      "id": "facts",
+      "title": {
+        "en": "Write what the readings keep in the brain",
+        "fr": "Écrire dans le cerveau ce que les lectures gardent"
+      },
+      "by": "script",
+      "run": "scripts/facts.mjs",
+      "after": [
+        "settle"
+      ],
+      "writes": [
+        "facts"
+      ],
+      "spends": "none",
+      "timeout": "2h",
+      "retry": {
+        "times": 1,
+        "wait": "5m"
+      }
+    }
+  ],
+  "outputs": [
+    "word"
+  ]
+}

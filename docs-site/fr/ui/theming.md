@@ -18,8 +18,8 @@ sélecteurs dans `:where()` : toute CSS de la page, hors de ces couches, l'empor
 | Import | Ce qu'il donne |
 |---|---|
 | `@altasystem/ui/styles.css` | Les jetons avec des valeurs neutres, la structure de chaque élément, le mouvement |
-| `@altasystem/ui/themes/galaxy.css` | Une apparence sombre : accent chaud, coins ronds, Hanken Grotesk |
-| `@altasystem/ui/themes/alta.css` | L'apparence d'Alta, claire et sombre (`scheme="light"`, `"dark"` ou `"auto"`) |
+| `@altasystem/ui/themes/galaxy.css` | Une apparence sombre : accent chaud, coins ronds, la police du système |
+| `@altasystem/ui/themes/alta.css` | L'apparence d'Alta, coins carrés, Hanken Grotesk si la page l'a, claire et sombre (`scheme="light"`, `"dark"` ou `"auto"`) |
 | Rien | Sans style : les éléments rendent quand même leurs parties, leurs états, le focus et l'ARIA |
 
 Un thème s'applique dans `<alta-provider theme="…">` (ou tout élément avec `data-aui-theme`).
@@ -43,13 +43,14 @@ chaque nœud : la [référence](/fr/ui/components/) les liste tous.
 ```
 
 **3. Des classes par partie**, pour les projets en classes utilitaires : `configure({ classes })` pour la page, ou la
-propriété `classes` d'un provider. Les classes sont ajoutées à la partie à chaque rendu.
+propriété `classes` d'un provider. Les classes sont ajoutées à la partie à chaque rendu. Une partie
+appartient à l'élément qui la dessine : le bouton de la carte est l'`action` de l'`agreement` qu'elle contient.
 
 ```js
-configure({ classes: { "plan-card": { root: "border border-black", action: "bg-black text-white px-4 py-2" } } });
+configure({ classes: { "plan-card": { root: "border border-black" }, agreement: { action: "bg-black text-white px-4 py-2" } } });
 ```
 
-**4. Les emplacements.** Un enfant avec `slot="…"` remplace un endroit de l'élément (les `actions` de la carte de plan,
+**4. Les emplacements.** Un enfant avec `data-slot="…"` remplace un endroit de l'élément (les `actions` de la carte de plan,
 par exemple) sans le copier.
 
 ## Tailwind

@@ -55,9 +55,16 @@ refused.
 | `agent.answered` | it did the work | the same | the same, and `ms`, `verdict` |
 | `agent.failed` | it did not: no answer, an error, nothing written | the same | the same, and `ms`, `error`, `again` (true: the step is tried again) |
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
-| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission` or `thread`), `cap`, `over` (`agent` or `space`) | `chart`, `used`, `run`, `flow`, `step`, `attempt`, `mission`, `thread` |
+| `agent.messaged` | an agent gave it work with the runtime's own tools ([alta-runtime-0.1](alta-runtime-0.1) §3.7) | `agent`, `via` (`agent`), `from` (the runtime name of the one that gave it) | `chart` |
+| `agent.turn.failed` | a turn of it failed in the runtime, whoever started it | `agent`, `reason` (`limit`, `signed-out` or `error`) | `chart`, `ms` |
+| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission`, `thread` or `agent`), `cap`, `over` (`agent` or `space`) | `chart`, `from`, `used`, `run`, `flow`, `step`, `item`, `attempt`, `mission`, `thread` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
 | `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
+| `approval.asked` | a run of the runtime waits for an approval before a command | `approval` (its id), `agent` | `chart` |
+| `approval.closed` | it no longer waits, whatever was answered | the same | the same |
+| `automation.done` | a run of an automation ended, its work done | `automation` (its key, alta-runtime-0.1 §3.6) | `agent`, `chart`, `ms` |
+| `automation.failed` | a run of an automation failed | the same | the same |
+| `skill.learned` | an agent learned a skill on its own, or changed one ([alta-skill-0.1](alta-skill-0.1) §3) | `skill` (its name), `revision`, `agent` | `chart` |
 | `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |
 | `flow.run.done` | a run ended, its work done | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
 | `flow.run.failed` | a run failed | `run`, `flow` | the same, and `error` |
@@ -79,14 +86,14 @@ refused.
 | `knowledge.document.added` | a document was added to the space | `document` (its id), `kind`, `by` | `about` (block keys joined by commas), `disputes`, `supersedes`, `bytes` |
 | `knowledge.document.confirmed` | the owner confirmed a document, or took the confirmation back | `document`, `kind` | `confirmed` (false: taken back) |
 
-`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.` and `person.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
+`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.`, `person.`, `approval.`, `automation.` and `skill.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
 took. `depth` is how many runs started one another before this one (§4).
 
 **Events of the owner's own programs.** A name `custom.` followed by one to three words
 (`custom.shop.order-paid`) is an event too, with the facts its program gives, under the same limits.
 
 **Events of a chart.** A chart declares the events its agents and programs say, in its `events`
-([alta-chart-0.1](alta-chart-0.1) §9): a name of one to three words, a title, the facts it always carries
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9): a name of one to three words, a title, the facts it always carries
 (`needs`) and may carry (`may`).
 
 ```json
@@ -109,7 +116,7 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
   the same on the local engine and on Inngest. Their ids are made of the run, the instance and its attempt
   (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
 - **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
- A server started as a demo says none.
+  `agent.failed`, by the source `missions`. A server started as a demo says none.
 - **A step of a flow** that lists events in `emits` (alta-flow-0.1 §4) says them when it is done, with the facts the
   flow writes and `run`, `flow`, `step` and `depth`: a chart's event or a `custom.` one, by the source `flows`.
 - **An agent, an automation or a program of a chart** says the events its chart declares: an agent with the tool of
@@ -181,7 +188,8 @@ POST /api/events   { name, data?, id?, source?, space? }   201 { event, sent: tr
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
 chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
-computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decision.…`, `thread.…`) are refused (403): a program cannot say that a run ended. The rest
+computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decision.…`, `thread.…`, `approval.…`,
+`automation.…`, `skill.…`) are refused (403): a program cannot say that a run ended. The rest
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A
@@ -228,7 +236,7 @@ event_names {}                      the events the installed charts declare, eac
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
   of a file or a secret. The source of the events is `agent`.
 - The server is the system chart's, not a module's: no chart declares it. A chart whose agents allow one of its tools
-  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-0.1 §10a), and needs no
+  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-extensions-0.2 §10a), and needs no
   other chart for it; the tools answer while the owner's server runs.
 
 ```json

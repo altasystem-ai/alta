@@ -1,50 +1,39 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "night-reading",
+  "schema": "alta.chart/0.2",
+  "name": "night-reading",
   "version": "1.0.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Night reading",
     "fr": "Lecture du soir"
   },
-  "summary": {
+  "description": {
     "en": "One quest a night: read ten pages before sleep.",
     "fr": "Une quête par soir : lis dix pages avant de dormir."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      },
-      {
-        "os": "windows"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": [
-      {
-        "type": "chart",
-        "id": "night-reading"
-      }
-    ]
-  },
-  "source": {
-    "git": "https://git.example.org/alta/charts",
-    "commit": "3333333333333333333333333333333333333333",
-    "sha256": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"
-  },
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "content",
+      "proofs": {
+        "ready": [
+          {
+            "type": "chart",
+            "id": "night-reading"
+          }
+        ]
+      }
+    },
     "alta.world": {
       "quests": {
         "schema": "alta.quests/0.3",

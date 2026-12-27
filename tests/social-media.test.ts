@@ -3,12 +3,13 @@
 // fake phone of tests/fakes with the fake adb (from the home screen to the post and its link), a run stopped by a
 // screen outside the step's apps, the scripts of `performance` and `watch` against a fake network, and the requests
 // to the video editor. Everything in a temporary home; no network, no phone, no real program.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-social-"));
 Object.assign(process.env, sandboxEnv(HOME), { FAKE_OPENCLAW_PHONE: "1", ALTA_FLOWS_HOME: join(HOME, "flows") });
@@ -33,9 +34,9 @@ const store = await import("../server/flows/store.mjs" as any);
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/social-media");
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
+const chart = () => chartAt(join(MODULE, "chart.json"));
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
-const FLOWS = ["post", "performance", "watch", "week"];
+const FLOWS = ["post", "performance", "watch", "social-week"];
 const MISSIONS = ["performance", "watch"];
 const TIKTOK = "com.zhiliaoapp.musically";
 
@@ -91,8 +92,8 @@ describe("the contract with the lead and with the video editor", () => {
       expect(e, name).toBeTruthy();
       for (const f of facts) expect(e.needs ?? [], `${name} ${f}`).toContain(f);
     }
-    expect(flowOf("week").on).toEqual([{ event: CONTRACT.lead.report, inputs: { week: { from: "week" } } }]);
-    expect(readFileSync(join(MODULE, "flows/week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
+    expect(flowOf("social-week").on).toEqual([{ event: CONTRACT.lead.report, inputs: { week: { from: "week" } } }]);
+    expect(readFileSync(join(MODULE, "flows/social-week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
   });
   it("Eden's side: post starts on video.ready with its file, its brief and aiMade; Sacha opens threads to video-editor/editor", () => {
     const post = flowOf("post");
@@ -112,7 +113,7 @@ describe("the contract with the lead and with the video editor", () => {
   const editorDir = join(ROOT, "modules", CONTRACT.editor.chart);
   describe.runIf(existsSync(join(editorDir, "chart.json")))("the video editor's side, once video-editor is in this checkout", () => {
     it("video-editor answers this chart with the tasks video and motion, and says video.ready with the facts", () => {
-      const ed = JSON.parse(readFileSync(join(editorDir, "chart.json"), "utf8"));
+      const ed = chartAt(join(editorDir, "chart.json"));
       const agent = ed.agents.find((a: any) => a.id === CONTRACT.editor.agent);
       const from = { space: "atelier", chart: "social-media", agent: "social", role: "member", threads: chart().agents[0].threads };
       const to = { space: "atelier", chart: "video-editor", agent: "editor", role: "member", threads: agent.threads };
@@ -131,14 +132,14 @@ describe("the install plan follows the missions", () => {
   it("by default every flow; a mission off installs nothing that runs; post and week always", () => {
     expect(parts({}).sort()).toEqual([...FLOWS].sort());
     expect(parts(on).sort()).toEqual([...FLOWS].sort());
-    expect(parts(off).sort()).toEqual(["post", "week"]);
-    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "post", "week"].sort());
+    expect(parts(off).sort()).toEqual(["post", "social-week"]);
+    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "post", "social-week"].sort());
   });
   it("the agent and the instance's Alta server come before the flows; the consent names the services in both languages", () => {
     const plan = installPlan(chart(), { values: on, space: "atelier" } as never).install.steps;
     const ids = plan.map((s: any) => s.id);
-    expect(ids.indexOf("part-alta")).toBeLessThan(ids.indexOf("part-agent"));
-    for (const f of FLOWS) expect(ids.indexOf("part-agent")).toBeLessThan(ids.indexOf(`part-flow-${f}`));
+    expect(ids.indexOf("part-alta")).toBeLessThan(ids.indexOf("part-agent-social"));
+    for (const f of FLOWS) expect(ids.indexOf("part-agent-social")).toBeLessThan(ids.indexOf(`part-flow-${f}`));
     const consent = plan.find((s: any) => s.id === "consent") as any;
     expect(consent.hint.en).toMatch(/YouTube Analytics[\s\S]*TikTok Creative Center/);
     expect(consent.hint.fr).toBeTruthy();
@@ -183,12 +184,12 @@ describe("the guard rails held outside the agent's words", () => {
   });
   it("the skills say what stops a step and what is never done", () => {
     for (const app of ["tiktok", "instagram", "youtube", "linkedin"]) {
-      const s = readFileSync(join(MODULE, "skills", `publish-${app}`, "SKILL.md"), "utf8");
+      const s = readFileSync(join(MODULE, "plugins/social-publishing/skills", `publish-${app}`, "SKILL.md"), "utf8");
       expect(s, app).toMatch(/An unexpected screen[\s\S]*refused/);
       expect(s, app).toMatch(/Never[\s\S]*Like, follow, comment/);
       expect(s, app).toMatch(/aiMade/);
     }
-    expect(readFileSync(join(MODULE, "skills/publish-instagram/SKILL.md"), "utf8")).toMatch(/Share to Facebook/);
+    expect(readFileSync(join(MODULE, "plugins/social-publishing/skills/publish-instagram/SKILL.md"), "utf8")).toMatch(/Share to Facebook/);
   });
   it("the risk is said", () => {
     expect(riskOf(chart() as never).level).toMatch(/medium|high/);
@@ -310,7 +311,41 @@ describe("post: the owner's decision laid out by a script, then the cadence befo
     pastRun(one, "past-1");
     expect(json(join(schedule(one, ["tiktok-altacross"], { "per-day": "one" }).writes.tiktok, "items.json")).items).toEqual([]);
     expect(json(join(schedule(join(HOME, "runs-d"), ["tiktok-altacross"], { "ai-made": "true" }).writes.tiktok, "items.json")).items[0].aiMade).toBe(true);
+  });  it("the cadence counts what is planned: a post waiting for its next try, and the runs that wake at the same minute", async () => {
+    const runs = join(HOME, "runs-planned", "runs");
+    pastRun(runs, "past-1", { state: "waiting" });
+    const list = (handle: string, id: string) => json(join(runs, id, "work", "tiktok", "items.json")).items.filter((i: any) => i.handle === handle).length;
+    // Four runs at once, each alive: with the one waiting for the phone, one place is left.
+    const targets = runStep("post", "propose.mjs", { reads: { draft: draft([tt]) }, writes: ["targets"] }).writes.targets;
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "tiktok-altacross" }] } });
+    const ids = ["w1", "w2", "w3", "w4"];
+    const codes = await Promise.all(ids.map(id => new Promise<number | null>(ok => {
+      const dir = join(runs, id);
+      mkdirSync(join(dir, "flow"), { recursive: true });
+      writeFileSync(join(dir, "flow", "flow.json"), JSON.stringify({ id: "post", chart: "social-media" }));
+      writeFileSync(join(dir, "run.json"), JSON.stringify({ id, flow: { id: "post" }, state: "running", startedAt: new Date().toISOString(), steps: {} }));
+      const p = spawn(process.execPath, [join(MODULE, "flows/post/scripts/schedule.mjs")], { env: { PATH: process.env.PATH, HOME }, stdio: ["pipe", "ignore", "ignore"] });
+      p.on("close", ok);
+      p.stdin.end(JSON.stringify({ run: id, inputs: {}, reads: { targets, kept }, writes: Object.fromEntries(["tiktok", "instagram", "youtube", "linkedin", "plan"].map(w => [w, join(dir, "work", w)])), dir }));
+    })));
+    expect(codes).toEqual([0, 0, 0, 0]);
+    expect(ids.reduce((n, id) => n + list("@altacross", id), 0)).toBe(1);
+    expect(readdirSync(join(HOME, "runs-planned"))).toEqual(["runs"]);
+    // A run cancelled before its post began holds no place.
+    const cancelled = json(join(runs, "w1", "run.json"));
+    for (const id of ids) writeFileSync(join(runs, id, "run.json"), JSON.stringify({ ...cancelled, id, state: "cancelled" }));
+    expect(json(join(schedule(runs, ["tiktok-altacross"]).writes.tiktok, "items.json")).items).toHaveLength(1);
   });
+  it("two accounts whose names differ by a dot or by their end are two items", () => {
+    const names = ["@altacross", "@alta.cross", "@alta_cross", `@${"long".repeat(10)}a`, `@${"long".repeat(10)}b`];
+    const r = runStep("post", "propose.mjs", { reads: { draft: draft(names.map(handle => ({ ...tt, handle }))) }, writes: ["targets"] });
+    expect(r.code, r.last).toBe(0);
+    const items = json(join(r.writes.targets, "items.json"));
+    expect(itemsProblems(items)).toEqual([]);
+    expect(items.items[0].id).toBe("tiktok-altacross");
+    expect(runStep("post", "propose.mjs", { reads: { draft: draft([{ ...tt, handle: "@Alta.Cross" }, { ...tt, handle: "alta.cross" }]) }, writes: ["targets"] }).last).toMatch(/named twice/);
+  });
+
 });
 
 // ---- The flow post, end to end on the local engine: the fake phone (tests/fakes/openclaw/lib/phone.mjs) plays the

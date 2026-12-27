@@ -5,7 +5,7 @@
     "channel": "last",
     "mode": "none"
   },
-  "description": "Module agent-operator: hourly trigger runs operator-act disk-clean --nightly --json, which acts once a night inside disk.window (default 03:00-05:00): deletes the safe class (temp, package caches, build products, old logs), each path passed by the Guardian veto, and writes the uncertain items as one proposal. The agent wakes only when that proposal has items not asked in the last 7 days (or the run failed): it asks the owner in its topic and deletes nothing itself. No model call otherwise. Source: <owner>-operator/automation/.",
+  "description": "Module agent-operator: hourly trigger runs operator-act disk-clean --nightly --background --json, which starts one cleanup a night inside disk.window (default 03:00-05:00) and gives its outcome at a later hour: deletes the safe class (temp, package caches, build products, old logs), each path passed by the Guardian veto, and writes the uncertain items as one proposal. The agent wakes only when that proposal has items not asked in the last 7 days (or the run failed): it asks the owner in its topic and deletes nothing itself. No model call otherwise. Source: <owner>-operator/automation/.",
   "displayName": "Operator · disk cleanup",
   "enabled": false,
   "name": "Operator · disk cleanup",

@@ -5,16 +5,22 @@
 const TERMINAL = ["done", "failed", "cancelled"];
 export const MAX_FILE_VIEW = 256 * 1024;
 
-/** One run in a list: its state, its progress (instances done or skipped / all), how many wait for a person. */
-export function runSummary(run) {
-  const all = Object.values(run.steps ?? {});
+/**
+ * One run in a list: its state, its progress (instances done or skipped / all), how many wait for a person. `held`: the
+ * instances answered whose answer the engine has not taken yet (store.mjs `heldAnswers`): they wait for nobody.
+ * @param {any} run
+ * @param {string[]} [held]
+ */
+export function runSummary(run, held = []) {
+  const all = Object.values(run.steps ?? {}), over = TERMINAL.includes(run.state);
   return {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version },
     ...(typeof run.space === "string" && run.space !== "default" ? { space: run.space } : {}),
     state: run.state, ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}),
     startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
-    asking: TERMINAL.includes(run.state) ? 0 : all.filter(x => x.state === "asking").length,
+    asking: over ? 0 : all.filter(x => x.state === "asking").length - held.length,
+    ...(!over && held.length ? { held: held.length } : {}),
   };
 }
 
@@ -24,15 +30,17 @@ export const newestFirst = runs => [...runs].sort((a, b) => String(b.startedAt).
 /**
  * Every instance that waits for a person, all runs, oldest first. `pairs`: `{ run, flow }` (the run's own copy of the
  * flow). `countOf(run, key)`: how many items a pick offers (the caller reads its items.json), absent when unknown.
+ * `heldOf(run)`: the instances answered already, whose answer the engine has not taken yet: not listed.
  * @param {{ run: any, flow: any }[]} pairs
- * @param {{ countOf?: (run: any, key: string) => number | undefined }} [opts]
+ * @param {{ countOf?: (run: any, key: string) => number | undefined, heldOf?: (run: any) => string[] }} [opts]
  */
-export function askingRows(pairs, { countOf } = {}) {
+export function askingRows(pairs, { countOf, heldOf } = {}) {
   const rows = [];
   for (const { run, flow } of pairs) {
     if (TERMINAL.includes(run.state) || !flow) continue;
+    const held = heldOf?.(run) ?? [];
     for (const [key, r] of Object.entries(run.steps ?? {})) {
-      if (r.state !== "asking") continue;
+      if (r.state !== "asking" || held.includes(key)) continue;
       const s = flow.steps.find(x => x.id === r.step);
       if (!s) continue;
       const count = s.ask === "pick" ? countOf?.(run, key) : undefined;
@@ -44,8 +52,8 @@ export function askingRows(pairs, { countOf } = {}) {
   return rows.sort((a, b) => String(a.since).localeCompare(String(b.since)) || a.key.localeCompare(b.key));
 }
 
-/** One flow in the list. `runs`: the runs of this flow (any version), `problems`: checkFlow's, `unapproved`: the files to approve. */
-export function flowSummary({ flow, problems, unapproved, runs, key, space }) {
+/** One flow in the list. `runs`: the runs of this flow (any version), `problems`: checkFlow's, `unapproved`: the files to approve, `heldOf`: as askingRows. */
+export function flowSummary({ flow, problems, unapproved, runs, key, space, heldOf }) {
   const steps = Array.isArray(flow.steps) ? flow.steps : [];
   const count = state => runs.filter(r => r.state === state).length;
   const last = newestFirst(runs)[0];
@@ -59,7 +67,7 @@ export function flowSummary({ flow, problems, unapproved, runs, key, space }) {
     by: { agent: steps.filter(s => s?.by === "agent").length, script: steps.filter(s => s?.by === "script").length, human: steps.filter(s => s?.by === "human").length },
     problems, unapproved,
     runs: { total: runs.length, running: count("running"), asking: count("asking"), failed: count("failed"), done: count("done"), cancelled: count("cancelled") },
-    ...(last ? { last: runSummary(last) } : {}),
+    ...(last ? { last: runSummary(last, heldOf?.(last)) } : {}),
   };
 }
 

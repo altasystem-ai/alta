@@ -2,7 +2,7 @@
   "$comment": "Once a month: Google's figures are read through the machine's Google connection (Search Console allowed on it by the chart's sign-in, read only; nothing is asked of the owner each month), the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. When the block site names the branch a site builder syncs with (Lovable), the branch starts from it and the commit is pushed to it, never by force; else nothing is pushed and the site changes when that branch is merged, as the site is set up.",
   "schema": "alta.flow/0.1",
   "id": "seo-audit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "title": { "en": "Audit the site for Google", "fr": "Auditer le site pour Google" },
   "summary": {
     "en": "Reads the site's source and its Search Console figures (through the machine's Google connection), writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
@@ -38,8 +38,10 @@
       "after": ["choose"], "reads": ["target", "kept"], "writes": ["confirmed"], "tools": ["knowledge.read", "fs.read", "fs.write"], "spends": "model", "timeout": "10m",
       "requires": { "blocks": { "marketing-machine/site": "confirmed" } } },
     { "id": "apply", "title": { "en": "Write the kept fixes on a branch", "fr": "Écrire les corrections gardées sur une branche" }, "by": "script", "run": "scripts/apply.mjs",
-      "after": ["recheck"], "reads": ["target", "confirmed", "fixes", "kept"], "writes": ["applied"], "spends": "none", "timeout": "5m",
-      "emits": [{ "event": "chart.marketing-machine.fixes.applied" }] },
+      "after": ["recheck"], "reads": ["target", "confirmed", "fixes", "kept"], "writes": ["applied"], "spends": "none", "timeout": "5m" },
+    { "id": "announce", "title": { "en": "Say the fixes are written", "fr": "Dire que les corrections sont écrites" }, "by": "script", "run": "scripts/announce.mjs",
+      "after": ["apply"], "each": "applied", "reads": ["applied"], "spends": "none", "timeout": "1m",
+      "emits": [{ "event": "chart.marketing-machine.fixes.applied", "data": { "to": { "from": "applied" } } }] },
     { "id": "record", "title": { "en": "Say what was written", "fr": "Dire ce qui a été écrit" }, "by": "agent", "agent": "marketer", "brief": "briefs/record.md",
       "after": ["apply"], "reads": ["report", "kept", "applied"], "writes": ["outcome"],
       "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "15m" }

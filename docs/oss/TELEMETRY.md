@@ -53,7 +53,7 @@ so that no address is stored.
 
 - **The game** (the question is designed, not built yet; the server side is ready): one question during the onboarding, "Yes" focused by default (Enter answers yes), "No" one key away.
   It is an explicit answer, not a pre-ticked box. Skipped, nothing is sent. Changeable later in the game's settings.
-  The server keeps the answer and exposes it at `GET` and `POST /api/telemetry`.
+  The server keeps the answer and exposes it at `GET` and `POST /api/telemetry`. A demo (`--demo`) neither reads nor changes it, and counts nothing.
 - **The CLI**: `alta telemetry on`, `alta telemetry off`, `alta telemetry status` (`--json` for scripts). The first
   interactive run of `alta` (a person at a terminal) asks once, Enter answers yes. A run that is not interactive (no
   terminal, `CI` set, `DO_NOT_TRACK` set) never asks and stays off.

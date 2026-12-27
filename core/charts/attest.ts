@@ -7,7 +7,6 @@
 // Pure: no disk, no network, no crypto library. The caller gives the Ed25519 verification (`node:crypto` in the CLI),
 // so that this file runs anywhere the core runs.
 
-export const ATTESTATION_SCHEMA = "alta.attestation/0.1";
 export const DSSE_PAYLOAD_TYPE = "application/vnd.in-toto+json";
 export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
 export const PREDICATES = {
@@ -17,8 +16,6 @@ export const PREDICATES = {
   index: "https://altasystem.ai/attestations/index/v0.1",
 } as const;
 export type AttestationType = keyof typeof PREDICATES;
-/** The types `alta attest` writes for a chart (provenance comes from a CI, later; index is `alta repo sign`). */
-export const CHART_ATTESTATION_TYPES: readonly AttestationType[] = ["publish", "review"];
 
 export interface Subject { name: string; digest: { sha256: string } }
 export interface Statement { _type: typeof STATEMENT_TYPE; subject: Subject[]; predicateType: string; predicate: Record<string, unknown> }

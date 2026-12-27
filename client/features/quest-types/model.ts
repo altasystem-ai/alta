@@ -25,7 +25,6 @@ export const TYPE_META: Record<QuestType, TypeMeta> = {
 
 /** The journal sections of the lot, in order (the campaign heading is put above the acts). */
 export const SECTIONS = ["daily", "repeatable", "repair", "system", "personal"] as const;
-export type SectionId = (typeof SECTIONS)[number];
 
 export const typesInOrder = (): QuestType[] => [...QUEST_TYPES].sort((a, b) => TYPE_META[a].order - TYPE_META[b].order);
 export const sectionOf = (v: QuestView): string | null => TYPE_META[v.type]?.section ?? null;

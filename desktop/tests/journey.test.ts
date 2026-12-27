@@ -37,7 +37,8 @@ describe("journey.json", () => {
     const games = [...["claude", "codex", "local"].map(mind => served({ mind })),
       servedGame({ ...MAC, found: ["postgres"] } as never, { picked: { mind: "claude", database: "postgres-existing" } }),
       // Each online search of the memory, for its key; Telegram, for its bot and its phone.
-      ...["openai", "voyage"].map(embeddings => served({ embeddings })), served({ channel: "telegram" })];
+      ...["openai", "voyage"].map(embeddings => served({ embeddings })), served({ channel: "telegram" }),
+      servedGame(MAC as never, { values: { agent: "hermes" } })];
     for (const b of file.beats) {
       const qs = games.map(g => allQuests(g).find(x => x.q.uid === b.quest)?.q);
       expect(qs[0], `${b.id}: ${b.quest}`).toBeTruthy();
@@ -60,16 +61,20 @@ describe("journey.json", () => {
     const v = journey(file, { ...mac, game: g }, {}, { shipped: SHIPPED });
     const played = v.steps.map(s => `${s.beat}/${s.step}`);
     const wanted = [
-      "assistant/part-base", "assistant/value-apps", "assistant/value-remote", "assistant/value-agent", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
+      "assistant/value-agent", "assistant/part-base", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
       "assistant/part-bind-need-mind", "assistant/part-mind", "assistant/value-name", "assistant/part-main",
+      // The first agent answers: what it does without comes after.
+      "team/value-apps", "team/value-remote", "team/part-tools",
       // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
-      "team/need-embeddings", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
+      "team/need-embeddings", "team/need-rerank", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.
       "flows/part-install",
       // The four agents' own chart (core-agents): its release, written at its first step, lists it in System.
       "agents/need-mind", "agents/signin-need-claude", "agents/part-bind-need-mind", "agents/need-channel",
       "agents/ready-1", "agents/ready-2", "agents/ready-3", "agents/ready-4",
       "voice/part-model", "voice/part-connect",
+      // The largest download, which nothing waits for.
+      "upkeep/part-upkeep",
     ];
     expect(played).toEqual(wanted);
   });
@@ -89,7 +94,7 @@ describe("the journey, as the library reads it (ui-core `journey`)", () => {
     expect(v.done).toBe(0);
     // Alta OS's own charts: no list of what they ask for first, the Setup opens on its first step.
     expect(v.steps.map(s => s.step)).not.toContain("consent");
-    expect(v.current?.step).toBe("part-base");
+    expect(v.current?.step).toBe("value-agent");
     expect(v.steps.find(s => s.step === "value-name")?.title).toEqual({ en: "The agent is called", fr: "L'agent s'appelle" });
     expect(v.steps.find(s => s.step === "part-base")?.title).toEqual({ en: "Prepare this Mac", fr: "Préparer ce Mac" });
     expect(v.complete).toBe(false);

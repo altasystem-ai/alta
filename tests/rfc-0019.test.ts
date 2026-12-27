@@ -1,7 +1,6 @@
 // RFC 0019: what a catalog shows of a chart before it is added. `previews` (pictures and short sounds of the chart,
 // following the choice being made), the need kinds `speech` and `transcription` with their providers, and a chart
 // announced with `status: "soon"` (listed, never installable).
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, previewKind } from "../core/charts/chart";
@@ -12,9 +11,10 @@ import { checkProblems } from "../core/steps/checks";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
 import { RULES } from "../packages/sdk/src/rules";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const brief = (): any => chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
 const rules = (c: unknown, env = {}) => [...new Set(chartProblems(c as never, env).filter(p => p.level !== "warning").map(p => p.rule))];
 /** With the folder's files given, only the rules of previews (the example's other files are not listed). */
 const fileRules = (c: unknown, env = {}) => rules(c, env).filter(r => r === "chart.previews");
@@ -71,7 +71,7 @@ describe("the kinds speech and transcription", () => {
     expect(NEED_DATA.transcription).toBe("audio");
   });
   it("speech: a voice on this machine first, OpenAI online; transcription: whisper first, OpenAI online", () => {
-    expect(providersOf("speech").map(p => p.id)).toEqual(["qwen3-tts", "openai-speech"]);
+    expect(providersOf("speech").map(p => p.id)).toEqual(["qwen3-tts", "openai-speech", "elevenlabs-speech"]);
     expect(providersOf("transcription").map(p => p.id)).toEqual(["whisper", "openai-transcription"]);
     expect(provider("qwen3-tts")).toMatchObject({ local: true, resources: { memory: "16Gi", disk: "4Gi" }, signins: [] });
     expect(provider("whisper")).toMatchObject({ local: true, proof: { type: "transcription", local: true } });
@@ -87,17 +87,17 @@ describe("the kinds speech and transcription", () => {
   });
   it("bind recommends the voice on this machine from 16 GB, and keeps it greyed below", () => {
     const c = { needs: { speech: { prefer: ["qwen3-tts", "openai-speech"] } } };
-    expect(bind(c, {}, host(24)).speech).toMatchObject({ status: "choose", provider: "qwen3-tts", candidates: ["qwen3-tts", "openai-speech"] });
-    expect(bind(c, {}, host(8)).speech).toMatchObject({ provider: "openai-speech", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(c, {}, host(24)).speech).toMatchObject({ status: "choose", provider: "qwen3-tts", candidates: ["qwen3-tts", "openai-speech", "elevenlabs-speech"] });
+    expect(bind(c, {}, host(8)).speech).toMatchObject({ provider: "openai-speech", candidates: ["openai-speech", "elevenlabs-speech"], tooBig: ["qwen3-tts"] });
     expect(bindingWords(bind(c, {}, host(24)).speech).en).toBe("Read aloud with a voice on this machine");
     expect(bindingWords({ ...bind(c, {}, host(24)).speech, provider: "whisper", kind: "transcription" }).fr).toBe("Messages vocaux transcrits sur cette machine");
   });
   it("an optional voice with no provider connected is asked unticked; ticked, its connection comes with it", () => {
     const c = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
     const off = bind(c, {}, host(8)).speech;
-    expect(off).toMatchObject({ status: "skip", rule: 2, candidates: ["openai-speech"] });
+    expect(off).toMatchObject({ status: "skip", rule: 2, candidates: ["openai-speech", "elevenlabs-speech"] });
     const st = needStep("brief", off)!;
-    expect(st.choices!.map(x => x.id)).toEqual(["none", "openai-speech", "qwen3-tts"]);
+    expect(st.choices!.map(x => x.id)).toEqual(["none", "openai-speech", "elevenlabs-speech", "qwen3-tts"]);
     expect(st.choices![0]).toMatchObject({ recommended: true });
     expect(canPick(off, "none") && canPick(off, "openai-speech") && !canPick(off, "qwen3-tts")).toBe(true);
     // Ticked: the owner's pick binds it, to connect (rule 0).
@@ -119,7 +119,9 @@ describe("the kinds speech and transcription", () => {
 
 describe("a voice a chart puts on the machine", () => {
   it("bound to the voice on this machine, the install puts local-voice there first; online, nothing more", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+    // A module that asks for a voice as a need, and lets the owner say none.
+    const { signins: _s, parts, ...module } = chartAt(join(ROOT, "modules/briefing/chart.json"));
+    const c = { ...module, requires: { charts: [] }, values: {}, automations: [], parts: parts.slice(0, 1), needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
     const ids = (picked: string, installed: Record<string, string> = {}) => installPlan(c, { host: host(24), setup: { picked: { speech: picked } }, installed: { "alta-os": "0.9.0", ...installed } }).install.steps.map(s => s.id);
     expect(ids("qwen3-tts").slice(0, 2)).toEqual(["consent", "requires-local-voice"]);
     expect(ids("qwen3-tts", { "local-voice": "0.1.2" })).not.toContain("requires-local-voice");
@@ -133,7 +135,7 @@ describe("a voice a chart puts on the machine", () => {
 describe("an optional voice with a key already there", () => {
   it("the OpenAI API key of the memory makes the online voice connected: bound with no question on a small Mac", () => {
     const chart = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
-    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech", "elevenlabs-speech"], tooBig: ["qwen3-tts"] });
     expect(bind(chart, { connected: ["openai"] }, host(8)).speech).toMatchObject({ status: "bound", provider: "openai-speech", rule: 3 });
     expect(bind(chart, { connected: ["voyage"] }, host(8)).speech.status).toBe("skip");
   });
@@ -153,8 +155,9 @@ describe("status soon", () => {
     void parts; void proofs; void capabilities; void agents; void automations; void repairs;
     expect(rules({ ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
     expect(rules({ ...card, kind: "module", icon: "icon.png" })).toEqual(expect.arrayContaining(["chart.capabilities", "chart.part-id", "chart.proof-ready"]));
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", icon: "icon.png" }).join(" ")).toMatch(/parts/);
+    // As its author writes it: the schema asks for no part of an announced chart.
+    const written = { schema: "alta.chart/0.2", name: "soon-chart", version: "0.1.0", displayName: "Soon", description: "Announced.", author: { name: "someone" }, license: "MIT", extensions: { "ai.altasystem.store": { status: "soon" } } };
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, written)).toEqual([]);
   });
 });
 

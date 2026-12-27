@@ -5,7 +5,8 @@
 //
 //   sessionOf(site)     read only: when the persistent cookies the profile keeps for a site (or a parent domain) expire.
 //                       `sqlite3` on the profile's Cookies database, opened read only and immutable (Chrome may hold it),
-//                       and only three columns: host_key, is_persistent, expires_utc. Never a cookie's name or value.
+//                       and only the columns host_key, is_persistent and expires_utc are read. Never a cookie's value;
+//                       a name only filters, for a site of SESSION_COOKIES, and is never returned.
 //   mockKeychain(dir)   does OpenClaw launch this profile with Chrome's mock keychain (its own mark in `Local State`)?
 //                       A window opened on the profile must use the same, or Chrome could not read its own cookies.
 //   chromeArgv(...)     the constant argv of a visible window on the profile, as OpenClaw launches it (its flags that
@@ -47,14 +48,27 @@ export function hostKeys(site) {
 }
 
 /**
+ * The cookie a site sets only once a person is signed in. A visit alone leaves other persistent cookies (Facebook's
+ * `datr`, kept for years), so these sites are judged by this one. Another site is judged by any persistent cookie.
+ */
+export const SESSION_COOKIES = {
+  "facebook.com": ["c_user"], "messenger.com": ["c_user"], "instagram.com": ["sessionid"], "threads.com": ["sessionid"], "threads.net": ["sessionid"],
+  "linkedin.com": ["li_at"], "x.com": ["auth_token"], "twitter.com": ["auth_token"], "tiktok.com": ["sessionid"],
+  "reddit.com": ["reddit_session"], "google.com": ["SID"], "youtube.com": ["SID"], "pinterest.com": ["_pinterest_sess"],
+};
+/** The session cookies of a site, by its own host or a parent domain; undefined for a site this table does not know. */
+export const sessionCookies = site => Object.entries(SESSION_COOKIES).find(([d]) => site === d || site.endsWith(`.${d}`))?.[1];
+
+/**
  * The SQL that counts the site's persistent cookies not expired at `now` (ms) and reads their latest expiry. The site is
- * a checked host name and `now` a number, so both are written in it safely; no other column is read.
+ * a checked host name and `now` a number, so both are written in it safely; the names come from the table above.
  */
 export function sessionSql(site, now) {
   if (!SITE.test(site) || !Number.isFinite(now)) throw new Error("not a site");
   const keys = hostKeys(site).map(h => `'${h}'`).join(",");
   const at = Math.round((now + 11644473600000) * 1000);
-  return `select count(*), max(expires_utc) from cookies where is_persistent = 1 and (expires_utc = 0 or expires_utc > ${at}) and host_key in (${keys});`;
+  const names = sessionCookies(site);
+  return `select count(*), max(expires_utc) from cookies where is_persistent = 1 and (expires_utc = 0 or expires_utc > ${at}) and host_key in (${keys})${names ? ` and name in (${names.map(n => `'${n}'`).join(",")})` : ""};`;
 }
 
 /**

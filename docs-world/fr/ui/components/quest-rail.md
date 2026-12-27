@@ -56,7 +56,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 ## Emplacements
 
-Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+Des enfants avec `data-slot="…"` remplacent ou complètent ces endroits.
 
 `header-extra` · `body` · `footer` · `empty`
 

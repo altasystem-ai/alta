@@ -22,7 +22,7 @@ By the end of this page, a module chart of your own passes `alta lint`, and `alt
 alta chart new my-module --kind module
 ```
 
-The command writes `my-module/chart.json`, a README and `automations/my-module.daily.message.md`. The module is data only: one automation that sends that message to the machine's main agent every day, and one part that turns it on. The owner chooses the hour, the value `hour` (`08:00` by default).
+The command writes `my-module/chart.json`, a README and `daily.md`. The module is data only: one automation that sends the prompt in `daily.md` to the machine's main agent every day. The owner chooses the hour, the question `hour` (`08:00` by default).
 
 </Step>
 
@@ -32,7 +32,7 @@ The command writes `my-module/chart.json`, a README and `automations/my-module.d
 alta lint my-module
 ```
 
-The first line starts with `ok` and the last one reads `1 checked, 0 errors, 1 warning`. The warning is the placeholder `source`, filled when you [publish](/marketplace/publish).
+The first line starts with `ok` and the last one reads `1 checked, 0 errors, 0 warnings`.
 
 </Step>
 

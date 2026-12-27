@@ -18,7 +18,7 @@ Two packages:
 | `@altasystem/ui-core` | The flows without any DOM (plan → agree → run → prove, sign-ins, choices, values), the client of the owner's server (`createAltaClient`), the words in English and French, and a fake client for tests (`@altasystem/ui-core/testing`). |
 | `@altasystem/ui` | The elements: Custom Elements in the light DOM, styled through tokens, with two themes (`galaxy`, dark with a warm accent, and `alta`, light and dark) and a Tailwind preset. |
 
-Both are at version 0.5.0, under the Apache-2.0 licence. Neither is on npm today: a page uses them from a checkout of
+Both share one version, 0.7.0 today, under the Apache-2.0 licence. Neither is on npm today: a page uses them from a checkout of
 the repository, where they are `packages/ui-core` and `packages/ui`.
 
 ## Three ways to use them
@@ -34,8 +34,8 @@ the repository, where they are `packages/ui-core` and `packages/ui`.
 ## What never changes
 
 - Nothing runs on the machine before the owner agrees to a plan card.
-- A secret is typed in `<alta-secret-field>`, which the page cannot read; it goes once, in the body of one request, to
-  the owner's server, and is cleared. [Secrets](/ui/secrets).
+- A secret is typed in `<alta-secret-field>`, which the page cannot read; it goes only to the owner's server, in the
+  body of a request, and is cleared once agreed to. [Secrets](/ui/secrets).
 - A step is green only when its proof passes (or, when it has no proof, on the owner's word, said as such).
 
 ## Where to go next

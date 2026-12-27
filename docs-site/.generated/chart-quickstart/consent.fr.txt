@@ -5,7 +5,6 @@ Demandé par « Morning Brief » : 1 agent : Morning Brief ; 1 connexion. Chaque
 Risque : moyen. Les raisons sont ci-dessous.
 - Il installe des programmes sur cette machine.
 - Il demande une connexion (Claude).
-- Un agent peut aller sur le réseau où il veut (channel.send).
 - Il parle à des services en ligne quand il tourne (Claude).
 
 A besoin de services en ligne pour marcher.

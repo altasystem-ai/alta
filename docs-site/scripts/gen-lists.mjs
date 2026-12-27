@@ -35,7 +35,7 @@ const T = {
     undo: "Annuler", secret: "Secret", needs: "Besoins", installs: "Installe ce qui manque", progress: "Progression", example: "Exemple", writes: "Écrit",
     type: "Type", passes: "Passe quand", by: "Répondu par", since: "Depuis", fields: "Champs", field: "Champ", is: "Ce que c'est", generated: "Créé par le moteur, pas écrit par un auteur.",
     byWho: { renderer: "le rendu, avec ce qu'il sait", server: "le serveur du propriétaire, en lisant la machine", "renderer-or-server": "le rendu quand il sait, sinon le serveur" },
-    noArgs: "Aucun argument : écris `\"args\": {}`.", cardWords: { plan: "carte de plan", none: "aucune (un clic)" },
+    noArgs: "Aucun argument : écrire `\"args\": {}`.", cardWords: { plan: "carte de plan", none: "aucune (un clic)" },
     undoWords: { auto: "par le moteur", command: "une commande que la carte montre", archive: "par un déplacement dans l'archive", none: "impossible" },
     steps: "Sortes d'étape", inputs: "Sortes de champ", human: "Pourquoi une étape reste au propriétaire (`human`)", entities: "Sortes d'entité", agents: "Agents d'une mission",
     stepsLead: "`kind` d'une étape. Une app peut ajouter ses propres sortes d'étape à ses propres fichiers ; elles sont listées dans son espace.", inputsLead: "`kind` d'un champ (`inputs[]`).", humanLead: "Obligatoire sur une étape `manual` depuis la version 0.3 du format des étapes.",
@@ -47,7 +47,7 @@ const T = {
 
 const anchor = id => id.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
-const bounds = (p, t) => p.values ? p.values.map(v => `\`${v}\``).join(", ") : [p.max !== undefined ? `${p.kind === "number" ? "≤" : "at most"} ${p.max}${p.kind === "text" ? " characters" : ""}` : "", p.min !== undefined ? `≥ ${p.min}` : "", p.pattern ? `\`${p.pattern}\`` : ""].filter(Boolean).join(", ") || "";
+const bounds = p => p.values ? p.values.map(v => `\`${v}\``).join(", ") : [p.max !== undefined ? `${p.kind === "number" ? "≤" : "at most"} ${p.max}${p.kind === "text" ? " characters" : ""}` : "", p.min !== undefined ? `≥ ${p.min}` : "", p.pattern ? `\`${p.pattern}\`` : ""].filter(Boolean).join(", ") || "";
 const note = t => (t.note ? `<p class="alta-lang-note">${t.note}</p>\n` : "");
 
 /** The `run` a step would write for an executor: each argument from its list, or from an input. */
@@ -88,7 +88,7 @@ function executors(sdk, lang) {
     out.push(`## \`${e.id}\` {#${anchor(e.id)}}\n`, `${e.does}\n`);
     if (e.params.length) {
       out.push(`| ${t.arg} | ${t.kind} | ${t.values} | ${t.req} |`, "|---|---|---|---|");
-      for (const a of e.params) out.push(`| \`${a.name}\` | ${a.kind} | ${cell(bounds(a, t))} | ${a.required ? t.yes : t.no} |`);
+      for (const a of e.params) out.push(`| \`${a.name}\` | ${a.kind} | ${cell(bounds(a))} | ${a.required ? t.yes : t.no} |`);
       out.push("");
     } else if (e.args) out.push(`${t.noArgs}\n`);
     const facts = [

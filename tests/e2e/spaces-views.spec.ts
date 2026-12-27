@@ -4,7 +4,7 @@
 // flows, its flows with their runs, its values), each linked where the page leads; an address naming a tab the chart
 // does not declare shows the common tab; the lead, whose chart declares no tab, shows no tab bar.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -26,7 +26,7 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await expect(page.locator('[role=tabpanel][data-tab="overview"] [data-part="waits"] [data-decision]')).toHaveCount(2);
     await expect(tabs(page).nth(3)).toHaveAttribute("href", "#spaces/bakery/agents/marketing-machine/ads");
 
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(tabs(page)).toHaveText(["Vue d'ensemble", "Contenus", "Référencement", "Publicité"]);
     await tabs(page).nth(2).click();
     await expect(page).toHaveURL(/#spaces\/bakery\/agents\/marketing-machine\/search$/);
@@ -46,8 +46,8 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await expect(waits.locator("a")).toHaveAttribute("href", `#spaces/bakery/decisions/${encodeURIComponent("step:wk51-bakery-ads:golive")}`);
     // The documents of its kinds, newest first.
     const docs = panel.locator('[data-part="view-documents"] [data-document]');
-    await expect(docs).toHaveCount(1);
-    await expect(docs.locator("a")).toHaveAttribute("href", "#spaces/bakery/knowledge/d-20261214-r2f6ad");
+    await expect(docs).toHaveCount(2);
+    await expect(docs.first().locator("a")).toHaveAttribute("href", "#spaces/bakery/knowledge/d-20261214-r2f6ad");
     // Its flows, in the chart's order: one never run, one with a run waiting for a person.
     const flows = panel.locator('[data-part="view-flows"] [data-flow]');
     await expect(flows).toHaveCount(2);
@@ -61,7 +61,7 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await expect(values.nth(1).locator("[data-change]")).toHaveAttribute("href", "#charts/marketing-machine/change/ads-create?space=bakery");
 
     // A link leads where it says: the prepared ad, in the tab Knowledge.
-    await docs.locator("a").click();
+    await docs.first().locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/knowledge\/d-20261214-r2f6ad$/);
 
     // Content: nothing waits from its flows, said in words.

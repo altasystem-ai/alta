@@ -33,6 +33,8 @@ const push = (out: Inline[], x: Inline) => {
 /** One line of words: code, bold, italic, links; everything else is text. */
 export function inline(src: string, depth = 0): Inline[] {
   const out: Inline[] = [];
+  /** Per mark, up to where nothing closes it: read once, so that a text of marks left open is still one pass. */
+  const open: Record<string, number> = {};
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
@@ -48,7 +50,7 @@ export function inline(src: string, depth = 0): Inline[] {
       const mark = two ? ch + ch : ch;
       // `_` inside a word is a letter of it (snake_case).
       const inWord = ch === "_" && i > 0 && /[\p{L}\p{N}]/u.test(src[i - 1]);
-      const end = inWord || /\s/.test(src[i + mark.length] ?? " ") ? -1 : closing(src, mark, i + mark.length);
+      const end = inWord || /\s/.test(src[i + mark.length] ?? " ") || i + mark.length <= (open[mark] ?? -1) ? -1 : closing(src, mark, i + mark.length, open);
       if (end > 0) { { const c = inline(src.slice(i + mark.length, end), depth + 1); push(out, two ? { t: "b", c } : { t: "i", c }); } i = end + mark.length; continue; }
       push(out, mark); i += mark.length; continue;
     }
@@ -65,22 +67,30 @@ export function inline(src: string, depth = 0): Inline[] {
   return out;
 }
 
-/** Where `mark` closes after `from`: after a word, not inside code; -1 when it does not. */
-function closing(src: string, mark: string, from: number): number {
+/** Where `mark` closes after `from`: after a word, not inside code; -1 when it does not, `open` then says up to where. */
+function closing(src: string, mark: string, from: number, open: Record<string, number>): number {
+  const none = (at: number) => { open[mark] = at; return -1; };
   for (let i = from; i < src.length; i++) {
-    if (src[i] === "`") { const e = src.indexOf("`", i + 1); if (e < 0) return -1; i = e; continue; }
+    if (src[i] === "`") { const e = src.indexOf("`", i + 1); if (e < 0) return none(i); i = e; continue; }
     if (!src.startsWith(mark, i)) continue;
     // A single mark meets a double one: bold inside italic, passed over whole.
-    if (mark.length === 1 && src[i + 1] === mark) { const e = src.indexOf(mark + mark, i + 2); if (e < 0) return -1; i = e + 1; continue; }
+    if (mark.length === 1 && src[i + 1] === mark) { const e = src.indexOf(mark + mark, i + 2); if (e < 0) return none(i); i = e + 1; continue; }
     if (i === from || /\s/.test(src[i - 1])) continue;
     if (mark === "_" && /[\p{L}\p{N}]/u.test(src[i + 1] ?? "")) continue;
     return i;
   }
-  return -1;
+  return none(src.length);
 }
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
-const HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const HEAD = /^ {0,3}(#{1,6})\s(.*)$/;
+/** The words of a heading, without the signs that may close it (`# Title ##`). */
+const headWords = (raw: string) => {
+  const s = raw.trim();
+  let e = s.length;
+  while (e > 0 && s[e - 1] === "#") e--;
+  return e === 0 || /\s/.test(s[e - 1]) ? s.slice(0, e).trimEnd() : s;
+};
 const UL = /^ {0,3}[-*+]\s+(.*)$/;
 const OL = /^ {0,3}(\d{1,9})[.)]\s+(.*)$/;
 const HR = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
@@ -103,7 +113,7 @@ export function markdown(src: string, depth = 0): Block[] {
       continue;
     }
     const head = HEAD.exec(line);
-    if (head) { out.push({ t: "h", level: head[1].length as 1, c: inline(head[2]) }); i++; continue; }
+    if (head) { out.push({ t: "h", level: head[1].length as 1, c: inline(headWords(head[2])) }); i++; continue; }
     if (HR.test(line)) { out.push({ t: "hr" }); i++; continue; }
     if (QUOTE.test(line) && depth < 4) {
       const body: string[] = [];

@@ -6,17 +6,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { writeShape } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-chart-value-"));
 Object.assign(process.env, sandboxEnv(home));
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 
 const folder = join(home, "chart");
-mkdirSync(folder, { recursive: true });
-writeFileSync(join(folder, "chart.json"), JSON.stringify({ id: "demo", version: "0.1.0", values: {
+writeShape(folder, { id: "demo", version: "0.1.0", kind: "module", values: {
   phone: { kind: "text", label: { en: "Phone" }, default: "", required: false },
   name: { kind: "text", label: { en: "Name" } },
-} }));
+} });
 const release = (values: Record<string, unknown>) => {
   const d = join(home, ".local/state/alta/charts/demo");
   mkdirSync(d, { recursive: true });

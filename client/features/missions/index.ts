@@ -8,8 +8,6 @@
 //
 // For other features (they talk through the panel and the bus, never by import):
 //   app.ui.openPanel("mission", { agent?, text?, target? })                       a free mission, prefilled
-//   app.ui.openPanel("mission", { review: { item, name, source? }, target? })    the opinion of the Reviewer and the
-//       Guardian on a store item (lot S2): two missions, keys "_review.<item>/reviewer" and "_review.<item>/guardian"
 //   bus "mission:sent" { id, agent, key? }, "mission:back" { id, ok } (when the orb has landed home)
 
 import type { Branch, Text } from "../../../core/quests/standard";

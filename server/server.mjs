@@ -40,12 +40,13 @@ import { noteBlockAnswer } from "./decisions/store.mjs";
 import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
 import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi, warm } from "./game.mjs";
-import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
+import { ensureAltaOs, linkCommands, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
+import { tellShell } from "./charts/going.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
-import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
+import { ensureKnowledge, onBlockChange, openSpace, purgeRemoved, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
 import { resume as resumeMeaning } from "./knowledge/meaning.mjs";
 import { listSpaces } from "./spaces/paths.mjs";
 
@@ -107,9 +108,15 @@ if (main) {
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");
-    const rows = await guardOnce({ caps: CAPS });
+    // What the runtime said since the last round, and today's caps for it (alta-runtime §3.7).
+    await (await import("./runtimes/listen.mjs")).machineListener().then(l => l.listen());
+    const began = Date.now(), times = /** @type {[string, number][]} */ ([]);
+    const rows = await guardOnce({ caps: CAPS, timed: (what, ms) => times.push([what, ms]) });
+    const s = ms => `${Math.round(ms / 1000)} s`, slow = times.filter(([, ms]) => ms >= 1000).sort((a, b) => b[1] - a[1]).slice(0, 3);
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
-    console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
+    console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}; ${new Date(began).toISOString()}, ${s(Date.now() - began)}${slow.length ? `, the longest: ${slow.map(([what, ms]) => `${what} ${s(ms)}`).join(", ")}` : ""}`);
+    // A model it downloads again is a job of this process: it goes on to its end (the next round waits for it).
+    await (await import("./lib/jobs.mjs")).allJobsEnded();
     process.exit(0);
   }
   // The Mac app carries Alta OS: its own copy in ~/alta_system/alta-os, which every Alta OS command runs from.
@@ -120,11 +127,17 @@ if (main) {
       console.log(`Alta OS: ${a.dir.replace(HOME, "~")} (${a.state})`);
       // A link of ~/.local/bin or the `engine` of system.toml that still names the app itself: pointed at the copy.
       if (a.state !== "none" && !DEMO) for (const c of repointToCopy({ dir: a.dir })) console.log(`Alta OS: ${c} (was inside the app)`);
+      if (a.state !== "none" && !DEMO) {
+        const linked = linkCommands({ dir: a.dir });
+        if (linked.length) console.log(`Alta OS: ${linked.length} command(s) of the engine linked in ~/.local/bin: ${linked.join(", ")}`);
+        // The files of a module are those of the version installed, until its own update installs the one the app carries.
+        const laid = (await import("./lib/module-files.mjs")).layInstalled();
+        if (laid.length) console.log(`Alta OS: ${laid.join(", ")}: the files of the version installed, not the app's`);
+      }
     } catch (e) { console.error(`Alta OS could not be copied: ${e.message}`); }
   }
 }
 function listening() {
-  void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
   // The logins of each account the runtime holds, read once now: the page shows them without waiting for a guard round.
   if (!DEMO) void import("./system/document.mjs").then(m => m.readAccountsAtStart()).catch(() => {});
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
@@ -138,6 +151,8 @@ function listening() {
   if (ipc) ipc({ type: "server-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
+  // And while the first setup goes on, to say so before it quits (charts/going.mjs).
+  if (ipc && !HOSTED && !DEMO) tellShell(ipc);
   // The Mac app's updates (lib/updater.mjs): checked now and then; the app quits for the swap when asked over IPC.
   startUpdates(ipc && !HOSTED ? ipc : null);
   // The installed charts' updates (routes/charts.mjs): only when this server may install, never for the demo.
@@ -164,6 +179,14 @@ function listening() {
     onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
     startDecisions({ answer: answerStep, send: channelSender(), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
   }
+  // What the runtime does on its own becomes events, and it holds the owner's caps between agents (alta-runtime §3.7).
+  if (!DEMO) void import("./runtimes/listen.mjs").then(async m => {
+    const l = await m.machineListener();
+    await l.listen();
+    setInterval(() => void l.listen(), m.EVERY_MS).unref();
+  }).catch(e => console.error(`the runtime is not listened to: ${e.message}`));
+  // A chart that became Ready opens the conversation that personalises it (with --allow-ask).
+  if (!DEMO && CAPS.ask) void import("./charts/personalize.mjs").then(p => p.startPersonalize()).catch(e => console.error(`the charts are not personalised: ${e.message}`));
   // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
   // A thread done adds its result to the knowledge of its space (never in demo: the demo writes nothing).
   if (!DEMO) {
@@ -171,7 +194,10 @@ function listening() {
     threads.resume();
     // The documents a stopped server had not yet sent to a space's search by meaning are sent now.
     resumeMeaning(listSpaces().map(s => s.id));
-    setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
+    // What was removed from a space's knowledge more than 30 days ago goes, now and once a day.
+    const purge = () => { for (const s of listSpaces()) { try { purgeRemoved(openSpace(s.id)); } catch (e) { console.error(`the removed documents of the space ${s.id} were not cleaned: ${e.message}`); } } };
+    purge();
+    setInterval(() => { threads.sweep(); purge(); }, 24 * 3600 * 1000).unref();
   }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
@@ -183,6 +209,8 @@ function listening() {
 // `--port kept` (the Mac app, play.sh; never hosted): the port this machine keeps (lib/port.mjs), so the address of Alta's
 // tools each agent's runtime holds stays valid. Taken: the server stops and says so (to the app over IPC too).
 if (main && !GUARD) {
+  // What is already on this machine (a Postgres), read before the first page asks: lib/found.mjs. Three seconds at most.
+  await Promise.race([refreshFound(), new Promise(go => setTimeout(go, 3000))]);
   if (PORT_KEPT && !HOSTED) {
     listenKept(server, BIND, HOME, { write: !DEMO }).then(listening, e => {
       console.error(`Alta server not started: ${e.message}`);

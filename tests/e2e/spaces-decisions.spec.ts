@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -44,7 +44,7 @@ test.describe("on the demo machine", () => {
     await expect(pick.locator(".decisions-row-title")).toHaveText("Keep the fixes to write");
     await expect(pick.locator(".decisions-row-subject")).toHaveText("Week 51");
     await expect(pick.locator('[data-part="chart"]')).toHaveText("marketing-machine");
-    await expect(row(page, "step:wk51-bakery-ads:golive").locator(".decisions-row-ask")).toHaveText("Choose among 1");
+    await expect(row(page, "step:wk51-bakery-ads:golive").locator(".decisions-row-ask")).toHaveText("Choose");
     const todo = row(page, "todo:machine/briefing:ready-1");
     await expect(todo.locator('[data-part="reminded"]')).toHaveText("reminded once");
     await expect(todo.locator('[data-part="needs"]')).toHaveText("needs a person");
@@ -56,15 +56,15 @@ test.describe("on the demo machine", () => {
     await expect(closed.nth(0).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await expect(closed.nth(1).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     // The budget of messages outside the apps.
-    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2h apart at least (1 sent today).");
+    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2 h apart at least (sent today: 1).");
     await expect(page.locator('[data-part="agreements"]')).toContainText("No standing agreement.");
     // In French.
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator("#decisions h1")).toHaveText("Décisions");
     await expect(page.locator('[data-part="count"]')).toHaveText("3 décisions attendent.");
     await expect(pick.locator(".decisions-row-ask")).toHaveText("Choisir parmi 6");
     await expect(groups.nth(1).locator(".decisions-group-title")).toHaveText("Cette machine");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 
@@ -96,7 +96,7 @@ test.describe("on the demo machine", () => {
     await page.goto(demo(`#decisions/${encodeURIComponent("step:wk50-bakery-ads:golive")}`));
     await expect(page.locator('[data-part="closed-as"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await page.goto(demo(`#decisions/${encodeURIComponent("step:nothing:here")}`));
-    await expect(page.locator('[data-part="missing"]')).toHaveText("No decision step:nothing:here in the queue.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("The queue has no decision “step:nothing:here”: it is closed, or was never there.");
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();
     await expect(page).toHaveURL(/#decisions$/);
     expect(errors).toEqual([]);
@@ -105,18 +105,26 @@ test.describe("on the demo machine", () => {
 
 test.describe("a page that meets an error", () => {
   test("stops alone: the left bar stays, a notice names the page and leads back; another address clears it", async ({ page }) => {
-    // A machine's document the page cannot read (no spaces): the page of spaces throws while it renders.
-    await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-    await page.goto(demo("#spaces"));
+    // A profile the page cannot read (no blocks): the page of the space throws while it renders.
+    await page.route("**/api/spaces/bakery/profile", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(demo("#spaces/bakery/knowledge"));
     const stopped = page.locator('[data-part="page-stopped"]');
     await expect(stopped.locator("strong")).toHaveText("The page Workspaces stopped on an error");
     await expect(stopped.locator('[data-part="error"]')).not.toBeEmpty();
     await expect(page.locator(".shell > aside.sidebar")).toBeVisible();
-    await expect(stopped.locator('[data-part="back"]')).toHaveText("Back to System");
-    await page.unroute("**/api/system");
+    await expect(stopped.locator('[data-part="back"]')).toHaveText("Back to Settings");
+    await page.unroute("**/api/spaces/bakery/profile");
     await page.goto(demo("#decisions"));
     await expect(page.locator("#decisions h1")).toHaveText("Decisions");
     await expect(stopped).toHaveCount(0);
+  });
+
+  test("a machine's document the standard refuses is said, instead of a page that waits", async ({ page }) => {
+    await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(demo("#spaces"));
+    await expect(page.locator("#spaces [role=alert]")).toContainText("The workspaces cannot be read: ");
+    await page.unroute("**/api/system");
+    await expect(page.locator(".spaces-card, [data-space]").first()).toBeVisible({ timeout: 15_000 });   // asked for again alone
   });
 });
 
@@ -196,7 +204,11 @@ test.describe("on a machine of its own", () => {
     const d = await get("/api/flows/weekly-posts/digests");
     expect((await post("/api/flows/weekly-posts/approve", { files: d.files })).status).toBe(200);
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("all decisions read even when the file was written without waiting (an earlier version): the server builds it again", async ({ page }) => {
     const errors = errorsOf(page);
@@ -268,11 +280,36 @@ test.describe("on a machine of its own", () => {
     await expect(review.locator('[role="alert"]').first()).toHaveText("A no says what to change.");
     await review.getByLabel("Yes", { exact: true }).check();
     await review.getByRole("button", { name: "Send the answer" }).click();
-    await expect(page.locator('[data-part="sent"]')).toContainText("Answer taken. The run is");
+    await expect(page.locator('[data-part="sent"]')).toHaveText("Answer taken. The run: Done (4 of 4 done).");
     const done = await until(() => get(`/api/flows/runs/${run}`), d => d.run.state === "done");
     expect(done.run.steps.review).toMatchObject({ state: "done", verdict: "yes", by: "owner" });
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();
     await expect(page.locator(`[data-part="closed"] li[data-decision="step:${run}:review"] [data-part="outcome"]`)).toContainText("Closed: Yes, by the owner, from a page", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("after an answer the page follows the run: an engine that is stopped is said, then a run that fails, with why; the question is not put again", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page), run = await startRun("Week 53"), file = join(home, ".local/state/alta/flows/ledger", run, "run.json"), id = `step:${run}:choose`;
+    // The run of an engine that does not answer (INNGEST_BASE_URL leads nowhere).
+    const kept = JSON.parse(readFileSync(file, "utf8")), save = (r: any) => writeFileSync(file, JSON.stringify({ ...kept, engine: "inngest", ...r }));
+    save({});
+    await page.goto(`${base}/?t=${TOKEN}#decisions/${encodeURIComponent(id)}`);
+    await page.locator('[data-part="pick-form"] input[value="idea-2"]').check();
+    await page.getByRole("button", { name: "Send the answer" }).click();
+    const sent = page.locator('[data-part="sent"]');
+    await expect(sent).toHaveAttribute("data-state", "held");
+    await expect(sent).toContainText("The run goes on by itself", { timeout: 15_000 });
+    // The engine is back: a step fails and will be tried again, then the run stops.
+    const steps = (drafts: any) => ({ ...kept.steps, choose: { ...kept.steps.choose, state: "done" }, drafts: { ...kept.steps.drafts, ...drafts } });
+    save({ state: "running", steps: steps({ state: "waiting", tries: 1, attempt: 1, error: "The brain does not answer." }) });
+    await expect(sent).toHaveText("Answer taken. A step could not end and will be tried again: The brain does not answer.");
+    save({ state: "failed", error: "drafts: The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
+    await expect(sent).toHaveText("The answer is kept, but the run stopped before the end. The brain does not answer.");
+    await expect(sent).toHaveAttribute("role", "alert");
+    await page.locator(".spaces-back", { hasText: "All decisions" }).click();
+    await expect(page.locator(`[data-part="closed"] li[data-decision="${id}"]`)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(`[data-part="waiting"] li[data-decision="${id}"]`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

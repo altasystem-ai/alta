@@ -1,24 +1,35 @@
 // What a catalog shows of a chart before it is added (RFC 0019, core/charts/listing.ts) and GET /api/charts/file,
 // which serves only a chart's icon or one of its declared previews, inside its folder, with the token.
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listingOf, servedFiles } from "../core/charts/listing";
+import { withAsked } from "../core/charts/asked";
+import { holds } from "../core/charts/values";
 import { startServer, ROOT, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8"));
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json"));
 const mac = (memory: number) => ({ os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { memory, disk: 500e9, cpu: 8 } }) as never;
 
 describe("listingOf", () => {
   it("reads the card of a module chart", () => {
     const l = listingOf(chart("briefing"));
     expect(l.listed).toBe(true);
-    expect(l.icon).toBe("icon.png");
+    expect(l.icon).toBe("assets/icon.png");
     expect(l.categories).toContain("assistant");
     expect(l.why?.en).toBeTruthy();
     expect(l.why?.fr).toBeTruthy();
     expect(l.off).toBeUndefined();
+  });
+
+  it("a service of one answer only keeps it: the preview names those of the voice picked, none with the local one", () => {
+    const { services } = listingOf(withAsked(chart("ideation"))) as any;
+    const online = (audio: string) => services.filter((s: any) => holds(s.when, { audio })).map((s: any) => s.name);
+    expect(online("local").join()).not.toMatch(/OpenAI|ElevenLabs/);
+    expect(online("openai").join()).toMatch(/OpenAI/);
+    expect(online("elevenlabs").join()).toMatch(/ElevenLabs/);
   });
 
   it("names the service a sign-in opens, found by its hosts when its id and tool differ", () => {
@@ -38,8 +49,10 @@ describe("listingOf", () => {
   });
 
   it("serves the icon and the previews only", () => {
-    const c = { icon: "icon.png", previews: [{ file: "previews/a.webp", caption: { en: "A", fr: "A" } }, { file: "run.sh", caption: { en: "x", fr: "x" } }] };
-    expect(servedFiles(c)).toEqual(["icon.png", "previews/a.webp"]);
+    const c = { icon: "assets/icon.png", previews: [{ file: "previews/a.webp", caption: { en: "A", fr: "A" } }, { file: "run.sh", caption: { en: "x", fr: "x" } }] };
+    expect(servedFiles(c)).toEqual(["assets/icon.png", "previews/a.webp"]);
+    // One picture per language (RFC 0060): both are served.
+    expect(servedFiles({ previews: [{ file: { en: "previews/a.en.webp", fr: "previews/a.fr.webp" }, caption: { en: "A", fr: "A" } }] }).sort()).toEqual(["previews/a.en.webp", "previews/a.fr.webp"]);
   });
 });
 
@@ -49,7 +62,7 @@ beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "alta-chart-file-test-"));
   srv = await startServer([], { ALTA_USER_HOME: home });
 }, 20000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("what goes online, with the needs", () => {
   it("adds the service of the provider a need goes with on this machine", async () => {
@@ -71,25 +84,25 @@ describe("/api/charts/file", () => {
   const get = (p: string, headers: Record<string, string> = H) => fetch(srv.base + p, { headers });
 
   it("refuses a request without the token", async () => {
-    expect((await get("/api/charts/file?id=briefing&file=icon.png", {})).status).toBe(403);
+    expect((await get("/api/charts/file?id=briefing&file=assets/icon.png", {})).status).toBe(403);
   });
 
   it("serves the icon of a chart", async () => {
-    const r = await get("/api/charts/file?id=briefing&file=icon.png");
+    const r = await get("/api/charts/file?id=briefing&file=assets/icon.png");
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/png");
     expect(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
   });
 
   it("serves nothing else", async () => {
-    for (const q of ["id=briefing&file=chart.json", "id=briefing&file=../google/icon.png", "id=nope&file=icon.png", "id=briefing&file=%2Fetc%2Fpasswd"])
+    for (const q of ["id=briefing&file=chart.json", "id=briefing&file=../google/assets/icon.png", "id=nope&file=assets/icon.png", "id=briefing&file=%2Fetc%2Fpasswd"])
       expect((await get(`/api/charts/file?${q}`)).status).toBe(404);
   });
 
   it("gives each catalog row its listing", async () => {
     const r = await (await get("/api/charts")).json();
     const b = r.charts.find((c: { id: string }) => c.id === "briefing");
-    expect(b).toMatchObject({ status: "ready", listed: true, icon: "icon.png" });
+    expect(b).toMatchObject({ status: "ready", listed: true, icon: "assets/icon.png" });
     expect(Array.isArray(b.comesWith)).toBe(true);
   });
 });

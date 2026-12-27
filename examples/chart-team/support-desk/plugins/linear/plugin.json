@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "linear",
+  "version": "1.0.0",
+  "description": "The tickets of Linear, through its online MCP server.",
+  "author": { "name": "you" },
+  "license": "MIT",
+  "extensions": {
+    "ai.altasystem": {
+      "servers": {
+        "linear": { "title": { "en": "The tickets in Linear", "fr": "Les tickets dans Linear" } }
+      },
+      "asks": {
+        "LINEAR_API_KEY": {
+          "label": { "en": "A Linear API key", "fr": "Une clé d'API Linear" },
+          "hint": { "en": "Linear, Settings, Security & access, Personal API keys.", "fr": "Linear, Settings, Security & access, Personal API keys." }
+        }
+      }
+    }
+  }
+}

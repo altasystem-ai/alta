@@ -12,11 +12,11 @@ export const RUNTIMES: readonly RuntimeManifest[] = MANIFESTS as readonly Runtim
 export const RUNTIME_IDS: readonly string[] = RUNTIMES.map(r => r.id);
 export const runtimeById = (id: unknown, registry: readonly RuntimeManifest[] = RUNTIMES): RuntimeManifest | undefined => registry.find(r => r.id === id);
 
-const union = (pick: (m: RuntimeManifest) => readonly string[] | undefined, registry: readonly RuntimeManifest[]) => [...new Set(registry.flatMap(m => pick(m) ?? []))];
+const union = (pick: (m: RuntimeManifest) => readonly string[] | undefined, registry: readonly RuntimeManifest[] = RUNTIMES) => [...new Set(registry.flatMap(m => pick(m) ?? []))];
 /** The settings a step may change on a runtime (`runtime.config-set`); without an id, those of every runtime. */
-export const runtimeSettings = (id?: string, registry: readonly RuntimeManifest[] = RUNTIMES): string[] =>
-  id === undefined ? union(m => m.settings, registry).sort() : [...(runtimeById(id, registry)?.settings ?? [])];
+export const runtimeSettings = (id?: string): string[] =>
+  id === undefined ? union(m => m.settings).sort() : [...(runtimeById(id)?.settings ?? [])];
 /** The hosts the runtimes' installers reach (`runtime.install`, `runtime.update`, the engine's install). */
-export const runtimeInstallHosts = (registry: readonly RuntimeManifest[] = RUNTIMES): string[] => union(m => m.installHosts, registry);
+export const runtimeInstallHosts = (): string[] => union(m => m.installHosts);
 /** The folders where the runtimes keep the programs they install (`bin`, `~/` as written). */
 export const runtimeBins = (registry: readonly RuntimeManifest[] = RUNTIMES): string[] => union(m => m.bin, registry);

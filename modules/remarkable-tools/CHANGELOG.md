@@ -2,6 +2,29 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.9 - 2026-12-26
+- The chart is written in the short format (`alta.chart/0.2`). The tools are the same.
+
+## 0.2.8 - 2026-12-26
+- The chart says what changed, in English and French. The tools are the same.
+
+## 0.2.7 - 2026-12-25
+- `rm-pull-annotations.py`: handwriting is laid on the printed page it was made on, also when pages were added or deleted
+  on the tablet; a notebook with a blank page is read.
+- `rm-new-notebook.py --replace` refuses a page that holds typed text or a highlight, as it does for handwriting.
+- `rm-watch.py` says the path a renamed or moved document has now, and fails (exit 1) when the cloud does not answer.
+- `rm-write-queue.py`: a night when a line is deferred is not one of its three tries.
+
+## 0.2.6 - 2026-12-25
+- Documentation only: where to clone, macOS only, the path of the Python venv.
+
+## 0.2.5 - 2026-12-22
+- A page written on the tablet between the download and the upload stops the upload, whichever page it is: the upload
+  replaces the whole document (`rm-append-lines.py`, `rm-new-notebook.py --replace`).
+- `rm-write-queue.py`: a night without network no longer drops the queued lines, and lines uploaded but not verified
+  are never written a second time.
+- `rm-watch.py` remembers a change once it said it.
+
 ## 0.2.2 - 2026-11-30
 - Fix (regression of 0.2.1): rmapi is looked up in the config's `rmapi` key, then on PATH, then in the XDG user bin
   dir (`$XDG_BIN_HOME`, default `~/.local/bin`, where rmapi's install puts it). 0.2.1 dropped the last step, so

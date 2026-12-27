@@ -25,9 +25,6 @@ export function oneClickOf(sv: StepView): { do: string; args: Record<string, unk
   return run && executorInfo(run.do)?.card === "none" ? { do: run.do, args: (run.args ?? {}) as Record<string, unknown> } : null;
 }
 
-/** Whether the step's one click ran here, this session (it answered, well or not). */
-export const clickedHere = (key: string) => !!(clicks[key]?.said || clicks[key]?.error);
-
 const label = (...keys: string[]) => { for (const k of keys) { const t = T(k); if (t && t !== k) return t; } return keys.at(-1)!; };
 const words = (x: unknown) => (typeof x === "string" ? x : x && typeof x === "object" ? L(x as never) : "");
 

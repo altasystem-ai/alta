@@ -69,8 +69,6 @@ export interface Universe {
   cinematics?: unknown;
 }
 
-export class UniverseError extends Error {}
-
 const PALETTE_KEYS = ["bg", "bg2", "ink", "muted", "accent", "ok", "warn", "bad", "mock", "panel", "panelInk", "line"];
 
 /** Checks a universe against the contract; returns the list of problems (empty when it holds). */

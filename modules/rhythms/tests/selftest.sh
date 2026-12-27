@@ -26,8 +26,8 @@ SKILLS=(rhythms rhythm-planning rhythm-checkin rhythm-scorecard rhythm-cleanup r
 
 # 1. the skills
 for s in $SKILLS; do
-  m=$ROOT/skills/$s/SKILL.md
-  [[ -f $m ]] || { say FAIL "skills/$s/SKILL.md missing"; continue; }
+  m=$ROOT/plugins/rhythms/skills/$s/SKILL.md
+  [[ -f $m ]] || { say FAIL "plugins/rhythms/skills/$s/SKILL.md missing"; continue; }
   head=$(awk 'NR == 1 && $0 == "---" { f = 1; next } f && $0 == "---" { exit } f' $m)   # frontmatter; BSD and GNU awk
   keys=$(print -r -- $head | sed -nE 's/^([a-z_]+):.*/\1/p' | tr '\n' ' ')
   [[ $keys == "name description " ]] && say OK "$s: frontmatter name, description" || say FAIL "$s: frontmatter keys '$keys'"
@@ -45,7 +45,7 @@ done
 out=$(envr zsh $ROOT/scripts/install.sh --skills-dir $S 2>&1); rc=$?
 n=$(print -r -- $out | grep -c '^COPY skill')
 (( rc == 0 && n == ${#SKILLS} )) && say OK "install: $n skills copied" || { say FAIL "install rc=$rc, $n copied"; print -r -- $out | tail -5; }
-diff -rq $ROOT/skills $S >/dev/null && say OK "installed skills identical to the source" || say FAIL "installed skills differ"
+diff -rq $ROOT/plugins/rhythms/skills $S >/dev/null && say OK "installed skills identical to the source" || say FAIL "installed skills differ"
 [[ -f $H/.local/share/galaxy/site/rhythms.html && -f $H/.local/share/galaxy/site/universe.html ]] \
   && say OK "install: pages rendered next to the galaxy page" || say FAIL "install: pages missing ($(print -r -- $out | tail -2 | tr '\n' ' '))"
 out=$(envr zsh $ROOT/scripts/install.sh --skills-dir $S --no-pages 2>&1)

@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// A fake `alta-voice-key` (the program of the sign-in tool `elevenlabs`, core/runs/signin.ts) for the tests: it keeps
+// the key where the real one does, in the test home's $ALTA_USER_HOME/.config/alta/voice/elevenlabs.key (mode 600),
+// never a real account. The same commands, exits and markers as the fake alta-memory-key.
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall, readStdin } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("alta-voice-key", argv);
+const [cmd, provider] = argv;
+if (!["set", "status", "live"].includes(cmd) || provider !== "elevenlabs" || argv.length !== 2) {
+  process.stderr.write("usage: alta-voice-key set|status|live elevenlabs\n"); process.exit(2);
+}
+const home = process.env.ALTA_USER_HOME ?? "/nonexistent";
+const dir = join(home, ".config/alta/voice"), file = join(dir, `${provider}.key`);
+const kept = () => { try { return readFileSync(file, "utf8").trim() !== ""; } catch { return false; } };
+if (cmd === "status") process.exit(kept() ? 0 : 1);
+if (cmd === "live") {
+  if (existsSync(join(home, ".fake-key-offline"))) { process.stderr.write(`${provider} was not reached, or did not say\n`); process.exit(3); }
+  if (!kept() || existsSync(join(home, ".fake-key-refused"))) { process.stderr.write(`${provider} refuses this key\n`); process.exit(1); }
+  process.stdout.write("accepted\n"); process.exit(0);
+}
+const lines = (await readStdin()).split("\n").filter(l => l !== "");
+if (lines.length !== 1 || !/^\S{20,200}$/.test(lines[0])) { process.stderr.write("Error: this does not look like a key\n"); process.exit(1); }
+mkdirSync(dir, { recursive: true });
+writeFileSync(file, lines[0] + "\n", { mode: 0o600 });
+chmodSync(file, 0o600);
+process.stdout.write(`The ${provider} key is kept on this machine.\n`);

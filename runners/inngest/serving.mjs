@@ -20,3 +20,20 @@ export function servable(entries, problemsOf = flowProblems) {
   }
   return { flows, skipped, mark: marks.sort().join(",") };
 }
+
+/**
+ * What Inngest was told of (worker.mjs). `serve(ids)`: these flows are served from now on, in this version; `ids()`:
+ * those Inngest knows, a flow that left is gone at once; `told(ticket)`: a sync asked at `ticket()` went through;
+ * `pending()`: Inngest was not told of what is served as it is now, also when a flow changed (its events, its
+ * limits) and kept its id.
+ */
+export function registry() {
+  let served = [], known = [], version = 0, said = 0;
+  return {
+    serve(ids) { served = [...ids]; known = known.filter(id => served.includes(id)); version++; },
+    ticket: () => ({ version, ids: served }),
+    told(t) { known = t.ids.filter(id => served.includes(id)); said = t.version; },
+    ids: () => known,
+    pending: () => served.length > 0 && said !== version,
+  };
+}

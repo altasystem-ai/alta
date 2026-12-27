@@ -13,6 +13,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { runCheck } from "../checks/index.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { answersPath, ownerSetup } from "../lib/charts.mjs";
 import { ROOT } from "../lib/paths.mjs";
@@ -27,6 +28,7 @@ const N = await core("charts/needs.ts");
 const DF = await core("system/defaults.ts");
 const S = await core("system/document.ts");
 const SI = await core("system/signins.ts");
+const G = await core("runs/signin.ts");
 /** The demo machine's document (content/demo/system.demo.json). */
 const DEMO_SYSTEM_FILE = join(ROOT, "content/demo/system.demo.json");
 
@@ -65,13 +67,23 @@ function liveDefaults() {
 /** The words of what leaves the machine through a provider (its online service), or none for a local one. */
 const servicesOf = (p, kind) => (p.local || !p.service ? [] : [{ name: p.service.name, hosts: [...p.service.hosts], account: p.service.account, data: [N.NEED_DATA[kind]] }]);
 
+/**
+ * Is a key of this provider kept on the machine already (one turned off keeps it)? Read when all it signs in with is a
+ * key, by the status command of its tool: its exit code only, no network.
+ */
+async function keyKept(p) {
+  if (!p.signins.length || !p.signins.every(s => s.use === "signin.cli" && s.args.flow === "secret" && G.signinTool(s.args.tool)?.status.read === "exit-0")) return false;
+  const read = await Promise.all(p.signins.map(s => runCheck(s.proof, {}).catch(() => null)));
+  return read.every(r => r?.status === "pass");
+}
+
 /** The plan of a demo machine: its document's defaults, nothing of this machine read, no instance's own plan. */
 function demoPlan(kind) {
   const doc = readJson(DEMO_SYSTEM_FILE);
-  const row = (doc?.defaults ?? []).find(d => d.kind === kind) ?? { kind, follow: [], own: [] };
+  const rows = doc?.defaults ?? [], row = rows.find(d => d.kind === kind) ?? { kind, follow: [], own: [] };
   const connected = (doc?.connections ?? []).filter(c => c.status === "connected" && c.provider).map(c => c.provider);
   const revOf = ref => { const i = instanceOf(ref); return (doc?.releases ?? []).find(r => r.chart === i.chart && r.space === i.space && r.project === i.project)?.revision ?? 1; };
-  return { row, connected, revOf };
+  return { row, rows, connected, revOf };
 }
 
 /**
@@ -85,14 +97,15 @@ function demoPlan(kind) {
  */
 export async function bindingPlan(body, host, { kept: keepReady = true } = {}) {
   const { kind, provider, row: p } = asked(body ?? {});
-  let def, connected, follow = [], kept;
+  let def, connected, follow = [], kept, rows;
   if (DEMO) {
     const d = demoPlan(kind);
-    def = d.row; connected = d.connected;
+    def = d.row; connected = d.connected; rows = d.rows;
     follow = def.follow.filter(f => f.provider !== provider).map(f => { const { scope: _s, ...i } = instanceOf(f.instance); return { instance: f.instance, ...i, need: f.need, from: f.provider, revision: d.revOf(f.instance) }; });
     kept = def.own.map(o => ({ instance: o.instance, need: o.need, provider: o.provider, why: o.why }));
   } else {
     const live = liveDefaults();
+    rows = live.rows;
     def = live.rows.find(r => r.kind === kind) ?? { kind, follow: [], own: [] };
     // A channel connected for the machine (its sign-in held when last read), even when no need is bound to it yet:
     // the channels add up, and any of them can become the default (RFC 0040 §2).
@@ -118,7 +131,8 @@ export async function bindingPlan(body, host, { kept: keepReady = true } = {}) {
     }));
     for (const r of read) { if (r.follow) follow.push(r.follow); if (r.kept) kept.push(r.kept); }
   }
-  const choices = DF.bindingChoices(kind, def.provider, { host, connected });
+  if (!DEMO && !connected.includes(provider) && await keyKept(p)) connected.push(provider);
+  const choices = DF.bindingChoices(kind, def.provider, { host, connected, owner: Object.fromEntries(rows.map(r => [r.kind, r.provider])) });
   const mine = choices.find(c => c.provider === provider);
   const was = def.provider ? N.provider(def.provider) : undefined;
   return {

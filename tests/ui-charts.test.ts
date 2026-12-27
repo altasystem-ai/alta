@@ -1,16 +1,17 @@
 // The Charts view (packages/ui-core/src/flows/charts.ts): the catalog as the page shows it (RFC 0019), the guide that
 // adds a chart from its served install quest, the page of a chart added. Pure: the demo machine's document and catalog.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
+import { checkKey } from "../core/steps/checks";
 import { addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json")) as Chart;
 const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
 /** GET /api/game with the install quests of these charts, as the server renders them. */
 const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0" } }).quests) }] } });
@@ -34,7 +35,7 @@ describe("catalogView", () => {
       { id: "local-voice", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0" },
       { id: "google", version: "0.1.0", kind: "connector", listed: false, categories: [], installed: "0.1.0", connects: { kind: "account" } as never },
       { id: "local-transcription", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0", connects: { kind: "machine" } as never },
-      { id: "briefing", version: "0.3.2", kind: "module", listed: true, categories: ["assistant"] },
+      { id: "briefing", version: "0.3.4", kind: "module", listed: true, categories: ["assistant"] },
       { id: "rhythms", version: "0.1.0", kind: "module", listed: true, categories: ["assistant"] },
     ];
     const doc = { releases: [
@@ -49,6 +50,10 @@ describe("catalogView", () => {
     // Each card says its state from the document, listed by the store or not; a connector has none here.
     expect(added.onMac.map(m => [m.id, m.health])).toEqual([["alta-os", "ok"], ["local-voice", "ok"], ["briefing", "ok"]]);
     expect(catalogView(rows, doc).cards.map(c => c.id)).toEqual(["rhythms"]);
+    // Its newer version is listed in Updates like any other: "every chart added is up to date" is then true when said.
+    expect(catalogView(rows, doc, { tab: "updates" }).cards).toEqual([]);
+    const newer = catalogView(rows.map(r => (r.id === "local-transcription" ? { ...r, version: "0.1.1", update: "due" } : r)) as never, doc, { tab: "updates" });
+    expect([newer.cards.map(c => c.id), newer.counts.updates]).toEqual([["local-transcription"], 1]);
   });
   it("filters by category and searches the words, accents ignored", () => {
     // The tablets are connectors (RFC 0031 §1): no card; writing keeps only what adds a capability.
@@ -88,14 +93,31 @@ describe("chartGuideOf", () => {
     expect(g.beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.briefing.install" }]);
     const asked = g.screens.questions.flatMap(q => q.asks.map(a => a.step));
     expect(asked).toContain("briefing/value-delivery-target");
-    expect(asked.some(s => s.startsWith("briefing/value-") && s !== "briefing/value-delivery-target")).toBe(false);
-    expect(g.screens.answers).toContainEqual({ step: "briefing/value-journal-folder", is: "/Alta" });
+    // Where each brief goes, the folder and the hours: nothing else is asked. The voice is asked once an audio brief is wanted.
+    expect(asked.filter(s => s.startsWith("briefing/value-")).sort()).toEqual(["audio-channel", "delivery-target", "evening", "evening-time", "journal-folder", "morning-time"].map(v => `briefing/value-${v}`));
+    expect(g.screens.answers).toContainEqual({ step: "briefing/value-weather-lang", is: "en" });
     expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
     expect(g.screens.install[0].steps).toContain("briefing/part-install");
   });
+  it("the sign-ins of an answer not given yet have their line, shown only once it is picked", () => {
+    const g = chartGuideOf(served(["briefing"]), ["briefing"], [{ ...row, installed: undefined }]) as { screens: { install: { id: string; title: unknown; when?: unknown }[] } };
+    const line = (id: string) => g.screens.install.find(r => r.id === `briefing-signin-need-${id}`);
+    expect(line("telegram")).toMatchObject({ title: { en: "Connect Telegram" }, when: { step: "briefing/value-audio-channel", is: ["telegram"] } });
+    for (const id of ["telegram-pair", "whatsapp", "slack", "discord", "discord-pair"]) expect(line(id)?.when, id).toBeTruthy();
+    // The key of a voice waits for the question of the voice.
+    expect(line("openai-speech")).toBeUndefined();
+  });
+  it("a key typed at a step of the install is said before, by its label; one already there is not", () => {
+    const label = { en: "SEARCH_API_KEY", fr: "SEARCH_API_KEY" }, check = { type: "mcp", server: "search" };
+    const game = (checks = {}) => ({ checks, game: { branches: [{ quests: [{ uid: "core.search.install", steps: [{ id: "part-mcp-search", kind: "action", check, inputs: [{ id: "secret1", kind: "secret", label }] }] }] }] } });
+    const asks = (g: unknown) => (chartGuideOf(g, ["search"], [{ id: "search", version: "1.0.0", kind: "skill" }]) as { screens: { install: { asks?: unknown }[] } }).screens.install.map(r => r.asks);
+    expect(asks(game())).toEqual([label]);
+    expect(asks(game({ [checkKey(check as never)]: { status: "pass" } }))).toEqual([undefined]);
+  });
   it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
-    const g = chartGuideOf(served(["briefing"]), ["briefing"], [row]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };
-    expect(g.screens.answers?.map(a => a.step)).toContain("briefing/need-channel");
+    const lead = DEMO_CATALOG.find(c => c.id === "team-lead")!;
+    const g = chartGuideOf(served(["team-lead"]), ["team-lead"], [lead]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };
+    expect(g.screens.answers?.map(a => a.step)).toContain("team-lead/need-channel");
     expect(chartGuideOf(served([]), ["briefing"], [row])).toBeUndefined();
     expect(installQuestOf(served(["google"]), "google")?.map(s => s.id)).toContain("signin-google");
   });
@@ -150,9 +172,24 @@ describe("chartDetailOf", () => {
     const d = chartDetailOf(row, DEMO_SYSTEM, history, DEMO_CATALOG);
     expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
     expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
-    expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
+    expect(chartDetailOf(DEMO_CATALOG.find(c => c.id === "team-lead")!, DEMO_SYSTEM, [], DEMO_CATALOG).settings.find(s => s.need === "mind")).toBeTruthy();
     expect(d.comesWith.map(c => c.id)).toEqual(["ipad"]);
     expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
+  });
+});
+
+describe("the settings of a chart in their groups (RFC 0055)", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  const of = (values: object) => chartDetailOf(row, DEMO_SYSTEM, [{ chart: "briefing", revision: 1, version: "0.6.0", date: "2026-12-01T00:00:00Z", values }] as never[], DEMO_CATALOG).settings;
+  it("each under the title of its group, the advanced ones said so", () => {
+    const s = of({});
+    expect(s.find(x => x.id === "morning-time")?.group).toMatchObject({ id: "when", title: { en: "When should the briefs arrive?" } });
+    expect(s.find(x => x.id === "timezone")?.group).toMatchObject({ id: "advanced", advanced: true });
+  });
+  it("one another answer leaves out has no line; one never asked shows what the chart runs with", () => {
+    expect(of({}).some(x => x.id === "audio")).toBe(false);
+    expect(of({ "audio-channel": "telegram" }).find(x => x.id === "audio")?.value).toMatchObject({ en: "A voice on this Mac" });
+    expect(of({ evening: false }).some(x => x.id === "evening-time")).toBe(false);
   });
 });
 
@@ -165,6 +202,11 @@ describe("valueEditOf and valuesWith", () => {
     expect(e.now).toBe("ipad");
     expect(e.choices!.map(c => c.id)).toContain("remarkable");
     expect(valuesWith(e, "remarkable")).toEqual({ "delivery-target": "remarkable", "journal-folder": "/Alta" });
+  });
+  it("a value never answered starts at what the chart runs with; a folder proposes the machine's", () => {
+    expect(valueEditOf(row, "audio", history)!.now).toBe("local");
+    expect(valueEditOf(row, "evening-time", history)).toMatchObject({ kind: "time", now: "21:30" });
+    expect(valueEditOf(row, "journal-folder", history)).toMatchObject({ now: "/Alta", machineIdeas: true });
   });
   it("a value filled from the owner's own settings is shown on the page, never changed there", () => {
     expect(valueEditOf(row, "timezone", history)).toBeUndefined();
@@ -231,6 +273,12 @@ describe("chartGuideOf: an account already connected here", () => {
     expect(rows(chartGuideOf(quest("fail"), ["mm"], [listed]))).toContain("mm-signin-search-console");
     const held = chartGuideOf(quest("pass"), ["mm"], [listed]) as { screens: { install: { id: string; optional?: unknown }[] } };
     expect(held.screens.install.find(r => r.id === "mm-signin-search-console")).toMatchObject({ optional: { on: true } });
+  });
+  it("one account asked twice, once with a right more (sending from it): one line, the one with the right", () => {
+    const signin = (id: string, scope?: string) => ({ id, kind: "action", title: { en: id, fr: id }, run: { do: "connector.connect" }, check: { type: "account", service: "google", ...(scope ? { scope } : {}) } });
+    const rows = (steps: object[]) => (chartGuideOf({ game: { branches: [{ quests: [{ uid: "core.mm.install", steps }] }] } }, ["mm"], [{ id: "mm", version: "1", kind: "module" } as unknown as ListedChart]) as { screens: { install: { id: string }[] } }).screens.install.map(r => r.id);
+    expect(rows([signin("signin-google"), signin("signin-send", "gmail_send")])).toEqual(["mm-signin-send"]);
+    expect(rows([signin("signin-google")])).toEqual(["mm-signin-google"]);
   });
   it("a sign-in an answer brings comes right after its question: the reMarkable, once the briefs go there", () => {
     const row = { ...DEMO_CATALOG.find(c => c.id === "briefing")!, signins: listingOf(chart("briefing")).signins } as ListedChart;

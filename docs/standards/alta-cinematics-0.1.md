@@ -17,7 +17,7 @@ Shot       card {dur, title?, text?} | pan {dur, to: entityId|"centre"|"edge"|"w
 
 A scene plays its video if it can, else its page (same origin, in a frame), else its shots, else its recap
 (`playMode`). "Skip" always shows the recap. A scene seen (`Save.seen`) never plays again by itself.
-`outroOf(uid, type, cin, legacy)` picks a quest's outro: the quest's own, else its type's, else the legacy table.
+`outroOf(uid, type, cin, legacy)` picks a quest's outro: the quest's own, else the `legacy` table's, else its type's.
 
 `checkCinematics(c, questUids, entityKinds, entityIds?)` refuses: unknown quest, type or scene references; a scene
 without recap; `video` that is neither a served path nor https; `page` not same-origin; unknown shot kinds or fx;

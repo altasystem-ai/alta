@@ -1,36 +1,36 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "reading-log",
+  "schema": "alta.chart/0.2",
+  "name": "reading-log",
   "version": "0.2.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Reading log",
     "fr": "Carnet de lecture"
   },
-  "summary": {
+  "description": {
     "en": "One book noted a week; the assistant keeps the list.",
     "fr": "Un livre noté par semaine ; l'assistant tient la liste."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": []
-  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "content",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
+      }
+    },
     "alta.world": {
       "quests": {
         "schema": "alta.quests/0.2",
@@ -72,5 +72,8 @@
         ]
       }
     }
+  },
+  "source": {
+    "git": "https://git.example.org/someone/reading-log"
   }
 }

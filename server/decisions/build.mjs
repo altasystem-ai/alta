@@ -16,8 +16,8 @@ import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { emit } from "../events/emit.mjs";
-import { pickItemsOf } from "../flows/execute.mjs";
-import { listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
+import { pickItemsOf, R } from "../flows/execute.mjs";
+import { heldAnswers, listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
 import { askingRows } from "../flows/views.mjs";
 import { systemPath } from "../system/document.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
@@ -38,7 +38,7 @@ export function stepSources(runs = listRuns()) {
   const pairs = runs.filter(r => !TERMINAL.includes(r.state)).map(run => ({ run, flow: runFlowOf(run.id) }));
   const flows = new Map(pairs.map(p => [p.run.id, p]));
   const countOf = (run, key) => pickItemsOf(flows.get(run.id).flow, run, key, runDir(run.id))?.length;
-  return askingRows(pairs, { countOf }).map(row => {
+  return askingRows(pairs, { countOf, heldOf: heldAnswers }).map(row => {
     const { run, flow } = flows.get(row.run);
     const step = flow.steps.find(s => s.id === row.step);
     const note = run.steps[row.key]?.note;
@@ -79,7 +79,10 @@ export async function applyAgreements(steps, { now, answer, home = HOME }) {
     if (!a) continue;
     const here = flowOf(a.space, a.chart, a.flow);
     const run = loadRun(s.run);
-    if (!run) continue;
+    const its = run && runFlowOf(s.run);
+    if (!its || !run.steps[s.key]) continue;
+    // Answered already: an engine elsewhere has the answer and has not taken it yet (one use, never one per build).
+    if (lines.some(l => l.agreement === a.id && l.result === "used" && l.run === s.run && l.key === s.key)) continue;
     const state = A.agreementDue(a, { uses: usesOf(a.id, lines), now, digest: here?.digest ?? "", paused: doc.paused });
     if (!state.due) {
       if (state.why === "over") once("over", a, { run: s.run, key: s.key });
@@ -88,7 +91,7 @@ export async function applyAgreements(steps, { now, answer, home = HOME }) {
     }
     // The run must be of the flow as it was agreed: an older version's run is asked as usual.
     if (run.flow?.version !== here.flow.version) continue;
-    const problems = A.agreementProblems({ agreement: a, item: { kind: "step", space: s.space, chart: s.chart, flow: s.flow, step: s.step, round: run.steps[s.key]?.round }, flow: here.flow });
+    const problems = A.agreementProblems({ agreement: a, item: { kind: "step", space: s.space, chart: s.chart, flow: s.flow, step: s.step, again: R.askedAgain(its, run, s.key) }, flow: here.flow });
     if (problems.length) continue;
     const r = await answer(s.run, s.key, { decision: "yes" }, "agreement").catch(e => ({ status: 500, body: { error: String(e?.message ?? e) } }));
     if (r?.status !== 200) continue;
@@ -108,6 +111,12 @@ export const readQueue = (home = HOME) => readJson(queuePath(home), null);
  * default), `tz`, `lang` (values, or functions read at each build). Returns the queue written, or null when it could not be built.
  */
 export async function buildOnce(deps = {}, now = new Date().toISOString(), home = HOME) {
+  // The answers taken for this build are given back whole when it writes no queue: the next one closes their items.
+  const taken = takeAnswered(home);
+  let queue = null;
+  try { return (queue = await buildWith(taken, deps, now, home)); } finally { if (!queue) keepAnswered(taken, home); }
+}
+async function buildWith(taken, deps, now, home) {
   const previous = readQueue(home);
   const target = readTarget(home).target ?? previous?.target ?? "local-machine";
   // A source of a space no longer on the machine is gone (RFC 0020 §10): its item closes as `gone`, even when the
@@ -123,7 +132,6 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
 
   // First the queue as the sources say it, then without the steps an agreement answered: an item an agreement answered
   // at first sight still opens and closes, so its events and its closed line are said.
-  const taken = takeAnswered(home);
   const first = Q.buildDecisions({ target, steps, todos, blocks, settled: taken, notify: blank }, previous, now);
   const agreed = await applyAgreements(steps, { now, answer: deps.answer, home });
   let second = { queue: first.queue, events: [] };
@@ -131,15 +139,14 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
     const done = new Set(agreed.map(x => x.id));
     second = Q.buildDecisions({ target, steps: steps.filter(s => !done.has(Q.stepDecisionId(s.run, s.key))), todos, blocks, settled: agreed, notify: blank }, first.queue, now);
   }
-  // An answer whose item is still open (an engine elsewhere has not taken it yet) waits for the next build, a day at most.
-  const open = new Set(second.queue.open.map(d => d.id));
-  keepAnswered(taken.filter(t => open.has(t.id) && Date.parse(now) - Date.parse(t.at) < 86_400_000), home);
-
   const val = v => (typeof v === "function" ? v() : v);
   const queue = maybeTell(second.queue, { now, send: deps.send ?? null, tz: val(deps.tz), lang: val(deps.lang), settings, home });
   const problems = Q.checkDecisions(queue);
   if (problems.length) { console.error(`decisions: the queue was not written: ${problems.slice(0, 3).join("; ")}`); return null; }
   writePrivate(queuePath(home), queue);
+  // An answer whose item is still open (an engine elsewhere has not taken it yet) waits for the next build, a day at most.
+  const open = new Set(second.queue.open.map(d => d.id));
+  keepAnswered(taken.filter(t => open.has(t.id) && Date.parse(now) - Date.parse(t.at) < 86_400_000), home);
   const say = deps.say ?? (e => emit(e.name, e.data, { source: e.source, ...(e.space ? { space: e.space } : {}) }));
   for (const e of [...first.events, ...second.events]) { try { say(e); } catch { /* an event is best effort: the build stands */ } }
   return queue;

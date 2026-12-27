@@ -1,115 +1,47 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "sky-notes",
+  "schema": "alta.chart/0.2",
+  "name": "sky-notes",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Sky notes",
     "fr": "Notes du ciel"
   },
-  "summary": {
+  "description": {
     "en": "An agent that keeps short notes of what it is asked to remember.",
     "fr": "Un agent qui garde de courtes notes de ce qu'on lui demande de retenir."
   },
-  "author": "quiet-lab",
+  "author": {
+    "name": "quiet-lab"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "privacy": "shareable",
-  "locality": "local-first",
-  "source": {
-    "git": "https://git.example.org/quiet-lab/sky-notes",
-    "commit": "1111111111111111111111111111111111111111",
-    "sha256": "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0 <1.0.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "needs": {
-    "mind": {}
-  },
-  "agents": [
-    {
-      "id": "helper",
-      "name": {
+  "agents": {
+    "helper": {
+      "instructions": [
+        "agents/helper/SOUL.md",
+        "agents/helper/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Helper",
         "fr": "Helper"
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "channel.send"
-          ],
-          "deny": [
-            "fs.write",
-            "fs.edit",
-            "shell.run",
-            "web.browse"
-          ]
-        }
       }
     }
+  },
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "helper"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "helper"
-        }
-      ]
+  "extensions": {
+    "ai.altasystem.engine": {
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0 <1.0.0"
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "privacy": "shareable"
     }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "helper"
-      }
-    ],
-    "alive": [
-      {
-        "id": "agent-there",
-        "check": {
-          "type": "agent",
-          "id": "helper"
-        },
-        "every": "1h"
-      }
-    ]
   }
 }

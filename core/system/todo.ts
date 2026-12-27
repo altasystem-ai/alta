@@ -189,12 +189,13 @@ export function releaseTodos(r: TodoRelease): Todo[] {
   const space = r.space ?? releaseScope(r.raw as { kind?: unknown } | null ?? chart, r.record);
   const out = new Map<string, Todo>();
   // `object`: the id of the object that makes it a todo; a later cause of the same step adds its object to the list.
-  const add = (step: string | undefined, why: unknown, needs: TodoNeed, object?: string) => {
+  const add = (step: string | undefined, why: unknown, needs: TodoNeed, object?: string, message?: string) => {
     if (step === undefined || !hasStep(r, step)) return;
     const had = out.get(step);
+    if (had && message && !had.message) had.message = message;
     if (had) { if (object && !had.objects?.includes(object) && (had.objects?.length ?? 0) < TODO_OBJECTS_MAX) had.objects = [...(had.objects ?? []), object]; return; }
     const reason = (SYSTEM_REASONS as readonly unknown[]).includes(why) ? (why as Reason) : "ProofFails";
-    out.set(step, { chart: chart.id, space, ...(r.project ? { project: r.project } : {}), step, title: stepTitle(r, step), why: reason, needs, ...(object ? { objects: [object] } : {}) });
+    out.set(step, { chart: chart.id, space, ...(r.project ? { project: r.project } : {}), step, title: stepTitle(r, step), why: reason, ...(message ? { message } : {}), needs, ...(object ? { objects: [object] } : {}) });
   };
   const parts = withMainPart(chart);
   const partOf = new Map<string, ChartPart>();
@@ -212,6 +213,10 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     add(step, stop ?? (step?.startsWith("signin-") ? "SigninMissing" : o.reason), stop ? "person" : askedNeeds(chart, proofId), o.id);
   }
 
+  // A sign-in of the chart's own that is not done (RFC 0070).
+  for (const { o, at } of objects)
+    if (at!.kind === "connection" && o.reason === "SigninMissing") add(at!.local, "SigninMissing", "person", o.id);
+
   // 2. A difference: the part that creates the object, or the need of a connection with no provider.
   for (const { o, at } of objects) {
     if (o.sync !== "out-of-sync" || !SYNC_TODO.includes(String(o.reason))) continue;
@@ -225,11 +230,11 @@ export function releaseTodos(r: TodoRelease): Todo[] {
   // with no answer.
   const conds = r.record.conditions;
   if (conds && typeof conds === "object" && !Array.isArray(conds)) {
-    for (const [step, c] of Object.entries(conds as Record<string, { state?: unknown; reason?: unknown }>)) {
+    for (const [step, c] of Object.entries(conds as Record<string, { state?: unknown; reason?: unknown; detail?: unknown }>)) {
       if (!PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !(CONDITION_STATES as readonly unknown[]).includes(c.state)) continue;
       if (!OPEN_STATES.includes(c.state as ConditionState) || c.reason === "Busy") continue;
       const why = (CONDITION_REASONS as readonly unknown[]).includes(c.reason) ? c.reason : "PartFirst";
-      add(step, why, partNeeds(chart, parts.find(p => `part-${p.id}` === step)));
+      add(step, why, partNeeds(chart, parts.find(p => `part-${p.id}` === step)), undefined, c.state === "Failed" && typeof c.detail === "string" ? c.detail : undefined);
     }
   }
   const given = withDefaults(chart.values as Record<string, Value> | undefined, r.record.values ?? {});

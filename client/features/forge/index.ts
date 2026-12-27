@@ -2,8 +2,6 @@
 // /api/universes, drawn by the parametric renderer) into the switcher at boot, and adds the page "Create a world"
 // (a tab of the big window, key F): describe, agree to send, preview, activate, archive. Creating needs the server's
 // `forge` capability (--allow-forge); the worlds already made can be previewed, activated and archived without it.
-//
-// For tests: window.__forge { list, shown, universes() }.
 
 import { registerUniverse, registerWindowTab, type App, type Feature } from "../../app/registry";
 import { universes as switcher } from "../../app/state";
@@ -107,7 +105,5 @@ export const feature: Feature = {
         renderPage(app, body, actions);
       },
     });
-
-    (window as any).__forge = { get list() { return F.list; }, get shown() { return F.shown; }, universes: () => switcher.map(u => u.manifest.id) };
   },
 };

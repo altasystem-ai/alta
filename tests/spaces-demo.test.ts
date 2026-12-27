@@ -2,11 +2,12 @@
 // route the pages of spaces read, all from content/demo (the machine's document, the queue of decisions, the threads)
 // and content/demo/space (the knowledge), and every change refused. The demo files pass their checks.
 // A temporary home, the fakes, the sandbox: nothing of the developer's machine is read.
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ROOT, startServer, type Running } from "./helpers/server";
+import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { checkDecisions } from "../core/decisions/queue";
 import { checkThread } from "../core/threads/thread";
@@ -83,6 +84,32 @@ describe("a demo server", () => {
     expect((await get("/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa")).body.rows.map((r: { id: string }) => r.id)).toEqual(["d-20261214-t4r7nd"]);
     expect((await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body.header.kind).toBe("marketing-machine.article");
   });
+  it("gives the titles of every id the knowledge names, so that a page shows none (alta-knowledge-0.1 §9)", async () => {
+    const profile = (await get("/api/spaces/bakery/profile")).body, page = (await get("/api/spaces/bakery/documents")).body;
+    const one = (await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body;
+    expect(page.titles).toEqual(profile.titles);
+    expect(one.titles).toEqual(profile.titles);
+    const { kinds, charts, agents, blocks } = profile.titles;
+    for (const k of page.choices.kinds) expect(kinds[k], k).toMatchObject({ en: expect.any(String), fr: expect.any(String) });
+    for (const x of page.choices.by) if (x !== "owner" && x !== "engine") expect(charts[x], x).toBeDefined();
+    for (const r of page.rows) {
+      if (r.agent) expect(agents[`${r.by}/${r.agent}`], r.id).toBeDefined();
+      for (const b of r.about ?? []) expect(blocks[b], b).toBeDefined();
+    }
+    for (const b of Object.values(profile.blocks) as { declared: string[] }[]) for (const c of b.declared) expect(charts[c], c).toBeDefined();
+  });
+  it("serves the install of every chart its catalog offers, so that a page to add one opens", async () => {
+    const charts = (await get("/api/charts")).body.charts as { id: string; installable?: { ok: boolean } }[];
+    const ids = charts.filter(c => c.installable?.ok).map(c => c.id);
+    expect(ids).toContain("local-voice");
+    const missing: string[] = [];
+    for (const id of ids) {
+      const g = (await get(`/api/game?install=${id}`)).body.game;
+      const q = g.branches.flatMap((b: { quests: { uid?: string; steps: { id: string }[] }[] }) => b.quests).find((x: { uid?: string }) => x.uid === `core.${id}.install`);
+      if (!q?.steps.length) missing.push(id);
+    }
+    expect(missing).toEqual([]);
+  });
   it("changes nothing", async () => {
     expect(await post(`/api/threads/th-p7w2n5c8r4ze/stop`)).toBe(403);
     expect(await post("/api/threads/pause", { space: "bakery", paused: true })).toBe(403);
@@ -90,5 +117,55 @@ describe("a demo server", () => {
     expect(await post("/api/spaces/bakery/title", { title: "Bakery" })).toBe(403);
     expect(await post("/api/spaces/bakery/remove/plan")).toBe(403);
     expect(await post("/api/decisions/later", { id: "step:wk51-bakery-seo:choose", until: "2026-12-15T09:00:00Z" })).toBe(403);
+  });
+});
+
+describe("a demo server on a machine that has its own", () => {
+  // The owner's own game, repairs, telemetry answer and releases, in the home the demo runs in.
+  const home = mkdtempSync(join(tmpdir(), "alta-demo-own-"));
+  const own: Record<string, string> = {
+    ".local/share/alta/world/save.json": JSON.stringify({ v: 2, lang: "fr", log: { "core.real-quest": { n: 1, xp: 50, last: "2026-12-01T10:00:00Z" } } }),
+    ".config/alta/system.toml": 'target = "maya"\nallow_repair = true\nrepair = "ask"\n',
+    ".config/alta/telemetry.json": JSON.stringify({ schema: "alta.telemetry/0.1", answer: "no" }),
+    ".local/state/alta/charts/alta-os/release.json": JSON.stringify({ chart: "alta-os", version: "0.1.0", folder: "/nowhere", revision: 1, space: "machine", values: { name: "a private name" }, conditions: {} }),
+  };
+  let demo: Running;
+  const send = async (method: string, path: string, body?: unknown) => {
+    const r = await fetch(demo.base + path, { method, headers: { ...T, Origin: demo.base, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: r.status, body: await r.json() };
+  };
+  beforeAll(async () => {
+    for (const [f, text] of Object.entries(own)) { mkdirSync(dirname(join(home, f)), { recursive: true }); writeFileSync(join(home, f), text); }
+    demo = await launchServer(["--demo"], { env: sandboxEnv(home), home });
+  }, 20000);
+  afterAll(() => demo?.stop());
+
+  it("keeps a game of its own, and reads none of the owner's", async () => {
+    expect((await send("GET", "/api/save")).body).toEqual({});
+    expect((await send("POST", "/api/save", { v: 2, lang: "en" })).status).toBe(200);
+    expect((await send("GET", "/api/save")).body).toEqual({ v: 2, lang: "en" });
+    const history = await send("GET", "/api/charts/history?id=alta-os");
+    expect(history.body).toMatchObject({ chart: "alta-os", current: null, releases: [] });
+    const off = { status: 403, body: { error: "turned off", demo: true } };
+    expect(await send("GET", "/api/repairs")).toEqual(off);
+    expect(await send("GET", "/api/telemetry")).toEqual(off);
+    expect(await send("POST", "/api/telemetry", { answer: "yes" })).toEqual(off);
+    expect(await send("POST", "/api/telemetry/event", { event: "quest.completed" })).toEqual(off);
+    expect(await send("POST", "/api/repairs/policy", { value: "auto" })).toEqual(off);
+    for (const verb of ["grant", "revoke", "again", "pause", "resume", "seen"]) expect(await send("POST", `/api/repairs/${verb}`, { chart: "alta-os", repair: "link-runtime" }), verb).toEqual(off);
+    for (const [f, text] of Object.entries(own)) expect(readFileSync(join(home, f), "utf8"), f).toBe(text);
+    expect(existsSync(join(home, ".config/alta/grants.json"))).toBe(false);
+  });
+});
+
+describe("the capabilities of a demo (server/lib/caps.mjs)", () => {
+  it("none, whatever the flags, but in the sandbox, where every program is a fake", async () => {
+    const { capsOf, CAP_NAMES } = await import("../server/lib/caps.mjs" as any);
+    const on = (o: object) => CAP_NAMES.filter((n: string) => capsOf({ demo: false, sandbox: false, hosted: false, has: () => true, ...o })[n]);
+    expect(on({})).toEqual(CAP_NAMES);
+    expect(on({ demo: true })).toEqual([]);
+    expect(on({ demo: true, hosted: true, has: () => false })).toEqual([]);
+    expect(on({ demo: true, sandbox: true })).toEqual(CAP_NAMES);
+    expect(on({ hosted: true, has: () => false })).toEqual(["ask", "install"]);
   });
 });

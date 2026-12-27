@@ -1,40 +1,53 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "notion",
+  "schema": "alta.chart/0.2",
+  "name": "notion",
   "version": "0.0.1",
-  "kind": "module",
-  "connects": { "kind": "source", "directions": ["read", "send"] },
-  "status": "soon",
-  "title": {
+  "displayName": {
     "en": "Notion",
     "fr": "Notion"
   },
-  "summary": {
+  "description": {
     "en": "The agents read and write the owner's Notion pages and databases.",
     "fr": "Les agents lisent et écrivent les pages et les bases Notion du propriétaire."
   },
-  "author": "Alta",
-  "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "work"
-  ],
-  "icon": "icon.png",
-  "locality": "cloud",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ]
+  "author": {
+    "name": "Alta"
   },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
+  "license": "FSL-1.1-ALv2",
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ]
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
       }
-    ]
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "work"
+      ],
+      "connects": {
+        "kind": "source",
+        "directions": [
+          "read",
+          "send"
+        ]
+      },
+      "status": "soon"
+    }
   }
 }

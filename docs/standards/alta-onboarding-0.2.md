@@ -8,7 +8,7 @@ The guide is a list of beats over the campaign quests; each world may ship `univ
 `content/onboarding.json` is the neutral fallback. 0.1 files are still read.
 
 0.2 adds:
-- on a step: `setup` (the id of a setup plan the step shows; lot D1) and `cutscene` (a scene id of
+- on a step: `setup` (the id of a setup plan the step shows) and `cutscene` (a scene id of
   [alta-cinematics-0.1](alta-cinematics-0.1.md));
 - on a beat: `auto: "app-open" | "hosted"` (the proof given by the app being open, or by running hosted:
   `AUTO_PROOFS`), and `wait` (the beat waits for its proof instead of offering "Next");

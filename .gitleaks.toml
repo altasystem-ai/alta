@@ -35,6 +35,10 @@ description = "core/flows/flow.ts and its generated reference page: the name of 
 regexes = ['''^alta-knowledge-0\.1$''']
 
 [[allowlists]]
+description = "tests/automations.test.ts, tests/automations-server.test.ts: the id of a fake job of the fake OpenClaw scheduler, read as a key because the field is named \"key\"."
+regexes = ['''^5d1f9e40-hand$''']
+
+[[allowlists]]
 description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
 paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']
 

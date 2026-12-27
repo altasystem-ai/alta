@@ -12,7 +12,7 @@ You write a short scene: the trailer of a world, the start or the end of a quest
 
 <Prereqs time="15 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - A quest to attach a scene to: one of the game, or one of your [quest pack](/quickstart).
 
 </Prereqs>

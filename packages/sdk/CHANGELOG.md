@@ -1,5 +1,149 @@
 # @altasystem/sdk
 
+## 0.16.0
+
+### Minor Changes
+
+- 53f1744: An agent may answer aloud: its field `voice` names a speech need (`"need:<id>"`), and the runtime capability `voice` says whether a runtime can do it. `transcription.connect` and the check `transcription` cover the words of a video as well as voice notes.
+- 296586a: The memory of a space is in GBrain (`alta.memory/0.2`, RFC 0084, replaces `alta.memory/0.1`): its pages are read as GBrain keeps them, and `alta lint` checks the state a chart writes beside them (`memory/state.json`: the source of GBrain, how far the reading is, the sources followed, the questions).
+- 2b60337: A chart that keeps a memory may name the flow that keeps a sentence the owner adds to a page (`extensions["alta.os"].memory.note`, inputs `page` and `said`); the page Memory starts it from an open page.
+- 055476a: A chart that keeps a memory may name the flow that settles a fact read in a source (`extensions["alta.os"].memory.settle`, inputs `page`, `row`, `decision` and `said`); the page Memory shows what waits on a page apart, and keeps, drops or corrects a line.
+
+## 0.15.0
+
+### Minor Changes
+
+- b64e528: The memory a chart keeps for its owner (`alta.memory/0.1`, RFC 0083): one document its flows write, checked by `alta lint`, and `extensions["alta.os"].memory`, the flows its page starts. `memorySource` reads it, `recordVoice` records the microphone for a plan card, and the client sends that recording with `attach`.
+- cd17dea: A chart may ship up to 16 flows (`flows`, 1 to 16; it was 8).
+- cd8bff9: A machine's document may say how far it knows its owner's voice (`ownerVoice`, RFC 0082), with the rule `system.owner-voice`; the executors `owner-voice.learn` and `owner-voice.forget` and the module `owner-voice` are known to `alta lint`.
+
+### Patch Changes
+
+- 639f64b: Accounts: an empty `connections[].accounts` says the runtime keeps this AI's logins and holds none (the account is then not connected); `account.add` takes an optional `account` to sign that login in again; `account.remove` signs a sign-in of another program out in that program.
+
+## 0.14.0
+
+### Minor Changes
+
+- 7673c68: `alta lint` and `alta package --public` refuse a file of secrets in a shareable chart (`.env`, `.npmrc`, a private key, a key store: rule `chart.privacy-secret`) and any text file above 256 KB. `alta publish` never prints the user name or the token of the git remote and refuses a link in the folder; `alta attest` never writes inside the folder it signs; `alta repo list`, `search` and `pull` say when `repos.json` cannot be read. A charts repository serves no archive of a withdrawn version, and keeps the ones of the older versions it lists.
+- d3038c3: The check `automations { state }` and the repair `automations.follow`: Alta's own automations that nobody changed take the text of a new version by themselves; an agent that needs one more command waits for the owner's agreement (reason `UpdateAsks`).
+- eeb6776: The repair `channel.reconnect` starts a chat channel again when it gave up after an Internet outage, with the account it already holds. It is of the class `safe`: it runs without asking under the policy `auto`.
+- 6df9963: Two repairs a system chart may declare: `runtime.settings` puts back the last settings the runtime could read, `disk.clean` frees disk space; and the check `disk { minFreeGb }`.
+- 2528125: A need may be kept apart from another one of the same kind (`apart`): it never goes with that one's provider, and an optional need kept apart is bound only when the owner picks its provider (`chart.need-apart`).
+- ab9d629: A chart can connect Plaud's own program: the sign-in tool `plaud` (`signin.cli`, flow `tool-browser`, proven by `signin { tool: "plaud" }`), installed first by `pkg.install { pkg: "plaud" }`, a package of the npm registry at a pinned version.
+- cd95160: `alta install <plugin> --agent <name>` gives an Agent Plugin to another agent than the main one: its skills, and the tools of its servers beside those the agent has. A text value may propose the agents of the machine (`ideas: { "agents": true }`).
+- 8f791ab: `alta install` takes an Agent Plugin: its folder, or the https address of its Git repository. It is read, judged, its versions fixed, and installed for the main agent as a chart made for it. A chart may give another name to a skill or a server of a plugin (`plugins.<name>.names`). An MCP server from npm starts from what the install downloaded, with no network.
+- a17ab41: A chart can give Agent Plugins to its agents: the field `plugins`, and `agents[].plugins`.
+- 8f791ab: The index of a charts repository says which charts are Agent Plugins, what is taken of each and what is left out. `alta repo index` also takes a folder that holds a plugin alone, and counts the plugins of a chart in its services, its capabilities and its risk.
+- eede61d: An Agent Chart is shorter: `alta.chart/0.2` says who the agent is, when it works, what it needs and what to ask; the steps, their order, their undo and the usual proofs and repairs are worked out. What only Alta OS does goes in `extensions`. `alta.chart/0.1` is no longer read.
+- 694c438: A chart may ship up to 16 flows (`flows`, 1 to 16; it was 8).
+- 7d4d27b: A check type `memory { provider?, upkeep? }` (RFC 0077): the memory's program is installed, it holds a brain, and its models are on this machine. The parts that set the memory up have it in their proofs, beside the marker of their step. Rule `check.memory`.
+- 598cbfb: A plugin may name its skills and its servers for people (`extensions["ai.altasystem"]`), a chart may share a plugin's servers with its space (`plugins.<name>.share`), and an agent that names tools of a plugin's server gets those only.
+- 8d5f9d0: Exports nothing used are gone: `extensionFolder`, `unknownExtensions`, `VERSION_PATTERN`, `TARGET_OS` and the type `InstallOutput`. The folder of an extension is `extensions/<app id>/`, and `parseVersion` checks a version.
+- 1289ada: `@altasystem/sdk/world` no longer exports `UniverseError`: nothing ever threw it. Remove it from your imports; `checkUniverse` returns the list of problems.
+
+### Patch Changes
+
+- a6578c3: The event `agent.capped` may name the item of the step it held back (`item`), and the demo's ask is plain text, as every ask is shown.
+- a6578c3: `alta lint` refuses a flow whose schedule cannot exist (a value out of its field, an unknown time zone) and a step's `timeout` or `retry.wait` above 24 days, which the engines cannot hold.
+- 9575a81: `CHECK_TYPES` describes every provider, tool, scope and part a check takes, the field `live`, and an agent's file in the check `file`.
+- a17ab41: A chart refused because its plugin brings an MCP server another installed chart has now says what the owner can do.
+- 7673c68: A chart already pulled is no longer installed, updated or gone back to once its repository withdraws or blocks that version: the page and `alta install` say why. A chart of another author that says `"origin": "alta"` is refused by `alta repo index`, `alta pull` and the server. An installed chart is updated from the repository it came from only, and `alta install` and `alta upgrade` name the repository and the author.
+- 9575a81: The README says which `moduleResolution` the TypeScript types need, and no longer names an older version.
+- 9575a81: The errors pages list every tool, scope, provider and part a rule accepts, and `step.host` has its section. The help of `alta` names `--replace-edited` and the folder `alta mcp` needs, and says that `alta chart plan` refuses `--consent`.
+- 5c88c29: The standard says where a plugin's server shared by a space keeps its data: with the space, until the last chart that has it is removed.
+- a17ab41: Several charts with no agent can give their plugins to the main agent; two that bring it the same skill are refused.
+
+## 0.13.0
+
+### Minor Changes
+
+- 6342753: - `<alta-plan-card>` shows what a person does in the service first (`todo` of the plan card, RFC 0052), one step at a time, and sees each one done by itself.
+  - An action whose turn has not come names the one it waits for and starts by itself; "Try again" starts the action again.
+  - `channel.topics` makes a Telegram group with one topic per agent.
+  - A channel has no direction any more: `connects.directions` is for a source only (`read`, `send`). `spaces[].channels`, `SpacesSource.channel` and `alta space channel` are removed.
+- 28f7178: A channel whose bot answers while nobody is paired on it yet says so: the row of the machine's document carries `waits: "pairing"`, and the list of connections reads "Bot connected, phone to pair" with "Resume", in place of "Not connected".
+- f42333e: `client.checkSecrets(target, secretsFrom)` asks the service whether a typed token is good before the agreement: nothing changes, and the secret field stays filled for `agree`.
+  An accepted Slack bot token also lists the persons of its workspace (`people`), for the page to ask who talks with the agents.
+  
+  `channel.connect` takes `owner` for Slack (the person who talks with the agents, no pairing code), and `channel.rooms` makes a private channel per agent in Slack too.
+- 06c0ac8: Discord connects in three steps: create the application, paste its token, add the bot to a server. The run turns on Message Content and lets the application's owner in, with no pairing code; the new executor `channel.rooms` makes one private channel per agent, an agent added later included. A plan card may carry `waits`, `choices`, `pairs`, `on` and `notice`: what a person still does elsewhere, asked again until it is done.
+- 004b29c: An install line of a guide may download before its turn (`ahead`, RFC 0072), beside the line being installed: each line shows its own progress. A module may declare a `download` script, run by the new executor `module.download`.
+- 808594a: A chart asks the passwords and keys its flows need at install: the sign-in `flow.secret`, proven by the check `flow-secret`. `alta lint` refuses a chart whose flow needs a secret no sign-in asks.
+- 366dff7: The install follows the agent chosen in the setup: with Hermes, Alta OS installs it, gives it the memory and its rules, watches it and starts it again. Hermes stays announced (Soon) on the first screen until that install was played on a Mac. A guide may grey a choice an earlier answer rules out (`off` of an ask, RFC 0065). A need is only bound to a provider the machine's runtime `provides`. The system chart may repair a runtime with `runtime.recover`.
+- 37040a0: A value and a field of the kind `time`: an hour picked, never typed (RFC 0059). A text value proposes names of the machine (`ideas`), a preview has a file per language (RFC 0060), and values are asked on one screen (`groups`, RFC 0055). `alta chart` starts an automation with an hour of the kind `time`. The page of a chart shows its settings under their groups, the advanced ones apart, and leaves out those another answer makes useless.
+- bb3dcc9: The install says how far each line is, the download of the agent's own AI included: it stands on the line that waits for it, and no line announces it again for later. An install line of a guide takes `models` (the local AI model by the machine's memory) and `there` (its words when nothing is left to download), RFC 0067; `onMachine(rows, memory, holds)` applies them.
+- 8aafc6e: A choice value of a chart may ask a need in the chart's own words (`needs.<id>.from: "$<value>"`, RFC 0064, rule `chart.need-from`). ElevenLabs is a provider of `speech`.
+- c4c9ad3: An edition of a chart's `output` says where its pages start and what their titles are: `sections[].page`, true or a title (RFC 0063). The preferences of a chart hold up to 12,000 characters, measured as they are kept.
+- f7a48cc: A step of a flow that joins the items of a list may go on without the ones that failed (`"partial": true`, RFC 0061): it is told which are missing and why, and the run ends done with their errors kept.
+- deafd0a: A chart is personalised in a conversation once it is installed: `personalize { about, agent? }` (RFC 0056, rule `chart.personalize`), and the client's `chartPreferences`, `chartPreferencesSave` and `chartPersonalize`. A chart declares what it makes in blocks the engine lays out: `output`, and an automation's `edition` (RFC 0057, rule `chart.output`).
+- 0c2a25e: The need kind `rerank` says who ranks what the memory's search finds (`memory-order`, `voyage-rerank`), with its check; an ask of a guide can be drawn as a `switch`, and `<alta-setup>` offers to continue without an optional key.
+- caac970: An install line may be in the background (`background`, RFC 0051): nothing waits for it. `<alta-setup>` stays on the install until every other line is done, then says how far the background is (`rest`, the event `alta-setup-rest`), so a page opens the app and lets it go on behind. `readyOf()` reads it. An install agreed to is kept in the server's save and goes on by itself when the app is opened again. This replaces `screens.ready`. `saves` names what a machine may have already, left out of the time and of the size.
+- 6da785d: A todo of the machine's document whose last run failed carries `message`, what the program said when it stopped. System shows it under the todo, so the list says why a step did not install.
+- 60d69b3: `channel.topics` accepts `whatsapp`: a community with one group per agent, made on the linked number, `agents` naming those that get one. A new action, `channel.read`, gives the main agent access to the owner's own WhatsApp messages, kept on their machine, or takes it back and deletes the copies. An item of a plan card may have an `id`, for a page that lets the owner choose among them.
+- c120182: WhatsApp is linked closed: the contacts and the groups get no answer and no pairing code, and only the number's chat with itself reaches the main agent. The run of `channel.connect` says its parts for WhatsApp, and `runtime.bind` accepts `whatsapp` as the default channel: automatic messages go to the linked number's chat with itself.
+- 4cf3d2c: A section of an `output` says where it is shown (`sections.<id>.renderings`, RFC 0068): sources on the page and not said aloud.
+
+### Patch Changes
+
+- 37040a0: A chart is added when the add is confirmed: the questions keep their answers, and leaving before the end leaves nothing installed (`<alta-setup adding>`, `chartConsent(id, { adding })`, `chart { id, adding }`).
+- 25e8d43: The password or key of a flow is kept for one space: another space is asked for its own, and the check `flow-secret` reads the secrets file every engine reads, never the environment of the server.
+- 7fbcb79: A flow has one owner: two installed charts never ship the same flow id in one space.
+- 37040a0: `connector.connect` takes `services: "send"` (sending mail from the Google account, asked apart from reading it), and the `account` check the scope `gmail_send`. A chart required for one answer brings the charts it requires itself with that answer only.
+- 7e55a06: An agent whose need asks for a strong model, the default, thinks with the model the machine is set on when it is one of the provider picked, and follows that setting. The Claude models of the tiers are Sonnet 5.6 and Opus 5.6.
+- 9671511: A check that fails may say `reason: "outdated"`: what is there works and an update is due. The guard brings it at once and never counts it as a breakdown.
+- a32f3e1: `chart.part-os`: an optional sign-in that runs on some of the chart's systems only is no longer a warning, since the chart already works without it. The fix of `chart.threads-outward` says what clears it: the outward tools go to an agent of the chart that answers no thread.
+- b376e19: The message of a chart's automation reaches the agent whole, up to 16000 characters (it was cut at 4000 without a word); `alta lint` refuses a longer one.
+
+## 0.12.0
+
+### Minor Changes
+
+- c8b1529: Sign-ins of a machine (RFC 0038): the check `browser { site }` and the executor `browser.signin { site, space? }` sign the owner in to a site in the agent's own browser and read until when its session is kept; `alta.system/1` connections list their `signins` (state `ok`, `expiring`, `expired`, `missing` or `unknown`, dates, the step that renews them); a space's site keeps `expires`. `<alta-connection-list>` shows each sign-in with a Renew button, and `SystemSource.checkSignins()` asks the server to read them again.
+- 47666a8: Accounts list only what asks a sign-in: a local model, database, browser or service is a part of the machine (connection kind `machine`). A sign-in's `renew` is its own action (`{ use, args }`), played alone from the page: Connect on an available account, Renew on a sign-in, with no chart involved.
+- bc3cdab: A new format, `alta.dashboard/0.1`: the manifest of a dashboard an agent writes beside its page
+  (`dashboards/<name>.html` and `<name>.json`). `alta lint` checks it (`dashboard.schema`, `dashboard.field`), and the
+  client lists the dashboards of a space (`dashboardsSource`).
+- 02972ea: The engine's rules in the main agent's instructions are checked and put back by themselves (RFC 0046): a check type `instructions` and a repair kind `instructions.restore` (class `safe`, the system chart only). Alta OS declares the proof `agent-instructions`, read every 15 minutes: a block of its rules missing or damaged in the main agent's AGENTS.md is written again by the guard, the previous text copied first.
+- ec724f1: A guide says from which step the agent answers (`screens.ready`, RFC 0051): `<alta-setup>` then tells how far the rest of the install is (`rest`, the event `alta-setup-rest`), so a page opens the agent at once and lets the install go on behind. An install agreed to goes on by itself when the screen is opened again within a day. `readyOf()` reads it. An executor that writes nothing may hold no target (`lock: "none"`): `app.open` starts during an install.
+- 163d837: The check `channel` takes `state: "default"`, and `runtime.bind` takes `kind: "channel"` with `primary: true`: a system chart's channel need tells the runtime where automatic messages go, to the person Alta kept as paired (RFC 0041).
+- c621f1b: The machine's document lists a default channel (`defaults[].kind: "channel"`, RFC 0040): the channels connected add up, and the default one is where an agent writes when nobody wrote first.
+- ccc01f0: Channels: WhatsApp, Slack and Discord are channel providers of the table, carried by the bound runtime. `channel.connect` takes the channels `slack` and `discord` and the secret `app_token` (Slack's app-level token); an agent's `permissions.channels` may pin `slack` or `discord`. The announced chart `slack` is gone.
+- 1066126: An account already connected is tested before a chart uses it, for every tool that can be asked: ChatGPT, Antigravity, GitHub, the OpenAI, Voyage and Gemini keys and the chat channels, as Claude, reMarkable and Google were. A chart can declare the same test: the checks `signin` and `channel` take `live: true`.
+  
+  A chart added again after it was removed asks about its accounts too: only an account confirmed for the install in progress is not asked twice.
+- 102924b: Hermes Agent 1.0: the runtimes `alta lint` knows say that a team of agents that write to each other runs on Hermes (`multi-agent`: assisted).
+- 7f4edce: What an agent learns on its own is kept: a skill it writes or changes in the runtime becomes a revision in the machine's store, with the agent that learned it, and says the event `skill.learned`. `skillsSource()` reads the skills as a workspace sees them. A skill's name may be 63 characters.
+- 4cb0aaa: The setup says how far the line going is and the minutes left at the pace measured (`<alta-setup>.rest`: `doing`, `percent`, `minutes`; `runMinutesLeft` in ui-core), so a large download on a slow network no longer looks stopped.
+  
+  The install of Alta OS has an eighth part, `upkeep`, played last: the model the memory sorts its notes with (5.2 GB) and its maintenance service. `setup.alta-apply` and the check `part` take it; its apply goes on as a job, so other actions stay possible.
+- f8cbe27: A new mind, `antigravity`: Gemini through Google Antigravity, with the owner's Google account. Google's own Antigravity CLI (`agy`) signs in and keeps that sign-in (sign-in tool `antigravity`, flow `link-code`: `agy login --no-browser`, the Google link shown in the page and the code pasted there; package `agy` of `pkg.install`, Google's installer). `runtime.bind { kind: "mind", provider: "antigravity" }` adds OpenClaw's plugin `@openclaw/acpx`, which runs `agy acp`, and with `primary` makes `acp-antigravity/gemini-4-neon` the default model; `model { mind: "antigravity" }` reads the CLI's sign-in and the plugin. The runtime keeps no Antigravity token.
+- dbf3bbf: The OpenClaw app is installed by the part tools, once the first agent answers; the part machine installs OpenClaw's command line only.
+- 39ec56f: A chart of scope `project` may declare `automations`: each names a role of its space as its agent (`"agent": "role:lead"`, the role in `space.requires`) and a part `automation.enable` creates it in the project. `chart.project-scope` checks both (RFC 0047).
+- bc3cdab: A project carries a context (`projects[].context` of `alta.spaces/0.1`: instructions, context files of its folder,
+  its agents), given to the agent with the first turn of a session started in the project (`session.prompt`'s `context`).
+  The spaces client reads and writes it (`projectContext`, `setProjectContext`, `projectFolder`).
+- 63bf488: Alta listens to the runtime: the check `runtime` takes the state `linked`, and the repair kind `runtime.link` (executor of the same name) puts Alta's own plugin in it. A turn that fails, an automation that ends, a command that waits for an approval and a message between two agents become events of the machine (`agent.turn.failed`, `automation.done`, `automation.failed`, `approval.asked`, `approval.closed`, `agent.messaged`), and the daily cap of messages holds inside the runtime too.
+- a0be9fd: Several accounts of one AI (RFC 0039): the document's `connections[].accounts`, the runtime capability `accounts`, the executors `account.add`, `account.order` and `account.remove`, with their schemas and descriptions.
+- 5b69096: A chart that sends to a tablet brings that tablet's source with it: Briefs installs the reMarkable's or the iPad's connector, whichever is picked, so System › Sources lists it as connected and used by Briefs, and a new machine has what the delivery needs. A chart asks for this with a `when` on an entry of `requires.charts`.
+- 924aaea: The install of Alta OS has a part of its own for the tools (`tools`): the command line packages and the apps come after the first agent answers, no longer before it. `setup.alta-apply` and the check `part` take it; `apps` and `remote` are its arguments.
+
+### Patch Changes
+
+- 684c97c: Adding an account with the real OpenClaw: the Terminal window asks the token or key itself, hidden, before the Gateway stops, and gives it to OpenClaw on its standard input, so the agents stop only for the seconds of the write.
+- 2d42ee1: Accounts with the real OpenClaw: the logins are read at the server's start and after each account run, keys are named by their profile, a cancelled Claude sign-in leaves the Gateway running, and a Gateway that does not come back fails the run.
+- 9744aea: Accounts with the real OpenClaw: an AI the runtime holds logins of is shown with them, the logins are read at the first start and on "Check the sign-ins", a command met by OpenClaw's maintenance is run again, and the Gateway stops only once Claude Code has given its token.
+- 427b9ff: Accounts with the real OpenClaw: a route through another program's sign-in is listed as `<provider>:route-<runtime>`; the executors' descriptions are unchanged.
+- 3424f4e: The package of `pkg.install` that installs the Antigravity CLI is `antigravity`, the sign-in tool's own id, so the sign-in card offers "Install it first" when `agy` is missing.
+- 3ff3f1f: The network check counts an MCP server installed under a value (`mcp.<server>.when`) only for the choices where it
+  holds (RFC 0035).
+- cb1eced: An automation a chart gives the machine's main agent (`agent: "main"`, what `alta chart new --kind module` writes) is made by the step that turns it on, and taken away with the chart: it had nothing to turn on, so the install failed. `alta lint` refuses such an automation when no part turns it on.
+- 26d04fb: A new step `workflow.remove { id }`: the inverse of `workflow.install` in a chart's removal. The commands a module linked in `~/.local/bin` and the skills it copied go to the archive; what it requires stays.
+- e537848: A runtime that stops answering after a new version goes back to the last one that worked: the repair `runtime.rollback` (RFC 0050). While OpenClaw works, its data is copied once a day; when a new version no longer starts after three restarts, the guard puts the earlier version back, with data it can read, and keeps the current data aside.
+- 917ac23: The READMEs of the two packages are rewritten: an example that runs as written, with the output it prints; the commands by what each one needs (Node only, the network, Alta OS running); what each import of the SDK holds; links to the reference and to the errors page.
+- 5f17062: The `account` check takes the scopes `search_console` and `analytics`; `connector.connect` takes `services` (`search-console`, `search-console-analytics`), with the address then optional; a sign-in whose executor runs on some of the chart's systems only is a warning (`chart.part-os`), left out on the others.
+- 17c4d39: `alta lint` warns (`chart.render-skill`) when a skill file of a chart holds a render mark such as `{{owner_display}}`: a skill is copied as it is, so the mark would reach the agent as written. `alta install <chart> --values <file>` no longer stops on "a value is needed" when the chart asks values (alta-os): its first read of what is installed takes the values as partial.
+
 ## 0.11.0
 
 ### Minor Changes

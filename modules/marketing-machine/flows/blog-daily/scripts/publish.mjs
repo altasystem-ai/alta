@@ -3,17 +3,19 @@
 // `draft: false`. An article written in several languages is one item: `<id>.md` and each `<id>.<lang>.md` of the
 // drafts go together, as `<id>.md` and `<id>-<lang>.md`. It never overwrites an article already there. When the block site names the branch a site builder
 // syncs with (Lovable, through the site's GitHub repository), the branch starts from that branch as the remote has it
-// and the commit is pushed to it, never by force; else nothing is pushed.
+// and the commit is pushed to it, never by force; else nothing is pushed. Its items.json holds one item when articles were
+// written (`synced`: sent to that branch; `branch`: on a branch of the folder), none otherwise: the step announce says
+// the event for that item only.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { done, fail, fileIn, folder, git, inside, pushTo, readJson, siteFolder, startPoint, step, syncBranch, today, writeJson } from "./lib.mjs";
+import { done, fail, fileIn, folder, freeBranch, git, inside, pushTo, readJson, siteFolder, startPoint, step, syncBranch, today, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.published);
 const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("picked.json is missing: the owner's choice was not kept."));
 // picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.
 const kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(id));
-if (!kept.length) { writeJson(join(out, "published.json"), { branch: null, pushed: null, written: [], left: [] }); done("no article kept: nothing written"); }
+if (!kept.length) { writeJson(join(out, "published.json"), { branch: null, pushed: null, written: [], left: [] }); writeJson(join(out, "items.json"), { items: [] }); done("no article kept: nothing written"); }
 
 const target = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing."));
 const site = siteFolder(target);
@@ -23,13 +25,15 @@ const push = syncBranch(target);
 const from = startPoint(site, push);
 
 const run = String(input.run ?? "run").replace(/[^a-z0-9-]/gi, "").slice(-8) || "run";
-const branch = `alta/articles-${today()}-${run}`;
+const branch = freeBranch(site, `alta/articles-${today()}-${run}`);
 const tree = join(out, "tree");
 const added = git(site, "worktree", "add", "-b", branch, tree, from);
 if (added.code !== 0) fail(`git could not make the branch ${branch}: ${added.out}`);
 const stop = why => { git(site, "worktree", "remove", "--force", tree); git(site, "branch", "-D", branch); fail(why); };
 
 const written = [], left = [];
+/** An article written in several languages is one article. */
+const count = () => { const n = new Set(written.map(w => w.id)).size; return `${n} article${n === 1 ? "" : "s"}`; };
 let pushed = null;
 try {
   for (const id of kept) {
@@ -56,7 +60,7 @@ try {
     if (commit.code !== 0) stop(`git could not commit: ${commit.out}`);
     if (push) {
       const sent = pushTo(tree, push, branch);
-      if (!sent.ok) { git(site, "worktree", "remove", "--force", tree); fail(`${written.length} articles written, not sent: ${sent.why}`); }
+      if (!sent.ok) { git(site, "worktree", "remove", "--force", tree); fail(`${count()} written, not sent: ${sent.why}`); }
       pushed = { branch: push, commit: sent.commit };
     }
   }
@@ -66,4 +70,5 @@ try {
 if (!written.length) git(site, "branch", "-D", branch);
 writeJson(join(out, "published.json"), { branch: written.length ? branch : null, pushed, written, left });
 const where = pushed ? `sent to ${pushed.branch}` : `on the branch ${branch}`;
-done(written.length ? `${written.length} articles ${where}${left.length ? `, ${left.length} left out` : ""}` : `no article could be written (${left.length} left out)`);
+writeJson(join(out, "items.json"), { items: written.length ? [{ id: pushed ? "synced" : "branch", title: `${count()} ${where}`.slice(0, 120) }] : [] });
+done(written.length ? `${count()} ${where}${left.length ? `, ${left.length} left out` : ""}` : `no article could be written (${left.length} left out)`);

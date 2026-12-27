@@ -1,5 +1,197 @@
 # @altasystem/ui
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [296586a]
+- Updated dependencies [2b60337]
+- Updated dependencies [ee9a68c]
+- Updated dependencies [055476a]
+  - @altasystem/ui-core@0.10.0
+
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [b64e528]
+- Updated dependencies [1981946]
+- Updated dependencies [eca25aa]
+  - @altasystem/ui-core@0.9.0
+
+## 0.8.0
+
+### Minor Changes
+
+- b7c1156: `<alta-flow-header>` and `<alta-run-header>` say that a flow or a run is not on this machine (a 404) instead of a server that did not answer, with nothing to try again. The rows of `<alta-flow-list>` waiting for an answer are read whole, on several lines when they need them. `titledSpaces()`: the spaces of the machine's document, the machine's own titled in the page's language until the owner renames it.
+
+### Patch Changes
+
+- ffe2504: An answer, a plan or a choice never goes back to an older one. The client's `changeSave(changes)` replaces `storeSave`: it sends only what changed (`POST /api/save/changes`), so two windows no longer erase each other's answers. A plan made for an older answer is stale, and an undo whose end is not known says so. In the setup, Back gives the earlier answers back, and an answer reopened by Change keeps the focus.
+- b0a00b9: The setup opened again starts from what it showed last: a step stopped on a choice asks it at once instead of running the step again to ask the same, and the percentage never goes back.
+- eb40105: A done step reopened with its Change button stays open when the server's word on its first answer arrives after the page drew the step done. The field folded before, and what was typed was lost.
+- eea3f61: A choice that settles what stopped an install step runs that step again (`Target` takes `settle`), so the part it installs is known to be in place.
+- 1bc3e0f: `KnowledgeTitles`: the profile, a page of documents and a document of a space carry the titles of what they name by id (kinds, charts, agents, blocks), and `kindTitle()` replaces `kindWord()`. The rows of `<alta-chart-detail>` keep a space around a long label; a sign-in of `<alta-connection-list>` shows its whole name, and its legend has more room.
+- Updated dependencies [ffe2504]
+- Updated dependencies [a6578c3]
+- Updated dependencies [d3038c3]
+- Updated dependencies [b7c1156]
+- Updated dependencies [6df9963]
+- Updated dependencies [eea3f61]
+- Updated dependencies [eede61d]
+- Updated dependencies [1bc3e0f]
+  - @altasystem/ui-core@0.8.0
+
+## 0.7.0
+
+### Minor Changes
+
+- 37040a0: A chart is added when the add is confirmed: the questions keep their answers, and leaving before the end leaves nothing installed (`<alta-setup adding>`, `chartConsent(id, { adding })`, `chart { id, adding }`).
+- 37040a0: `<alta-setup>`: the answers are read again before the install, each one changed on the spot. A key the service refuses is said as a refused key and typed again. `channelSteps` plugs in the page's own steps to connect a channel. A key typed is sent at the agreement, never dropped. What a run waits for is named, and trying again keeps the way agreed to (a Terminal window). A plan card may say which optional arguments this machine needs typed (`fill`): the others are not asked. On a step alone on its screen, one press installs the missing program and goes on.
+- a11bdc2: Briefs: what a brief holds is declared in sections and settled with the owner in a conversation (which sections, in which order, their own title, language, length and words), in place of one switch per section. The page is laid out by Alta like a newspaper, with pages to write on by hand: scores out of 10, yes or no questions, a ruled journal.
+- 6342753: - `<alta-plan-card>` shows what a person does in the service first (`todo` of the plan card, RFC 0052), one step at a time, and sees each one done by itself.
+  - An action whose turn has not come names the one it waits for and starts by itself; "Try again" starts the action again.
+  - `channel.topics` makes a Telegram group with one topic per agent.
+  - A channel has no direction any more: `connects.directions` is for a source only (`read`, `send`). `spaces[].channels`, `SpacesSource.channel` and `alta space channel` are removed.
+- 28f7178: A channel whose bot answers while nobody is paired on it yet says so: the row of the machine's document carries `waits: "pairing"`, and the list of connections reads "Bot connected, phone to pair" with "Resume", in place of "Not connected".
+- f42333e: `client.checkSecrets(target, secretsFrom)` asks the service whether a typed token is good before the agreement: nothing changes, and the secret field stays filled for `agree`.
+  An accepted Slack bot token also lists the persons of its workspace (`people`), for the page to ask who talks with the agents.
+  
+  `channel.connect` takes `owner` for Slack (the person who talks with the agents, no pairing code), and `channel.rooms` makes a private channel per agent in Slack too.
+- 004b29c: An install line of a guide may download before its turn (`ahead`, RFC 0072), beside the line being installed: each line shows its own progress. A module may declare a `download` script, run by the new executor `module.download`.
+- 366dff7: The install follows the agent chosen in the setup: with Hermes, Alta OS installs it, gives it the memory and its rules, watches it and starts it again. Hermes stays announced (Soon) on the first screen until that install was played on a Mac. A guide may grey a choice an earlier answer rules out (`off` of an ask, RFC 0065). A need is only bound to a provider the machine's runtime `provides`. The system chart may repair a runtime with `runtime.recover`.
+- 37040a0: A value and a field of the kind `time`: an hour picked, never typed (RFC 0059). A text value proposes names of the machine (`ideas`), a preview has a file per language (RFC 0060), and values are asked on one screen (`groups`, RFC 0055). `alta chart` starts an automation with an hour of the kind `time`. The page of a chart shows its settings under their groups, the advanced ones apart, and leaves out those another answer makes useless.
+- 0c2a25e: The need kind `rerank` says who ranks what the memory's search finds (`memory-order`, `voyage-rerank`), with its check; an ask of a guide can be drawn as a `switch`, and `<alta-setup>` offers to continue without an optional key.
+- caac970: An install line may be in the background (`background`, RFC 0051): nothing waits for it. `<alta-setup>` stays on the install until every other line is done, then says how far the background is (`rest`, the event `alta-setup-rest`), so a page opens the app and lets it go on behind. `readyOf()` reads it. An install agreed to is kept in the server's save and goes on by itself when the app is opened again. This replaces `screens.ready`. `saves` names what a machine may have already, left out of the time and of the size.
+- 481e164: An install that a person settles says what can be chosen: a need of a run may carry `settle` (a need of the chart answered otherwise, or the same run with more arguments), which `stopReason` gives and the setup shows as buttons. A machine too slow for its own AI is said this way, with how long a first answer takes.
+- 8a7119a: A new version of a chart that asks for more than the one installed says so (`update: "asks"`), and is updated from the chart's page: `<alta-chart-detail>` shows the version available with its Update button (`alta-chart-update`); `chartUpdatePlan` and `chartUpdate` read what it asks for and agree to it.
+- 60d69b3: `channel.topics` accepts `whatsapp`: a community with one group per agent, made on the linked number, `agents` naming those that get one. A new action, `channel.read`, gives the main agent access to the owner's own WhatsApp messages, kept on their machine, or takes it back and deletes the copies. An item of a plan card may have an `id`, for a page that lets the owner choose among them.
+- c120182: WhatsApp is linked closed: the contacts and the groups get no answer and no pairing code, and only the number's chat with itself reaches the main agent. The run of `channel.connect` says its parts for WhatsApp, and `runtime.bind` accepts `whatsapp` as the default channel: automatic messages go to the linked number's chat with itself.
+
+### Patch Changes
+
+- 2780b2f: The pane beside the drawer that adds a chart names the chart: "What Google tools adds", or "Briefs: preview" when it has pictures.
+- 0c2a25e: A done step reopened with its Change button stays open, with what was typed, when the page draws the steps from a read made before its first answer was kept. It folded under the hands before.
+- 5feecab: The minutes left of an install start from the network's speed already seen when the page is opened again and when the app opens: `installClock(seen)` takes it, `clock.seen()` gives it, `networkText()` and `networkSeen()` write and read it in the save (`answers.network.<chart>`).
+- bb3dcc9: The install says how far each line is, the download of the agent's own AI included: it stands on the line that waits for it, and no line announces it again for later. An install line of a guide takes `models` (the local AI model by the machine's memory) and `there` (its words when nothing is left to download), RFC 0067; `onMachine(rows, memory, holds)` applies them.
+- Updated dependencies [2780b2f]
+- Updated dependencies [37040a0]
+- Updated dependencies [2120dd2]
+- Updated dependencies [9422c7a]
+- Updated dependencies [37040a0]
+- Updated dependencies [a11bdc2]
+- Updated dependencies [6342753]
+- Updated dependencies [28f7178]
+- Updated dependencies [37040a0]
+- Updated dependencies [5bd94fd]
+- Updated dependencies [f42333e]
+- Updated dependencies [06c0ac8]
+- Updated dependencies [004b29c]
+- Updated dependencies [37040a0]
+- Updated dependencies [366dff7]
+- Updated dependencies [37040a0]
+- Updated dependencies [c0d9ebe]
+- Updated dependencies [fb140fb]
+- Updated dependencies [5feecab]
+- Updated dependencies [bb3dcc9]
+- Updated dependencies [8aafc6e]
+- Updated dependencies [b22b7d8]
+- Updated dependencies [deafd0a]
+- Updated dependencies [e3c02b2]
+- Updated dependencies [38180a0]
+- Updated dependencies [0c2a25e]
+- Updated dependencies [52af88d]
+- Updated dependencies [274ea1b]
+- Updated dependencies [caac970]
+- Updated dependencies [481e164]
+- Updated dependencies [73d2bf5]
+- Updated dependencies [0af8c7b]
+- Updated dependencies [8a7119a]
+- Updated dependencies [60d69b3]
+- Updated dependencies [c120182]
+  - @altasystem/ui-core@0.7.0
+
+## 0.6.0
+
+### Minor Changes
+
+- 22170fe: An account already connected on the machine is shown before a chart uses it, then kept or changed: in the drawer that adds a chart and in its list of steps, for every kind of account (a tool, Google, a chat channel, a site). `heldAccount()` names it; `trySignin()` now takes the sign-in's proof in place of a tool's id; a sign-in an answer brings comes right after its question.
+- c8b1529: Sign-ins of a machine (RFC 0038): the check `browser { site }` and the executor `browser.signin { site, space? }` sign the owner in to a site in the agent's own browser and read until when its session is kept; `alta.system/1` connections list their `signins` (state `ok`, `expiring`, `expired`, `missing` or `unknown`, dates, the step that renews them); a space's site keeps `expires`. `<alta-connection-list>` shows each sign-in with a Renew button, and `SystemSource.checkSignins()` asks the server to read them again.
+- 47666a8: Accounts list only what asks a sign-in: a local model, database, browser or service is a part of the machine (connection kind `machine`). A sign-in's `renew` is its own action (`{ use, args }`), played alone from the page: Connect on an available account, Renew on a sign-in, with no chart involved.
+- ec724f1: A guide says from which step the agent answers (`screens.ready`, RFC 0051): `<alta-setup>` then tells how far the rest of the install is (`rest`, the event `alta-setup-rest`), so a page opens the agent at once and lets the install go on behind. An install agreed to goes on by itself when the screen is opened again within a day. `readyOf()` reads it. An executor that writes nothing may hold no target (`lock: "none"`): `app.open` starts during an install.
+- e494f2d: `<alta-connection-list>` takes `pages`, the ids of the connections that have a page of their own: their row's button opens it ("Connect" until the connection is in place, "Manage" after; event `{ id, do: "page" }`). A channel chosen whose sign-in was never done reads `missing` with `SigninMissing` in the document, never "was working".
+- 1066126: An account already connected is tested before a chart uses it, for every tool that can be asked: ChatGPT, Antigravity, GitHub, the OpenAI, Voyage and Gemini keys and the chat channels, as Claude, reMarkable and Google were. A chart can declare the same test: the checks `signin` and `channel` take `live: true`.
+  
+  A chart added again after it was removed asks about its accounts too: only an account confirmed for the install in progress is not asked twice.
+- d08c1cd: `<alta-connection-list>`: a row says who uses a connection in one name or a count (`connection.usedByCount`), a button that unfolds who set it up and the list (parts `more`, `user`); the server's sentence stays on one line. `connection.usedBy` is gone.
+- 4cb0aaa: The setup says how far the line going is and the minutes left at the pace measured (`<alta-setup>.rest`: `doing`, `percent`, `minutes`; `runMinutesLeft` in ui-core), so a large download on a slow network no longer looks stopped.
+  
+  The install of Alta OS has an eighth part, `upkeep`, played last: the model the memory sorts its notes with (5.2 GB) and its maintenance service. `setup.alta-apply` and the check `part` take it; its apply goes on as a job, so other actions stay possible.
+- 1310ae6: A todo's action carries the connection it is about: `alta-connection-action` and `alta-system-action` give `connection`, `InstanceTodo` and `SystemAction` have it. `<alta-setup>`'s details keep what a step's last run printed once it stops, and say why it stopped (`setup.details.silent` when nothing was printed): a failed step never shows an empty log. `runPrinted` gives what a run printed: its command, its last lines, why it failed.
+- fba7142: An install that stops on something only a person can settle says what it is (`stopReason`), and no longer tries again by itself. Claude signed in with its account refused (a payment past due, a usage limit, an access closed) is named as such, with the page where it is settled, instead of asking for a terminal, and another account can be connected from there. An account already signed in to on the machine (Claude, ChatGPT) is no longer used silently: the setup shows it, checks that Claude answers, then asks to keep it or to connect another (`trySignin`, `POST /api/system/signins/try`).
+- 5b69096: A chart that sends to a tablet brings that tablet's source with it: Briefs installs the reMarkable's or the iPad's connector, whichever is picked, so System › Sources lists it as connected and used by Briefs, and a new machine has what the delivery needs. A chart asks for this with a `when` on an entry of `requires.charts`.
+- a6b22f9: `installClock` in ui-core: the minutes left of `<alta-setup>` count the downloads still to come at the network's speed seen so far, and move slowly instead of jumping.
+- 3e465a1: A todo of a chart installed in a space opens its step in that space: `SystemAction` carries `space`, and `alta-system-drawer` sends it in `alta-system-action`.
+- c3650b5: `<alta-run-progress>` draws a QR code a run gives to scan with a phone (`live.qr`, phase `qr`, a PNG data URL only),
+  replaced each time it is renewed. Linking WhatsApp shows its QR code in the page instead of a Terminal window.
+
+### Patch Changes
+
+- 54bd1ec: The setup reads an account already signed in once its missing program is installed, and shows it, instead of asking to sign in again.
+- ae7c695: A list of steps reads an account already signed in once its missing program is installed, and shows it, instead of asking to sign in again. An account that could not be read is read again before a sign-in opens.
+- d0dc663: A run whose Terminal window closed before the end, with nothing proven, says so ("The Terminal window closed before the end: nothing changed.") instead of "Done. Checking it worked…".
+- f884959: A sign-in whose program is installed first shows that program's own card and Install button, not a bare Sign in; an account added from System › Accounts is proven from the machine's document, so a window closed with nothing added says so.
+- 684c97c: The run progress says a Terminal window waits while the proof is read with the window still open, instead of "Done. Checking it worked…".
+- e633b0f: Adding a chart: `<alta-chart-preview>` without previews is titled "What it adds", lists the chart's agents first and starts at the top of its pane; `<alta-setup>` says "Nothing will be asked" when the install asks nothing, instead of "What will be asked" over "The rest installs by itself".
+- ed2df0d: A channel is one connection in `<alta-connection-list>`: one state, one button. The steps that connect it have no line of their own; only a sign-in whose session ends keeps one. A setup that ended stays ended when a channel is picked after it.
+- b92c9b2: The page of a chart offers "Uninstall" ("Désinstaller"): a chart is installed on the machine or in a workspace, never in an agent. `<alta-chart-detail>` no longer takes an `agent` attribute, and `charts.detail.removePlain` is gone.
+- fbd8b8f: `<alta-step-chain>` no longer moves the focus to the next step's action once a field has taken it: a password typed right after a step is done stays whole in its field.
+- f8cbe27: A new mind, `antigravity`: Gemini through Google Antigravity, with the owner's Google account. Google's own Antigravity CLI (`agy`) signs in and keeps that sign-in (sign-in tool `antigravity`, flow `link-code`: `agy login --no-browser`, the Google link shown in the page and the code pasted there; package `agy` of `pkg.install`, Google's installer). `runtime.bind { kind: "mind", provider: "antigravity" }` adds OpenClaw's plugin `@openclaw/acpx`, which runs `agy acp`, and with `primary` makes `acp-antigravity/gemini-4-neon` the default model; `model { mind: "antigravity" }` reads the CLI's sign-in and the plugin. The runtime keeps no Antigravity token.
+- e07cef9: A setting of a chart already added changes without asking again for the accounts it already uses (`accountsKept`, `kept` of `<alta-journey>`).
+- b48ec4e: The setup reads a step just done again, twice, before it does it a second time: a runtime still busy with it no longer stops the install.
+- 36fd0d9: The panel on demand opens while a step's plan is being read (`runNeed`, `signinNeed`: `planning` is `agree`): the card says the plan is read, where the agreement follows. A plan that takes seconds no longer leaves a page with nothing on it.
+- e3c540d: A setup step that another run holds is read again and followed, instead of showing that the install stopped.
+- a0046f6: The request that asks an agreed install to go on (`/api/charts/drive`) is sent with `keepalive`, and `<alta-setup>` asks the server to carry an agreed install on when the window closes or reloads (`pagehide`), as when the element is taken away.
+- 5165419: A sign-in whose tool is not installed can change its kind again (the run store plans again from `missing`), and `<alta-signin>` takes a `prove` for a sign-in that has no step of a quest to prove.
+- 32f209f: A sign-in left open by a setup page that was closed or loaded again no longer refuses the install that follows. The page stops it as it leaves, and the setup stops one that is still going. A refused agreement names the run going (`AltaError.run`, `RunS.holder`).
+- Updated dependencies [22170fe]
+- Updated dependencies [ae7c695]
+- Updated dependencies [c8b1529]
+- Updated dependencies [d0dc663]
+- Updated dependencies [47666a8]
+- Updated dependencies [e633b0f]
+- Updated dependencies [bc3cdab]
+- Updated dependencies [ec724f1]
+- Updated dependencies [4faa741]
+- Updated dependencies [ed2df0d]
+- Updated dependencies [e494f2d]
+- Updated dependencies [b92c9b2]
+- Updated dependencies [774c4d8]
+- Updated dependencies [1066126]
+- Updated dependencies [d08c1cd]
+- Updated dependencies [7f4edce]
+- Updated dependencies [4cb0aaa]
+- Updated dependencies [e07cef9]
+- Updated dependencies [08c343a]
+- Updated dependencies [36fd0d9]
+- Updated dependencies [bc3cdab]
+- Updated dependencies [6ebaaa7]
+- Updated dependencies [1310ae6]
+- Updated dependencies [63bf488]
+- Updated dependencies [bc3cdab]
+- Updated dependencies [bc3cdab]
+- Updated dependencies [98b86db]
+- Updated dependencies [fba7142]
+- Updated dependencies [a0046f6]
+- Updated dependencies [5165419]
+- Updated dependencies [04d4232]
+- Updated dependencies [32f209f]
+- Updated dependencies [5b69096]
+- Updated dependencies [a6b22f9]
+- Updated dependencies [3e465a1]
+- Updated dependencies [c3650b5]
+  - @altasystem/ui-core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -19,8 +19,8 @@ An app adds its own formats through an entry point of its own. Importing it regi
 | Get a JSON Schema | [`schemas`](/reference/sdk/schemas) |
 | Type my code | [Types](/reference/sdk/types) |
 
-<Callout type="soon">
+It is on npm:
 
-The package is built in the repository; it goes to npm when the repository is public.
-
-</Callout>
+```sh [Terminal]
+npm install @altasystem/sdk
+```

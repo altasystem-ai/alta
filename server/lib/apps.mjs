@@ -92,7 +92,9 @@ export function appFile(pathname, apps = APPS.apps) {
   if (rest === "") return { redirect: `/apps/${app.id}/` };
   if (rest === "/~icon") return app.manifest.icon ? { file: join(app.dir, app.manifest.icon) } : { status: 404 };
   if (rest === "/") return { file: app.entry };
-  const file = resolve(app.viewDir, "." + decodeURIComponent(rest));
+  let path;
+  try { path = decodeURIComponent(rest); } catch { return { status: 400 }; }   // a malformed %
+  const file = resolve(app.viewDir, "." + path);
   if (!file.startsWith(app.viewDir + sep)) return { status: 403 };
   return { file };
 }

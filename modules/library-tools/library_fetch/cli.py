@@ -36,11 +36,12 @@ Paths (environment, defaults in brackets):
   ALTA_LIBRARY_CONFIG        config file [~/.config/alta/library-channels.yaml]
   ALTA_LIBRARY_CHANNELS_DIR  private connectors [~/.config/alta/library-channels.d]
   ALTA_LIBRARY_STATE         state: last-search.json, spend.jsonl [~/.local/share/book-library]
+  ALTA_LIBRARY_SEARCH        file of the last search, for a caller that must not share it [$ALTA_LIBRARY_STATE/last-search.json]
 Config (optional YAML):
     enabled: [inbox, kindle, gutenberg, wikisource, internet_archive, google_books, open_access]   # order = search order
-    wikisource: {langs: [en, zh]}
+    wikisource: {langs: [en, fr, zh]}
     google_books: {api_key_keychain: "<keychain service>"}   # or api_key_env: "<ENV VAR>"; never a plaintext key
-    gutenberg: {timeout: 90, fallback: true}
+    gutenberg: {timeout: 30, fallback: true}
     open_access: {sources: [doab, who_iris, pmc_books]}
     purchase: {monthly_cap: {amount: 50, currency: EUR}}     # required for buy
     <private channel name>: {...}                             # passed to that Channel as cfg
@@ -48,18 +49,21 @@ Private channels: $ALTA_LIBRARY_CHANNELS_DIR/<name>.py, class Channel subclassin
 library_fetch.channels.base.BaseChannel. Loaded only when owned by the user and not group/world-writable;
 used only when listed in `enabled`.
 Markers: CAND | NEW | SKIP | OK | WARN | FAIL | END. --help has no side effects."""
-import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, zipfile
+from concurrent.futures import ThreadPoolExecutor
+import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, uuid, zipfile
 
 sys.dont_write_bytecode = True
 
 import yaml  # noqa: E402
 
+from alta_library.extract import epub_protected  # noqa: E402
 from library_fetch.channels import ALL  # noqa: E402
-from library_fetch.channels.base import DRM_EXTS, LIBRARY, is_isbn  # noqa: E402
+from library_fetch.channels.base import DRM_EXTS, LIBRARY, NotBought, is_isbn  # noqa: E402
 
 CONFIG = os.environ.get("ALTA_LIBRARY_CONFIG") or os.path.expanduser("~/.config/alta/library-channels.yaml")
 PRIVATE_DIR = os.environ.get("ALTA_LIBRARY_CHANNELS_DIR") or os.path.expanduser("~/.config/alta/library-channels.d")
 STATE = os.environ.get("ALTA_LIBRARY_STATE") or os.path.expanduser("~/.local/share/book-library")
+LAST_SEARCH = os.environ.get("ALTA_LIBRARY_SEARCH") or os.path.join(STATE, "last-search.json")
 DEFAULT_ENABLED = ["inbox", "kindle", "gutenberg", "wikisource", "internet_archive", "google_books", "open_access"]
 SECRET_KEY = re.compile(r"(api[_-]?key|token|password|secret)$", re.I)
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
@@ -151,7 +155,7 @@ def sniff(path):
     if head.startswith(b"PK") and zipfile.is_zipfile(path):
         try:
             with zipfile.ZipFile(path) as z:
-                if "META-INF/encryption.xml" in z.namelist():
+                if epub_protected(z):
                     return "drm-protected"
         except zipfile.BadZipFile:
             return "unknown"
@@ -173,12 +177,18 @@ def fmt_price(c):
 def cmd_search(query, only=None, as_json=False):
     cfg, _ = load_config()
     allc = []
+    ready = []
     for ch in enabled(cfg, only):
         ok, why = ch.available()
         if not ok:
             print(f"SKIP {ch.name}: {why}"); continue
+        ready.append(ch)
+    # Every channel is asked at the same time: a slow site costs its own time, not everyone's.
+    with ThreadPoolExecutor(max_workers=max(1, len(ready))) as pool:
+        asked = [(ch, pool.submit(ch.search, query)) for ch in ready]
+    for ch, answer in asked:
         try:
-            res = ch.search(query)
+            res = answer.result()
         except Exception as e:
             print(f"WARN {ch.name}: search failed ({getattr(e, 'code', '')} {str(e)[:100]})"); continue
         for err in getattr(ch, "errors", None) or []:
@@ -188,8 +198,8 @@ def cmd_search(query, only=None, as_json=False):
                 c["requires_purchase"] = True  # forced by the core, whatever the connector says
         allc += res
     allc.sort(key=lambda c: (not c["downloadable"], is_paid(c), -c["confidence"]))
-    os.makedirs(STATE, exist_ok=True)
-    with open(os.path.join(STATE, "last-search.json"), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(LAST_SEARCH), exist_ok=True)
+    with open(LAST_SEARCH, "w", encoding="utf-8") as f:
         json.dump({"query": query, "date": datetime.datetime.now().isoformat(timespec="seconds"), "candidates": allc}, f, indent=1)
     if as_json:
         print(json.dumps(allc, ensure_ascii=False, indent=1))
@@ -227,9 +237,8 @@ def resolve(ref, opts, cfg):
                     print(f"WARN {ch.name}: search failed ({str(e)[:80]})")
         best.sort(key=lambda c: -c["confidence"])
         return best[0] if best else None
-    p = os.path.join(STATE, "last-search.json")
-    if os.path.isfile(p):
-        for c in json.load(open(p, encoding="utf-8")).get("candidates", []):
+    if os.path.isfile(LAST_SEARCH):
+        for c in json.load(open(LAST_SEARCH, encoding="utf-8")).get("candidates", []):
             if c["id"] == ref:
                 return c
     return None
@@ -326,16 +335,23 @@ def spend_log(entry):
 
 
 def month_spent(currency):
-    p, month, total = os.path.join(STATE, "spend.jsonl"), datetime.date.today().strftime("%Y-%m"), 0.0
+    """What this month cost in that currency: what was paid, and the quoted price of each purchase nobody knows the end
+    of (an error after it began, a run cut before its answer): the money may be gone."""
+    p, month, total, open_ = os.path.join(STATE, "spend.jsonl"), datetime.date.today().strftime("%Y-%m"), 0.0, {}
     if os.path.isfile(p):
         for line in open(p, encoding="utf-8"):
             try:
                 e = json.loads(line)
             except ValueError:
                 continue
-            if e.get("status") == "bought" and e.get("ts", "").startswith(month) and e.get("currency") == currency:
+            if not e.get("ts", "").startswith(month) or e.get("currency") != currency:
+                continue
+            if e.get("status") == "attempt":
+                open_[e.get("attempt")] = float(e.get("quoted") or 0)
+            elif e.get("status") in ("bought", "refused"):
+                open_.pop(e.get("attempt"), None)
                 total += float(e.get("amount") or 0)
-    return total
+    return total + sum(open_.values())
 
 
 def cmd_buy(ref, opts):
@@ -369,15 +385,22 @@ def cmd_buy(ref, opts):
               f"into _sources/{slug}/"); print("END"); return 0
     ch = channel(c["channel"], cfg)
     base = {"candidate_id": c["id"], "channel": c["channel"], "title": c["title"], "quoted": amount, "currency": cur,
-            "max": max_amount}
+            "max": max_amount, "attempt": uuid.uuid4().hex[:12]}
     spend_log({**base, "status": "attempt"})
     try:
         r = ch.purchase(c, dest, {"amount": max_amount, "currency": cur})
-    except Exception as e:
-        spend_log({**base, "status": "failed", "error": str(e)[:200]})
+    except NotBought as e:
+        spend_log({**base, "status": "refused", "error": str(e)[:200]})
         print(f"FAIL purchase {c['id']}: {str(e)[:200]}"); return 1
+    except Exception as e:
+        spend_log({**base, "status": "unknown", "error": str(e)[:200]})
+        print(f"FAIL purchase {c['id']}: {str(e)[:200]}. It may have been paid: check the store's orders before buying it "
+              f"again ({amount} {cur} counts in the monthly cap)"); return 1
     paid, pcur = float(r.get("amount") or 0), str(r.get("currency") or "").upper()
-    spend_log({**base, "status": "bought", "amount": paid, "currency": pcur, "order_id": r.get("order_id"), "file": r.get("file")})
+    if pcur != cur:   # not a sum in the cap's currency: the quoted price stays counted
+        spend_log({**base, "status": "unknown", "paid": paid, "paid_currency": pcur, "order_id": r.get("order_id")})
+    else:
+        spend_log({**base, "status": "bought", "amount": paid, "order_id": r.get("order_id"), "file": r.get("file")})
     if pcur != cur or paid > max_amount:
         print(f"WARN connector charged {paid} {pcur}, above the cap {max_amount} {cur}: check the order {r.get('order_id')}")
     return finalize(c, slug, dest, r.get("file") or "", opts["topic"],

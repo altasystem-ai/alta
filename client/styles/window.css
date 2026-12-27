@@ -40,9 +40,6 @@
 .step .body > b { font-size: 14px; font-weight: 600; display: block; }
 .step .body > small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.4; }
 .step .ctl { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.choice.on { background: var(--accent); color: var(--panel); border-color: var(--accent); }
-pre.cmd { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12px; white-space: pre-wrap; word-break: break-all; }
-.askBox { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 13px; }
 .reply { margin-top: 6px; font-size: 13px; white-space: pre-wrap; border-left: 3px solid var(--ok); padding-left: 8px; }
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .stat { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); }

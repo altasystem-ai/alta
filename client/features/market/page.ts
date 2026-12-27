@@ -45,6 +45,7 @@ function localityBadge(app: App, c: { locality?: string; localityNote?: string }
   return b;
 }
 const riskBadge = (app: App, risk?: string) => risk ? badge(app, `risk ${risk}`, app.T(`market.risk.${risk}`), "risk") : null;
+const pluginBadge = (app: App) => badge(app, "plugin", app.T("market.plugin"), "plugin");
 const auditBadge = (app: App, status: string) => badge(app, `audit ${status}`, app.T(`market.audit.${status}`), "audit");
 
 // ---------------------------------------------------------------- the list
@@ -77,6 +78,8 @@ function filtersBar(app: App, a: PageActions): El {
   const loc = pick(app.T("market.locality"), "locality", M.filters.locality, [["", app.T("market.any")], ...LOCALITIES.map(l => [l, app.T(`market.loc.${l}`)] as [string, string])], v => { M.filters.locality = v as never; });
   const tier = pick(app.T("market.tier"), "tier", M.filters.tier, [["", app.T("market.any")], ...TIERS.map(t => [t, app.T(`market.tier.${t}`)] as [string, string])], v => { M.filters.tier = v as never; });
 
+  const type = pick(app.T("market.type"), "type", M.filters.type, [["", app.T("market.any")], ["chart", app.T("market.type.chart")], ["plugin", app.T("market.type.plugin")]], v => { M.filters.type = v as never; });
+
   const tick = (label: string, part: "fits" | "free") => {
     const f = el("label", "mktTick");
     const box = el("input");
@@ -88,7 +91,7 @@ function filtersBar(app: App, a: PageActions): El {
   };
   const ticks = el("div", "mktTicks");
   ticks.append(tick(app.T("market.fits"), "fits"), tick(app.T("market.free"), "free"));
-  bar.append(s, loc, tier, ticks);
+  bar.append(s, type, loc, tier, ticks);
   return bar;
 }
 
@@ -101,8 +104,9 @@ function card(app: App, c: MarketChart, a: PageActions): El {
   b.onclick = () => a.open(c.repo, c.id);
   const head = el("div", "mktCardHead");
   head.append(el("b", "mktName", app.L(c.title)), el("span", "mktVer", c.version));
-  const by = el("div", "mktBy", `${c.publisher} · ${app.T(`market.tier.${c.tier}`)} · ${c.kind}`);
+  const by = el("div", "mktBy", `${c.publisher} · ${app.T(`market.tier.${c.tier}`)}${c.plugin ? "" : ` · ${c.kind}`}`);
   const badges = el("div", "mktBadges");
+  if (c.plugin) { b.dataset.plugin = ""; badges.append(pluginBadge(app)); }
   badges.append(localityBadge(app, c), badge(app, `price ${c.price}`, app.T(`market.price.${c.price}`), "price"));
   const r = riskBadge(app, v?.risk); if (r) badges.append(r);
   if (v) badges.append(auditBadge(app, v.audit.status));
@@ -239,6 +243,18 @@ function versionsOf(app: App, d: MarketDetail): El {
   return ul;
 }
 
+/** A plugin: what is taken of it, and what is left out with the sentences of the list. */
+function pluginOf(app: App, p: NonNullable<MarketVersion["plugin"]>): El[] {
+  const taken = [
+    ...(p.skills.length ? [app.T("market.plugin.skills", { list: p.skills.join(", ") })] : []),
+    ...(p.servers.length ? [app.T("market.plugin.servers", { list: p.servers.join(", ") })] : []),
+  ];
+  return [
+    section(app, app.T("market.h.taken"), "plugin-taken", taken.length ? lines(app, taken) : app.ui.el("p", "gloss", app.T("market.plugin.empty"))),
+    section(app, app.T("market.h.left"), "plugin-left", p.left.length ? lines(app, p.left.map(l => app.L(l.msg))) : app.ui.el("p", "gloss", app.T("market.plugin.whole"))),
+  ];
+}
+
 export function chartPage(app: App, a: PageActions): El {
   const { el, button } = app.ui;
   const page = el("div", "mktPage");
@@ -255,14 +271,16 @@ export function chartPage(app: App, a: PageActions): El {
 
   const head = el("div", "mktHead");
   const who = el("div");
-  who.append(el("h3", "", app.L(d.title)), el("div", "mktBy", `${app.T("market.by", { name: d.publisherName })} · ${app.T(`market.tier.${d.tier}`)} · ${d.kind}${v ? ` · ${app.T("market.version", { v: v.version })}` : ""}`));
+  who.append(el("h3", "", app.L(d.title)), el("div", "mktBy", `${app.T("market.by", { name: d.publisherName })} · ${app.T(`market.tier.${d.tier}`)}${v?.plugin ? "" : ` · ${d.kind}`}${v ? ` · ${app.T("market.version", { v: v.version })}` : ""}`));
   head.append(who);
   const badges = el("div", "mktBadges");
+  if (v?.plugin) badges.append(pluginBadge(app));
   if (v) { badges.append(localityBadge(app, v)); const r = riskBadge(app, v.risk); if (r) badges.append(r); badges.append(auditBadge(app, v.audit.status)); }
   page.append(head, el("p", "mktSummary", app.L(d.summary)), badges, installBox(app, d, a));
   if (!v) return page;
 
   const grid = el("div", "mktGrid");
+  if (v.plugin) grid.append(...pluginOf(app, v.plugin));
   grid.append(section(app, app.T("market.h.locality"), "locality",
     el("p", "", app.L(LOCALITY_WORDS[v.locality ?? "undeclared"])), v.localityCheck ? el("small", "gloss", app.T(`market.check.${v.localityCheck}`)) : null));
   grid.append(section(app, app.T("market.h.asks"), "asks", lines(app, asksOf(app, v, chart))));

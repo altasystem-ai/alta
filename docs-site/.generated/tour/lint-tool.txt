@@ -1,0 +1,9 @@
+FAIL support-desk (chart)
+     runs on: openclaw, hermes
+     error: agents.triage.tools: A field of an Agent Chart is missing, unknown, or does not hold what it should. [chart.core]
+       detail: linear__get_issue is not a tool: fs.read, fs.write, fs.edit, shell.run, web.search, web.fetch, web.browse, channel.send, agent.send, or mcp.<server>.<tool>
+       fix: Write what the message says at the place it names; the core page lists every field.
+       docs: https://docs.altasystem.ai/reference/errors#chart-core
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 1 error, 0 warnings, 2 skipped (no schema)

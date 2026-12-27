@@ -59,7 +59,11 @@ export abstract class AltaElement extends HTMLElement {
     this.unsub?.(); this.unsub = undefined;
     this.onDisconnect();
   }
-  attributeChangedCallback() { this.requestRender(); }
+  attributeChangedCallback(name?: string, was?: string | null, is?: string | null) {
+    this.requestRender();
+    // Another language: the elements inside, which read it from here, say it too.
+    if (name === "lang" && was !== is) for (const e of this.querySelectorAll("[data-aui]")) if (e instanceof AltaElement) e.requestRender();
+  }
 
   /** Re-listens to the store (called when `store` is set after connection). */
   protected listen() {

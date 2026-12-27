@@ -365,47 +365,6 @@
             "maxItems": 4,
             "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address."
           },
-          "channels": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "provider": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                  "description": "The channel provider, such as `telegram`."
-                },
-                "uses": {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "read",
-                      "talk"
-                    ]
-                  },
-                  "minItems": 1,
-                  "maxItems": 2,
-                  "uniqueItems": true,
-                  "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both."
-                },
-                "layout": {
-                  "enum": [
-                    "per-person",
-                    "per-agent"
-                  ],
-                  "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each)."
-                }
-              },
-              "required": [
-                "provider",
-                "uses"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 8,
-            "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout."
-          },
           "projects": {
             "type": "array",
             "items": {
@@ -679,11 +638,14 @@
                     "RepairGaveUp",
                     "RepairFlapping",
                     "RepairsPaused",
+                    "UpdateAsks",
                     "ApplyFailed",
                     "JobFailed",
                     "EngineSilent",
                     "Draft",
                     "Soon",
+                    "NotAlone",
+                    "NotOffered",
                     "NeedUnmet",
                     "RuntimeMissing",
                     "RuntimeLacks",
@@ -794,6 +756,12 @@
                         "service.restart",
                         "model.pull",
                         "runtime.recover",
+                        "instructions.restore",
+                        "runtime.link",
+                        "runtime.rollback",
+                        "runtime.settings",
+                        "disk.clean",
+                        "automations.follow",
                         "signin.refresh",
                         "channel.reconnect",
                         "automation.rerun",
@@ -1014,11 +982,14 @@
               "RepairGaveUp",
               "RepairFlapping",
               "RepairsPaused",
+              "UpdateAsks",
               "ApplyFailed",
               "JobFailed",
               "EngineSilent",
               "Draft",
               "Soon",
+              "NotAlone",
+              "NotOffered",
               "NeedUnmet",
               "RuntimeMissing",
               "RuntimeLacks",
@@ -1035,6 +1006,12 @@
               "LastRunFailed"
             ],
             "description": "Why, as one reason of the closed list."
+          },
+          "message": {
+            "type": "string",
+            "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$",
+            "maxLength": 200,
+            "description": "The last run of this step failed: what the program said, one line, never a secret. Absent otherwise."
           },
           "needs": {
             "enum": [
@@ -1131,24 +1108,22 @@
                 "items": {
                   "enum": [
                     "read",
-                    "talk",
                     "send"
                   ]
                 },
                 "uniqueItems": true,
-                "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing."
+                "description": "What it can be used for: a source `read` and `send`; a channel, an account or a part of the machine nothing."
               },
               "uses": {
                 "type": "array",
                 "items": {
                   "enum": [
                     "read",
-                    "talk",
                     "send"
                   ]
                 },
                 "uniqueItems": true,
-                "description": "What it is used for on this machine, among `can`: empty unless it is connected."
+                "description": "What it is used for on this machine, among `can`: empty unless it is connected; for an account, what it allowed."
               }
             },
             "required": [
@@ -1165,6 +1140,12 @@
               "soon"
             ],
             "description": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector)."
+          },
+          "waits": {
+            "enum": [
+              "pairing"
+            ],
+            "description": "A channel not in use yet, whose bot answers: what a person still does, `pairing` (nobody is paired on it yet)."
           },
           "health": {
             "enum": [
@@ -1197,11 +1178,14 @@
               "RepairGaveUp",
               "RepairFlapping",
               "RepairsPaused",
+              "UpdateAsks",
               "ApplyFailed",
               "JobFailed",
               "EngineSilent",
               "Draft",
               "Soon",
+              "NotAlone",
+              "NotOffered",
               "NeedUnmet",
               "RuntimeMissing",
               "RuntimeLacks",
@@ -1432,9 +1416,8 @@
               ],
               "additionalProperties": false
             },
-            "minItems": 1,
             "maxItems": 8,
-            "description": "A connected account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; absent when the runtime keeps one account of it."
+            "description": "An account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; empty when the runtime keeps this AI's logins and holds none (the account is then not connected); absent when the runtime keeps no login of it."
           }
         },
         "required": [
@@ -1454,7 +1437,7 @@
       "properties": {
         "done": {
           "type": "boolean",
-          "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+          "description": "True once every part of the system chart's install was Ready at once and the setup waits for nothing else; it stays true from then on."
         },
         "at": {
           "type": "string",
@@ -1470,6 +1453,10 @@
           "type": "integer",
           "minimum": 0,
           "description": "Those whose condition is not Ready, counted among steps."
+        },
+        "behind": {
+          "const": true,
+          "description": "True while an install line nothing waits for (a large download) still goes on."
         }
       },
       "required": [
@@ -1479,6 +1466,46 @@
       ],
       "additionalProperties": false,
       "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
+    },
+    "ownerVoice": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "none",
+            "learning",
+            "ready"
+          ],
+          "description": "`absent` (the module that recognises a voice is not installed), `none` (nothing learnt), `learning` (too little speech yet) or `ready`."
+        },
+        "takes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The takes of the microphone that were kept."
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The seconds of speech the voiceprint is made from."
+        },
+        "recordings": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The recordings of a connected account it was learnt from."
+        },
+        "at": {
+          "type": "string",
+          "description": "When something was last learnt (ISO 8601). Absent while nothing is."
+        }
+      },
+      "required": [
+        "state",
+        "takes",
+        "seconds",
+        "recordings"
+      ],
+      "description": "What the machine knows of the owner's voice (RFC 0082). Counts only: the voiceprint is never here."
     },
     "phones": {
       "type": "array",
@@ -1540,6 +1567,7 @@
               "channel",
               "browser",
               "embeddings",
+              "rerank",
               "database",
               "speech",
               "transcription"
@@ -1656,7 +1684,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "The machine's default provider of each kind of account (mind, browser, embeddings, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
+      "description": "The machine's default provider of each kind of account (mind, browser, embeddings, ranking, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
     }
   },
   "required": [

@@ -94,6 +94,8 @@ interface RuntimeManifest {
   local: boolean;
   capabilities: Record<RuntimeCapability, CapLevel>;
   provides: Record<ProvideKind, string[]>;
+  /** The channels where it gives each agent a place of its own (a topic, a group, a channel; RFC 0087). */
+  places?: string[];
   repairs: string[];
   /** How it gives the Alta tools (alta-runtime §6): its own units for each, the inner tools it always gives, MCP names. */
   tools: ToolsBlock;
@@ -138,20 +140,12 @@ interface RuntimeProblem { id: string; at: string; msg: string; level?: "warning
 
 ### `runtimeHome` <Badge type="info" text="function" />
 
-The key of a runtime's private block in a chart. 
-
 Where the runtime keeps its state (alta-runtime §2.3), as the manifest writes it (`~/` not expanded): its `home`, or,
 with a profile, the profile's home with the name put in. Null when a profile is asked of a runtime that has none, or
 the name is malformed. Pure.
 
 ```ts
 function runtimeHome(m: Pick<RuntimeManifest, "home" | "profile">, profile?: string): { home: string; profile?: string; env?: string } | null
-```
-
-### `extensionKey` <Badge type="info" text="const" />
-
-```ts
-const extensionKey = (m: Pick<RuntimeManifest, "id" | "extension">) => …
 ```
 
 ### `checkRuntime` <Badge type="info" text="function" />

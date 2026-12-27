@@ -1,4 +1,4 @@
-// What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): the
+// What a chart says of the knowledge of its space (alta-chart-extensions-0.2 §9b, docs/standards/alta-knowledge-0.1.md §3): the
 // blocks of the profile its agents may propose, the space blocks another chart declares that its agents read, and the
 // kinds of documents its agents write. This module checks the field and the agents' knowledge tools (rules
 // `chart.knowledge`, `chart.knowledge-kind`, `chart.knowledge-tool`, `chart.knowledge-unused`), and gives what the
@@ -160,7 +160,7 @@ export function profileKey(c: { id: string; knowledge?: Knowledge }, name: strin
 export type { BlockNeed };
 
 /**
- * What a new version adds to the knowledge the owner agreed to (alta-chart-0.1 §8, "Widening"): a block, a read, a kind.
+ * What a new version adds to the knowledge the owner agreed to (alta-chart-extensions-0.2 §8, "Widening"): a block, a read, a kind.
  * A knowledge tool newly allowed is a `tool` widening already. A wider `max` is not one.
  */
 export function knowledgeWidenings(old: { id: string; knowledge?: Knowledge }, next: { id: string; knowledge?: Knowledge }): string[] {

@@ -13,7 +13,7 @@ import { SDK_VERSION } from "../../../packages/sdk/src/index";
 import { urlProblem, type UrlRules } from "../../../core/charts/index-format";
 
 export const USER_AGENT = `alta-cli/${SDK_VERSION}`;
-/** An index is at most 8 MB; a chart archive at most 20 MB (the chart size limit of alta.chart/0.1). */
+/** An index is at most 8 MB; a chart archive at most 20 MB (the chart size limit of alta.chart/0.2). */
 export const INDEX_LIMIT = 8 * 1024 * 1024;
 export const ARCHIVE_LIMIT = 20 * 1024 * 1024;
 export const TIMEOUT_MS = 30_000;

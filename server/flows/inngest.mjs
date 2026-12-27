@@ -62,7 +62,8 @@ export async function sendEvent(name, data, { id, ts } = {}) {
   let r;
   try { r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(sendTimeoutMs()) }); }
   catch (e) { throw new Error(`Inngest at ${inngestBase()} does not answer (${String(e?.cause?.code ?? e?.message ?? e)}): start it again (systemctl --user status alta-inngest on a Linux server)`, { cause: e }); }
-  if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
+  // `refused`: this event itself is not one Inngest takes (too big, not of its form); another one may pass.
+  if (!r.ok) throw Object.assign(new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`), { refused: r.status === 400 || r.status === 413 });
   try { return /** @type {any} */ (await r.json())?.ids ?? []; } catch { return []; }
 }
 

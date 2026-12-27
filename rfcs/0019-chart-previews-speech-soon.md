@@ -130,7 +130,7 @@ mémoire vive ; ce Mac en a 8 »).
 
 `core/charts/chart.ts` (`previews`, `status`, `chart.previews`, `chart.soon`), `core/charts/needs.ts` (the kinds and
 their providers), `core/charts/plan.ts` (`installability`: `Draft`, `Soon`), the schema and rules of the SDK, the format
-page (`docs/standards/alta-chart-0.1.md` §3 and §4a). Tests: `tests/rfc-0019.test.ts`.
+page (`docs/standards/alta-chart-extensions-0.2.md` §3 and §4a). Tests: `tests/rfc-0019.test.ts`.
 
 ## Open questions
 

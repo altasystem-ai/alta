@@ -6,7 +6,7 @@ description: "Obtenir le sha256 qui prouve que le store installe exactement les 
 
 # Calculer l'empreinte d'un chart
 
-À la fin de cette recette, la valeur de `source.sha256` est connue : l'empreinte du dossier du chart, la même valeur qu'un dépôt de charts recalcule à partir des fichiers. Il faut la commande `alta` ([Installer la CLI](/fr/start/install)).
+À la fin de cette recette, l'empreinte du dossier du chart est connue : la même valeur qu'un dépôt de charts recalcule à partir des fichiers. Il faut la commande `alta` ([Installer la CLI](/fr/start/install)).
 
 ## Solution
 
@@ -22,7 +22,7 @@ alta package morning-brief
 (drawn from the CLI)
 ```
 
-Copier le **tree digest** dans `source.sha256`. L'archive `morning-brief.alta.tar` est écrite dans le dossier où la commande est lancée.
+Le **tree digest** est celui auquel une version publiée est épinglée. L'archive `morning-brief.alta.tar` est écrite dans le dossier où la commande est lancée.
 
 Quand le dossier a un problème, `alta package` affiche ce qu'affiche `alta lint`, puis `not packaged: fix the problems first`, et sort avec 1. Aucune archive n'est écrite : corriger les problèmes, puis relancer la commande.
 
@@ -37,10 +37,10 @@ Quand le dossier a un problème, `alta package` affiche ce qu'affiche `alta lint
 
 - **Pour un script.** `alta package morning-brief --json` affiche les mêmes valeurs en JSON (`alta.pack/1`).
 - **Ailleurs.** `--out dist/morning-brief.alta.tar` écrit l'archive à l'endroit voulu.
-- **Tout le bloc source.** L'empreinte du dossier tel qu'il est commité, avec l'adresse et le commit, vient de `alta publish` : voir [Épingler un commit et remplir source](/fr/recipes/pin-commit).
+- **Tout le pointeur.** L'empreinte du dossier tel qu'il est commité, avec l'adresse et le commit, vient de `alta publish` : voir [Épingler un chart sur un commit](/fr/recipes/pin-commit).
 
 <NextSteps :items="[
-  { title: 'Épingler un commit et remplir source', text: 'Le bloc source, depuis git.', link: '/fr/recipes/pin-commit', kind: 'guide' },
+  { title: 'Épingler un chart sur un commit', text: 'Le pointeur, depuis git.', link: '/fr/recipes/pin-commit', kind: 'guide' },
   { title: 'Publier un chart', text: 'Épingler un commit et lister le chart dans un dépôt.', link: '/fr/marketplace/publish', kind: 'guide' },
   { title: 'alta package', text: 'Chaque option de la commande.', link: '/fr/reference/cli/package', kind: 'reference' },
 ]" />

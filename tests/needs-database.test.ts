@@ -1,4 +1,4 @@
-// The need kind `database` (RFC 0015, docs/standards/alta-chart-0.1.md §4a): its two providers, the machine fact
+// The need kind `database` (RFC 0015, docs/standards/alta-chart-extensions-0.2.md §4a): its two providers, the machine fact
 // `postgres` that makes the existing one a candidate, the binding with and without a Postgres on the machine, the
 // sign-in that asks for a password, and the check `database` on the fake `alta-database` (tests/fakes/bin; never a
 // real Postgres).
@@ -129,8 +129,10 @@ describe("the check database { provider, feature?, name? }", () => {
     expect(await check({ type: "database", provider: "postgres-own", feature: "vector" })).toMatchObject({ status: "fail", detail: expect.stringContaining("not available") });
   });
 
-  it("a Postgres that does not answer is unverifiable, not a failure", async () => {
+  it("a Postgres that does not answer: the one Alta runs has failed, and the guard starts it again; the owner's own is unverifiable", async () => {
     state({ answers: false });
-    expect(await check({ type: "database", provider: "postgres-own" })).toMatchObject({ status: "unverifiable" });
+    expect(await check({ type: "database", provider: "postgres-own" })).toMatchObject({ status: "fail" });
+    state({ provider: "existing", answers: false });
+    expect(await check({ type: "database", provider: "postgres-existing" })).toMatchObject({ status: "unverifiable" });
   });
 });

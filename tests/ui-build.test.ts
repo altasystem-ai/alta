@@ -35,7 +35,7 @@ describe("UI packages", () => {
     await buildUi({ types: true });
     const core = join(ROOT, "packages", "ui-core", "dist");
     const built = await import(pathToFileURL(join(core, "index.js")).href);
-    expect(built.CHART_SCHEMA).toBe("alta.chart/0.1");
+    expect(built.CHART_SCHEMA).toBe("alta.chart/0.2");
     expect(built.t("rail.size.wide", undefined, "fr")).toBe("Large");
     expect(existsSync(join(core, "types", "packages", "ui-core", "src", "index.d.ts"))).toBe(true);
     expect(readFileSync(join(core, "index.js"), "utf8")).not.toMatch(/^import .* from "(?!\.)/m);

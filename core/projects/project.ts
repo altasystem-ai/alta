@@ -196,12 +196,6 @@ export function projectsProblems(spaces: readonly unknown[], { home }: { home?: 
 
 /** A project instance's id (RFC 0029 §3): `<space>/<chart>@<project>`. `@` is in no id's grammar. */
 export const projectInstanceId = (space: string, chart: string, project: string) => `${space}/${chart}@${project}`;
-/** The space, chart and project of a project instance's id, or null. */
-export function parseProjectInstanceId(id: unknown): { space: string; chart: string; project: string } | null {
-  if (typeof id !== "string") return null;
-  const m = /^([a-z][a-z0-9-]{1,31})\/([a-z][a-z0-9-]{1,40})@([a-z][a-z0-9-]{1,31})$/.exec(id);
-  return m && isSpaceId(m[1]) && isProjectId(m[3]) ? { space: m[1], chart: m[2], project: m[3] } : null;
-}
 /** The project a chart segment of an object id names (`<chart>@<project>`), else the chart alone. */
 export function chartSegment(seg: unknown): { chart: string; project?: string } | null {
   if (typeof seg !== "string") return null;

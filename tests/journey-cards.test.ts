@@ -2,7 +2,7 @@
 // its executors says a word of one universe ("Daemon"). The cards are drawn by the server's run engine over the real
 // quests (content/branches.json), in a temporary home with the fakes of tests/fakes; the engine's own report lines are
 // its words, left aside.
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,13 +11,14 @@ import { resolveArgs } from "../core/runs/inputs";
 import { REF_HOSTS } from "../core/platform/platform";
 import { expandFrom } from "../core/quests/from";
 import { sandboxEnv } from "./helpers/server";
+import { readJson } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-journey-cards-"));
 Object.assign(process.env, sandboxEnv(home));
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 
 const ROOT = join(__dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const RAW = json("content/branches.json");
 /** The game as the server serves it on a Mac whose owner thinks with `mind`: core.wake and core.settle render alta-os. */
 const served = (mind: string) => expandFrom(RAW, id => (id === "alta-os" ? { chart: json("engine/chart.json"), options: { host: REF_HOSTS.local, setup: { owner: { mind } }, values: { name: "Nova", "display-name": "Ana" }, change: "control" } } : undefined));

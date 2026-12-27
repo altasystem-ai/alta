@@ -35,7 +35,8 @@ scripts/check.sh                                   # read-only, offline
 ```
 
 `install.sh` never deletes: a regular file at a link path is moved to `~/.local/share/archive/<date>/people-digest/`.
-The browser collection is the skill `skills/social-watch` (copied into the OpenClaw workshop skills by `install.sh`):
+The browser collection is the skill `social-watch` of the plugin `plugins/social-watch` (copied into the OpenClaw workshop skills by
+`install.sh`):
 the agent reads Facebook, Instagram and X, read only, in the browser bound to the chart's need `browser` (the owner's
 own Chrome or the agent's), where the owner signed in once during the install, and calls the `--social-*` helpers.
 The morning brief runs it before it reads the digest.
@@ -44,13 +45,6 @@ The morning brief runs it before it reads the digest.
 `tests/selftest.sh`: install, check, config handling, dear_names and watch-list writes in a temp HOME; never calls
 wacli.
 
-Data paths keep their earlier names on purpose (renamed tool, same owner data): the default watch list
-`~/.openclaw/workspace/memory/network-watchlist.md`, its `-rejected` file and the default output root
+Default data paths: the watch list
+`~/.openclaw/workspace/memory/network-watchlist.md`, its `-rejected` file and the output root
 `~/alta_system/data_collection/network`. Point the config at other paths to move them.
-
-For an existing owner: validate the existing config, then pass the owner's
-config file via `--config`. Update any scheduled consumer to the new command
-after the workflow check passes. Keep the old command/config during that
-transition; neither this installer nor the rename deletes data or imports a
-browser skill. The owner can retire its old links once all consumers are
-verified.

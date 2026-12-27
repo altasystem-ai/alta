@@ -40,7 +40,7 @@ const START: Item[] = [
 
 // ---------------------------------------------------------------- Charts
 
-/** Agent Charts: the package format of an agent, a team or a module (docs/standards/alta-chart-0.1.md). */
+/** Agent Charts: the package format of an agent, a team or a module (docs/standards/alta-chart-0.2.md). */
 const CHARTS: Item[] = [
   {
     text: t("Charts", "Charts"), items: [
@@ -72,6 +72,7 @@ const CHARTS: Item[] = [
     text: t("Package", "Empaqueter"), items: [
       { text: t("Package an agent", "Empaqueter un agent"), link: "/charts/guides/agent" },
       { text: t("Package a module", "Empaqueter un module"), link: "/charts/guides/module" },
+      { text: t("Package a skill", "Empaqueter une compétence"), link: "/charts/guides/skill" },
       { text: t("Build a business agent", "Construire un agent métier"), link: "/charts/guides/business-agent" },
       { text: t("Bundle a whole service", "Réunir un service entier en un bundle"), link: "/charts/guides/bundle" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
@@ -85,11 +86,15 @@ const CHARTS: Item[] = [
       { text: t("Install MCP servers", "Installer des serveurs MCP"), link: "/charts/guides/mcp-servers" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
       { text: t("Make a connector chart", "Faire un chart de connexion"), link: "/charts/guides/connector" },
+      { text: t("Write a book connector", "Écrire un connecteur de livres"), link: "/charts/guides/library-connector" },
     ],
   },
   {
     text: t("Automate", "Automatiser"), items: [
+      { text: t("Schedule an agent", "Planifier un agent"), link: "/charts/guides/automations" },
       { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
+      { text: t("Personalise a chart", "Personnaliser un chart"), link: "/charts/guides/personalise" },
+      { text: t("What a chart makes", "Ce que fait un chart"), link: "/charts/guides/output" },
       { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
       { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
       { text: t("Give an agent a skill learned from books", "Donner à un agent un skill appris dans les livres"), link: "/charts/guides/learn-from-books" },
@@ -107,6 +112,7 @@ const CHARTS: Item[] = [
   {
     text: t("Keep it working", "Garder en marche"), items: [
       { text: t("Declare repairs", "Déclarer les réparations"), link: "/charts/guides/repairs" },
+      { text: t("Find out why a chart does not work", "Trouver pourquoi un chart ne marche pas"), link: "/charts/guides/diagnose" },
     ],
   },
   {
@@ -130,6 +136,7 @@ const MARKETPLACE: Item[] = [
   {
     text: t("Install", "Installer"), items: [
       { text: t("Find and install a chart", "Trouver et installer un chart"), link: "/marketplace/find-and-install" },
+      { text: t("Install a plugin", "Installer un plugin"), link: "/marketplace/install-a-plugin" },
       { text: t("Add a repository", "Ajouter un dépôt"), link: "/marketplace/add-a-repository" },
       { text: t("Report a chart", "Signaler un chart"), link: "/marketplace/report" },
     ],
@@ -137,6 +144,7 @@ const MARKETPLACE: Item[] = [
   {
     text: t("Publish", "Publier"), items: [
       { text: t("Publish a chart", "Publier un chart"), link: "/marketplace/publish" },
+      { text: t("Publish a plugin", "Publier un plugin"), link: "/marketplace/publish-a-plugin" },
       { text: t("How charts are reviewed", "Comment les charts sont relus"), link: "/marketplace/review" },
       { text: t("Badges", "Badges"), link: "/marketplace/badges" },
       { text: t("Run a charts repository", "Tenir un dépôt de charts"), link: "/marketplace/run-a-repository" },
@@ -189,7 +197,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
 
 /** The specifications, in English, generated from docs/standards/: the pages named here in this order, then a page of
  *  the folder this list does not name yet, under its file name, so a new specification is never an orphan. */
-const SPEC_NAMES: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-thread-0.1", "alta.thread/0.1"], ["alta-dashboard-0.1", "alta.dashboard/0.1"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
+const SPEC_NAMES: [string, string][] = [["alta-chart-0.2", "alta.chart/0.2"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-plugin-0.1", "alta-plugin 0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-thread-0.1", "alta.thread/0.1"], ["alta-dashboard-0.1", "alta.dashboard/0.1"], ["alta-memory-0.2", "alta.memory/0.2"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 const SPEC_PAGES = readdirSync(fileURLToPath(new URL("../reference/advanced/specs/", import.meta.url)))
@@ -240,8 +248,6 @@ const REFERENCE: Item[] = [
       { text: t("Overview", "Vue d'ensemble"), link: "/reference/mcp/" },
       { text: t("Setup", "Installation"), link: "/reference/mcp/setup" },
       { text: t("Tools", "Outils"), link: "/reference/mcp/tools" },
-      { text: t("Consent", "Accord"), link: "/reference/mcp/consent" },
-      { text: t("Views", "Vues"), link: "/reference/mcp/views" },
     ],
   },
   {

@@ -115,12 +115,6 @@ interface Universe {
 }
 ```
 
-### `UniverseError` <Badge type="info" text="class" />
-
-```ts
-class UniverseError extends Error { … }
-```
-
 ### `checkUniverse` <Badge type="info" text="function" />
 
 Checks a universe against the contract; returns the list of problems (empty when it holds).

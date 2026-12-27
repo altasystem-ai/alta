@@ -59,7 +59,7 @@ Out of scope here: OpenClaw itself, the model providers and other services a cha
 A chart travels a fixed path, and each step is a boundary:
 
 1. **The chart file is untrusted data.** It is read, never run: no templates, no scripts, no expressions.
-2. **The validator** refuses anything outside the closed lists (executors, check types, routes, actions, capabilities, tools). A community chart also meets floors: no exec allow-list, no dangerous tool, no `verified` flag, a source pinned to a full commit and a digest. The same code runs in `alta lint`, on the machine and in a charts repository.
+2. **The validator** refuses anything outside the closed lists (executors, check types, routes, actions, capabilities, tools). A community chart also meets floors: no exec allow-list, no dangerous tool, no script. A chart never says it was reviewed nor where it comes from: the repository that lists it does, with a full commit and a digest. The same code runs in `alta lint`, on the machine and in a charts repository.
 3. **Consent.** Before anything runs, the owner sees what the chart asks: capabilities, each agent's permissions, sign-ins, repairs, and the online services with what leaves the machine. A new version that asks for more asks again.
 4. **Executors** are a closed list written in code: a plan card, the owner's agreement, a fixed argument list, and a capability the owner starts the server with. All capabilities are off by default.
 5. **The runtime** that runs the agent, such as OpenClaw, enforces its own sandbox and tool policy.

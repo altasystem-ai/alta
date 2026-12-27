@@ -11,11 +11,9 @@ risk:
   - An agent may reach the network where it chooses (channel.send).
 network:
   Works with the network off. Some extras use online services.
-requires:
-  alta-os
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
-  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
+  agent-morning-brief  agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
   agent morning-brief

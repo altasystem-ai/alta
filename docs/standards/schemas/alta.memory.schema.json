@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.memory.schema.json",
+  "title": "alta.memory/0.2: the state of the memory a chart keeps in GBrain (memory/state.json, in the folder of its instance)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.memory/0.2",
+      "description": "The standard: `alta.memory/0.2`."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was written (ISO 8601)."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$",
+      "description": "The id of the source of GBrain that holds the pages. Left out until the first page is written."
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The sources kept."
+        },
+        "read": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The sources already read."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
+                "maxLength": 40
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "maxItems": 40,
+          "description": "The sources kept by kind, `[kind, how many]`, such as `[\"audio\", 12]`."
+        }
+      },
+      "required": [
+        "sources",
+        "read",
+        "kinds"
+      ],
+      "additionalProperties": false,
+      "description": "How far the reading is."
+    },
+    "stopped": {
+      "const": true,
+      "description": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait."
+    },
+    "followed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
+            "maxLength": 200,
+            "description": "Its id."
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
+            "maxLength": 200,
+            "description": "Its name, one line."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether it is followed."
+          },
+          "looked": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last look (ISO 8601)."
+          },
+          "arrived": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last time something new arrived."
+          },
+          "taken": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many were taken so far."
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many are seen and not taken yet."
+          },
+          "problem": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Why the last look failed."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "on",
+          "taken",
+          "waiting"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 16,
+      "description": "The sources looked at on their own."
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "What to say yes or no to."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "What makes the question."
+          }
+        },
+        "required": [
+          "statement"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200,
+      "description": "What waits for the owner's answer."
+    }
+  },
+  "required": [
+    "schema",
+    "at",
+    "counts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "The state of the memory a chart keeps in GBrain: the file `memory/state.json` in the folder of the chart's instance, written by the scripts of its flows. It holds what the brain does not."
+}

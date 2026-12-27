@@ -17,6 +17,7 @@ import { ALERT_STATUSES, checkSystem, systemProblems } from "../core/system/docu
 import { alertWords, checkSentence } from "../core/system/titles";
 import { REF_HOSTS } from "../core/platform/platform";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-alert-"));
 const fakeSecurity = join(home, "fake-security");
@@ -30,7 +31,7 @@ const D = await import("../server/system/document.mjs" as any);
 
 const ROOT = join(import.meta.dirname, "..");
 const copy = { en: JSON.parse(readFileSync(join(ROOT, "content/copy/en/system.json"), "utf8")), fr: JSON.parse(readFileSync(join(ROOT, "content/copy/fr/system.json"), "utf8")) };
-const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+const OS = chartAt(join(ROOT, "engine/chart.json")) as Chart;
 const mac = REF_HOSTS.local;
 const GROUP = "-1001234567890";
 const TOKEN_LIKE = /\d{6,}:[A-Za-z0-9_-]{20,}/;
@@ -71,7 +72,7 @@ describe("the need alert of alta-os", () => {
     expect(b.channel).toMatchObject({ status: "connect", provider: "telegram", rule: 0 });
     expect(b.alert).toMatchObject({ status: "connect", provider: "telegram", rule: 3 });
     // The bindings keep the chart's order.
-    expect(Object.keys(b)).toEqual(["mind", "channel", "embeddings", "database", "alert"]);
+    expect(Object.keys(b)).toEqual(["mind", "channel", "embeddings", "rerank", "database", "alert"]);
   });
   it("is left out when the owner has only the local inbox: no alert channel, never a new connection", () => {
     const b = bind(OS, { owner: { mind: "local", channel: "inbox" } }, mac);
@@ -105,7 +106,7 @@ describe("the need alert of alta-os", () => {
     expect(ids(bind(OS, { owner: { mind: "local", channel: "inbox" } }, mac))).not.toContain("alert");
     // The same install connects Telegram: the part waits for the pairing.
     const same = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac));
-    expect(same.parts!.find(p => p.id === "alert")!.requires).toEqual(["agents", "signin:need-telegram-pair"]);
+    expect(same.parts!.find(p => p.id === "alert")!.requires).toEqual(["agents", "rules", "signin:need-telegram-pair"]);
     // The provider's alive proof is carried once, not twice.
     expect(expandChart(OS, on).proofs.alive!.filter(a => a.id === "need-telegram")).toHaveLength(1);
   });
@@ -160,9 +161,9 @@ describe("the executor alert.connect", () => {
     expect(secretKept(TELEGRAM_TOKEN, "linux")).toBe(true);
     expect(secretKept(TELEGRAM_TOKEN, "win32")).toBe(false);
   });
-  it("is blocked without the owner's group, then without the kept token, and says which", async () => {
+  it("is blocked while nobody is paired, then without the kept token, and says which", async () => {
     let p = await engine().plan("alert.connect", { provider: "telegram" });
-    expect(p.card.blocked.en).toMatch(/Telegram group is not known yet/);
+    expect(p.card.blocked.en).toMatch(/Nobody is paired on the Telegram bot yet/);
     withGroup();
     p = await engine().plan("alert.connect", { provider: "telegram" });
     expect(p.card.blocked.en).toMatch(/does not keep the bot's token/);

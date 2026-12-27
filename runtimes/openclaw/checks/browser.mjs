@@ -1,6 +1,6 @@
 // browser { site } (RFC 0038 §2): the agent's own browser (OpenClaw's managed profile) keeps a session for the site.
 // Read only (lib/browser.mjs sessionOf): the count and the latest expiry of the site's persistent cookies, never a
-// cookie's name or value. Passes when one is kept; `expires` says until when. It cannot prove that the site still
+// cookie's value; for a site it knows (Facebook, Instagram…), only the cookie set once signed in. Passes when one is kept; `expires` says until when. It cannot prove that the site still
 // accepts the session: the words say "kept until", never "valid until".
 
 import { sessionOf, SITE } from "../lib/browser.mjs";

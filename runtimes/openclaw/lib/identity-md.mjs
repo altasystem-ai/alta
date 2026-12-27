@@ -74,6 +74,9 @@ export function setName(text, name) {
   return { text: [...lines.slice(0, f.start), line, ...lines.slice(f.end)].join("\n"), block, line };
 }
 
+/** The IDENTITY.md of an agent that has a name before its first turn: the form OpenClaw reads (`- Label: value`), the name only. */
+export const newIdentity = name => `# IDENTITY.md - Who Am I?\n\n- **Name:** ${name}\n`;
+
 /** Puts `block` back where `line` is (the undo of setName); null when the field is no longer `line`. */
 export function putBack(text, line, block) {
   const lines = String(text).split("\n");

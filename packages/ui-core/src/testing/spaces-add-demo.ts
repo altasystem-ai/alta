@@ -5,13 +5,14 @@
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import coreAgents from "../../../../agents/chart.json";
+import { fromShort } from "../../../../core/charts/short";
 import { chartMainRole, chartRoles, chartScope, MAIN_AGENT } from "../../../../core/spaces/spaces";
 import { AltaError } from "../client";
 import type { SpaceCatalogSource, SpaceChart } from "../flows/spaces-add";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "./system-demo";
 
 /** The charts of the demo's catalog that are of space scope, read from their chart.json; every other is of the machine scope. */
-const SPACE_CHARTS = new Map(([teamLead, marketingMachine, coreAgents] as unknown as { id: string; kind: string; space?: unknown }[])
+const SPACE_CHARTS = new Map(([teamLead, marketingMachine, coreAgents].map(c => fromShort(c)) as unknown as { id: string; kind: string; space?: unknown }[])
   .filter(c => chartScope(c as never) === "space").map(c => [c.id, c]));
 
 /** The demo's catalog as one space of the demo machine sees it; 404 for a space the demo machine does not have. */

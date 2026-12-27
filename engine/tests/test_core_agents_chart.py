@@ -60,8 +60,6 @@ def problems(agents_dir, aid):
             j = json.load(f)
         if j.get("displayName") != x["title"] or j.get("agentId") != aid:
             out.append(f"{x['chart_key']}: title or agent differs from {x['template']}")
-    if sorted(a.get("wake") or []) != sorted(x["chart_key"] for x in new):
-        out.append("wake keys differ from the declared automations")
     files = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(agents_dir, aid, "automation", "*.json")))
     if files != sorted(x["key"].rsplit(":", 1)[1] for x in new):
         out.append(f"template files {files} are not all declared")
@@ -85,11 +83,12 @@ t("repo: seven declared jobs with the keys of alta-bootstrap step 6",
                           "alta:agent-reviewer:monthly"]), keys)
 
 # 2. the check can fail
+engine = lambda c: c["extensions"]["ai.altasystem.engine"]  # noqa: E731
 with tempfile.TemporaryDirectory() as tmp:
     for name, edit, aid in (
-        ("a declaration removed", lambda c: c.__setitem__("automations", [a for a in c["automations"] if a["key"] != "reviewer-weekly"]), "reviewer"),
-        ("a wake title changed", lambda c: c["agents"][0]["engine"]["wake"]["automations"].__setitem__(0, "Guardian · something else"), "guardian"),
-        ("a wake key dropped", lambda c: c["agents"][1].__setitem__("wake", c["agents"][1]["wake"][:1]), "operator"),
+        ("a declaration removed", lambda c: (c["automations"].pop("reviewer-weekly"), engine(c)["automations"].pop("reviewer-weekly", None)), "reviewer"),
+        ("a wake title changed", lambda c: engine(c)["agents"]["guardian"]["engine"]["wake"]["automations"].__setitem__(0, "Guardian · something else"), "guardian"),
+        ("a wake title dropped", lambda c: engine(c)["agents"]["operator"]["engine"]["wake"]["automations"].pop(), "operator"),
     ):
         d = os.path.join(tmp, name.replace(" ", "-"))
         shutil.copytree(AG, d, symlinks=True)

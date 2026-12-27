@@ -5,9 +5,11 @@
 // identity on the channel: one file of the machine's state, mode 600, never in the machine's document, a log, the run
 // journal or an answer to the page.
 //
-//   pairedPath(home)            ~/.local/state/alta/paired.json   { <channel>: { who, at } }
+//   pairedPath(home)            ~/.local/state/alta/paired.json   { <channel>: { who, at, group? } }
 //   keepPaired(channel, who)    after an approved pairing
 //   whoOn(channel)              the address kept, or undefined
+//   keepGroup(channel, chat)    the owner's own group on that channel (channel.topics), beside who is paired: `group`
+//   groupOn(channel)            its id, or undefined
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,6 +21,8 @@ export const pairedPath = (home = HOME) => join(home, ".local/state/alta/paired.
 export const WHO = /^[A-Za-z0-9+:@._-]{1,128}$/;
 const CHANNEL = /^[a-z][a-z0-9-]{0,31}$/;
 
+const GROUP = /^-?[A-Za-z0-9:._-]{1,128}$/;
+
 function read(home) {
   try { const d = JSON.parse(readFileSync(pairedPath(home), "utf8")); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch { return {}; }
 }
@@ -28,13 +32,32 @@ export function whoOn(channel, home = HOME) {
   return typeof w === "string" && WHO.test(w) ? w : undefined;
 }
 
-/** Keeps who is paired on a channel; the last pairing wins. Returns false (nothing written) for a malformed value. */
-export function keepPaired(channel, who, { home = HOME, now = new Date() } = {}) {
-  if (!CHANNEL.test(String(channel)) || typeof who !== "string" || !WHO.test(who)) return false;
+export function groupOn(channel, home = HOME) {
+  const g = read(home)[channel]?.group;
+  return typeof g === "string" && GROUP.test(g) ? g : undefined;
+}
+
+function write(home, doc) {
   const path = pairedPath(home);
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
-  writeFileSync(tmp, JSON.stringify({ ...read(home), [channel]: { who, at: now.toISOString() } }) + "\n", { mode: 0o600 });
+  writeFileSync(tmp, JSON.stringify(doc) + "\n", { mode: 0o600 });
   renameSync(tmp, path);
+}
+
+/** Keeps who is paired on a channel; the last pairing wins, and somebody else's group is not kept. Returns false (nothing written) for a malformed value. */
+export function keepPaired(channel, who, { home = HOME, now = new Date() } = {}) {
+  if (!CHANNEL.test(String(channel)) || typeof who !== "string" || !WHO.test(who)) return false;
+  const was = read(home), group = was[channel]?.who === who ? was[channel].group : undefined;
+  write(home, { ...was, [channel]: { who, at: now.toISOString(), ...(group ? { group } : {}) } });
+  return true;
+}
+
+/** Keeps the owner's group on a channel, or forgets it (null). Nothing when nobody is paired there. */
+export function keepGroup(channel, chat, { home = HOME } = {}) {
+  const was = read(home);
+  if (!was[channel]?.who || (chat !== null && !GROUP.test(String(chat)))) return false;
+  const { group: _g, ...rest } = was[channel];
+  write(home, { ...was, [channel]: { ...rest, ...(chat ? { group: String(chat) } : {}) } });
   return true;
 }

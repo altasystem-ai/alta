@@ -44,7 +44,7 @@ const EN = {
   "state.running": "Running",
   "state.waiting": "Waiting for an answer",
   "when.now": "now",
-  "when.minutes": "{n} min",
+  "when.minutes": "{n} min ago",
   "when.yesterday": "yesterday, {time}",
   "when.date": "{date}, {time}",
   "back": "Sessions",
@@ -57,6 +57,8 @@ const EN = {
   "mode": "Mode: {mode}",
   "mode.pick": "Mode: {mode}. Change",
   "stop": "Stop",
+  "words.more": "Show all",
+  "words.less": "Show less",
   "rename": "Rename",
   "rename.field": "Title of the session",
   "rename.save": "Save",
@@ -64,7 +66,14 @@ const EN = {
   "close": "Close the session",
   "close.title": "Stop the session and take it out of the list. The agent keeps it.",
   "queued": "Sent when the turn ends",
-  "hint.running": "Writing while the session runs",
+  "hint.running": "A new message waits for the end of the turn",
+  "work.prepares": "{name} is preparing the answer",
+  "work.works": "{name} is working",
+  "work.first": "The first answer of a session takes longer: the agent loads its instructions, its tools and its memory.",
+  "work.seconds": "{s} s",
+  "work.minutes": "{m} min {s} s",
+  "work.hours": "{h} h {m} min",
+  "work.days": "{d} d {h} h",
   "steps.one": "1 step",
   "steps.many": "{n} steps",
   "step.pending": "To come",
@@ -78,6 +87,7 @@ const EN = {
   "ask.reject-always": "Always reject",
   "stream.lost": "Connection lost. Connecting again…",
   "turn.error": "The agent stopped: {error}",
+  "turn.limit": "The account the agent thinks with has reached its usage limit. It is available again at {when}: the message can be sent again then.",
   "home.title": "Where to start?",
   "home.placeholder": "Ask {name} something, or hand over a task",
   "home.waiting": "Waiting for an answer",
@@ -159,7 +169,7 @@ const FR: Record<keyof typeof EN, string> = {
   "state.running": "En cours",
   "state.waiting": "Attend une réponse",
   "when.now": "maintenant",
-  "when.minutes": "{n} min",
+  "when.minutes": "il y a {n} min",
   "when.yesterday": "hier, {time}",
   "when.date": "{date}, {time}",
   "back": "Sessions",
@@ -172,6 +182,8 @@ const FR: Record<keyof typeof EN, string> = {
   "mode": "Mode : {mode}",
   "mode.pick": "Mode : {mode}. Changer",
   "stop": "Arrêter",
+  "words.more": "Tout afficher",
+  "words.less": "Réduire",
   "rename": "Renommer",
   "rename.field": "Titre de la session",
   "rename.save": "Enregistrer",
@@ -179,7 +191,14 @@ const FR: Record<keyof typeof EN, string> = {
   "close": "Fermer la session",
   "close.title": "Arrêter la session et la retirer de la liste. L'agent la garde.",
   "queued": "Envoyé à la fin du tour",
-  "hint.running": "Écrire pendant que la session tourne",
+  "hint.running": "Un nouveau message attend la fin du tour",
+  "work.prepares": "{name} prépare sa réponse",
+  "work.works": "{name} travaille",
+  "work.first": "La première réponse d'une session est plus longue : l'agent charge ses instructions, ses outils et sa mémoire.",
+  "work.seconds": "{s} s",
+  "work.minutes": "{m} min {s} s",
+  "work.hours": "{h} h {m} min",
+  "work.days": "{d} j {h} h",
   "steps.one": "1 étape",
   "steps.many": "{n} étapes",
   "step.pending": "À venir",
@@ -193,6 +212,7 @@ const FR: Record<keyof typeof EN, string> = {
   "ask.reject-always": "Toujours refuser",
   "stream.lost": "Connexion perdue. Nouvelle connexion…",
   "turn.error": "L'agent s'est arrêté : {error}",
+  "turn.limit": "Le compte avec lequel l'agent réfléchit a atteint sa limite d'usage. Reprise possible à {when} : le message pourra alors être envoyé de nouveau.",
   "home.title": "Par quoi commencer ?",
   "home.placeholder": "Demander quelque chose à {name}, ou lui confier une tâche",
   "home.waiting": "Attend une réponse",
@@ -236,12 +256,20 @@ const FR: Record<keyof typeof EN, string> = {
 export const t = wordsOf(EN, FR);
 export type SessionsKey = keyof typeof EN;
 
-/** A time of day: "9:12 AM", "9 h 12". */
+/** A time of day: "9:12 AM", "9:12" (never "9 h 12": beside "8 min ago", it reads as a duration). */
 export function timeWords(d: Date, lang: Lang): string {
-  return lang === "fr" ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+  return lang === "fr" ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
 }
 
-/** When a session was last active, short: "now", "8 min", "9 h 12", "yesterday, 17 h 40", "14 Dec, 11 h 05". */
+/** Why the last turn failed; a limit of the account is said with the time it ends (with its day when that is not today). */
+export function failedWords(f: { error: string; until?: string }, lang: Lang, now = new Date()): string {
+  if (!f.until) return t(lang, "turn.error", { error: f.error });
+  const d = new Date(f.until), time = timeWords(d, lang);
+  const when = d.toDateString() === now.toDateString() ? time : `${time} (${d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })})`;
+  return t(lang, "turn.limit", { when });
+}
+
+/** When a session was last active, short: "now", "8 min ago", "9:12 AM", "yesterday, 5:40 PM", "14 Dec, 11:05 AM". */
 export function activityWords(at: string, now: number, lang: Lang): string {
   const d = new Date(at);
   if (isNaN(+d)) return at;

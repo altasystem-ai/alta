@@ -56,8 +56,8 @@ beforeAll(async () => {
   process.env.ALTA_TOKEN = "test-token";
   srv = await launchServer(["--allow-flows"], { env, home });
 }, 20000);
-afterAll(() => {
-  srv?.stop();
+afterAll(async () => {
+  await srv?.stop();
   if (token === undefined) delete process.env.ALTA_TOKEN; else process.env.ALTA_TOKEN = token;
   rmSync(home, { recursive: true, force: true });
 });

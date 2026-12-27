@@ -16,7 +16,9 @@ import { availableParallelism, release, totalmem } from "node:os";
 import { flag, PORT } from "./args.mjs";
 import { HOME } from "./paths.mjs";
 import { ARCH, PLATFORM } from "./sandbox.mjs";
+import { DEMO } from "./args.mjs";
 import { factsOf, foundOf } from "./found.mjs";
+import { holdsOf } from "./holds.mjs";
 
 export const HOSTED = flag("--hosted") || process.env.ALTA_MODE === "hosted";
 export const MODE = HOSTED ? "hosted" : "local";
@@ -116,5 +118,5 @@ export function describeHost() {
   const has = process.env.ALTA_HOST_HAS !== undefined ? process.env.ALTA_HOST_HAS.split(",").filter(Boolean) : dflt;
   const tier = tierOf(), axis = axisOf(), arm = armOf(), item = itemOf();
   const found = HOSTED ? [] : foundOf(), facts = found.length ? factsOf() : {};
-  return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(found.length ? { found } : {}), ...(Object.keys(facts).length ? { facts } : {}), ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
+  return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(found.length ? { found } : {}), ...(Object.keys(facts).length ? { facts } : {}), ...(HOSTED || DEMO ? {} : { holds: holdsOf() }), ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
 }

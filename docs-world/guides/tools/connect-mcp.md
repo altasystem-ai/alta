@@ -12,7 +12,7 @@ You give your agent the tools of an author: it creates content from a skeleton, 
 
 <Prereqs time="5 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): the author server is part of it, not of the npm package.
 - Claude Code, Claude Desktop, Cursor, or any client that speaks MCP.
 
 </Prereqs>

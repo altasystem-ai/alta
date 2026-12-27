@@ -12,7 +12,7 @@ body:
     attributes:
       label: Which standard
       description: The page in docs/standards/ and its schema string.
-      placeholder: docs/standards/alta-chart-0.1.md (alta.chart/0.1)
+      placeholder: docs/standards/alta-chart-0.2.md (alta.chart/0.2)
     validations:
       required: true
   - type: textarea

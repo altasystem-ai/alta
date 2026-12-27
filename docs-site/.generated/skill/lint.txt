@@ -1,0 +1,3 @@
+ok   note-writer (chart)
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings, 1 skipped (no schema)

@@ -9,8 +9,8 @@ names this page in its header. When the design system changes, change this page 
 
 | Design token | Jour | Nuit | `--aui-*` it feeds |
 |---|---|---|---|
-| `canvas` | `#f5f1e8` | `#0a0a09` | `--aui-color-canvas` (page, rail background in Jour) |
-| `surface` | `#ffffff` | `#141412` | `--aui-color-surface` (sheets, fields, the rail in Nuit) |
+| `canvas` | `#f5f1e8` | `#0a0a09` | `--aui-color-canvas` (page) |
+| `surface` | `#ffffff` | `#141412` | `--aui-color-surface` (sheets, fields, the rail) |
 | `well` | `#ebe4d6` | `#1f1e1b` | `--aui-color-surface-2` (tags, selected row, disabled) |
 | `line` | `#dcd5c7` | `#2a2925` | `--aui-color-line` (hairlines, separators) |
 | `line-control` | `#847e74` | `#77726a` | `--aui-color-line-strong` (field underline, outlined step mark; 3:1) |
@@ -40,7 +40,8 @@ The fonts are named, never bundled or fetched: the theme must look right with th
 ## Space, shape, motion
 
 - 4 px grid: 4, 8, 12, 16, 24, 32, 48, 64 (`space-1` … `space-8`). Sheet padding 32, group gap 48.
-- `radius-0` everywhere, no exception (marks, buttons, tags, fields, the rail).
+- `radius-0` everywhere (marks, buttons, tags, fields, the rail), but the cards of a choice and the setup: the theme
+  rounds them (`--aui-choice-radius`, `--aui-choice-icon-radius`, `--aui-setup-*`).
 - No shadow, no gradient, no blur. Surfaces are separated by a 1 px hairline; 2 px only for focus and error.
 - Focus: 2 px solid `focus`, offset 2 px.
 - Targets: 48 px (`target-min`), never under 44 px.

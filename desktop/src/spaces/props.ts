@@ -1,6 +1,6 @@
 // What every page and tab of a space receives from the shell (SpacesPage.tsx): the source of the routes, the space as
 // the list shows it, the machine's document as last read. A part written apart (the tabs Knowledge, Decisions and
-// Threads, the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
+// the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
 // never needs to edit App.tsx, chrome/pages.ts, chrome/Sidebar.tsx or i18n/strings.ts.
 import type { AltaClient, InstanceRow, ProjectRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
@@ -37,4 +37,4 @@ export interface AddChartProps extends SpaceProps { session: Session; chart?: st
 
 /** The page of one project (`#spaces/<space>/projects/<project>`, RFC 0029). `project` is undefined when the space has
  *  no such project; the session, for the catalog of the project. */
-export interface ProjectProps extends SpaceProps { session: Session; projectId: string; project?: ProjectRow; /** The tab the address names (RFC 0042); undefined: its overview. */ tab?: "sessions" | "context" }
+export interface ProjectProps extends SpaceProps { session: Session; projectId: string; project?: ProjectRow; /** The tab the address names (RFC 0042); undefined: its overview. */ tab?: "sessions" | "automations" | "context" }

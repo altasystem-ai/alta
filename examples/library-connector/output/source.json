@@ -1,0 +1,19 @@
+{
+  "slug": "poe-studnia-i-wahad-o",
+  "channel": "wolne_lektury",
+  "candidate_id": "wolne_lektury:studnia-i-wahadlo",
+  "origin": "https://wolnelektury.pl/media/book/epub/studnia-i-wahadlo.epub",
+  "title": "Studnia i wahadło",
+  "author": "Edgar Allan Poe",
+  "year": null,
+  "date": "2026-12-24",
+  "md5": "864d4d6f54414c12362d5ff9419250a9",
+  "licence": "Domena publiczna - Bolesław Leśmian zm. 1937",
+  "format": "epub",
+  "file": "wolne-lektury-studnia-i-wahadlo.epub",
+  "topics": [
+    "poe"
+  ],
+  "fetched_by": "library-fetch",
+  "drm": false
+}

@@ -51,6 +51,7 @@ DEFAULTS = {
     "manifest": "MANIFEST.yaml",
     "walk_max_entries": 200000,
     "walk_budget_s": 15,
+    "walk_total_s": 20,           # every walk of one verify together: the runtime stops its trigger after 30 s
     "cold_days_fast": 90,         # fast-tier item untouched this long -> propose a move to long-term
     "cold_days_long": 365,        # long-term item untouched this long -> propose archive
     "propose_min_mb": 50,         # long-term items smaller than this are not worth an archive proposal
@@ -439,7 +440,7 @@ def walk_stats(c, s, now_s=None):
     if not paths:
         return r
     r["exists"] = True
-    deadline = time.time() + float(s["walk_budget_s"])
+    deadline = min(time.time() + float(s["walk_budget_s"]), s.get("_walk_end", float("inf")))
     maxn = int(s["walk_max_entries"])
     excl = set(c.get("exclude") or [])
     n = 0
@@ -547,6 +548,7 @@ def do_map(s, cols, now_s=None, only=None):
 
 def do_verify(s, cols, now_s=None, only=None):
     now_s = now_s or time.time()
+    s = dict(s, _walk_end=time.time() + float(s["walk_total_s"]))
     scope = load_scope(s)
     out = []
     for c in select(cols, only):
@@ -855,6 +857,9 @@ def selftest():
             jr = [r for r in m["collections"] if r["id"] == "journal"][0]
             t("private collection still measured (stat)", jr["exists"] and jr["files"] == 2 and jr["size"] > 0)
             jc = [c for c in cols if c["id"] == "journal"][0]
+            late = {r["id"]: r for r in do_verify(dict(s, walk_total_s=-1), cols, now)["results"]}
+            t("a verify out of time says so, and still answers for every collection",
+              len(late) == len(cols) and any("budget" in i for i in late["notes"]["issues"]))
             t("private walk keeps no item name", walk_stats(jc, s, now)["items"] == {})
             t("non-private walk keeps item names", "2026-01-01.md" in walk_stats(cols[0], s, now)["items"])
             t("map row has all fields", set(("tier", "path", "module", "privacy", "backup", "writer", "size",

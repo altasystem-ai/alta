@@ -53,12 +53,11 @@
 // `gateway start` included) and the player follows there.
 
 import { forget as forgetModels } from "../checks/model.mjs";
-import { runInPty, runProgram } from "../../../server/exec/proc.mjs";
-import { pulled } from "../../../server/exec/model-pull.mjs";
-import { bin } from "../../../server/lib/bins.mjs";
+import { runInPty } from "../../../server/exec/proc.mjs";
+import { pullModel, pulled } from "../../../server/exec/model-pull.mjs";
 import { core } from "../../../server/lib/core.mjs";
 import { localModel } from "../../../server/lib/local-model.mjs";
-import { oc, why } from "../lib/oc.mjs";
+import { BUSY, oc, why } from "../lib/oc.mjs";
 import { openInTerminal, programPath, shown } from "../../../server/exec/terminal.mjs";
 import { PLATFORM } from "../../../server/lib/sandbox.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -93,9 +92,6 @@ export function commandsOf(provider, primary = false) {
 
 const name = manifest.title;
 
-/** Old place of the local model's rule (server/lib/local-model.mjs), kept for the callers that import it from here. */
-export { localModel };
-
 /**
  * The local bind: the model downloaded when missing, then (primary) OpenClaw's default model set to it. No terminal
  * needed.
@@ -111,7 +107,7 @@ async function bindLocal({ log, progress, signal, primary = false } = {}) {
   if (there === null) log?.(`Ollama does not answer yet: the part mind downloads ${model}`);
   else if (!there) {
     log?.(`ollama pull ${model}`);
-    const r = await runProgram(bin("ollama"), ["pull", model], { signal, timeoutMs: 3 * 60 * 60 * 1000, lines: "both", onLine: l => log?.(l, { program: "ollama" }) });
+    const r = await pullModel(model, { signal, log, onLine: l => log?.(l, { program: "ollama" }) });
     if (r.code !== 0) return { ok: false, opened: false, command, error: r.aborted ? "cancelled" : `ollama pull ${model} failed` };
   }
   if (!primary) { forgetModels(); return { ok: true, opened: false, way: "direct", command }; }
@@ -176,8 +172,6 @@ async function bindAntigravity({ log, progress, signal, primary = false } = {}) 
 /** Providers OpenClaw binds without asking anything: run by the server under a pseudo-terminal on a Mac. */
 export const QUIET = new Set(["claude"]);
 const LOGIN_MS = 120_000, GATEWAY_MS = 90_000;
-/** OpenClaw's words when its state is held by its own upkeep (a startup migration, Doctor, a schema lock). */
-export const BUSY = /schema lock held|offline maintenance|retry when it finishes|state database is busy|gateway state ownership/i;
 const BUSY_WAIT_MS = 20_000, BUSY_TRIES = 6;
 /** `gateway start` exits 2 while the Gateway is running but not ready yet (OpenClaw 2026.12 `still-starting`). */
 const STARTING = 2, STARTING_WORDS = /still starting|still-starting/i, SETTLE_TRIES = 5;

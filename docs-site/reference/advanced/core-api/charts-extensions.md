@@ -10,7 +10,7 @@ outline: [2,3]
 
 Extensions (alta-chart §3a, RFC 0007): the data a chart carries for an app, under that app's id. The protocol checks only the envelope (the id, a JSON object, its size, the folder of its files) and never reads what is inside: an app says what its extension holds on its own page and checks it with a validator it registers here, in code. An extension is data: nothing in it is run, and it never widens what the chart does on the machine (no executor, need, part, sign-in or online service is read from it; the risk and the locality are computed without it). A reader that does not know an extension leaves it out and says so; an install never fails because of one.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [The extension `alta.os` of a chart, 0.1: `extensions["alta.os"]`](/reference/advanced/specs/alta-os-extension-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [The extension `alta.os` of a chart, 0.1: `extensions["alta.os"]`](/reference/advanced/specs/alta-os-extension-0.1)
 
 ## Exports
 
@@ -36,14 +36,6 @@ The JSON of one extension, in bytes (chart.json itself stays at most 256 KB).
 
 ```ts
 const EXTENSION_MAX_BYTES = 128 * 1024
-```
-
-### `extensionFolder` <Badge type="info" text="const" />
-
-The folder a chart keeps an extension's files in: `extensions/<app id>/`.
-
-```ts
-const extensionFolder = (id: string) => …
 ```
 
 ### `ExtensionProblem` <Badge type="info" text="interface" />
@@ -123,14 +115,6 @@ The extensions a chart carries, as given (an empty object when it has none or th
 
 ```ts
 const extensionsOf = (c: unknown): Record<string, unknown> => …
-```
-
-### `unknownExtensions` <Badge type="info" text="function" />
-
-The ids of the extensions a chart carries that no validator here knows: a reader leaves them out and says so.
-
-```ts
-function unknownExtensions(c: unknown, known: readonly ExtensionValidator[] = registeredExtensions()): string[]
 ```
 
 ### `extensionProblems` <Badge type="info" text="function" />

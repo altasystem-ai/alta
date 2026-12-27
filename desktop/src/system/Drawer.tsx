@@ -6,12 +6,16 @@ export function Drawer({ label, crumb, title, lead, onClose, foot, children, nam
   label: string; crumb: string; title: string; lead?: React.ReactNode; onClose(): void; foot?: React.ReactNode; children: React.ReactNode; name: string;
 }) {
   const head = useRef<HTMLHeadingElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // Once, when it opens: the page behind is drawn again each time it reads the machine (a new `onClose` each time), and
+  // the focus never leaves a field being typed in.
   useEffect(() => {
     head.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); close.current(); } };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, []);
   return (
     <div className="sys-drawer-wrap" data-drawer={name}>
       <div className="sys-drawer-scrim" onClick={onClose} aria-hidden="true" />

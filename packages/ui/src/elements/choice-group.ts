@@ -34,7 +34,10 @@ export class AltaChoiceGroup extends AltaElement {
     const brief = this.brief;
     this.data("density", brief ? "brief" : null);
     // Brief: the recommended one is marked first, else the answer already given.
-    if (brief && this.marked === undefined) this.marked = this.value ?? choiceRows(this.choices, this.hostOf, undefined).find(r => r.choice.recommended && !r.off)?.choice.id;
+    // One an earlier answer has since ruled out is no longer marked.
+    const offered = brief ? choiceRows(this.choices, this.hostOf, undefined) : [];
+    const can = (id: string | undefined) => offered.some(r => r.choice.id === id && r.off !== "answer");
+    if (brief && !can(this.marked)) this.marked = can(this.value) ? this.value : offered.find(r => r.choice.recommended && !r.off)?.choice.id;
     const value = brief ? this.marked : this.picking ?? this.value;
     this.rows = choiceRows(this.choices, this.hostOf, value, locked);
     this.setState(groupState(value, { locked, picking: !!this.picking }));

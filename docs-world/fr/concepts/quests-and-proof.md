@@ -52,6 +52,6 @@ Parler à voix haute, accepter une fenêtre du système ou créer un compte sur 
 
 <NextSteps :items="[
   { title: 'Prouver une étape par la machine', text: 'La vérification qui termine une étape.', link: '/fr/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, une vérification et le oui du joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, ses champs et une vérification.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Quêtes quotidiennes et répétables', text: 'Une quête qui revient à heure fixe.', link: '/fr/guides/quests/daily-repeatable', kind: 'guide' },
 ]" />

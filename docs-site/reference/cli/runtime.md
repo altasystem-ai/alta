@@ -31,7 +31,7 @@ alta runtime list [--json] | new <id> | test <id> [--live] [--json]
 
 | Name | | Description |
 |---|---|---|
-| `list|new|test` | **required** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in runtimes/`<id>`/ of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with ALTA_SANDBOX=1, a temporary ALTA_USER_HOME and the fakes, its code too. |
+| `list\|new\|test` | **required** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in `runtimes/<id>/` of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with ALTA_SANDBOX=1, a temporary ALTA_USER_HOME and the fakes, its code too. |
 | `id` | *optional* | new, test: the adapter's id, 2 to 32 lower-case letters, digits and dashes. |
 
 </div>
@@ -77,17 +77,17 @@ alta runtime list
 ```text [Output]
 openclaw  OpenClaw · adapter 0.1.0 · runtime >=2026.11.0 · runs on the machine
   installed here: no (runtime-openclaw has no release on this machine)
-  native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local, transcription, phones, accounts
-  provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, inbox · browser: agent-chrome, vm-chromium, owner-chrome
-  repairs   service.restart, runtime.recover, channel.reconnect, signin.refresh, automation.rerun
+  native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local, transcription, voice, phones, accounts
+  provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, whatsapp, slack, discord, inbox · browser: agent-chrome, vm-chromium, owner-chrome
+  repairs   service.restart, runtime.recover, runtime.link, runtime.rollback, runtime.settings, channel.reconnect, signin.refresh, automation.rerun
 
-hermes  Hermes Agent · adapter 0.2.0 · runtime >=0.23.6 <0.24.0 · runs on the machine
+hermes  Hermes Agent · adapter 0.4.0 · runtime >=1.0.8 <1.1.0 · runs on the machine
   installed here: no (runtime-hermes has no release on this machine)
   native    agent.persistent, schedule, channel, browser, mcp, mind.choice, mind.local
-  assisted  agent.files, skills, permissions.tools
-  none      multi-agent, exec.allowlist, transcription, phones, accounts
-  provides  mind: claude, codex, local · channel: telegram · browser: agent-chrome, vm-chromium
-  repairs   service.restart, runtime.recover, automation.rerun
+  assisted  agent.files, skills, multi-agent, permissions.tools
+  none      exec.allowlist, transcription, voice, phones, accounts
+  provides  mind: claude, codex · channel: telegram · browser: agent-chrome, vm-chromium
+  repairs   service.restart, runtime.recover, automation.rerun, runtime.link
 
 2 runtimes in the registry
 ```
@@ -134,7 +134,7 @@ alta runtime new my-runtime
 ```text [Output]
 created runtimes/my-runtime/runtime.json, runtimes/my-runtime/adapter.mjs, runtimes/my-runtime/adapter.test.mjs, runtimes/my-runtime/runtime-my-runtime/chart.json
 next: fill runtime.json honestly (a capability it cannot enforce stays "none"), write detect, then each verb's plan first;
-      `alta runtime test my-runtime` runs the conformance charts; add the manifest to core/runtimes/registry.ts when it passes
+      `alta runtime test my-runtime` runs the conformance charts; when it passes, `npm run runtimes:gen` adds the adapter to the registry
 ```
 
 <p class="alta-api-caption">The skeleton is honest: every chart is blocked</p>
@@ -215,6 +215,7 @@ alta runtime list --json
         "mind.choice": "native",
         "mind.local": "native",
         "transcription": "native",
+        "voice": "native",
         "phones": "native",
         "accounts": "native"
       },
@@ -228,6 +229,9 @@ alta runtime list --json
         ],
         "channel": [
           "telegram",
+          "whatsapp",
+          "slack",
+          "discord",
           "inbox"
         ],
         "browser": [
@@ -239,6 +243,9 @@ alta runtime list --json
       "repairs": [
         "service.restart",
         "runtime.recover",
+        "runtime.link",
+        "runtime.rollback",
+        "runtime.settings",
         "channel.reconnect",
         "signin.refresh",
         "automation.rerun"
@@ -251,8 +258,8 @@ alta runtime list --json
         "en": "Hermes Agent",
         "fr": "Hermes Agent"
       },
-      "adapter": "0.2.0",
-      "runtime": ">=0.23.6 <0.24.0",
+      "adapter": "0.4.0",
+      "runtime": ">=1.0.8 <1.1.0",
       "chart": "runtime-hermes",
       "local": true,
       "hosts": {
@@ -274,20 +281,20 @@ alta runtime list --json
         "channel": "native",
         "browser": "native",
         "mcp": "native",
-        "multi-agent": "none",
+        "multi-agent": "assisted",
         "permissions.tools": "assisted",
         "exec.allowlist": "none",
         "mind.choice": "native",
         "mind.local": "native",
         "transcription": "none",
+        "voice": "none",
         "phones": "none",
         "accounts": "none"
       },
       "provides": {
         "mind": [
           "claude",
-          "codex",
-          "local"
+          "codex"
         ],
         "channel": [
           "telegram"
@@ -300,7 +307,8 @@ alta runtime list --json
       "repairs": [
         "service.restart",
         "runtime.recover",
-        "automation.rerun"
+        "automation.rerun",
+        "runtime.link"
       ],
       "installed": null
     }

@@ -26,6 +26,7 @@ export const NO_SITE = { browser: {} };
 export const BAD_SITE = { browser: { sites: ["https://mail.google.com/mail"] } };
 export const SITES = { browser: { sites: ["mail.google.com", "my.remarkable.com"] } };
 
+const ENGINE = "ai.altasystem.engine";
 const json = v => JSON.stringify(v, null, 2) + "\n";
 const ok = (r, where, code = 0) => { if (r.code !== code) throw new Error(`gen-browser: ${where} exited ${r.code}, not ${code}:\n${r.out}`); return r.out; };
 /** The parts of `alta template` the guide shows: the needs, the network lines and the sign-ins. */
@@ -45,8 +46,9 @@ export function generate() {
     ok(alta(["chart", "new", CHART, "--kind", "agent"], dir), "alta chart new");
     const file = join(dir, CHART, "chart.json");
     const base = JSON.parse(readFileSync(file, "utf8"));
-    // With sites, the chart needs them online: cloud (a browser alone keeps the skeleton's level).
-    const write = needs => writeFileSync(file, json({ ...base, ...(needs.browser.sites ? { locality: "cloud" } : {}), needs: { ...base.needs, ...needs } }));
+    // The core has no word for a browser: it is a need of the engine's extension.
+    const asking = needs => ({ requires: [ENGINE], extensions: { [ENGINE]: { needs } } });
+    const write = needs => writeFileSync(file, json({ ...base, ...asking(needs) }));
     const args = i => COMMANDS[i].split(" ").slice(1);
     const out = {};
 
@@ -56,7 +58,7 @@ export function generate() {
     out[".generated/browser/lint-bad-site.txt"] = ok(alta(args(1), dir), "lint (an address)", 1);
     write(SITES);
     out[".generated/browser/lint-ok.txt"] = ok(alta(args(2), dir), "lint (sites)");
-    out[".generated/browser/needs.json"] = json({ locality: "cloud", needs: { ...base.needs, ...SITES } });
+    out[".generated/browser/needs.json"] = json(asking(SITES));
     out[".generated/browser/template-mac.txt"] = sections(ok(alta(args(3), dir), "template"), ["needs", "network", "sign-ins"]);
     out[".generated/browser/template-hosted.txt"] = sections(ok(alta(args(4), dir), "template --host hosted"), ["needs", "sign-ins"]);
     return out;

@@ -80,7 +80,7 @@ alta rollback <chart> [<revision>] [--space <id>] [--project <id>] [--yes] [--re
 alta rollback morning-brief
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Go back to revision 1</p>
 
@@ -88,7 +88,7 @@ alta rollback morning-brief
 alta rollback morning-brief 1 --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 </template>
 </ToolTabs>

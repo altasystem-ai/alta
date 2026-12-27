@@ -132,7 +132,7 @@ A check never returns a value it read, never a secret, and never a file's conten
 - [Make a step that does it](/guides/quests/do-it-step): a check after an action.
 
 <NextSteps :items="[
-  { title: 'Make a step that does it', text: 'Ask, run after a yes, prove.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'Ask for what it needs, run it, prove it.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Check types', text: 'Every check, its fields.', link: 'https://docs.altasystem.ai/reference/standards/checks', kind: 'reference' },
   { title: 'One step per system', text: 'macOS, Linux, hosted.', link: '/guides/quests/per-os', kind: 'guide' },
 ]" />

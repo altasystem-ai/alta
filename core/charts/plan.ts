@@ -16,7 +16,7 @@
 
 import { requiredCharts, type RequiredChart } from "./requires";
 import type { FoundFacts, Host } from "../platform/platform";
-import { supports } from "../platform/platform";
+import { pick, REF_HOSTS, supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check } from "../steps/checks";
 import type { Text } from "../steps/text";
@@ -30,44 +30,63 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
+import { withAsked } from "./asked";
+import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, NEED_WHY, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
+import { RUNTIMES, runtimeById } from "../runtimes/registry";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { knowledgeLines, type Knowledge } from "./knowledge";
+import { personalizeLines } from "./personalize";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
-import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { holds, valueUsed, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { GUEST_VALUE, hostOf } from "../plugins/expand";
 import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 import { bundleChosen, bundleReady, isBundle } from "./bundle";
 
+/** The name in the runtime of an automation of a project instance (RFC 0047); a name that has its prefix already stays. */
+const projectKey = (space: string | undefined, project: string, key: string) => (key.includes("--") ? key : runtimeName(`${space ?? "default"}@${project}`, key));
 /** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
 const INSTANCE_CHECKS = ["chart", "need", "alta-mcp", "project", "project-kit"];
-/** A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its). */
+/** A check of a project instance: `space` and `project` on each check that reads the instance, the runtime name of the
+ *  automation an `automation` check reads (an `all`, each of its). */
 export function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K {
   if (!project || !k || typeof k !== "object") return k;
   const x = k as K & { of?: unknown; space?: unknown; project?: unknown };
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => projectCheck(space, project, c)) };
+  if (x.type === "automation" && typeof (x as { key?: unknown }).key === "string") return { ...x, key: projectKey(space, project, (x as unknown as { key: string }).key) };
   return INSTANCE_CHECKS.includes(String(x.type)) && x.project === undefined ? { ...x, space: space ?? "default", project } : k;
 }
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
 
-/** The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several. */
+/** The title of the step `ready-<n>`: what it does (check the chart), then which check it is when there are several. */
 export const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => of > 1
-  ? t(`${title.en}: proof ${n} of ${of}`, `${title.fr} : preuve ${n} sur ${of}`)
-  : t(`${title.en}: proven`, `${title.fr} : prouvé`);
+  ? t(`Check ${title.en} (${n} of ${of})`, `Vérifier ${title.fr} (${n} sur ${of})`)
+  : t(`Check ${title.en}`, `Vérifier ${title.fr}`);
 
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
+
+/**
+ * Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
+ * its own? Added alone it would install nothing (alta-chart-extensions-0.2 §1), so it is refused, with these words.
+ */
+export const notAlone = (c: unknown): boolean => {
+  const o = c as Partial<Chart> | null;
+  return o?.kind === "package" && (o.package as { type?: unknown } | undefined)?.type === "alta-module" && !(o.parts ?? []).length;
+};
+export const NOT_ALONE = t("A tool of other charts: it is installed with the charts that use it, never alone.", "Un outil d'autres charts : il s'installe avec les charts qui l'utilisent, jamais seul.");
 
 /** Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it). */
 export function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
   // A draft is listed and checked, an announced chart is listed: neither is installed (RFC 0019).
   if (c.status === "draft") return { ok: false, reason: "Draft", detail: "a draft" };
   if (c.status === "soon") return { ok: false, reason: "Soon", detail: "announced, not ready yet" };
+  if (notAlone(c)) return { ok: false, reason: "NotAlone", detail: NOT_ALONE.en };
   const s = supports(c.support as never, host);
   if (!s.ok) {
     const reason: ConditionReason = s.reason === "os" ? "OsNotListed" : s.reason === "arch" ? "ArchNotListed" : s.reason === "hosted" ? "HostedNo" : "NeedsMissing";
@@ -90,9 +109,13 @@ const INVERSE: Record<string, string> = { "workflow.install": "workflow.remove",
  * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
  */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2 {
+  if (typeof args.host === "string" && (p.do === "agent.create" || p.do === "agent.archive"))
+    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give it to the agent ${args.host}`, `Le donner à l'agent ${args.host}`) : t(`Take it back from the agent ${args.host}`, `Le reprendre à l'agent ${args.host}`);
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
+  // An automation its own step made is taken away with its instance, not turned off (RFC 0047).
+  if (undo && p.do === "automation.enable" && args.chart !== undefined) return t(`Remove: ${auto?.en ?? x}`, `Retirer : ${auto?.fr ?? auto?.en ?? x}`);
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
@@ -135,10 +158,12 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
     case "connector.connect":
       if (args.services === "search-console") return t("Allow Search Console on the Google account", "Autoriser la Search Console sur le compte Google");
       if (args.services === "search-console-analytics") return t("Allow Search Console and Analytics on the Google account", "Autoriser la Search Console et Analytics sur le compte Google");
+      if (args.services === "send") return t("Connect the Google account that sends the mail", "Brancher le compte Google qui envoie les mails");
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
+    case "flow.secret": return t(`Give the password or key: ${String(args.label ?? id)}`, `Donner le mot de passe ou la clé : ${String(args.label ?? id)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
-    case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
+    case "channel.pair-approve": return t(`Link the phone to the ${name(args.channel)} bot`, `Relier le téléphone au bot ${name(args.channel)}`);
     case "signin.cli": {
       // The tool's own words ("reMarkable" for rmapi), the program's name otherwise.
       const label = signinToolLabel(args.tool);
@@ -184,7 +209,8 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
 /** The label of a secret a step asks: a channel's tokens by their name in the service, else "Paste it here". */
 function secretLabel(exId: string, k: string, given: Record<string, unknown>): T2 {
   if (exId === "channel.connect" && given.channel === "slack") return k === "app_token" ? t("The app-level token (xapp-…)", "Le jeton d'app (xapp-…)") : t("The bot token (xoxb-…)", "Le jeton du bot (xoxb-…)");
-  if (exId === "channel.connect" && given.channel === "discord") return t("The bot token", "Le jeton du bot");
+  if (exId === "channel.connect" && (given.channel === "discord" || given.channel === "telegram")) return t("The bot token", "Le jeton du bot");
+  if (exId === "flow.secret") return t("The password or key", "Le mot de passe ou la clé");
   return t("Paste it here", "À coller ici");
 }
 
@@ -198,7 +224,23 @@ function secretHint(exId: string, k: string, given: Record<string, unknown>): T2
       "Où\u00a0: api.slack.com/apps, l'app, OAuth & Permissions (ou Install App), Bot User OAuth Token, une fois l'app installée par Install to Workspace.");
 }
 
-function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
+/** Where a channel's bot token is made, opened from its field: the screen alone says where to go and what to bring back. */
+const TOKEN_SOURCE: Record<string, NonNullable<Input["get"]>> = {
+  telegram: { url: "https://t.me/BotFather", how: t(
+    "In Telegram, BotFather makes the bot: send it /newbot, then a name, then a username ending in bot. Its answer holds the token, a line like 123456789:AA…",
+    "Dans Telegram, BotFather crée le bot : lui envoyer /newbot, puis un nom, puis un identifiant qui finit par bot. Sa réponse contient le jeton, une ligne comme 123456789:AA…") },
+  slack: { url: "https://api.slack.com/apps", how: t(
+    "Slack gives two tokens, in the settings of the app that talks for the agents.",
+    "Slack donne deux jetons, dans les réglages de l'app qui parle pour les agents.") },
+  discord: { url: "https://discord.com/developers/applications", how: t(
+    "In the Developer Portal: New Application, then Bot, with Message Content Intent on. Reset Token shows the token once.",
+    "Dans le Developer Portal : New Application, puis Bot, avec Message Content Intent activé. Reset Token affiche le jeton une seule fois.") },
+};
+/** How the pairing code is got, under its field. */
+const pairHint = (channel: unknown): T2 => { const n = (provider(String(channel))?.label as T2 | undefined)?.en ?? String(channel); return t(`Send any message to the bot in ${n}: it answers with this code.`, `Envoyer un message au bot dans ${n} : il répond avec ce code.`); };
+
+/** The fields an executor asks the owner for, the arguments given left out: a generated step's, or its card's `asks`. */
+export function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
   for (const [k, s] of Object.entries(spec) as [string, ParamSpec][]) {
@@ -207,11 +249,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     // A channel: WhatsApp is linked by a QR code (no token), only Slack has an app-level token beside its bot token.
     if (exId === "channel.connect" && ((k === "token" && given.channel === "whatsapp") || (k === "app_token" && given.channel !== "slack"))) continue;
     const kind = paramKind(s);
-    // connector.connect: the address is asked for a new connection; a service added to it (Search Console) uses the
-    // account already connected, so its address may be left empty.
+    // connector.connect: the address is asked for a new connection; a service added to it (Search Console, sending) uses
+    // the account already connected: its field shows only when the plan says none is (the card's `fill`).
     const addsService = exId === "connector.connect" && k === "email" && given.services !== undefined;
     const optional = (s as { required?: boolean }).required === false && !(exId === "connector.connect" && k === "email");
-    if (kind === "secret") { const hint = secretHint(exId, k, given); inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}) } as Input); }
+    if (kind === "secret") { const hint = secretHint(exId, k, given), get = exId === "channel.connect" && k === "token" ? TOKEN_SOURCE[String(given.channel)] : undefined; inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}), ...(get ? { get } : {}) } as Input); }
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
@@ -221,11 +263,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
       hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
         "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (kind === "email") inputs.push({ id: k, kind: "email", required: false, label: t("The account's address", "L'adresse du compte"),
-      hint: t("Left empty, the Google account already connected on this machine is used.",
-        "Laissée vide, le compte Google déjà branché sur cette machine est utilisé.") } as Input);
+      hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
+        "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
-      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
+      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu"), ...(exId === "channel.pair-approve" ? { hint: pairHint(given.channel) } : {}) } as Input);
     } else continue;
     args[k] = { input: k };
   }
@@ -269,11 +311,12 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
  * The check of a part's step: its first proof, and each other proof that names a need (`"need:<id>"` in its arguments,
  * resolved to the bound provider): `all { of }` when that makes more than one. A part that depends on a need says so
  * in a proof (`model { mind: "need:mind" }`): when the provider changes, its step is to do again even if its first proof
- * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
+ * (the engine's marker of an earlier apply) still holds. So is a proof `automations` (RFC 0078): what an update waits for is
+ * agreed to in the part's step, which is to do again until then. `raw`: the part's proofs as the chart writes them; `bound`:
  * resolves one with the release's bindings.
  */
 function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined, extra: Check[] = []): Check | undefined {
-  return allOf([...(raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
+  return allOf([...(raw ?? []).filter((k, i) => i === 0 || k?.type === "automations" || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
 }
 
 /**
@@ -298,6 +341,12 @@ export interface PlanOptions {
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
+  /** The chart is being added: its questions are asked, the owner has not agreed yet (alta-chart §14, "Before the
+   *  agreement"). The proofs of its consent, its answers and the charts it requires take the answers kept so far. */
+  adding?: boolean;
+  /** The questions are still to be answered: a value asked for one answer only (`values.<id>.when`) keeps its step, for a
+   *  page that asks them in a row; else it has one once that answer is given. */
+  asking?: boolean;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
@@ -342,6 +391,9 @@ export interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The parts of earlier revisions whose step `retire-<id>` has not ended well: what they made is still there, so the
+   *  removal takes it away too (a step `undo-<id>`). */
+  left?: ChartPart[];
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
@@ -369,6 +421,7 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
   embeddings: t("How it indexes its memory", "Comment il indexe sa mémoire"),
+  rerank: t("Who ranks what its memory finds", "Qui classe ce que sa mémoire trouve"),
   database: t("Where it keeps its data", "Où il garde ses données"),
   speech: t("The voice it reads aloud with", "La voix avec laquelle il lit à voix haute"),
   transcription: t("How it turns voice notes into text", "Comment il transforme les messages vocaux en texte"),
@@ -393,6 +446,7 @@ function providerLine(p: Provider, facts?: FoundFacts): T2 {
   const base = seen ? seen : p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
     : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
     : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`)
+    : p.kind === "rerank" ? t(`Its search results are ranked ${ph.en}`, `Ses résultats de recherche sont classés ${ph.fr}`)
     : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`)
     : p.kind === "speech" ? t(`Reads aloud ${ph.en}`, `Lit à voix haute ${ph.fr}`)
     : p.kind === "transcription" ? t(`Transcribes voice notes ${ph.en}`, `Transcrit les messages vocaux ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
@@ -423,14 +477,17 @@ export function needStep(chartId: string, b: Binding, words = true, all: Readonl
   // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
   // through a new revision (changePlan), never rewritten in place.
   // Those this machine is too small for come last: their `resources` grey them, with what is missing.
-  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
+  // So do the minds the machine's agent does not think with.
+  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? []), ...(b.notCarried ?? [])];
   const providers = ids.map(id => {
     const p = provider(id)!;
-    return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
+    return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(b.notCarried?.includes(id) ? { off: { why: t("Not with this agent.", "Pas avec cet agent.") } } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   // An optional need can be left unticked: "Not used" first while it is (recommended when asked), last once ticked.
   const choices = !b.optional ? providers : off ? [{ ...notUsed, ...(answered ? {} : { recommended: true }) }, ...providers] : [...providers, notUsed];
-  const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
+  // The chart's own sentence; with none, an optional need is not said to be needed.
+  const own = (all[b.need] as { why?: T2 } | undefined)?.why;
+  const why = own && own !== NEED_WHY[b.kind] ? own : b.optional ? t("Optional: the chart works without it.", "Facultatif : le chart fonctionne sans.") : NEED_WHY[b.kind];
   const chosen = provider(b.provider);
   const more = words && (b.candidates.length > 1 || b.optional);
   const hint = off && answered
@@ -524,6 +581,8 @@ export interface PlanConsent {
   knowledge: { en: string[]; fr: string[] };
   /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
   threads: { en: string[]; fr: string[] };
+  /** The conversation opened once it is installed (RFC 0056); empty when the chart declares none. */
+  personalize: { en: string[]; fr: string[] };
 }
 
 /** The consent lines of a chart's knowledge (alta-knowledge-0.1 §3), in the space it is installed in. */
@@ -543,7 +602,14 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // A sign-in whose executor does not run on this host's system is left out there, as a part is (alta-chart §5).
   const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
   // An optional sign-in is counted apart: it is offered, never asked.
-  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
+  // The same secret for two missions of the chart (one sign-in each, with its own `when`) is asked once.
+  // The one asked is the first that is required, else the first: a mission that cannot do without it says so.
+  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use))
+    .filter(([id, s], _i, all) => {
+      if (s.use !== "flow.secret") return true;
+      const same = all.filter(([, x]) => x.use === s.use && x.args?.name === s.args?.name);
+      return (same.find(([, x]) => x.optional !== true) ?? same[0])[0] === id;
+    });
   const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
@@ -575,11 +641,12 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const bound = bindingLines(bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
-  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
+  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto", chosen));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
   const know = knowledgeConsent(c, o);
+  const talk = personalizeLines(c), talkEn = talk.en.length ? `\n\n${talk.en.join("\n")}` : "", talkFr = talk.fr.length ? `\n\n${talk.fr.join("\n")}` : "";
   const knowEn = know.en.length ? `\n\n${know.en.join("\n")}` : "", knowFr = know.fr.length ? `\n\n${know.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${threads.textEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${threads.textFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${threads.textEn}${talkEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${threads.textFr}${talkFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -592,6 +659,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     mcp,
     knowledge: know,
     threads: threads.lines,
+    personalize: talk,
     repairs: fix,
   };
   return { ...consent, signins: held };
@@ -606,6 +674,7 @@ function consentThreads(c: Chart, o: PlanOptions) {
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   if (isBundle(chart)) return bundleConsent(chart, o);
+  chart = withAsked(chart);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
@@ -618,16 +687,49 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
 
 /** An agent of the instance that is the machine's main agent (RFC 0032): its create and archive say `main: true`. */
-function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>) {
-  if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
+function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>, chosen: Record<string, unknown>) {
+  if (!((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent))) return;
+  // A plugin installed alone goes to the agent its owner chose (alta-plugin-0.1 §8): `host`, its name in the runtime.
+  const host = hostOf(args.agent, chosen);
+  delete args.host;
+  if (host === "main") args.main = true; else args.host = host;
 }
 
-function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
+/** Whether the chart gives this automation to the machine's main agent: no part creates that agent, so the step makes it. */
+const automationOnMain = (c: Pick<Chart, "automations">, key: unknown): boolean => (c.automations ?? []).some(a => a?.key === key && a?.agent === "main");
+
+/** In a project instance: `<space>--<project>--<key>`, with the instance the step acts for (RFC 0047). */
+function spacedKey(o: Pick<PlanOptions, "space" | "project">, c: Pick<Chart, "id" | "automations">, d: string, args: Record<string, unknown>) {
+  const chart = c.id;
+  // The instance is the plan's to say, never the chart's own arguments.
+  if (d === "automation.enable" || d === "automation.disable") { delete args.chart; delete args.space; delete args.project; }
+  const { space, project } = o;
+  if (project && (d === "automation.enable" || d === "automation.disable") && typeof args.key === "string") {
+    Object.assign(args, { key: projectKey(space, project, args.key), chart, space: space ?? "default", project });
+    return;
+  }
+  if ((d === "automation.enable" || d === "automation.disable") && automationOnMain(c, args.key)) Object.assign(args, { chart, ...(space && space !== "default" ? { space } : {}) });
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
+}
+
+/**
+ * The step that gives an agent its place on a channel, and where to write to it, in words. The place has one name on the
+ * channel, the agent's in the owner's language (channel.topics): the hint gives that one, whatever language it is read in.
+ */
+function placeWords(a: { id: string; name?: unknown }, on: string, language?: unknown): { title: T2; hint: T2 } {
+  const name = a.name as string | { en?: string; fr?: string } | undefined;
+  const en = (typeof name === "string" ? name : name?.en) || a.id, fr = (typeof name === "string" ? name : name?.fr) || en;
+  const there = typeof language === "string" ? (/^fr/i.test(language) ? fr : en) : undefined;
+  const label = (provider(on)?.label ?? t(on, on)) as T2;
+  const [ten, tfr, where, ou] = on === "telegram" ? ["its own topic in the Telegram group", "son sujet dans le groupe Telegram", "in Telegram, in the group with the bot, topic", "dans Telegram, dans le groupe avec le bot, sujet"]
+    : on === "whatsapp" ? ["its own WhatsApp group", "son groupe WhatsApp", "in WhatsApp, in the community “Alta”, group", "dans WhatsApp, dans la communauté « Alta », groupe"]
+      : [`its own ${label.en} channel`, `son canal ${label.fr}`, `in ${label.en}, in the channel of`, `dans ${label.fr}, dans le canal de`];
+  return { title: t(`Give ${en} ${ten}`, `Donner à ${fr} ${tfr}`), hint: t(`To talk with ${en}: ${where} “${there ?? en}”.`, `Pour parler à ${fr} : ${ou} « ${there ?? fr} ».`) };
 }
 
 function installSteps(chart: Chart, o: PlanOptions) {
   if (isBundle(chart)) return bundleSteps(chart, o);
+  chart = withAsked(chart);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
@@ -687,9 +789,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
       const providers = [...new Set(named.map(m => resolveRefs({ m }, chosen).m).filter((w): w is string => typeof w === "string" && w !== "" && w !== "none"))];
       if (providers.length) args.minds = providers.join(","); else delete args.minds;
     }
-    mainArg(o.onMain, p.do, args);
+    mainArg(o.onMain, p.do, args, chosen);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
-    spacedKey(o.space, p.do, args);
+    spacedKey(o, c, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -703,11 +805,11 @@ function installSteps(chart: Chart, o: PlanOptions) {
       ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
-  // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
+  // A part of the chart: its first proof, those that name a need and what an update waits for; a generated part (bind, main): its proof.
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
   // project instance, each check that reads the instance names its space and project (RFC 0029 §3).
-  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k))) : k);
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k, chosen))) : k);
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
@@ -720,10 +822,12 @@ function installSteps(chart: Chart, o: PlanOptions) {
     for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group, again);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
     // A channel group of the space (RFC 0020 §8): its connection names the group.
-    // A group's people are allowed by the group step (the sender of its /start), never by a DM pairing code: no pairing.
+    // A group's people are allowed by the group step (the person paired on the bot), never by a DM pairing code: no pairing.
     if (group && s.use === "channel.pair-approve") return;
     const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
     if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
+    // The secret of a flow is kept for the flows of its space.
+    if (s.use === "flow.secret" && o.space && o.space !== "default") args.space = o.space;
     const asked = askedInputs(s.use, args);
     const before = owner;
     // A sign-in of the chart's own comes with itself; a provider's, with the need it is bound for.
@@ -749,7 +853,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = before;
   };
   // The group of the space a channel need goes to (RFC 0020 §8), routed to the instance's agent: the group the owner
-  // created and sent /start in, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
+  // created and added the bot to, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
   const placeGroup = (n: string, prov: string, group: string) => {
     // A provider whose groups a runtime routes (the executor's `channel`); `inbox` has no group to connect.
     if (prov !== "telegram") return;
@@ -762,8 +866,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     push({
       id: `need-${n}-group`, kind: "action",
       title: t(`Give ${nm} a topic in the Telegram group`, `Donner à ${nm} un sujet dans le groupe Telegram`),
-      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”, then send /start in the group. Alta finds the group by itself; a group already found is used again.",
-        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets », puis envoyer /start dans le groupe. Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
+      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”. Alta finds the group by itself; a group already found is used again.",
+        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets ». Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
       run: { do: "channel.group", args: { channel: prov, group: g, agent: ag, topic: "new", name: nm.slice(0, 64) } },
       check: { type: "channel", id: prov, group: g, agent: ag } as Check,
     } as Step);
@@ -802,6 +906,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const placeValue = (id: string, seen: string[] = []) => {
     const v = values[id];
     if (!v || placed.has(`value-${id}`) || seen.includes(id)) return;
+    if (v.when) { placeValue(v.when.value, [...seen, id]); if (!o.asking && !valueUsed(v, chosen)) return; }
     // The value it can be made from is asked first: once that one is answered, this one has its answer (RFC 0018).
     for (const f of fromsOf(v)) { const x = valueSource(f); if (x !== undefined) placeValue(x, [...seen, id]); }
     owner = `value:${id}`;
@@ -813,6 +918,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
+  // Which agent gets a plugin installed alone is asked first: its servers are registered for that agent.
+  if (Object.hasOwn(values, GUEST_VALUE)) placeValue(GUEST_VALUE);
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
   for (const r of requiredCharts(c, chosen)) if (r.when) { placeValue(r.when.value); owner = "consent"; requireChart(r); }
   for (const p of applied) {
@@ -826,6 +933,19 @@ function installSteps(chart: Chart, o: PlanOptions) {
   for (const n of Object.keys(needsOf(chart))) placeNeed(n);
   for (const id of Object.keys(values)) placeValue(id);
   for (const [id] of signins) placeSignin(id);
+  // An agent somebody talks with (its channel need asks for `reply`) gets a place of its own on that channel, once it is
+  // there: without one, what is written on the channel goes to the main agent (RFC 0087). Offered, never waited for.
+  const places = (o.runtime ? runtimeById(o.runtime) : RUNTIMES[0])?.places ?? [];
+  for (const a of chart.agents ?? []) {
+    const n = typeof a.channel === "string" ? /^need:(.+)$/.exec(a.channel)?.[1] : undefined, on = n !== undefined ? bindings[n]?.provider : undefined;
+    if (!n || !on || !places.includes(on) || o.talk?.[n] || o.onMain?.includes(a.id) || !needsOf(chart)[n]?.features?.includes("reply")) continue;
+    if (!applied.some(p => p.do === "agent.create" && p.args?.agent === a.id)) continue;
+    const ag = o.space && o.space !== "default" ? runtimeName(o.space, a.id) : a.id;
+    owner = `need:${n}`;
+    push({ id: `place-${a.id}`, kind: "action", optional: true, ...placeWords(a, on, o.sources?.owner?.language),
+      run: on === "telegram" || on === "whatsapp" ? { do: "channel.topics", args: { channel: on, ...(on === "whatsapp" ? { agents: ag } : {}) } } : { do: "channel.rooms", args: { channel: on } },
+      check: { type: "channel", id: on, agent: ag } as Check } as Step);
+  }
   // The channel's default destination (RFC 0041): after every part.
   for (const n of Object.keys(bindings)) {
     const bp = expanded.get(bindPartId(n));
@@ -841,8 +961,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const args = { ...(p.args as Record<string, unknown> ?? {}) };
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
-    mainArg(o.onMain, inv, args);
-    spacedKey(o.space, inv, args);
+    mainArg(o.onMain, inv, args, chosen);
+    spacedKey(o, c, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
 
@@ -860,13 +980,16 @@ function installSteps(chart: Chart, o: PlanOptions) {
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
 export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
-  const { c, chosen, title, steps } = installSteps(chart, o);
+  const { c, chosen, title, steps: planned } = installSteps(chart, o);
+  const ofRelease = (s: Step) => s.check?.type === "chart" && (s.id === "consent" || /^(value|need|requires|member)-/.test(s.id));
+  const steps = o.adding ? planned.map(s => (ofRelease(s) ? { ...s, check: { ...s.check, adding: true } as Check } : s)) : planned;
 
   // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
   // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).
   const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.project ? { space: o.space ?? "default", project: o.project } : o.space && o.space !== "default" ? { space: o.space } : {}) });
   const undo: Step[] = [];
-  for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
+  const parts = partOrder(c, chosen, o.host), ids = new Set(parts.map(p => p.id));
+  for (const p of [...(o.left ?? []).filter(p => !ids.has(p.id)), ...parts].reverse()) {
     const inv = INVERSE[p.do];
     if (!inv || p.undo === "none") continue;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
@@ -874,8 +997,8 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
-    mainArg(o.onMain, inv, args);
-    spacedKey(o.space, inv, args);
+    mainArg(o.onMain, inv, args, chosen);
+    spacedKey(o, c, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
@@ -888,12 +1011,22 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
       `Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives, dans ${o.archive}/, avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.`)
     : t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
       "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.");
+  // A part with no inverse leaves on the machine what it made: the removal says which (a need's own connection aside: it
+  // is the machine's, other charts use it).
+  const kept = partOrder(c, chosen, o.host).filter(p => p.do !== "runtime.bind" && (!INVERSE[p.do] || p.undo === "none"))
+    .map(p => (p.title as T2 | undefined) ?? (p.do === "project.kit" ? partTitle(p, (p.args ?? {}) as Record<string, unknown>) : t(p.id, p.id)));
+  const stays = t(kept.length ? ` Stays on this machine as it was set: ${kept.map(k => k.en).join(", ")}.` : "",
+    kept.length ? ` Reste sur cette machine tel que réglé : ${kept.map(k => k.fr ?? k.en).join(", ")}.` : "");
+  // A secret stays in its file: another chart of the space may use the same one.
+  const given = [...new Set(Object.values(c.signins ?? {}).filter(s => s.use === "flow.secret" && holds(s.when, chosen)).map(s => String(s.args?.name)))].join(", ");
+  const left = t(given ? ` The passwords and keys given for its flows stay on this machine, in the secrets file of the flows of this space (${given}): remove their lines there when nothing else uses them.` : "",
+    given ? ` Les mots de passe et clés donnés pour ses flows restent sur cette machine, dans le fichier de secrets des flows de cet espace (${given}) : y retirer leurs lignes quand rien d'autre ne s'en sert.` : "");
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Uninstall ${title.en}`, `Désinstaller ${title.fr}`),
-      summary,
+      summary: t(summary.en + stays.en + left.en, summary.fr + stays.fr + left.fr),
       steps: undo,
     },
     ...(o.rollback ? { rollback: {
@@ -932,8 +1065,8 @@ export function planProblems(plan: InstallPlan): string[] {
   return p;
 }
 
-/** A step of the plan of a provider change: `again` when the current revision has it with another run or proof. */
-export interface ChangeStep { id: string; title: T2; again: boolean }
+/** A step of the plan of a provider change: what it runs, `again` when the current revision has it with another run or proof. */
+export interface ChangeStep { id: string; title: T2; again: boolean; run: { do: string; args: Record<string, unknown> } }
 /**
  * The plan of a new revision that binds a need to another provider after the release is Ready (alta-chart §14, "A
  * provider changed after Ready"): the same version, files and values, other bindings. `line`: the consent line of the
@@ -948,8 +1081,10 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   const same = (st: Step) => canonicalJson({ run: st.run ?? null, check: st.check ?? null });
   const before = new Map(installSteps(chart, o).steps.map(st => [st.id, same(st)]));
   const after = installSteps(chart, { ...o, bindings: next });
-  const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
-    .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
+  const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st)).flatMap(st => {
+    const run = pick(st.run, (o.host ?? REF_HOSTS.local).os);
+    return run ? [{ id: st.id, title: st.title as T2, again: before.has(st.id), run: { do: run.do, args: { ...run.args } } }] : [];
+  });
   const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const services = (b: Record<string, Binding>) => servicesFor(chart, withBindings(withDefaults(chart.values as never, given), b));
   const was = services(o.bindings), now = services(next);
@@ -965,7 +1100,7 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
 
 // ---- a bundle (RFC 0037): one consent for the members it installs, then one step per member, then its ready proofs.
 
-const RISK_ORDER = ["low", "medium", "high"] as const;
+const RISK_ORDER = ["low", "medium", "high", "critical"] as const;
 const uniq = (xs: string[]) => [...new Set(xs)];
 
 /**
@@ -993,7 +1128,7 @@ export function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   const reasons = all.flatMap(c => c.risk.reasons).filter((r, i, xs) => xs.findIndex(y => y.rule === r.rule && y.en === r.en) === i);
   const risk: Risk = { level, reasons };
   const join = (pick: (c: PlanConsent) => { en: string[]; fr: string[] }) => ({ en: uniq(all.flatMap(c => pick(c).en)), fr: uniq(all.flatMap(c => pick(c).fr)) });
-  const needLines = join(c => c.needLines), online = join(c => c.online), repairs = join(c => c.repairs), mcp = join(c => c.mcp), knowledge = join(c => c.knowledge), threads = join(c => c.threads);
+  const needLines = join(c => c.needLines), online = join(c => c.online), repairs = join(c => c.repairs), mcp = join(c => c.mcp), knowledge = join(c => c.knowledge), threads = join(c => c.threads), talk = join(c => c.personalize);
   const rl = riskLines(risk);
   const para = (xs: string[]) => (xs.length ? `\n\n${xs.join("\n")}` : "");
   const left = chosen.length < bundleChosen(chart).length || (chart.requires?.charts ?? []).length > chosen.length
@@ -1001,10 +1136,10 @@ export function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
     : { en: "", fr: "" };
   return {
     title: t("What this asks for", "Ce que ça demande") as T2,
-    text: t(`${title.en} installs ${count(chosen.length, "chart", "charts")}, each as its own instance of this space:\n${asks.en.map(x => `- ${x}`).join("\n")}${left.en}\n\nEach change shows its own card before it runs.${para(needLines.en)}${all.length ? `\n\n${rl.en.join("\n")}` : ""}${para(mcp.en)}${para(knowledge.en)}${para(threads.en)}${para(online.en)}${para(repairs.en)}`,
-      `« ${title.fr} » installe ${count(chosen.length, "chart", "charts")}, chacun comme sa propre instance de cet espace :\n${asks.fr.map(x => `- ${x}`).join("\n")}${left.fr}\n\nChaque changement montre sa propre carte avant de tourner.${para(needLines.fr)}${all.length ? `\n\n${rl.fr.join("\n")}` : ""}${para(mcp.fr)}${para(knowledge.fr)}${para(threads.fr)}${para(online.fr)}${para(repairs.fr)}`) as T2,
+    text: t(`${title.en} installs ${count(chosen.length, "chart", "charts")}, each as its own instance of this space:\n${asks.en.map(x => `- ${x}`).join("\n")}${left.en}\n\nEach change shows its own card before it runs.${para(needLines.en)}${all.length ? `\n\n${rl.en.join("\n")}` : ""}${para(mcp.en)}${para(knowledge.en)}${para(threads.en)}${para(talk.en)}${para(online.en)}${para(repairs.en)}`,
+      `« ${title.fr} » installe ${count(chosen.length, "chart", "charts")}, chacun comme sa propre instance de cet espace :\n${asks.fr.map(x => `- ${x}`).join("\n")}${left.fr}\n\nChaque changement montre sa propre carte avant de tourner.${para(needLines.fr)}${all.length ? `\n\n${rl.fr.join("\n")}` : ""}${para(mcp.fr)}${para(knowledge.fr)}${para(threads.fr)}${para(talk.fr)}${para(online.fr)}${para(repairs.fr)}`) as T2,
     asks, risk, needs: all.flatMap(c => c.needs).filter((n, i, xs) => xs.findIndex(y => y.need === n.need && y.provider === n.provider) === i),
-    needLines, online, mcp, knowledge, threads, repairs,
+    needLines, online, mcp, knowledge, threads, personalize: talk, repairs,
   };
 }
 

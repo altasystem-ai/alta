@@ -1,5 +1,5 @@
-// sha256 (FIPS 180-4), synchronous and pure: the digest of a pack (packages/sdk/src/pack.ts) and the runtime name of
-// an instance's Alta server (core/spaces/spaces.ts). No library, no disk: it runs in a page as in node.
+// sha256 (FIPS 180-4), synchronous and pure: the digest of a pack (packages/sdk/src/pack.ts), the runtime name of an
+// instance's Alta server (core/spaces/spaces.ts) and the seal of what the owner confirmed (core/knowledge/seal.ts). No library, no disk: it runs in a page as in node.
 
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
@@ -10,9 +10,8 @@ const K = new Uint32Array([
   0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-/** The sha256 of bytes (or of a string, as UTF-8), in lower-case hex. */
-export function sha256(input: Uint8Array | string): string {
-  const data = typeof input === "string" ? new TextEncoder().encode(input) : input;
+/** The sha256 of bytes: its 32 bytes. */
+export function sha256Bytes(data: Uint8Array): Uint8Array {
   const bitLen = data.length * 8;
   const padded = new Uint8Array(((data.length + 9 + 63) >> 6) << 6);
   padded.set(data);
@@ -38,5 +37,11 @@ export function sha256(input: Uint8Array | string): string {
     }
     h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
   }
-  return Array.from(h, x => x.toString(16).padStart(8, "0")).join("");
+  const out = new Uint8Array(32), ov = new DataView(out.buffer);
+  h.forEach((x, i) => ov.setUint32(i * 4, x));
+  return out;
 }
+
+/** The sha256 of bytes (or of a string, as UTF-8), in lower-case hex. */
+export const sha256 = (input: Uint8Array | string): string =>
+  Array.from(sha256Bytes(typeof input === "string" ? new TextEncoder().encode(input) : input), x => x.toString(16).padStart(2, "0")).join("");

@@ -33,8 +33,8 @@ alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 1d|7d|3
 
 | Nom | | Description |
 |---|---|---|
-| `list|give|revoke|pause|resume` | **requis** | list: each agreement, its space, its limits, how many times it answered in its window, when it ends, and whether the flow changed since (void). give: answer yes from now on to one review the flow's author marked agreeable (the server checks the flow as it is now). revoke: take one back. pause and resume: stop them all at once, or let them answer again. |
-| `space/chart` | *facultatif* | give: the instance, `<space>`/`<chart>` (machine/`<chart>` for the machine scope). |
+| `list\|give\|revoke\|pause\|resume` | **requis** | list: each agreement, its space, its limits, how many times it answered in its window, when it ends, and whether the flow changed since (void). give: answer yes from now on to one review the flow's author marked agreeable (the server checks the flow as it is now). revoke: take one back. pause and resume: stop them all at once, or let them answer again. |
+| `space/chart` | *facultatif* | give: the instance, `<space>/<chart>` (`machine/<chart>` for the machine scope). |
 | `flow` | *facultatif* | give: the flow's id. |
 | `step` | *facultatif* | give: the review's step id. |
 | `id` | *facultatif* | revoke: the agreement's id (alta agreements list). |
@@ -82,7 +82,7 @@ alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 1d|7d|3
 alta agreements list
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine et affiche ce qu'il répond.</p>
 
 <p class="alta-api-caption">Let the review of drafts go, three times a week, until the end of January</p>
 
@@ -90,7 +90,7 @@ alta agreements list
 alta agreements give acme/social-posts weekly-posts review-drafts --uses 3 --per 7d --until 2027-01-31
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine et affiche ce qu'il répond.</p>
 
 <p class="alta-api-caption">Stop them all</p>
 
@@ -98,7 +98,7 @@ alta agreements give acme/social-posts weekly-posts review-drafts --uses 3 --per
 alta agreements pause
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine et affiche ce qu'il répond.</p>
 
 </template>
 </ToolTabs>

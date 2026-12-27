@@ -30,8 +30,8 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-group` | `row` | `connected`, `available` |
 | `data-status` | `row` | `connected`, `available`, `soon` |
 | `data-id` | `row` | libre |
-| `data-dir` | `legend-dir` | `talk`, `read`, `send` |
-| `data-dir` | `dir` | `talk`, `read`, `send` |
+| `data-dir` | `legend-dir` | `read`, `send` |
+| `data-dir` | `dir` | `read`, `send` |
 | `data-used` | `dir` | présent ou absent |
 | `data-health` | `state-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-do` | `row-action` | `step`, `open`, `add` |

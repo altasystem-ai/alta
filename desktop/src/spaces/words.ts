@@ -1,6 +1,6 @@
 // The words of one part of the pages of spaces, in English and French with the same keys (the impersonal register:
 // nobody is addressed, French instructions in the infinitive). Each part keeps its own file of words (strings.ts,
-// strings-knowledge.ts, strings-decisions.ts, strings-threads.ts, strings-instance.ts, strings-add.ts), each made
+// strings-knowledge.ts, strings-decisions.ts, strings-instance.ts, strings-add.ts), each made
 // with `wordsOf`, so that parts written apart never edit one another's words. desktop/tests/spaces.test.ts checks
 // every file: the same keys in both languages, and words that address nobody.
 import type { Lang } from "../i18n/strings";

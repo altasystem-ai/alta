@@ -1,7 +1,7 @@
 # Signing in to a site in a hosted world: the live view of the agent's browser
 
 Status: **design note, not built.** Nothing in `cloud/`, `server/` or `client/` implements it yet. It is the sign-in
-step of the provider `vm-chromium` of a browser need (`docs/standards/alta-chart-0.1.md` §4a, "A browser and its
+step of the provider `vm-chromium` of a browser need (`docs/standards/alta-chart-extensions-0.2.md` §4a, "A browser and its
 sites"): one step per site, "Sign in to mail.google.com in your agent's browser, shown live in a game window".
 
 ## What the owner sees

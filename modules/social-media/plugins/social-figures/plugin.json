@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "social-figures",
+  "version": "1.0.0",
+  "description": "Reads the figures of a company's videos and says what their hooks teach.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "performance": {
+          "title": {
+            "en": "The figures of the videos and their hooks",
+            "fr": "Les chiffres des vidéos et leurs accroches"
+          }
+        }
+      }
+    }
+  }
+}

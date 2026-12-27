@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  clientOver, createJourneyStore, heldAccount, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
+  clientOver, accountsKept, createJourneyStore, heldAccount, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
   type GameAnswer, type JourneyS, type SaveAnswer, type Transport,
 } from "../packages/ui-core/src/index";
 import { checkKey } from "../core/quests/standard";
@@ -39,7 +39,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("nothing done: the chart's consent is current, the film is not there; the generated steps carry the guide's words", () => {
     const v = journey(GUIDE, answer(), {});
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
-      "wake/consent", "wake/part-base", "wake/value-agent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
+      "wake/consent", "wake/value-agent", "wake/part-base", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
       "wake/part-mind", "wake/value-name", "wake/part-main", ...SETTLE.map(x => `settle/${x}`),
       "voice/consent", "voice/part-model", "voice/part-connect",
     ]);
@@ -56,7 +56,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("a need picked brings its provider's steps (the server renders them), checks that pass are done, the current step moves on", () => {
     const checks = { ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "codex" } }), {});
-    expect(ids(v, "done")).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind"]);
+    expect(ids(v, "done")).toEqual(["consent", "value-agent", "part-base", "part-machine", "need-mind"]);
     expect(v.current?.step).toBe("signin-need-codex");
     expect(v.current?.kind).toBe("signin");
     expect(v.steps.map(s => s.step)).not.toContain("signin-need-claude");
@@ -65,7 +65,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama", database: "postgres-own" } }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
+      ...WAKE_DONE, ...pass({ type: "all", of: [{ type: "part", id: "memory", inputs: { embeddings: "ollama", rerank: "memory-order", database: "postgres-own" } }, { type: "memory", provider: "ollama" }] }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "all", of: [{ type: "part", id: "agents", inputs: { channel: "inbox" } }, { type: "automations", state: "allowed" }] }),
       ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
@@ -150,7 +150,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     const checks = { ...CONSENT, ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "claude" } }), {});
     const steps = journeyChainSteps(v, "wake", "fr");
-    expect(steps.map(s => s.id)).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
+    expect(steps.map(s => s.id)).toEqual(["consent", "value-agent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
     expect(steps.find(s => s.id === "consent")).toMatchObject({ kind: "consent", done: true, proof: "machine", release: { chart: OS, consent: true } });
     expect(steps.find(s => s.id === "need-mind")).toMatchObject({ kind: "value", done: true, value: "Un abonnement Claude", answer: "claude", proof: "machine", release: { chart: OS, need: "mind" }, change: true });
     expect(steps.find(s => s.id === "value-name")).toMatchObject({ kind: "value", release: { chart: OS, value: "name" }, title: { en: "Name your assistant" } });
@@ -158,7 +158,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
 });
 
-/** A fake server: GET /api/game and /api/save, POST /api/save, the runs routes. */
+/** A fake server: GET /api/game and /api/save, POST /api/save/changes, the runs routes. */
 function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   const state = { game, save };
@@ -167,7 +167,7 @@ function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
     calls.push({ method: init.method, path, body });
     if (path.startsWith("/api/game")) return { status: 200, json: state.game };
     if (path === "/api/save" && init.method === "GET") return { status: 200, json: state.save };
-    if (path === "/api/save") { state.save = body; return { status: 200, json: { ok: true } }; }
+    if (path === "/api/save/changes") { state.save = { ...state.save, answers: { ...state.save.answers, ...body.answers }, ...(body.seen ? { seen: { ...state.save.seen, ...body.seen } } : {}) }; return { status: 200, json: { ok: true } }; }
     if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "agent.render-main", card: {}, saves: { "wake.name": "Ada" } } };
     if (path === "/api/runs/run") return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     if (path.startsWith("/api/runs/")) return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
@@ -182,7 +182,7 @@ describe("proving from GET /api/game?fresh=1", () => {
   it("pass, fail, unverifiable, as the quest standard evaluates the step", async () => {
     const s = fakeServer(answer(pass({ type: "bin", name: "python3.13" })));
     expect(await proveFromGame(s.client, { quest: "core.wake", step: "part-base" })).toBe("pass");
-    expect(s.calls[0].path).toBe("/api/game?fresh=1");
+    expect(s.calls[0].path).toBe("/api/game?fresh=1&quest=core.wake");
     expect(await proveFromGame(s.client, { quest: "core.wake", step: "part-machine" })).toBe("fail");
     expect(await proveFromGame(s.client, { executor: "setup.base" })).toBe("unverifiable");
   });
@@ -274,30 +274,31 @@ describe("the journey store", () => {
   });
   it("a need the guide does not show gets the chart's recommended answer once its quest is open, sent once", async () => {
     // examples/journey/onboarding.json shows need:embeddings, value:memory, part:memory, value:display-name and part:agents
-    // of core.settle, not need:channel nor need:database (Alta's own Postgres).
+    // of core.settle, not need:rerank (the memory's own order), need:channel nor need:database (Alta's own Postgres).
     const closed = journey(GUIDE, answer(), {});
     expect(closed.binds).toEqual([]);   // core.settle is locked until core.wake is over: no release to answer yet
     const open = journey(GUIDE, answer(WAKE_DONE), {});
     expect(open.steps.map(x => x.step)).not.toContain("need-channel");
-    expect(open.binds).toEqual([{ chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
+    expect(open.binds).toEqual([{ chart: OS, need: "rerank", provider: "memory-order" }, { chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
     const s = fakeServer(answer(WAKE_DONE));
     const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
     const sent = s.calls.filter(c => c.path === "/api/charts/answer");
     expect(sent).toEqual([
+      { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "rerank", provider: "memory-order" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "database", provider: "postgres-own" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "inbox" } },
     ]);
     store.send({ type: "refresh" });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);
-    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(2);
+    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(3);
     store.stop();
   });
   it("a chart the interface ships: no consent step, its release written right before the first step started", async () => {
     const shipped = [OS, "local-transcription"];
     const v = journey(GUIDE, answer(), {}, { shipped });
     expect(v.steps.map(x => x.step)).not.toContain("consent");
-    expect([v.current?.step, v.total, v.agree]).toEqual(["part-base", 16, []]);
+    expect([v.current?.step, v.total, v.agree]).toEqual(["value-agent", 16, []]);
     expect(v.steps.find(x => x.step === "part-memory")?.after).toEqual([expect.objectContaining({ en: expect.not.stringContaining("asks for") })]);
     // Another chart's consent stays: only those named in code are left out.
     expect(journey(GUIDE, answer(), {}, { shipped: ["other"] }).current?.step).toBe("consent");
@@ -343,7 +344,7 @@ describe("an account found connected is confirmed, for every chart (JourneyOptio
   const served = (checks: Record<string, unknown>): GameAnswer => ({ game: { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: "core", version: "1", title: { en: "C" }, acts: [{ id: 0, title: { en: "A" } }], skills: [], quests: [{ id: "brief.install", uid: "core.brief.install", act: 0, title: { en: "Q" }, reward: { xp: 1 }, steps }] }] }, checks, proven: {}, host: local }) as never;
   const PAIRED = pass({ type: "signin", tool: "rmapi" }), READY = pass({ type: "module", id: "brief" });
   const store = (checks: Record<string, unknown>, confirm = true) => createJourneyStore({
-    client: { game: async () => served(checks), save: async () => ({ answers: {} }), storeSave: async () => ({ ok: true }) } as never, onboarding: QUEST.onboarding, confirm,
+    client: { game: async () => served(checks), save: async () => ({ answers: {} }), changeSave: async () => ({ ok: true }) } as never, onboarding: QUEST.onboarding, confirm,
   });
   const loaded = async (s: ReturnType<typeof store>) => { s.subscribe(() => {}); for (let i = 0; i < 50 && !s.get().view; i++) await new Promise(r => setTimeout(r, 5)); return s; };
   const of = (s: ReturnType<typeof store>) => s.get().view!.steps.map(x => [x.step, x.state, !!x.held]);
@@ -355,6 +356,15 @@ describe("an account found connected is confirmed, for every chart (JourneyOptio
     expect(journeyChainSteps(s.get().view!, "brief", "en")[0].held).toBeTruthy();
     s.send({ type: "confirm", step: "brief/signin-remarkable" });
     expect(of(s)[0]).toEqual(["signin-remarkable", "done", false]);
+    s.stop();
+  });
+  it("a setting changed in a chart already added: the account it already uses is not asked about again", async () => {
+    const client = { game: async () => served(PAIRED), save: async () => ({ answers: {} }), changeSave: async () => ({ ok: true }) } as never;
+    expect(await accountsKept({ game: async () => served({}), save: async () => ({}) } as never, QUEST.onboarding, [])).toEqual([]);
+    const kept = await accountsKept(client, QUEST.onboarding, []);
+    expect(kept).toEqual(["brief/signin-remarkable"]);
+    const s = await loaded(createJourneyStore({ client, onboarding: QUEST.onboarding, confirm: true, kept }));
+    expect(of(s)).toEqual([["signin-remarkable", "done", false], ["part-install", "current", false]]);
     s.stop();
   });
   it("asks nothing in an install already finished, nor when the account is not there", async () => {

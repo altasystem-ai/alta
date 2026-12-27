@@ -188,7 +188,7 @@ chart that uses `tier` or `gemini` sets `requires.alta` to this version.
 
 `core/charts/needs.ts` (`MIND_TIERS`, `tier`, `tiers`, the row `gemini`, the tier's words), `core/runs/signin.ts`
 (the tool `gemini`), `core/charts/bindings.ts` (`primary` on a system chart's bind part and its proof), the SDK's rule,
-fix and errors anchor, the JSON schema, `docs/standards/alta-chart-0.1.md` §4a and §9,
+fix and errors anchor, the JSON schema, `docs/standards/alta-chart-extensions-0.2.md` §4a and §9,
 `docs/standards/alta-runtime-0.1.md` §3; `server/runtimes/render-input.mjs` (section 5); the OpenClaw adapter's
 `exec/mind-bind.mjs` and `checks/model.mjs`; the program `engine/scripts/brain/alta-mind-key` and its fake. The chart
 `modules/cto` is the example: a technical lead whose mind need asks for the tier `strong`; `tests/rfc-0028.test.ts`

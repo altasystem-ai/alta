@@ -2,7 +2,7 @@
   "$comment": "A video kept by the owner goes out on the accounts the owner keeps, each from the phone that holds it. The agent writes the captions; a script lays them out; the owner picks the accounts (the publish decision: video, captions, accounts, hour); a script holds the cadence and waits for the hour; then, per account, the engine puts the video in the phone's gallery and the agent posts it in the network's app, typing only the caption the owner read, then finds the post's link. The agent drives one phone at a time: a step whose agent or phone is already lent waits for a retry.",
   "schema": "alta.flow/0.1",
   "id": "post",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": {
     "en": "Publish a video",
     "fr": "Publier une vidéo"

@@ -13,7 +13,7 @@ import { RULES } from "../packages/sdk/src/rules";
 
 const T = (en: string, fr = en) => ({ en, fr });
 const BUNDLE = {
-  schema: "alta.chart/0.1", id: "sales-team-pack", version: "0.1.0", kind: "bundle",
+  schema: "alta.chart/engine", id: "sales-team-pack", version: "0.1.0", kind: "bundle",
   title: T("Sales team", "Équipe commerciale"), summary: T("A sales team in one install.", "Une équipe commerciale en une installation."),
   author: "you", license: "MIT", price: "free", origin: "alta",
   support: { platforms: [{ os: "macos" }, { os: "linux" }] }, capabilities: [], parts: [],
@@ -63,7 +63,7 @@ describe("the members and the ready proofs", () => {
 describe("the install plan", () => {
   const consent = (asks: string, level: "low" | "medium" | "high", online: string[] = []): PlanConsent => ({
     title: T("What this asks for"), text: T(asks), asks: { en: [asks], fr: [asks] }, risk: { level, reasons: [] }, needs: [], needLines: { en: ["Thinking with Claude"], fr: ["Réfléchir avec Claude"] },
-    online: { en: online, fr: online }, repairs: { en: [], fr: [] }, mcp: { en: [], fr: [] }, knowledge: { en: [], fr: [] }, threads: { en: [], fr: [] },
+    online: { en: online, fr: online }, repairs: { en: [], fr: [] }, mcp: { en: [], fr: [] }, knowledge: { en: [], fr: [] }, threads: { en: [], fr: [] }, personalize: { en: [], fr: [] },
   });
   const members = [
     { chart: { ...OTHERS[0], title: T("Sales lead", "Responsable commercial") } as unknown as Chart, consent: consent("1 agent: Boss", "medium", ["Claude"]) },

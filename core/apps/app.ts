@@ -6,7 +6,7 @@
 // Every message ends with its rule id in brackets (`(app.view)`), as the flows' do: the SDK reads it from there.
 
 export const APP_SCHEMA = "alta.app/0.1";
-/** The app id: dotted, like a chart extension's (alta-chart-0.1 §3a). */
+/** The app id: dotted, like a chart extension's (alta-chart-extensions-0.2 §3a). */
 export const APP_ID = /^[a-z][a-z0-9]{0,31}(\.[a-z][a-z0-9-]{0,31}){1,3}$/;
 export const NAV_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const MAX_NAV = 8;

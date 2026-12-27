@@ -1,0 +1,12 @@
+OK file exists
+OK file name is lowercase snake_case
+OK module loads and defines Channel(cfg, library)
+OK Channel subclasses BaseChannel
+OK Channel.name equals the file name
+OK network is a bool
+OK available() is callable
+OK search() is callable
+OK fetch() is callable
+OK fetch() is implemented (not the BaseChannel stub)
+OK available() returns (bool, str) without network
+OK contract: 11/11 passed

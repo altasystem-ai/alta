@@ -29,6 +29,8 @@ const SAMPLES: Record<string, string[]> = {
 function pathsOf(path: string): string[] {
   const names = [...path.matchAll(/:([a-zA-Z]+)/g)].map(m => m[1]);
   const base = (over: Record<string, string> = {}) => path.replace(/:([a-zA-Z]+)/g, (_, n) => over[n] ?? SAMPLES[n]?.[0] ?? "x");
+  // A prefix route takes what follows it: the file names.
+  if (path.endsWith("/")) return names.flatMap(n => (SAMPLES[n] ?? ["x"]).flatMap(w => SAMPLES.name!.map(f => base({ [n]: w }) + f)));
   const out = new Set([base()]);
   for (const n of names) for (const w of SAMPLES[n] ?? ["x"]) out.add(base({ [n]: w }));
   return [...out];
@@ -47,7 +49,7 @@ const first = (method: string, path: string) => table.find(r => r.method === met
 
 describe("the routes under /api/spaces/ never shadow each other", () => {
   it("both files are in the table, and every route of theirs is under /api/spaces", () => {
-    expect(spaces.length).toBe(14);
+    expect(spaces.length).toBe(13);
     expect(knowledge.length).toBe(9);
     for (const r of [...spaces, ...knowledge]) expect(r.path.startsWith("/api/spaces")).toBe(true);
   });
@@ -56,7 +58,6 @@ describe("the routes under /api/spaces/ never shadow each other", () => {
     ["spaces.mjs", "POST", "/api/spaces"],
     ["spaces.mjs", "POST", "/api/spaces/:space/title"],
     ["spaces.mjs", "POST", "/api/spaces/:space/talk"],
-    ["spaces.mjs", "POST", "/api/spaces/:space/channels/:provider"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove/plan"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove"],
     ["spaces.mjs", "GET", "/api/spaces/:space/projects"],
@@ -73,7 +74,7 @@ describe("the routes under /api/spaces/ never shadow each other", () => {
     ["knowledge.mjs", "GET", "/api/spaces/:space/documents"],
     ["knowledge.mjs", "GET", "/api/spaces/:space/documents/:id"],
     ["knowledge.mjs", "POST", "/api/spaces/:space/documents"],
-    ["knowledge.mjs", "PUT", "/api/spaces/:space/files/:name"],
+    ["knowledge.mjs", "PUT", "/api/spaces/:space/files/"],
     ["knowledge.mjs", "POST", "/api/spaces/:space/documents/:id"],
     ["knowledge.mjs", "POST", "/api/spaces/:space/reindex"],
   ];

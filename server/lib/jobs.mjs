@@ -5,7 +5,7 @@
 //
 // Each job is also kept on disk, ~/.local/state/alta/jobs/<id>.json (mode 600: { id, state, startedAt, endedAt?,
 // error?, server }), so a server that restarts knows it: a job that was `running` under another server process is
-// `unknown` (the condition Unknown / JobLost of docs/standards/alta-chart-0.1.md §14), then its proof is read again.
+// `unknown` (the condition Unknown / JobLost of docs/standards/alta-chart-extensions-0.2.md §14), then its proof is read again.
 // Never a secret, never an argument. At most MAX_JOBS files are kept (the oldest go to the archive, never deleted).
 
 import { randomBytes } from "node:crypto";
@@ -83,6 +83,19 @@ export function jobState(id) {
   if (r.state === "unknown") return { running: false, lost: true };
   if (r.state === "running") return { running: true };
   return { running: false, ok: r.state === "done", ...(r.error ? { error: r.error } : {}) };
+}
+
+/**
+ * Every job this process started is over. A process that is about to exit waits for it: the program of a job is its
+ * child, and a download cut there would start from nothing again.
+ */
+export async function allJobsEnded() { await Promise.all([...JOBS.keys()].map(whenJobEnds)); }
+
+/** Is the server process that wrote this record still there? (A machine that stopped leaves its jobs `running`.) */
+export function jobAlive(record) {
+  const pid = Number(String(record?.server ?? "").split("-")[0]);
+  if (!Number.isInteger(pid) || pid <= 1) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
 /**

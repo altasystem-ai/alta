@@ -33,7 +33,7 @@ alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [-
 
 | Nom | | Description |
 |---|---|---|
-| `chart|folder` | **requis** | The id of an installed chart, or its folder: linted and copied again to ~/.local/share/alta/charts/local/`<id>`/ (the copy before goes to the archive), then upgraded. |
+| `chart\|folder` | **requis** | The id of an installed chart, or its folder: linted and copied again to `~/.local/share/alta/charts/local/<id>/` (the copy before goes to the archive), then upgraded. |
 
 </div>
 
@@ -80,7 +80,7 @@ alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [-
 alta upgrade morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Upgrade from the chart's folder, after an edit</p>
 
@@ -88,7 +88,7 @@ alta upgrade morning-brief --yes
 alta upgrade ./morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Upgrade it in one project of a space</p>
 
@@ -96,7 +96,7 @@ alta upgrade ./morning-brief --yes
 alta upgrade alta-architecture --space atelier-nord --project site --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 </template>
 </ToolTabs>

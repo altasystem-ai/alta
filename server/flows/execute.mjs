@@ -1,11 +1,11 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
-import { changedInRun } from "./store.mjs";
+import { changedInRun, copyAll, ledgerDir } from "./store.mjs";
 import { keepSkill } from "../skills/store.mjs";
 import { lend, takeBack } from "../phones/lease.mjs";
 import { phoneFiles, pushFiles, serialOf } from "../phones/adb.mjs";
@@ -46,8 +46,9 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const changed = changedInRun(run.id);
     if (changed.length) return { ok: false, final: true, error: `the run's copy of the flow changed since it was taken (${changed.slice(0, 5).join(", ")}): it does not run; npx alta-flow retry ${run.id} --flow <folder> takes the flow again, approved` };
     const input = R.scriptInput(flow, run, key, dir);
-    // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
-    const since = Math.floor(Date.now() / 1000) * 1000;
+    // What a try cut short wrote (`cutAt`: its account at its limit) is the step's work too. Folder times may be kept to the
+    // second: a file written in the second the step began counts as written by it.
+    const since = second(r.cutAt ? Date.parse(r.cutAt) : Date.now());
     const written = outcome => listsWritten(flow, step, dir, offersItems(flow, key, wroteSince(outcome, input, since), input));
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
@@ -56,7 +57,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
-      const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal });
+      const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal, attempt: r.attempt });
       return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) : await ask());
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
@@ -99,7 +100,7 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
     format: PH.LEASE_FORMAT, scope: run.space ?? "machine", chart: flow.chart, agent: step.agent, node,
     apps: [...step.phone.apps], acts: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS, left: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS,
     ...(covers ? { covers } : {}), ...(files ? { files: files.list.map(f => f.name) } : {}),
-    run: run.id, step: key, dir, journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
+    run: run.id, step: key, dir: ledgerDir(run.id), journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
     startedAt: new Date(now).toISOString(), expires: new Date(now + timeoutMs).toISOString(),
   };
   const lent = lend(lease, { now });
@@ -142,8 +143,9 @@ function journalPush(lease, put) {
   } catch { /* the phone's journal is best effort */ }
 }
 
-/** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */
-export function filesIn(folder) {
+const second = ms => Math.floor(ms / 1000) * 1000;
+/** The files under a folder, relative names, sorted (dot files left out), those written since `since` (ISO) when given; null when the path is not a folder. */
+export function filesIn(folder, since) {
   try { if (!statSync(folder).isDirectory()) return null; } catch { return null; }
   const out = [];
   const walk = (d, rel) => {
@@ -155,8 +157,9 @@ export function filesIn(folder) {
     }
   };
   walk(folder, "");
-  return out;
+  return since === undefined ? out : out.filter(f => writtenSince(join(folder, f), second(Date.parse(since))));
 }
+const writtenSince = (file, ms) => { try { return statSync(file).mtimeMs >= ms; } catch { return false; } };
 
 /**
  * A step that says it is done has written what it names (alta-flow §6): each of its `writes` holds a file written since
@@ -166,7 +169,7 @@ export function filesIn(folder) {
  */
 function wroteSince(outcome, input, since) {
   if (!outcome?.ok) return outcome;
-  const fresh = d => (filesIn(d) ?? []).some(f => { try { return statSync(join(d, f)).mtimeMs >= since; } catch { return false; } });
+  const fresh = d => (filesIn(d) ?? []).some(f => writtenSince(join(d, f), since));
   const stale = Object.entries(input.writes ?? {}).filter(([, d]) => !fresh(d)).map(([name]) => name);
   return stale.length ? { ok: false, error: `the step wrote nothing new under ${stale.join(", ")}` } : outcome;
 }
@@ -281,19 +284,26 @@ function pickProblemOf(step, answer) {
   return P.pickProblem(step, answer.items, { picked: answer.picked, ...(answer.comment !== undefined ? { comment: answer.comment } : {}) });
 }
 
-/** Puts what a person gave where the step writes: the files copied into its first `writes` folder, a text as `text.md`. */
-export async function keepAnswer({ flow, run, key, dir, answer }) {
-  const { cpSync, mkdirSync, writeFileSync, existsSync, statSync } = await import("node:fs");
-  const { basename } = await import("node:path");
+/**
+ * Puts what a person gave where the step writes: the files copied into its first `writes` folder, a text as `text.md`.
+ * All at once: nothing else of the run moves between the answer read and the answer kept.
+ */
+export function keepAnswer({ flow, run, key, dir, answer }) {
   const step = flow.steps.find(s => s.id === run.steps[key].step);
   const io = R.ioOf(flow, run, key);
   const first = Object.values(io.writes)[0];
   if (!first) return;
   const into = join(dir, first);
   mkdirSync(into, { recursive: true });
-  if (step.ask === "files") for (const f of answer.files) {
-    if (!existsSync(f) || !statSync(f).isFile()) throw new Error(`no file ${f}`);
-    cpSync(f, join(into, basename(f)));
+  if (step.ask === "files") {
+    for (const f of answer.files) if (!existsSync(f) || !statSync(f).isFile()) throw new Error(`no file ${f}`);
+    // Files given again take the place of the refused ones: copied beside first, since they may come from that folder.
+    const next = `${into}.new`;
+    rmSync(next, { recursive: true, force: true });
+    mkdirSync(next);
+    copyAll(answer.files, next);
+    rmSync(into, { recursive: true, force: true });
+    renameSync(next, into);
   }
   if (step.ask === "text") writeFileSync(join(into, "text.md"), String(answer.text));
   if (step.ask === "pick") writeFileSync(join(into, P.PICKED_FILE), JSON.stringify(P.pickedOf(answer.items, answer), null, 2) + "\n");

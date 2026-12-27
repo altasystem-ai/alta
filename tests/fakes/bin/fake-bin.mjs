@@ -4,6 +4,7 @@
 //
 // Sign-in, as the real tools do it, with a state file in the test home ($ALTA_USER_HOME), never a token:
 //   claude auth status [--json]   {"loggedIn": true|false, "authMethod": …} from $ALTA_USER_HOME/.fake-claude-login
+//   claude auth logout            removes that file
 //   claude auth login             in a Terminal window (no $BROWSER): creates that file at once (the player signed in);
 //                                 with .fake-claude-login-skip, ends without it (the window closed before signing in).
 //                                 Run by the server with $BROWSER set (the in-page flow), it plays Claude Code 2.1:
@@ -52,7 +53,7 @@
 //                                 fake-numstat and fake-patch-<file> (see fakeGit below)
 // Every call is logged with its argv, never what came on stdin.
 
-import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
@@ -120,7 +121,10 @@ function fakeGit(argv) {
   // `-c <name>=<value>` before the command: git's own options of one call, nothing to play.
   while (argv[0] === "-c" && argv.length > 2) argv = argv.slice(2);
   if (argv[0] !== "-C") return;
-  const [, dir, cmd, ...rest] = argv;
+  const dir = argv[1];
+  argv = argv.slice(2);
+  while (argv[0] === "-c" && argv.length > 2) argv = argv.slice(2);
+  const [cmd, ...rest] = argv;
   // A session's folder (server/sessions/git.mjs): the branch of <dir>/.git/fake-branch (else main), the default
   // branch of fake-default (else none known by the remote; `main` and `master` are commits when fake-branch names
   // another branch), one merge base, and the diff against it from fake-numstat (lines "added<TAB>removed<TAB>path")
@@ -141,6 +145,7 @@ function fakeGit(argv) {
   if (cmd === "rev-parse" && rest[0] === "HEAD") { out((read(join(dir, ".fake-git-head")).trim() || "0".repeat(40)) + "\n"); process.exit(0); }
   if (cmd === "rev-parse" && rest.includes("--abbrev-ref")) { out("main\n"); process.exit(0); }
   if (cmd === "config" && rest[0] === "core.hooksPath" && rest[1]) { writeFileSync(join(dir, ".git", "fake-hooksPath"), rest[1] + "\n"); process.exit(0); }
+  if (cmd === "config" && rest.includes("--get-regexp")) process.exit(1);   // no key of that name
   if (cmd === "log") { out(read(join(dir, ".git", "fake-log"))); process.exit(0); }
   if (cmd === "status") { out(read(join(dir, ".git", "fake-status"))); process.exit(0); }
 }
@@ -164,6 +169,8 @@ export async function main(bin) {
     // $ALTA_USER_HOME/.fake-claude-login-skip: the player closed the window without signing in (the program ends, no file).
     if (argv[1] === "login" && file && existsSync(`${file}-skip`)) process.exit(1);
     if (argv[1] === "login" && file) { writeFileSync(file, "signed in\n"); out("fake claude: signed in\n"); }
+    // Claude Code 2.1 `claude auth logout`: the sign-in file gone.
+    if (argv[1] === "logout") { if (file && existsSync(file)) rmSync(file); out("Successfully logged out from your Anthropic account.\n"); }
   }
   if (bin === "codex" && argv[0] === "exec") {
     err(`user\n${argv.at(-1)}\n`);

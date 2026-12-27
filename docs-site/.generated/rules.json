@@ -45,6 +45,11 @@
   "summary": "The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here."
  },
  {
+  "id": "step.host",
+  "space": "protocol",
+  "summary": "The step's `host` is not a host condition."
+ },
+ {
   "id": "step.per-os",
   "space": "protocol",
   "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the steps support."
@@ -77,7 +82,7 @@
  {
   "id": "check.signin",
   "space": "protocol",
-  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both."
+  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both."
  },
  {
   "id": "signin.tool",
@@ -207,7 +212,32 @@
  {
   "id": "check.embeddings",
   "space": "protocol",
-  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine), `openai` or `voyage`."
+ },
+ {
+  "id": "check.flow-secret",
+  "space": "protocol",
+  "summary": "A `flow-secret` check must name the secret, as the flow's service names it."
+ },
+ {
+  "id": "check.rerank",
+  "space": "protocol",
+  "summary": "A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`."
+ },
+ {
+  "id": "check.memory",
+  "space": "protocol",
+  "summary": "A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional."
+ },
+ {
+  "id": "check.disk",
+  "space": "protocol",
+  "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most)."
+ },
+ {
+  "id": "check.automations",
+  "space": "protocol",
+  "summary": "An `automations` check must say what it reads: `state`, `current` or `allowed`."
  },
  {
   "id": "check.database",
@@ -217,7 +247,7 @@
  {
   "id": "check.part",
   "space": "protocol",
-  "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`."
+  "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model`, `channel`, `embeddings`, `rerank` or `database`, each a word or `need:<id>`."
  },
  {
   "id": "check.all",
@@ -330,9 +360,14 @@
   "summary": "A note is given for a system that is not supported."
  },
  {
+  "id": "chart.core",
+  "space": "protocol",
+  "summary": "A field of an Agent Chart is missing, unknown, or does not hold what it should."
+ },
+ {
   "id": "chart.schema",
   "space": "protocol",
-  "summary": "An Agent Chart must say `alta.chart/0.1`."
+  "summary": "An Agent Chart must say `alta.chart/0.2`."
  },
  {
   "id": "chart.unknown-key",
@@ -342,7 +377,7 @@
  {
   "id": "chart.id",
   "space": "protocol",
-  "summary": "The chart id is malformed, reserved, or differs from the folder name."
+  "summary": "The chart name is malformed, reserved, or differs from the folder name."
  },
  {
   "id": "chart.version",
@@ -362,12 +397,12 @@
  {
   "id": "chart.soon",
   "space": "protocol",
-  "summary": "A chart announced with `\"status\": \"soon\"` has no `icon`: a catalog lists it with its title, summary and icon."
+  "summary": "A chart announced with `\"status\": \"soon\"` has no icon: a library lists it with its name, its sentence and its icon."
  },
  {
   "id": "chart.texts",
   "space": "protocol",
-  "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary)."
+  "summary": "A text is missing its English or its French in an extension: what a service is for, the title of a part, a proof or an event."
  },
  {
   "id": "chart.texts-address",
@@ -395,26 +430,6 @@
   "summary": "The origin is unknown."
  },
  {
-  "id": "chart.community-source",
-  "space": "protocol",
-  "summary": "A community chart needs a pinned source."
- },
- {
-  "id": "chart.community-verified",
-  "space": "protocol",
-  "summary": "A community chart cannot say it is verified."
- },
- {
-  "id": "chart.source",
-  "space": "protocol",
-  "summary": "The source is malformed."
- },
- {
-  "id": "chart.source-placeholder",
-  "space": "protocol",
-  "summary": "The source still holds placeholders (zeros)."
- },
- {
   "id": "chart.privacy",
   "space": "protocol",
   "summary": "`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy."
@@ -422,7 +437,7 @@
  {
   "id": "chart.privacy-secret",
   "space": "protocol",
-  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token)."
+  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store)."
  },
  {
   "id": "chart.privacy-token",
@@ -448,11 +463,6 @@
   "id": "chart.locality",
   "space": "protocol",
   "summary": "`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services)."
- },
- {
-  "id": "chart.locality-required",
-  "space": "protocol",
-  "summary": "The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise)."
  },
  {
   "id": "chart.locality-floor",
@@ -507,12 +517,7 @@
  {
   "id": "external.when",
   "space": "protocol",
-  "summary": "A service's `when` names an unknown value or a choice that value does not have."
- },
- {
-  "id": "chart.publisher",
-  "space": "protocol",
-  "summary": "`publisher` is malformed, or holds an e-mail address."
+  "summary": "A service's `when` names an unknown question or an answer that question does not have."
  },
  {
   "id": "chart.homepage",
@@ -532,12 +537,22 @@
  {
   "id": "chart.icon",
   "space": "protocol",
-  "summary": "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB."
+  "summary": "`assets/icon.png` is larger than 256 KB, or `icon` names something that is not a picture of the chart."
  },
  {
   "id": "chart.previews",
   "space": "protocol",
   "summary": "`previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder."
+ },
+ {
+  "id": "chart.personalize",
+  "space": "protocol",
+  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project."
+ },
+ {
+  "id": "chart.output",
+  "space": "protocol",
+  "summary": "`output` has an unknown key or a missing part, a section of an unknown block type, a list that names a section or a rendering it does not have, a limit out of bounds, a theme that loads something from outside; or an automation's `edition` is not one of its editions, or runs with an agent that cannot write a file and run a command."
  },
  {
   "id": "chart.changes",
@@ -562,7 +577,7 @@
  {
   "id": "chart.no-template",
   "space": "protocol",
-  "summary": "chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating."
+  "summary": "An extension holds a template mark (double braces, a dollar brace or an angle percent): marks are for instructions and prompts only."
  },
  {
   "id": "chart.render-name",
@@ -582,7 +597,7 @@
  {
   "id": "chart.value-kind",
   "space": "protocol",
-  "summary": "A value has an unknown kind, is a secret, or is malformed."
+  "summary": "A question has an unknown kind, is a secret, or is malformed."
  },
  {
   "id": "chart.value-secret",
@@ -592,12 +607,17 @@
  {
   "id": "chart.value-from",
   "space": "protocol",
-  "summary": "`from` names an unknown key, or a value the chart does not have."
+  "summary": "`from` names an unknown key, or a question the chart does not have."
  },
  {
   "id": "chart.value-suggest",
   "space": "protocol",
   "summary": "`suggest` names an unknown source, or is on a value that is not a text or has a default."
+ },
+ {
+  "id": "chart.value-ideas",
+  "space": "protocol",
+  "summary": "`ideas` names something this machine cannot list, or is on a value that is not a text."
  },
  {
   "id": "chart.need-kind",
@@ -627,7 +647,7 @@
  {
   "id": "chart.need-tier",
   "space": "protocol",
-  "summary": "`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`."
+  "summary": "`strength` is on a need that is not a model, is not one of light, mid, strong, strongest, or comes with a pinned `model`."
  },
  {
   "id": "chart.need-unreachable",
@@ -635,14 +655,24 @@
   "summary": "No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning)."
  },
  {
+  "id": "chart.need-from",
+  "space": "protocol",
+  "summary": "A need asked by a value (`from`) names no choice value of the chart, has an answer that is neither `none` nor a provider of its kind with its `features`, is a mind, a browser or a database, or also says how to pick a provider (`accept`, `prefer`, `default`, `reuse`, `optional`)."
+ },
+ {
   "id": "chart.need-instead",
   "space": "protocol",
-  "summary": "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand."
+  "summary": "(warning) A choice picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand."
  },
  {
   "id": "chart.need-default",
   "space": "protocol",
   "summary": "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`."
+ },
+ {
+  "id": "chart.need-apart",
+  "space": "protocol",
+  "summary": "A need's `apart` names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not."
  },
  {
   "id": "chart.need-default-provider",
@@ -657,17 +687,17 @@
  {
   "id": "chart.ref-unknown",
   "space": "protocol",
-  "summary": "`$name` is not a value of the chart, or `need:<id>` is not one of its needs."
+  "summary": "`$name` is not a question of the chart, or `need:<id>` is not one of its needs."
  },
  {
   "id": "chart.ref-kind",
   "space": "protocol",
-  "summary": "The value's kind does not fit the argument it feeds."
+  "summary": "The type of the question does not fit the argument it feeds."
  },
  {
   "id": "chart.when",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`)."
+  "summary": "`when` names an unknown question or an answer it does not have, or a need and a provider not of its kind, or a question asked for the answer of one that has a `when` itself."
  },
  {
   "id": "chart.range",
@@ -682,12 +712,12 @@
  {
   "id": "chart.capabilities",
   "space": "protocol",
-  "summary": "`capabilities` differs from what the named executors need, or holds forge or pay."
+  "summary": "The rights a chart asks of the server hold forge, pay or projects."
  },
  {
   "id": "chart.tool",
   "space": "protocol",
-  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`)."
+  "summary": "`tools` or `deny` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`)."
  },
  {
   "id": "chart.tools-floor",
@@ -717,12 +747,12 @@
  {
   "id": "chart.agent",
   "space": "protocol",
-  "summary": "An agent lacks files, a model or permissions, or names a missing file."
+  "summary": "An agent lacks its instructions, or names a missing file."
  },
  {
   "id": "chart.skill-unlisted",
   "space": "protocol",
-  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted."
+  "summary": "A skill of the chart is given to no agent."
  },
  {
   "id": "chart.main-kind",
@@ -742,7 +772,7 @@
  {
   "id": "chart.mcp",
   "space": "protocol",
-  "summary": "An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none."
+  "summary": "An MCP server of a plugin is malformed: its id, where it comes from (an npm or PyPI package at an exact version, an https address), its arguments, variables or headers; or a chart of a kind that installs none has one."
  },
  {
   "id": "chart.mcp-alta",
@@ -752,17 +782,47 @@
  {
   "id": "chart.mcp-secret",
   "space": "protocol",
-  "summary": "An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses."
+  "summary": "An MCP server holds a secret written as it is, in its arguments, its address or a variable."
  },
  {
   "id": "chart.mcp-tool",
   "space": "protocol",
-  "summary": "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error)."
+  "summary": "An agent names `mcp.<server>.<tool>` with a server no plugin of this chart brings (a warning: the owner would register it by hand), or a tool its server does not list (an error)."
+ },
+ {
+  "id": "chart.plugin",
+  "space": "protocol",
+  "summary": "A plugin of `plugins` is malformed: its name, its files (`plugins/<name>/`, missing or not an Agent Plugin), what it asks, or an agent that names a plugin the chart does not have, or a plugin no agent gets."
+ },
+ {
+  "id": "chart.plugin-from",
+  "space": "protocol",
+  "summary": "Where a plugin comes from (`plugins.<name>.from`) is not an https address, a whole commit and the digest of its files, or its files are not those of the digest."
+ },
+ {
+  "id": "chart.plugin-version",
+  "space": "protocol",
+  "summary": "A plugin runs a package without saying its version, or `versions` names a package it does not run or a version that is not exact."
+ },
+ {
+  "id": "chart.plugin-refused",
+  "space": "protocol",
+  "summary": "A plugin brings a program of its own (a script in a skill, a file or a command as a server) and its publisher is not verified, or gives nothing Alta can take."
+ },
+ {
+  "id": "chart.plugin-left",
+  "space": "protocol",
+  "summary": "A part of a plugin is left out: Alta does not take it, or it is malformed (a warning)."
  },
  {
   "id": "chart.flows",
   "space": "protocol",
   "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses."
+ },
+ {
+  "id": "chart.flow-secret",
+  "space": "protocol",
+  "summary": "A flow the chart ships needs a secret no sign-in of the chart asks, or that sign-in is not proven by the check `flow-secret`: the owner would find it out at the flow's first run."
  },
  {
   "id": "chart.owner-channel",
@@ -797,7 +857,7 @@
  {
   "id": "chart.automation",
   "space": "protocol",
-  "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have."
+  "summary": "An automation has a bad key, schedule or prompt, or names an agent the chart does not have."
  },
  {
   "id": "chart.automation-enabled",
@@ -842,7 +902,7 @@
  {
   "id": "chart.extension",
   "space": "protocol",
-  "summary": "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries."
+  "summary": "`extensions` is not an object of names, a name is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, or there are more than 8."
  },
  {
   "id": "chart.extension-unknown",
@@ -862,7 +922,7 @@
  {
   "id": "chart.part-os",
   "space": "protocol",
-  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok."
+  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or not hosted where the chart says ok."
  },
  {
   "id": "chart.part-host",
@@ -915,6 +975,16 @@
   "summary": "`undo` promises more than the executor can undo."
  },
  {
+  "id": "chart.groups",
+  "space": "protocol",
+  "summary": "The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`."
+ },
+ {
+  "id": "chart.part-downloads",
+  "space": "protocol",
+  "summary": "A part's `downloads` that is not a list of files under `~/`."
+ },
+ {
   "id": "chart.part-repair",
   "space": "protocol",
   "summary": "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less."
@@ -922,7 +992,7 @@
  {
   "id": "chart.proof-ready",
   "space": "protocol",
-  "summary": "`proofs.ready` is missing or empty for an agent, a team or a module."
+  "summary": "Nothing says that an agent, a team or a module works: no agent, no automation and no `proofs.ready`."
  },
  {
   "id": "chart.proof-check",
@@ -1163,6 +1233,11 @@
   "id": "index.risk",
   "space": "protocol",
   "summary": "`risk` is not low, medium or high."
+ },
+ {
+  "id": "index.plugin",
+  "space": "protocol",
+  "summary": "`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart."
  },
  {
   "id": "index.audit",
@@ -1450,6 +1525,11 @@
   "summary": "`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list."
  },
  {
+  "id": "flow.partial",
+  "space": "protocol",
+  "summary": "`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does."
+ },
+ {
   "id": "flow.when",
   "space": "protocol",
   "summary": "`when` is malformed, or names a required input (always given)."
@@ -1592,7 +1672,7 @@
  {
   "id": "os.extension",
   "space": "protocol",
-  "summary": "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views."
+  "summary": "`extensions[\"alta.os\"]` has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views."
  },
  {
   "id": "os.view",
@@ -1615,9 +1695,14 @@
   "summary": "A section of documents names a kind the chart does not write."
  },
  {
+  "id": "os.memory",
+  "space": "protocol",
+  "summary": "`memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once."
+ },
+ {
   "id": "os.flow",
   "space": "protocol",
-  "summary": "A section of flows or decisions names a flow the chart does not ship."
+  "summary": "A section of flows or decisions, or `memory`, names a flow the chart does not ship."
  },
  {
   "id": "os.value",
@@ -1717,7 +1802,7 @@
  {
   "id": "chart.project-scope",
   "space": "protocol",
-  "summary": "A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`."
+  "summary": "A chart of scope `project` declares `agents`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act for a project (only `project.kit` and `automation.enable` do); or one of its automations names an agent that is not `role:<role>` with the role in `space.requires`, has no part `automation.enable` that creates it, or has an `x-<runtime>` block; or a chart of space or machine scope names `project.kit`."
  },
  {
   "id": "chart.project-kit",
@@ -1757,22 +1842,22 @@
  {
   "id": "chart.connects",
   "space": "protocol",
-  "summary": "`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project."
- },
- {
-  "id": "spaces.channels",
-  "space": "protocol",
-  "summary": "A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts."
+  "summary": "`connects` is malformed: an unknown key, a kind that is not `channel`, `source`, `account` or `machine`, no direction for a source, a direction twice, a direction that is not `read` or `send`, any direction on another kind, `connects` on a chart that is not a module, or on a chart of scope project."
  },
  {
   "id": "system.connection",
   "space": "protocol",
-  "summary": "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them."
+  "summary": "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them."
  },
  {
   "id": "system.phone",
   "space": "protocol",
   "summary": "The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date."
+ },
+ {
+  "id": "system.owner-voice",
+  "space": "protocol",
+  "summary": "The document's `ownerVoice` is malformed: a `state` outside absent, none, learning and ready, a count that is not a number from 0, `at` missing once something was learnt or given before."
  },
  {
   "id": "system.setup",
@@ -1797,7 +1882,22 @@
  {
   "id": "chart.threads-outward",
   "space": "protocol",
-  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside."
+  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside."
+ },
+ {
+  "id": "memory.schema",
+  "space": "protocol",
+  "summary": "The file is not the state of a memory of this version, or not an object."
+ },
+ {
+  "id": "memory.field",
+  "space": "protocol",
+  "summary": "A field of the state is missing, malformed, too long or unknown."
+ },
+ {
+  "id": "memory.ref",
+  "space": "protocol",
+  "summary": "Two followed sources have the same id."
  },
  {
   "id": "dashboard.schema",

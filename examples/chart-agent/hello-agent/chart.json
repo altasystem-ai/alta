@@ -1,0 +1,13 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "hello-agent",
+  "version": "1.0.0",
+  "description": "Says hello every morning.",
+  "agent": { "instructions": "AGENTS.md" },
+  "automations": {
+    "morning": {
+      "schedule": { "daily": "09:00" },
+      "prompt": "Say hello, with the skill greet."
+    }
+  }
+}

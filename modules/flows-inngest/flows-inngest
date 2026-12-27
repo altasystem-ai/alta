@@ -20,7 +20,8 @@ case ${1:-} in
     bin=$(fi_queue_bin) || { print -u2 "flows-inngest: no valkey-server or redis-server on this machine: install the module again"; exit 1; }
     pass=$(fi_env ALTA_FLOWS_QUEUE_PASSWORD); [[ -n $pass ]] || { print -u2 "flows-inngest: the queue has no password in $FI_ENV: install the module again"; exit 1; }
     mkdir -p -m 700 $FI_QUEUE_DIR
-    # its settings on standard input: the password is never an argument
+    # its settings on standard input: the password is never an argument. Its append-only file is all it needs to start
+    # again: no snapshot besides (`save ""`), which would write the whole queue to the disk again and again.
     exec $bin - <<EOF
 bind 127.0.0.1
 protected-mode yes
@@ -28,6 +29,7 @@ port $FI_QUEUE_PORT
 dir $FI_QUEUE_DIR
 appendonly yes
 appendfsync everysec
+save ""
 requirepass $pass
 daemonize no
 EOF
@@ -64,6 +66,7 @@ EOF
     elif fi_queue_ok; then qbin=$(fi_queue_bin); print "OK    queue answers on 127.0.0.1:$FI_QUEUE_PORT (${qbin:t}), its file in $FI_QUEUE_DIR"
     else print "FAIL  queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"; rc=1; fi
     fi_server_ok && print "OK    Inngest $FI_VERSION answers on 127.0.0.1:$FI_PORT" || { print "FAIL  Inngest does not answer on 127.0.0.1:$FI_PORT ($FI_LOGS/alta-flows-inngest.log)"; rc=1; }
+    n=$(fi_stops); (( n > 0 )) && print "WARN  $(fi_stops_why $n)"
     if fi_worker_ok; then flows=$($FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health | sed -nE 's/.*"flows":\[([^]]*)\].*/\1/p' | tr -d '"')
       print "OK    worker answers on 127.0.0.1:$FI_WORKER_PORT, flows: ${flows:-none yet}"
     else print "FAIL  worker does not answer on 127.0.0.1:$FI_WORKER_PORT ($FI_LOGS/alta-flows-worker.log)"; rc=1; fi

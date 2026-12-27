@@ -24,8 +24,8 @@ A **dashboard** is a page an agent writes to show what it follows: figures, a ch
 
 An agent makes a dashboard with the tools it already has: it writes two files. In `chart.json`, the agent is allowed to write in its working folder, and nothing more is needed:
 
-```json [reporter/chart.json: the agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "fs.edit"], "deny": ["shell.run", "web.browse", "channel.send"] } }
+```json [reporter/chart.json: agent]
+"tools": ["fs.write", "fs.edit"]
 ```
 
 No tool, no step and no field of the chart is specific to dashboards.
@@ -98,10 +98,10 @@ A manifest with another key, or a title that is too long, is <ErrorRef id="dashb
 <Step title="Check the chart and the manifest" id="check">
 
 ```sh [Terminal]
-alta lint reporter orders-week.json
+alta lint reporter dashboards/orders-week.json
 ```
 
-`alta lint` prints `ok   orders-week.json (dashboard)`, `ok   reporter (chart)` and `2 checked, 0 errors`.
+`alta lint` prints `ok   reporter (chart)`, `ok   dashboards/orders-week.json (dashboard)`, and a last line that starts with `2 checked, 0 errors`.
 
 </Step>
 
@@ -115,7 +115,7 @@ A dashboard that is missing one of its two files, is too large, or has a manifes
 
 ## On the machine
 
-- The server reads `dashboards/` directly inside the working folder of each agent of the space and inside the folder of each of its projects. A link is never followed.
+- The server reads `dashboards/` directly inside the working folder of each agent of the space, inside the folder of each of its projects, and inside the own folder of each chart that has an agent there (`~/.local/share/alta/spaces/<space>/charts/<chart>/`), where a script step of a flow can write one. A link is never followed.
 - `GET /api/dashboards?space=<id>` lists them. Each page is served at an address of its own, with a policy that makes the frame an origin of its own: no request, no form, no navigation of the window.
 - A dashboard is data the agent wrote, shown as it is. The server runs nothing of it.
 

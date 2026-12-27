@@ -2,12 +2,13 @@
 // turn after turn through the runtime's `send` in a session of its own, closed by its result; the limits, the time,
 // one retry, stop, pause, the depth, the space never crossed, the capability, the store checked, the tools of Alta's
 // MCP server, the owner's routes. Everything runs in a temporary home with the fake runtime of tests/fakes/runtime.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkThread } from "../core/threads/thread";
 import { sandboxEnv, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 Object.assign(process.env, sandboxEnv(mkdtempSync(join(tmpdir(), "alta-threads-"))));
 const { createThreads } = await import("../server/threads/relay.mjs" as any);
@@ -18,7 +19,7 @@ const { threadRoutes } = await import("../server/routes/threads.mjs" as any);
 const { fakeThreadRuntime } = await import("./fakes/runtime/threads.mjs" as any);
 
 const ROOT = join(__dirname, "..");
-const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json"));
 const LEAD = chartOf("examples/threads/lead");
 const WRITER = chartOf("examples/threads/writer");
 // A chart of the same space that answers nobody, and the same writer installed in another space.
@@ -108,6 +109,27 @@ describe("a thread from the lead to a member", () => {
     expect(readFileSync(join(S.threadDir("default", thread, s.home), "result/post-a.md"), "utf8")).toBe("Rye, 4 euros.");
   });
 
+  it("a files task: a file shown in an earlier turn is the result too, as it is at the end, beside a later one", async () => {
+    const write = (name: string, body: string, answer: string) => ({ work, text }: any) => {
+      writeFileSync(join(work, "threads", /\((th-[a-z0-9]{12})\)/.exec(text)![1], "result", name), body);
+      return answer;
+    };
+    const cases: [unknown, Record<string, string>][] = [
+      [DONE(), { "post.md": "Rye." }],
+      [write("post.md", "Rye, 4 euros.", DONE()), { "post.md": "Rye, 4 euros." }],
+      [write("caption.md", "Warm.", DONE()), { "caption.md": "Warm.", "post.md": "Rye." }],
+    ];
+    for (const [end, files] of cases) {
+      const s = setup({ writer: [write("post.md", "Rye.", "Is this right?"), end], director: ["Yes.", "Good."] });
+      const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "A post", text: "Draft it.", task: "post.draft" });
+      await s.relay.idle();
+      const { result } = threadOf(s, thread);
+      expect(result.state).toBe("done");
+      expect([...result.files].sort()).toEqual(Object.keys(files).map(f => `result/${f}`));
+      for (const [f, body] of Object.entries(files)) expect(readFileSync(join(s.rt.locate({ agent: "director" }).work, "threads", thread, "result", f), "utf8")).toBe(body);
+    }
+  });
+
   it("a files task said done with no file: asked once more, then failed", async () => {
     const s = setup({ writer: [DONE(), DONE()] });
     const { thread } = s.relay.open(LEAD_CTX, { to: "writer/writer", subject: "A post", text: "Draft it.", task: "post.draft" });
@@ -115,6 +137,53 @@ describe("a thread from the lead to a member", () => {
     expect(threadOf(s, thread).result).toMatchObject({ state: "failed" });
     expect(s.rt.calls[1].text).toContain("The previous answer was not kept: a files task is done once a new file is in the result folder");
     expect(s.events.at(-1).data).toMatchObject({ result: "failed", reason: expect.stringContaining("files task") });
+  });
+
+  it("links in the agent's folder are never followed: nothing is written nor taken outside of it", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "alta-threads-outside-"));
+    writeFileSync(join(outside, "kept.txt"), "kept");
+    const id = (text: string) => /\((th-[a-z0-9]{12})\)/.exec(text)![1];
+    const s = setup({
+      writer: [
+        ({ work, text }: any) => {
+          const here = join(work, "threads", id(text));
+          rmSync(join(here, "turns/1.md")); symlinkSync(join(outside, "kept.txt"), join(here, "turns/1.md"));
+          symlinkSync(join(outside, "new.txt"), join(here, "turns/2.md"));
+          renameSync(join(here, "files/1"), join(here, "files/old")); symlinkSync(outside, join(here, "files/1"));
+          return "Which price?";
+        },
+        ({ work, text }: any) => {
+          const here = join(work, "threads", id(text));
+          expect(readFileSync(join(here, "turns/1.md"), "utf8")).toBe("Draft the post.");
+          symlinkSync(join(outside, "kept.txt"), join(here, "result/link.txt"));
+          writeFileSync(join(here, "result/post.md"), "Rye.");
+          return DONE();
+        },
+      ],
+      director: ["4 euros.", "Good."],
+    });
+    writeFileSync(join(s.rt.locate({ agent: "director" }).work, "bread.jpg"), "jpg");
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "A post", text: "Draft the post.", task: "post.draft", files: ["bread.jpg"] });
+    await s.relay.idle();
+    expect(threadOf(s, thread).result).toMatchObject({ state: "done", files: ["result/post.md"] });
+    expect(readdirSync(outside)).toEqual(["kept.txt"]);
+    expect(readFileSync(join(outside, "kept.txt"), "utf8")).toBe("kept");
+    expect(readFileSync(join(s.rt.locate({ agent: "writer" }).work, "threads", thread, "files/1/bread.jpg"), "utf8")).toBe("jpg");
+  });
+
+  it("a result folder turned into a link gives no file", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "alta-threads-outside-"));
+    writeFileSync(join(outside, "private.txt"), "private");
+    const swap = ({ work, text }: any) => {
+      const dir = join(work, "threads", /\((th-[a-z0-9]{12})\)/.exec(text)![1], "result");
+      rmSync(dir, { recursive: true }); symlinkSync(outside, dir);
+      return DONE();
+    };
+    const s = setup({ writer: [swap, DONE()] });
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer/writer", subject: "A post", text: "Draft it.", task: "post.draft" });
+    await s.relay.idle();
+    expect(threadOf(s, thread).result).toMatchObject({ state: "failed" });
+    expect(existsSync(join(S.threadDir("default", thread, s.home), "result/private.txt"))).toBe(false);
   });
 
   it("closes as limit at its last turn, declined and refused by the receiver", async () => {

@@ -24,6 +24,6 @@ Des descriptions exactes, générées depuis le code. Pour une tâche, voir les 
 
 Le texte normatif de chaque format, et l'API du code du moteur, sont générés en anglais seulement.
 
-- [Spécifications (en anglais)](/reference/advanced/specs/) : `alta.chart/0.1`, `alta.runtime/0.1`, `alta.flow/0.1` et les autres.
+- [Spécifications (en anglais)](/reference/advanced/specs/) : `alta.chart/0.2`, `alta.runtime/0.1`, `alta.flow/0.1` et les autres.
 - [API du cœur (en anglais)](/reference/advanced/core-api/) : une page par fichier du cœur du moteur.
 - [Avancé](/fr/reference/advanced/) : ce que contiennent ces deux ensembles, et à qui ils s'adressent.

@@ -15,7 +15,7 @@ import { checkRepoUrl, checkRepos, defaultRepos, emptyRepos, repoNameProblem, wi
 import { INDEX_LIMIT, remoteGet, remoteRules } from "./net";
 import { verifyEnvelope } from "../../../core/charts/attest";
 import { sha256 } from "../../../packages/sdk/src/index";
-import { edVerify } from "./ed25519";
+import { edVerify, SPKI_ED25519 } from "./ed25519";
 
 export interface RepoIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 
@@ -72,6 +72,11 @@ export function cached(name: string): { index?: Index; meta?: CacheMeta } {
   return { index: read("index.json"), meta: read("meta.json") };
 }
 
+/** Why the list of repositories cannot be read, for a command that would otherwise show none; undefined when it can. */
+export function reposProblem(): string | undefined {
+  try { readRepos(); return undefined; } catch (e) { return (e as Error).message; }
+}
+
 /** Every cached index, by repository name, in the order of repos.json. */
 export function cachedIndexes(only?: string): { name: string; index: Index; meta?: CacheMeta }[] {
   let repos: Repos;
@@ -86,9 +91,8 @@ export function readPublicKey(file: string): string | undefined {
   const body = text.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, "").replace(/\s+/g, "");
   let raw: Uint8Array;
   try { raw = Uint8Array.from(atob(body), ch => ch.charCodeAt(0)); } catch { return undefined; }
-  // SPKI of Ed25519: 12 bytes of header (30 2a 30 05 06 03 2b 65 70 03 21 00), then the key.
-  const spki = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
-  if (raw.length === 44 && spki.every((b, i) => raw[i] === b)) raw = raw.slice(12);
+  // SPKI of Ed25519: 12 bytes of header, then the key.
+  if (raw.length === 44 && SPKI_ED25519.every((b, i) => raw[i] === b)) raw = raw.slice(12);
   if (raw.length !== 32) return undefined;
   return btoa(String.fromCharCode(...raw));
 }
@@ -100,6 +104,7 @@ export function readPublicKey(file: string): string | undefined {
  */
 export function verifyIndex(index: Uint8Array, signature: Uint8Array | undefined, entry: RepoEntry): { ok: true; state: CacheMeta["signature"]; say: string } | { ok: false; say: string } {
   if (!signature) {
+    if (entry.key) return { ok: false, say: `no signature, and ${entry.name} was added with a key: its index is refused` };
     if (entry.unsigned) return { ok: true, state: "absent-allowed", say: `no signature, accepted because ${entry.name} was added with --insecure-unsigned` };
     return { ok: false, say: "no signature; an unsigned index is refused (add the repository with --insecure-unsigned only if you trust its address)" };
   }
@@ -121,6 +126,7 @@ export function repoAdd(name: string | undefined, url: string | undefined, o: { 
   if (n) { io.err(`alta repo add: ${n}`); return 2; }
   const u = checkRepoUrl(url, remoteRules());
   if (u) { io.err(`alta repo add: ${u}`); return 2; }
+  if (o.key && o.insecureUnsigned) { io.err("alta repo add: --key checks the signature of the index, --insecure-unsigned goes without one: give one of the two"); return 2; }
   let key: RepoEntry["key"];
   if (o.key) {
     const pub = readPublicKey(resolve(io.cwd, o.key));

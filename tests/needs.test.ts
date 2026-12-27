@@ -1,4 +1,4 @@
-// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, section 4a): the closed provider table, `bind` and each of
+// Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, section 4a): the closed provider table, `bind` and each of
 // its rules, the lint rules chart.need-*, the locality and risk a chart with needs gets, and one chart taken from lint
 // to the quests the game plays (bind, expand, consent line, generated sign-ins).
 import { readFileSync } from "node:fs";
@@ -10,14 +10,15 @@ import { checkProblems } from "../core/steps/checks";
 import { bindingIds, expandChart } from "../core/charts/bindings";
 import { localityOf, localityRange } from "../core/charts/external";
 import { riskOf } from "../core/charts/risk";
-import { installability } from "../core/charts/plan";
+import { installability, needStep } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkFragment } from "../core/quests/standard";
 import { needsListOf } from "../core/charts/index-format";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const brief = () => load("examples/chart-agent/morning-brief");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
 const problems = (c: unknown) => chartProblems(c as never);
@@ -28,7 +29,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "antigravity", "local", "telegram", "whatsapp", "slack", "discord", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "antigravity", "local", "telegram", "whatsapp", "slack", "discord", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "memory-order", "voyage-rerank", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "elevenlabs-speech", "whisper", "openai-transcription"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -66,6 +67,18 @@ describe("the provider table", () => {
 
 describe("bind: the first rule that applies", () => {
   const chart = (needs: object) => ({ needs });
+  it("rule 1: only what the machine's runtime provides; a mind it does not is greyed, the rest is not named", () => {
+    const carried = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8")).provides;
+    const b = bind(chart({ mind: {}, talk: { kind: "channel" }, search: { kind: "embeddings" } }), { carried }, big);
+    expect(b.mind.candidates).toEqual(["claude", "codex"]);
+    expect(b.mind.notCarried).toContain("local");
+    expect(b.talk.candidates.sort()).toEqual(["inbox", "telegram"]);
+    expect(b.search).toEqual(bind(chart({ search: { kind: "embeddings" } }), {}, big).search);
+    expect(needStep("x", b.mind)!.choices!.find(c => c.id === "local")!.off!.why.fr).toBe("Pas avec cet agent.");
+    expect(needStep("x", b.talk)!.choices!.map(c => c.id)).not.toContain("slack");
+    expect(bind(chart({ mind: {} }), { carried, picked: { mind: "local" } }, big).mind.provider).not.toBe("local");
+    expect(bind(chart({ talk: { kind: "channel", accept: ["slack"] } }), { carried }, big).talk).toMatchObject({ status: "unmet", reason: { en: "Asks for a channel the agent of this machine does not have." } });
+  });
   it("rule 2: no candidate, the chart is greyed with its reason; an optional need is left out", () => {
     const b = bind(chart({ mind: { features: ["vision"] } }), { localOnly: true });
     expect(b.mind).toMatchObject({ status: "unmet", rule: 2, candidates: [] });
@@ -121,7 +134,7 @@ describe("lint: chart.need-*", () => {
     expect(warnings(repeat)).toContain("chart.need-kind");
     expect(errors(withNeeds({ mind: {}, channel: {} }, c => { c.agents[0].model = "need:channel"; }))).toContain("chart.need-kind");
     expect(errors(withNeeds({ mind: true, channel: true }))).toEqual([]);
-    expect(errors(withNeeds({ mind: {}, notify: { kind: "channel" } }, c => { c.agents[0].channel = "need:notify"; c.agents[0].permissions.channels = ["need:notify"]; c.parts[0].requires = ["need:mind", "need:notify"]; c.proofs.ready[0].id = "notify"; }))).toEqual([]);
+    expect(errors(withNeeds({ mind: {}, notify: { kind: "channel" } }, c => { c.agents[0].channel = "need:notify"; c.agents[0].permissions.channels = ["need:notify"]; c.parts[0].requires = ["need:mind", "need:notify"]; for (const p of c.proofs.ready) if (p.type === "need") p.id = "notify"; }))).toEqual([]);
   });
   it("chart.need-accept, chart.need-feature, chart.need-pin, chart.need-unreachable", () => {
     expect(errors(withNeeds({ mind: { accept: ["telegram"] }, channel: {} }))).toContain("chart.need-accept");
@@ -156,8 +169,8 @@ describe("locality and risk from needs", () => {
     // A channel that writes first is Telegram only today: the worst and the best are both cloud.
     expect(localityRange(c)).toEqual({ best: "cloud", worst: "cloud" });
     const editor = load("examples/chart-agent/teaser-editor");
-    expect(localityRange(editor)).toEqual({ best: "local-first", worst: "cloud" });
-    expect(localityOf(editor, { "need:mind": "local" })).toBe("local-first");
+    expect(localityRange(editor)).toEqual({ best: "local", worst: "cloud" });
+    expect(localityOf(editor, { "need:mind": "local" })).toBe("local");
     expect(localityOf(editor, { "need:mind": "codex" })).toBe("cloud");
   });
   it("an optional remote need is local-first, not cloud", () => {
@@ -180,7 +193,7 @@ describe("locality and risk from needs", () => {
     const consent = (setup: object) => (chartToQuests(mm, { setup, host: big, values: { "seo-audit": true } } as never).quests[0].steps as any[])[0].hint.en as string;
     const connected = consent({ owner: { mind: "claude", channel: "inbox" }, connected: ["claude"] });
     expect(connected).not.toContain("It needs a sign-in (Claude)");
-    expect(connected).toContain("1 optional sign-in");
+    expect(connected).toContain("4 optional sign-ins");
     expect(connected).not.toMatch(/; 1 sign-in/);
     expect(consent({})).toMatch(/It needs a sign-in \(.*Claude/);
   });
@@ -195,9 +208,9 @@ describe("a chart from lint to quests", () => {
     const x = expandChart(c, b);
     expect(Object.keys(x.signins ?? {})).toEqual(["need-claude", "need-telegram", "need-telegram-pair"]);
     // "need:mind" becomes the generated bind (itself after the sign-in), "need:channel" the last sign-in.
-    expect(x.parts!.find(p => p.id === "agent")!.requires).toEqual(["bind-need-mind", "signin:need-telegram-pair"]);
+    expect(x.parts!.find(p => p.id === "agent-brief")!.requires).toEqual(["bind-need-mind", "signin:need-telegram-pair"]);
     expect(x.parts!.find(p => p.id === "bind-need-mind")!.requires).toEqual(["signin:need-claude"]);
-    expect(x.proofs!.ready![0]).toEqual({ type: "channel", id: "telegram", state: "paired" });
+    expect(x.proofs!.ready).toContainEqual({ type: "channel", id: "telegram", state: "paired" });
     expect(x.agents![0].channel).toMatchObject({ kind: "telegram" });
 
     const f = chartToQuests(c);
@@ -206,7 +219,7 @@ describe("a chart from lint to quests", () => {
     // RFC 0003 §3: each part preceded by what it waits for (its agent's mind and channel, its automation's hour); the
     // browser, which no part names, after the parts.
     expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "need-channel", "signin-need-telegram", "signin-need-telegram-pair",
-      "value-hour", "part-agent", "part-schedule", "need-browser", "signin-need-browser-site-1", "ready-1", "ready-2"]);
+      "value-hour", "part-agent-brief", "part-auto-morning-brief", "need-browser", "signin-need-browser-site-1", "ready-1", "ready-2"]);
     expect(steps[0].hint.en).toContain("- Thinking with the Claude subscription, a strong model · change");
     expect(steps[0].hint.fr).toContain("- Réflexion avec l'abonnement Claude, un modèle fort · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
@@ -331,7 +344,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
 
 describe("a mind signed in to is bound into the runtime: one generated step", () => {
   const chart = (needs: Record<string, unknown> = { mind: {} }) => ({
-    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs,
+    schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs,
     agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }],
     parts: [{ id: "agent", do: "agent.create", args: { agent: "t" }, requires: ["need:mind"], proof: [{ type: "agent", id: "t" }] }],
     proofs: { ready: [{ type: "agent", id: "t" }] },
@@ -390,7 +403,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     const claude = PROVIDERS.find(p => p.id === "claude")!.signins[0];
     expect(claude.args.hosts).toBe("claude.ai,claude.com,platform.claude.com");
     // core.wake renders alta-os (RFC 0003 §4): its steps are the chart's, built from the same provider rows.
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
     // alta-os is the system chart: its mind is the runtime's default (primary), among the minds the engine's install takes.
     const osMinds = (os.needs as { mind: { accept: string[] } }).mind.accept;
     expect(osMinds).toEqual(["claude", "codex", "local"]);
@@ -411,7 +424,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
 
 describe("a check argument \"need:<id>\" names the provider that need is bound to", () => {
   const chart = (proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
-    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "module", title: { en: "Thinker", fr: "Penseur" },
+    schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "module", title: { en: "Thinker", fr: "Penseur" },
     summary: { en: "Thinks.", fr: "Pense." }, needs,
     parts: [{ id: "mind", do: "setup.alta-apply", args: { part: "mind", model: "need:mind" }, requires: ["need:mind"], proof }],
     proofs: { ready: [{ type: "model", mind: "need:mind" }] },
@@ -490,7 +503,7 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
   });
 
   it("alta-os: the part mind is proven by its marker and by the runtime thinking with the bound mind", () => {
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
     expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
     const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
     expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude", primary: true }] });
@@ -500,7 +513,7 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
 
 describe("part { id, inputs }: a part applied with the needs its arguments name", () => {
   const chart = (args: Record<string, unknown>, proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
-    schema: "alta.chart/0.1", id: "teamer", version: "0.1.0", kind: "module", title: { en: "Teamer", fr: "Equipe" },
+    schema: "alta.chart/engine", id: "teamer", version: "0.1.0", kind: "module", title: { en: "Teamer", fr: "Equipe" },
     summary: { en: "Builds a team.", fr: "Monte une equipe." }, needs,
     parts: [{ id: "agents", do: "setup.alta-apply", args: { part: "agents", ...args }, proof }],
     proofs: { ready: [{ type: "part", id: "agents" }] },
@@ -545,9 +558,47 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
   });
 
   it("alta-os: the agents and mind parts name what they are applied with", () => {
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
-    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
+    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check.of[0];
     expect(agents("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
+  });
+});
+
+describe("a need kept apart from another one (RFC 0079)", () => {
+  const two = (second: object = {}) => ({ needs: { mind: {}, "mind-second": { optional: true, apart: "mind", ...second } } });
+  const setup = (picked?: Record<string, string>) => ({ connected: ["claude", "codex"], owner: { mind: "claude" }, ...(picked ? { picked } : {}) });
+  it("optional: left out with no pick, whatever is connected; its candidates never hold the other's provider", () => {
+    const b = bind(two() as never, setup(), big);
+    expect(b.mind).toMatchObject({ provider: "claude", status: "bound" });
+    expect(b["mind-second"]).toMatchObject({ status: "skip", rule: 2 });
+    expect(b["mind-second"].candidates).toContain("codex");
+    expect(b["mind-second"].candidates).not.toContain("claude");
+    expect(bindingIds(b)).toEqual({ mind: "claude" });
+    // Without `apart`, the same need is bound by itself: the defect.
+    expect(bind({ needs: { mind: {}, "mind-second": { optional: true } } } as never, setup(), big)["mind-second"].status).not.toBe("skip");
+  });
+  it("picked: bound to the pick; the other's provider cannot be picked; the candidates follow the first need", () => {
+    expect(bind(two() as never, setup({ "mind-second": "codex" }), big)["mind-second"]).toMatchObject({ provider: "codex", status: "bound", rule: 0 });
+    expect(bind(two() as never, setup({ "mind-second": "claude" }), big)["mind-second"]).toMatchObject({ status: "skip" });
+    const swapped = bind(two() as never, setup({ mind: "codex" }), big);
+    expect(swapped.mind.provider).toBe("codex");
+    expect(swapped["mind-second"].candidates).toContain("claude");
+    expect(swapped["mind-second"].candidates).not.toContain("codex");
+    expect(bind(two() as never, setup({ "mind-second": "none" }), big)["mind-second"]).toMatchObject({ status: "skip", rule: 0 });
+  });
+  it("not optional: decided by the rules among the others", () => {
+    const b = bind({ needs: { mind: {}, "mind-second": { apart: "mind" } } } as never, setup(), big);
+    expect(b["mind-second"].provider).toBeDefined();
+    expect(b["mind-second"].provider).not.toBe(b.mind.provider);
+  });
+  it("lint: another need of the chart, of the same kind, kept apart from none", () => {
+    const c = (needs: unknown) => { const x = brief(); x.needs = { ...x.needs, ...(needs as object) }; return x; };
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind" } }))).not.toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind-second" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "nope" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "channel" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind" }, "mind-third": { optional: true, apart: "mind-second" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true }, "mind-third": { apart: "mind-second" } }))).toContain("chart.need-apart");
   });
 });

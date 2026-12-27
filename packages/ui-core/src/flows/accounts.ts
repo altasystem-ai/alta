@@ -6,12 +6,13 @@ import { PROVIDERS, TIER_WORDS, providerConnection, type MindTier, type NeedKind
 import type { BindingChoice, OwnReason, SystemDefault } from "../../../../core/system/defaults";
 import type { CatalogChart, SystemDocument } from "./system";
 import { userOf, type ConnectionUser } from "./connections";
+import type { ChartChangePlan } from "../client";
 import type { Text } from "../model";
 
 export type { BindingChoice, OwnReason, SystemDefault };
 
 /** A need that follows a default and that the change moves, with its plan (none before Ready, or on the demo). */
-export interface BindingFollow { instance: string; chart: string; space: string; project?: string; need: string; from: string; revision: number; inPlace?: true; plan?: unknown }
+export interface BindingFollow { instance: string; chart: string; space: string; project?: string; need: string; from: string; revision: number; inPlace?: true; plan?: NonNullable<ChartChangePlan["plan"]> }
 /** A need the change leaves as it is: the document's reasons, `unfit` (the new provider cannot serve it), `refused` (its own change is refused now). */
 export interface BindingKept { instance: string; need: string; provider: string; why: OwnReason | "unfit" | "refused"; detail?: string }
 export interface BindingService { name: string; hosts: string[]; account: string; data: string[] }

@@ -26,7 +26,5 @@
   "qt.turnedIn": "Turned in: +{xp} XP",
   "qt.count": "Turned in {n}×",
   "qt.capped": "Turned in the most times allowed",
-  "qt.noMachine": "No XP without a step proven by the machine.",
-  "qt.tracker.today": "Today",
   "ui.status.cooldown": "resting"
 }

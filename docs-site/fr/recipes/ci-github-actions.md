@@ -29,7 +29,7 @@ Le job installe `alta` comme dans [Installer la CLI](/fr/start/install), puis la
 
 - **Les avertissements échouent aussi.** Utiliser `alta lint . --strict`.
 - **Un seul dossier.** Remplacer `.` par le dossier, par exemple `alta lint charts/`.
-- **Une version fixe de la commande.** `npm install --global @altasystem/cli@0.11.0` installe cette version à chaque exécution, quoi qu'il soit publié ensuite.
+- **Une version fixe de la commande.** `npm install --global @altasystem/cli@0.13.0` installe cette version à chaque exécution, quoi qu'il soit publié ensuite.
 - **Une autre CI.** La commande de l'étape « Install alta » et `alta lint .` marchent dans toute CI qui a Node 20 ou plus récent.
 
 <NextSteps :items="[

@@ -2,7 +2,7 @@
 // found with the bare PATH of an app opened from the Finder. Plus the copy of Alta OS the app makes on first start.
 import { describe, expect, it, afterEach } from "vitest";
 import { fork, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:http";
@@ -70,8 +70,10 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     delete (env as any).ALTA_BIN_PATH; delete (env as any).ALTA_OPENCLAW;
     // not the demo: the server asks openclaw for the gateway's port when it starts
     const s = await forkServer(["--port", "0", "--packaged"], env);
-    for (let i = 0; i < 50 && !calls(h).length; i++) await new Promise(r => setTimeout(r, 100));
-    expect(calls(h).map(c => c.argv.join(" "))).toContain("config get gateway.port");
+    // Other questions of the start (a version) may come first, in any order.
+    const asked = () => calls(h).map(c => c.argv.join(" "));
+    for (let i = 0; i < 100 && !asked().includes("config get gateway.port"); i++) await new Promise(r => setTimeout(r, 100));
+    expect(asked()).toContain("config get gateway.port");
     expect(s.out()).not.toMatch(/sandbox:/);
   });
 
@@ -120,7 +122,7 @@ describe("ensureAltaOs", () => {
   const root = (engine = "0.5.0", app = "1.0.0") => {
     const r = mkdtempSync(join(tmpdir(), "world-app-"));
     for (const p of ["engine", "modules", "agents"]) { mkdirSync(join(r, p)); writeFileSync(join(r, p, "a.txt"), p); }
-    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: engine }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ name: "alta-os", version: engine }));
     writeFileSync(join(r, "package.json"), JSON.stringify({ version: app }));
     return r;
   };
@@ -130,11 +132,23 @@ describe("ensureAltaOs", () => {
     expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8"))).toMatchObject({ engine: "0.5.0" });
     writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
-    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: "0.6.0" }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ name: "alta-os", version: "0.6.0" }));
     writeFileSync(join(r, "engine", "a.txt"), "new");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");
     expect(existsSync(join(dir, "engine", "kept.txt"))).toBe(true); // nothing is deleted
+  });
+  it("a first copy cut short is made again at the next start, never taken for the owner's own folder", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    // The app carries a link to nothing: the copy stops on the way.
+    const locked = join(r, "modules", "link");
+    symlinkSync(join(r, "nowhere"), locked);
+    expect(() => ensureAltaOs({ root: r, dir })).toThrow();
+    expect(existsSync(dir)).toBe(true);
+    rmSync(locked);
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "agents", "a.txt"), "utf8")).toBe("agents");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
   });
   it("refreshes its copy when the carried files change under the same engine version", () => {
     const r = root(), dir = join(home(), "alta-os");
@@ -176,20 +190,6 @@ describe("ensureAltaOs", () => {
     expect(ensureAltaOs({ root: r, dir }).state).toBe("theirs");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("theirs");
     expect(existsSync(join(dir, MARKER))).toBe(false);
-  });
-  it("a copy made under the marker's old name is its own: refreshed, and marked with today's name", () => {
-    const r = root("0.9.0"), dir = join(home(), "alta-os");
-    mkdirSync(join(r, "runners/inngest"), { recursive: true });
-    writeFileSync(join(r, "runners/inngest/worker.mjs"), "worker");
-    mkdirSync(join(dir, "engine"), { recursive: true });
-    writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
-    writeFileSync(join(dir, ".world-copy.json"), JSON.stringify({ from: "alta-world", engine: "0.8.0", files: "0000", at: "2026-12-01T00:00:00.000Z" }));
-    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
-    expect(readFileSync(join(dir, "runners/inngest/worker.mjs"), "utf8")).toBe("worker");
-    expect(readFileSync(join(dir, "engine", "kept.txt"), "utf8")).toBe("written by the engine");
-    expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8")).engine).toBe("0.9.0");
-    expect(existsSync(join(dir, ".world-copy.json"))).toBe(false);
-    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
   });
   it("copies a link the app carries as the file it points to, over an older copy that holds a plain file there", () => {
     // agents/automations/*.md are links in the repository (../guardian/automation/…). A copy of them as links would

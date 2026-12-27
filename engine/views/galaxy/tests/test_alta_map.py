@@ -88,6 +88,19 @@ class AltaMapTest(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         return json.loads(out)
 
+    def test_a_check_too_slow_is_unknown_never_broken(self):
+        # a check stopped at its time limit (a busy machine) proves nothing broken
+        man = os.path.join(self.os_repo, "MANIFEST.yaml")
+        with open(man, encoding="utf-8") as f:
+            text = f.read()
+        with open(man, "w", encoding="utf-8") as f:
+            f.write(text.replace('check: ["true"]', 'check: ["sleep 20"]'))
+        self.env["ALTA_MAP_CHECK_SECONDS"] = "1"
+        m = self.collect("--os-repo", self.os_repo)
+        row = {r["module"]: r for r in m["installs"]}
+        self.assertEqual((row["ok-mod"]["state"], row["ok-mod"]["check"]["check"], row["ok-mod"]["check"]["detail"]), ("unknown", "unknown", "timeout"))
+        self.assertEqual(row["broken-mod"]["state"], "degraded")    # one that answers "no" is still broken
+
     def test_states_from_manifest(self):
         m = self.collect("--os-repo", self.os_repo)
         self.assertEqual(m["schema"], "alta.map/1")
@@ -201,8 +214,8 @@ class AltaMapTest(unittest.TestCase):
         os.makedirs(os.path.join(eng, "agents", "operator"))
         open(os.path.join(eng, ".alta-engine"), "w").close()
         open(os.path.join(eng, "agents", "chart.json"), "w").write(json.dumps(
-            {"schema": "alta.chart/0.1", "id": "core-agents", "kind": "team", "version": "0.5.0",
-             "agents": [{"id": "operator", "domain": "operations"}]}))
+            {"schema": "alta.chart/0.2", "name": "core-agents", "version": "0.5.0", "agents": {"operator": {"instructions": "operator/AGENTS.md"}},
+             "extensions": {"ai.altasystem.engine": {"kind": "team", "agents": {"operator": {"domain": "operations"}}}}}))
         m = self.collect("--os-repo", self.os_repo, "--no-checks", "--engine", eng)
         core = {a["id"]: a for a in m["core_agents"]}
         self.assertEqual(list(core), ["architect", "operator", "reviewer", "guardian"])

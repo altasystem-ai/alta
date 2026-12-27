@@ -102,7 +102,7 @@ describe("agreementProblems: what can never run under an agreement", () => {
     expect(agreementProblems(base({ flow: f }))).toEqual(["the run goes on into publish, which spends on a paid service, before the next person"]);
   });
   it("refuses a round after a no, an answer other than yes, a todo, a block, another space or instance, a removed instance", () => {
-    expect(agreementProblems(base({ item: { ...item, round: 2 } }))).toEqual(["a step sent back after a no is asked again"]);
+    expect(agreementProblems(base({ item: { ...item, again: true } }))).toEqual(["a step sent back after a no is asked again"]);
     expect(agreementProblems(base({ agreement: { ...a, answer: "no" } }))).toEqual(["an agreement answers yes, never no, a comment or a pick"]);
     expect(agreementProblems(base({ item: { kind: "todo", chart: "social-posts" } }))).toEqual(["a todo is answered by its own plan card, never by an agreement"]);
     expect(agreementProblems(base({ item: { kind: "block", space: "acme" } }))).toEqual(["only the owner confirms a block"]);

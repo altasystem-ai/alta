@@ -3,15 +3,18 @@
 // (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure:
 // the server gives each row of GET /api/charts these fields, an interface draws them.
 
+import { personalizeOf } from "./personalize";
 import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
+import { withAsked } from "./asked";
 import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
 import { connectsOf, type Connects } from "./connects";
-import type { When } from "./values";
+import { groupProblems, type Value, type ValueGroup, type When } from "./values";
+import { NOT_ALONE, notAlone, signinTitle } from "./plan";
 
-export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
+export interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
   status: ChartStatus;
   /**
@@ -28,7 +31,11 @@ export interface ChartListing {
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
   icon?: string;
   previews: ListedPreview[];
+  /** Once installed, an agent settles in a conversation what the owner wants from it (RFC 0056). */
+  personalized?: true;
   resources?: Resources;
+  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): the server says it. */
+  downloaded?: true;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
   comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
@@ -37,9 +44,18 @@ export interface ChartListing {
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
-  signins: { id: string; use: string; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  /**
+   * It gives the machine's main agent automations (`agent: "main"`, alta-chart §9): that agent does the work, with its own
+   * model.
+   */
+  main?: true;
+  /** The values asked when it is added though they have a default: which agent gets a plugin installed alone, on a machine of several. */
+  ask?: string[];
+  /** The values shown together (`groups`, RFC 0055). */
+  groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
-  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
+  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean; when?: { value: string; is: string[] } }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
   off?: Text;
 }
@@ -113,13 +129,13 @@ export function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = 
  * `installed` say which charts it requires are connectors and which are installed (`usesOf`).
  */
 export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ChartListing {
-  const o = isObj(c) ? c : {};
+  const o = isObj(c) ? withAsked(c) : {};
   const connects = connectsOf(o);
   const status = (CHART_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as ChartStatus) : "ready";
   const categories = Array.isArray(o.categories) ? o.categories.filter((x): x is string => typeof x === "string") : [];
   const previews = (Array.isArray(o.previews) ? o.previews : []).flatMap((p): ListedPreview[] => {
-    const kind = isObj(p) ? previewKind(p.file) : undefined;
-    return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as string, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
+    const kind = isObj(p) ? previewKind(isObj(p.file) ? p.file.en : p.file) : undefined;
+    return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as Text, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
   });
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
   const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}), ...whenOf(r) }));
@@ -133,28 +149,35 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     const hosts = typeof a.hosts === "string" ? a.hosts.split(",").map(h => h.trim()) : Array.isArray(a.hosts) ? a.hosts.map(String) : [];
     const named = serviceOf(id, a.tool, hosts);
     const w = isObj(x.when) && typeof x.when.value === "string" && Array.isArray(x.when.is) ? { value: x.when.value, is: x.when.is.map(String) } : undefined;
-    return { id, use: String(x.use ?? ""), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}),
+    return { id, use: String(x.use ?? ""), title: signinTitle(String(x.use ?? ""), a, id), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}),
       ...(named && typeof named.name === "string" ? { service: named.name } : {}), ...(w ? { when: w } : {}) };
   });
   const services = svc.filter(isObj).map(s => ({
     id: String(s.id ?? ""), name: String(s.name ?? s.id ?? ""), ...(typeof s.account === "string" ? { account: s.account } : {}),
     ...(Array.isArray(s.data) ? { data: s.data.filter((x): x is string => typeof x === "string") } : {}), ...(s.required === false ? { required: false } : {}),
+    // Used for one answer of a value only (a voice service, when that voice is picked).
+    ...(isObj(s.when) && typeof s.when.value === "string" && Array.isArray(s.when.is) ? { when: { value: s.when.value, is: s.when.is.map(String) } } : {}),
   }));
   // What a need's provider sends online goes with it (the voice of the briefs with the OpenAI API): the providers the
   // needs go with on this machine, bound, to connect or preselected.
   if (host && isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
     const sv = b.provider && b.status !== "skip" && b.status !== "unmet" ? provider(b.provider)?.service : undefined;
-    if (sv && !services.some(x => x.name === sv.name)) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
+    const had = sv && services.find(x => x.name === sv.name);
+    // Bound now: it goes online whatever the values answer.
+    if (had) delete had.when;
+    else if (sv) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
     // A browser goes online to its sites: each one is named (Facebook, Instagram, X for the people digest).
     if (b.kind === "browser" && b.provider && b.status !== "skip" && b.status !== "unmet") (b.sites ?? []).forEach((site, i) => {
       const x = siteService(b.need, site, i, b.optional);
       if (!services.some(y => y.name === x.name)) services.push({ id: x.id, name: x.name, account: x.account, data: [...x.data], ...(b.optional ? { required: false } : {}) });
     });
   }
+  const byMain = (Array.isArray(o.automations) ? o.automations : []).filter(isObj).filter(a => a.agent === "main");
+  const groups = isObj(o.values) && Array.isArray(o.groups) && !groupProblems(o.groups, o.values as Record<string, Value>).length ? (o.groups as ValueGroup[]) : undefined;
   const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
-  let off: Text | undefined;
+  let off: Text | undefined = notAlone(o) ? NOT_ALONE : undefined;
   if (host) {
-    off = supportWords(supports(o.support as Support | undefined, host), host);
+    if (!off) off = supportWords(supports(o.support as Support | undefined, host), host);
     if (!off) off = shortText(missing(resources, host)) ?? undefined;
     if (!off && isObj(o.needs)) off = Object.values(bind(o as never, setup, host)).find(b => b.status === "unmet")?.reason ?? undefined;
   }
@@ -162,12 +185,12 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
     uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
-    previews, ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(off ? { off } : {}),
+    previews, ...(personalizeOf(o) ? { personalized: true as const } : {}), ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(byMain.length ? { main: true as const } : {}), ...(groups ? { groups } : {}), ...(off ? { off } : {}),
   };
 }
 
 /** The files of a chart a catalog may serve: its icon and its previews (shown or played, never run). */
 export function servedFiles(c: unknown): string[] {
   const l = listingOf(c);
-  return [...(l.icon ? [l.icon] : []), ...l.previews.map(p => p.file)];
+  return [...(l.icon ? [l.icon] : []), ...l.previews.flatMap(p => (isObj(p.file) ? [p.file.en, p.file.fr] : [p.file]) as string[])];
 }

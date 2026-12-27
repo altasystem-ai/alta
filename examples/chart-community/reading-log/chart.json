@@ -1,42 +1,36 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "reading-log",
+  "schema": "alta.chart/0.2",
+  "name": "reading-log",
   "version": "0.2.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Reading log",
     "fr": "Carnet de lecture"
   },
-  "summary": {
+  "description": {
     "en": "One book noted a week; the assistant keeps the list.",
     "fr": "Un livre noté par semaine ; l'assistant tient la liste."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/alta-reading-log",
-    "ref": "v0.2.0",
-    "commit": "3f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
-    "sha256": "9c1e2a7f0b3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccdd0"
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": []
-  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "content",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
+      }
+    },
     "alta.world": {
       "quests": {
         "schema": "alta.quests/0.2",

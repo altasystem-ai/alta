@@ -4,20 +4,29 @@
 //
 //   repo.json                   { id, title, url, tier, report, git? }
 //   charts/<id>/                a chart kept in the repository (its source: repo.json's git at --commit)
-//   sources/<id>.json           { git, commit, ref?, path?, sha256 }: a pointer to the author's repository
+//   sources/<id>.json           { git, commit, ref?, path?, sha256, versions?, changes? }: a pointer to the author's
+//                               repository; versions and changes, for a plugin only
+//
+// A folder may hold an Agent Plugin alone (a plugin.json, no chart.json): the chart listed is the one of that plugin
+// (core/plugins/chart.ts), with its files in plugins/plugin/.
 //   publishers/<id>.json        { id, name, url?, tier, github, keys? }
 //   moderation.json             { "<id>@<version>": { audit?, withdrawn? }, "<id>": { deprecated?, replacedBy?, aliases? } }
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pack, treeDigest, type PackFile } from "../../../packages/sdk/src/index";
-import { readTree } from "../../../packages/sdk/src/node";
+import { readChart, readChartFolder, readTree } from "../../../packages/sdk/src/node";
 import { CHART_ID } from "../../../core/charts/catalog";
 import { chartEntryOf, checkIndex, PUBLISHER_ID, REPO_ID, versionOf, type Index, type IndexChart, type IndexVersion, type Publisher } from "../../../core/charts/index-format";
 import { compare } from "../../../core/charts/semver";
 import { riskOf } from "../../../core/charts/risk";
 import { LOCALITIES, localityOf, localityRange, type Locality } from "../../../core/charts/external";
 import { isContentChart } from "../../../core/charts/chart";
+import { chartOfPlugin, PLUGIN_SELF } from "../../../core/plugins/chart";
+import { pluginFolder } from "../../../core/plugins/expand";
+import { pluginsIn } from "../../../core/plugins/files";
+import { PLUGIN_FILE } from "../../../core/plugins/plugin";
 import { check, formatCheck } from "./check";
 import { remoteRules } from "./net";
 import type { RepoIO } from "./repos";
@@ -27,9 +36,8 @@ const readJson = (f: string): Json | undefined => { try { return JSON.parse(read
 const dirs = (d: string) => (existsSync(d) ? (readdirSync(d) as string[]).filter(n => !n.startsWith(".") && statSync(join(d, n)).isDirectory()).sort() : []);
 const jsons = (d: string) => (existsSync(d) ? (readdirSync(d) as string[]).filter(n => n.endsWith(".json")).sort() : []);
 
-/** The publisher id of a chart: its `publisher.id`, else its author as an id. */
+/** The publisher id of a chart: its author's name as an id. */
 export function publisherOf(chart: Json): string {
-  if (typeof chart?.publisher?.id === "string") return chart.publisher.id;
   return String(chart?.author ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
@@ -52,10 +60,38 @@ export function localityFields(chart: Json): { locality?: Locality; localityRang
   return { locality, localityRange: range, localityCheck: "linted" };
 }
 
+/** Does this folder hold an Agent Plugin and no chart? */
+const isPluginFolder = (dir: string) => !existsSync(join(dir, "chart.json")) && existsSync(join(dir, PLUGIN_FILE));
+
+/** What the repository says of a plugin its author's files do not: the versions left open, what changed. */
+interface PluginSaid { versions?: Record<string, string>; changes?: unknown }
+
+/** Writes the chart of a plugin's folder into `to`: its chart.json and its files. Returns why it cannot, if so. */
+function writePluginChart(dir: string, files: PackFile[], source: IndexVersion["source"], said: PluginSaid, to: string): string | undefined {
+  const read = readChartFolder(dir);
+  // `files` holds what a link points at, wherever it is: a link out of the plugin would publish a file of this machine.
+  const out = Object.keys(read).find(p => read[p].escapes);
+  if (out) return `a link leaves the plugin's folder: ${out}`;
+  const r = pluginsIn(Object.fromEntries(Object.entries(read).map(([p, f]) => [`x/${p}`, f])))("x");
+  if (!r) return "the plugin has no file";
+  if (!r.ok) return r.problems.map(x => x.en).join(" ");
+  const from = { git: source.git, commit: source.commit, ...(source.path ? { path: source.path } : {}), sha256: treeDigest(files) };
+  const chart = chartOfPlugin(r.plugin, { from, versions: said.versions, changes: said.changes });
+  for (const f of files) { const at = join(to, pluginFolder(PLUGIN_SELF), f.path); mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, f.bytes); }
+  writeFileSync(join(to, "chart.json"), JSON.stringify(chart, null, 2) + "\n");
+  return undefined;
+}
+
 export interface BuildOptions { out?: string; archives?: string; checkouts?: string; commit?: string; previous?: string; now?: string }
 
 /** Builds the index; returns it, or the problems that stop it. Writes the archives when `archives` is given. */
 export async function buildIndex(folder: string, o: BuildOptions, cwd: string): Promise<{ index?: Index; problems: string[]; archives: string[] }> {
+  // The charts of the plugins, written there for the time of the build.
+  const work = mkdtempSync(join(tmpdir(), "alta-index-"));
+  try { return await build(folder, o, cwd, work); } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+async function build(folder: string, o: BuildOptions, cwd: string, work: string): Promise<{ index?: Index; problems: string[]; archives: string[] }> {
   const p: string[] = [];
   const wrote: string[] = [];
   const now = o.now ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -75,7 +111,7 @@ export async function buildIndex(folder: string, o: BuildOptions, cwd: string): 
   const outDir = dirname(resolve(cwd, o.out ?? join(folder, "index.json")));
 
   // Every chart of the folder: in the repository itself, or by pointer.
-  const found: { id: string; dir: string; files: PackFile[]; source: IndexVersion["source"]; where: string }[] = [];
+  const found: { id: string; dir: string; files: PackFile[]; source: IndexVersion["source"]; where: string; said?: PluginSaid }[] = [];
   for (const id of dirs(join(folder, "charts"))) {
     if (!repo.git || !o.commit) { p.push(`charts/${id}: a chart kept in the repository needs repo.json's git and --commit <full commit>`); continue; }
     const dir = join(folder, "charts", id);
@@ -86,24 +122,48 @@ export async function buildIndex(folder: string, o: BuildOptions, cwd: string): 
     const ptr = readJson(join(folder, "sources", f));
     if (!ptr || !CHART_ID.test(id)) { p.push(`sources/${f}: not a pointer`); continue; }
     const dir = o.checkouts ? join(resolve(cwd, o.checkouts), id) : "";
-    if (!dir || !existsSync(join(dir, "chart.json"))) { p.push(`sources/${f}: no checkout of it at ${dir || "--checkouts <dir>/" + id}`); continue; }
+    if (!dir || !(existsSync(join(dir, "chart.json")) || isPluginFolder(dir))) { p.push(`sources/${f}: no checkout of it at ${dir || "--checkouts <dir>/" + id}`); continue; }
     const files = readTree(dir);
     if (treeDigest(files) !== ptr.sha256) { p.push(`sources/${f}: the checkout's tree digest is ${treeDigest(files)}, the pointer says ${ptr.sha256}`); continue; }
-    found.push({ id, dir, files, source: { git: ptr.git, commit: ptr.commit, ...(ptr.ref ? { ref: ptr.ref } : {}), ...(ptr.path ? { path: ptr.path } : {}) }, where: `sources/${f}` });
+    found.push({ id, dir, files, source: { git: ptr.git, commit: ptr.commit, ...(ptr.ref ? { ref: ptr.ref } : {}), ...(ptr.path ? { path: ptr.path } : {}) }, where: `sources/${f}`, said: { versions: ptr.versions, changes: ptr.changes } });
+  }
+  for (const c of found) {
+    if (!isPluginFolder(c.dir)) {
+      if (c.said?.versions !== undefined || c.said?.changes !== undefined) p.push(`${c.where}: versions and changes are for a plugin; a chart says them in its chart.json`);
+      continue;
+    }
+    const make = (source: IndexVersion["source"], name: string) => {
+      const dir = join(work, name, c.id);
+      mkdirSync(dir, { recursive: true });
+      const why = writePluginChart(c.dir, c.files, source, c.said ?? {}, dir);
+      return why ? { why } : { dir, files: readTree(dir), source };
+    };
+    let made = make(c.source, "now");
+    // The chart of a plugin says its commit. A plugin kept here that did not change keeps the commit it was listed at:
+    // its digest is then the one already published, whatever the commit of the repository today.
+    const listed = "files" in made && !c.said ? previous?.charts?.[c.id]?.versions.find(v => v.version === readJson(join((made as { dir: string }).dir, "chart.json"))?.version) : undefined;
+    if (listed) { const then = make(listed.source, "listed"); if ("files" in then && treeDigest(then.files!) === listed.digest) made = then; }
+    if (made.why !== undefined) { p.push(`${c.where}: ${made.why}`); c.dir = ""; continue; }
+    Object.assign(c, made);
   }
 
   const charts: Record<string, IndexChart> = {};
   for (const c of found) {
-    const chart = readJson(join(c.dir, "chart.json"));
-    if (!chart || chart.id !== c.id) { p.push(`${c.where}: its chart.json must have the id ${c.id}`); continue; }
+    if (!c.dir) continue;
+    // With its plugins: what it may do, its risk and its services are theirs too.
+    const chart = readChart(c.dir) as Json | undefined;
+    if (!chart || chart.id !== c.id) { p.push(`${c.where}: its chart.json must have the name ${c.id}${typeof chart?.id === "string" ? `, not ${chart.id}` : ""}`); continue; }
     if (charts[c.id]) { p.push(`${c.where}: ${c.id} is listed twice`); continue; }
     const r = await check([c.dir], { cwd });
     if (!r.ok) { p.push(`${c.where} does not pass alta lint:\n${formatCheck(r)}`); continue; }
     const pub = publisherOf(chart);
     if (!publishers[pub]) { p.push(`${c.where}: its publisher ${pub || "(none)"} has no file publishers/${pub}.json`); continue; }
+    // `origin: "alta"` lifts the rules of a community chart (alta-chart-extensions-0.2 §16): the author does not decide it.
+    if (chart.origin === "alta" && !(repo.tier === "official" && publishers[pub].tier === "official")) { p.push(`${c.where}: origin "alta" is only for an official publisher of an official repository: say "origin": "community"`); continue; }
     const digest = treeDigest(c.files);
     let archive: IndexVersion["archive"];
-    if (o.archives) {
+    // A withdrawn version is no longer served.
+    if (o.archives && !moderation[`${c.id}@${chart.version}`]?.withdrawn) {
       const packed = pack(c.files);
       const name = `${c.id}-${chart.version}.alta.tar`;
       mkdirSync(join(outDir, "archives"), { recursive: true });
@@ -119,7 +179,8 @@ export async function buildIndex(folder: string, o: BuildOptions, cwd: string): 
     for (const v of versions) {
       const m = moderation[`${c.id}@${v.version}`];
       if (m?.audit) v.audit = m.audit;
-      if (m?.withdrawn) v.withdrawn = m.withdrawn;
+      // moderation.json decides alone: a withdrawal lifted there is lifted for an older version too.
+      if (m?.withdrawn) v.withdrawn = m.withdrawn; else delete v.withdrawn;
       // risk is computed from the chart (core/charts/risk.ts), never taken from moderation.json
     }
     const cm = moderation[c.id] ?? {};

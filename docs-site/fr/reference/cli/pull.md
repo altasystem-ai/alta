@@ -75,7 +75,7 @@ alta pull <id>[@<version>] [--repo <name>] [--json]
 alta pull reading-log
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Contacte l'adresse du dépôt : affiche ce qui a été récupéré et vérifié.</p>
 
 <p class="alta-api-caption">One version of one repository</p>
 
@@ -83,7 +83,7 @@ alta pull reading-log
 alta pull reading-log@0.2.0 --repo community
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Contacte l'adresse du dépôt : affiche ce qui a été récupéré et vérifié.</p>
 
 </template>
 </ToolTabs>

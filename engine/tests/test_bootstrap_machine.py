@@ -135,7 +135,7 @@ class Case:
              "PYTHONDONTWRITEBYTECODE": "1", "ALTA_MACHINE_FAKE_TTY": tty_file, "ALTA_MACHINE_FAKE_TTY_OUT": self.tty_out,
              "ALTA_PLATFORM_SECURITY": os.path.join(self.bin, "security"), "ALTA_OPEN_CMD": "/usr/bin/false",
              "ALTA_PLATFORM_APPS": os.path.join(self.dir, "Apps"), "ALTA_TG_RELOAD_SLEEP": "0",
-             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0", "ALTA_NO_PREFETCH": "1",
+             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0", "ALTA_RETRY_PAUSES": "",
              "ALTA_WHISPER_URL": "file:///nonexistent/alta-whisper-model"}   # never the real 550 MB download
         # never this Mac's launchd or Ollama: a fake launchctl, and an Ollama URL nothing answers on (bounded waits)
         e.update({"ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(self.bin, "launchctl"), "ALTA_OLLAMA_URL": "http://127.0.0.1:9",
@@ -333,6 +333,15 @@ n=$(grep -c "^pull $2" "$HOME/ollama.calls")
 if [ "$n" = 1 ]; then printf 'pulling manifest\nError: pull model manifest: Get "http://127.0.0.1:11434/api/pull": dial tcp 127.0.0.1:11434: connect: connection refused\n'; exit 1; fi
 for p in 5 37 88 100; do printf 'pulling 3e4c:  %s%% \r' $p; sleep 0.25; done; echo success
 """
+c = Case("ollama-with-the-mind")
+c.fake("brew", 'echo "$*" >> "$HOME/brew.calls"\n[ "$1 $3" = "list ollama" ] && [ ! -f "$HOME/ollama.done" ] && exit 1\n'
+               '[ "$1 $3" = "install ollama" ] && touch "$HOME/ollama.done"; exit 0\n')
+c.fake("ollama", "exit 0\n")
+CODE_MIND = 'm = M.Machine("apply", M.Out("install"), non_interactive=True); M.r2_model(m)\nif m.ollama_pull: m.ollama_pull.wait()'
+for want, model, when in ((0, "claude", "not for a cloud one"), (1, "local", "with a local one"), (1, "local", "not twice")):
+    c.run(CODE_MIND, env={"ALTA_MODEL": model, "ALTA_LOCAL_MODEL": "qwen3:4b"})
+    t(f"mind {model}: Ollama is installed with the mind, {when}",
+      read(os.path.join(c.home, "brew.calls")).count("install --quiet ollama") == want, c.show() + read(os.path.join(c.home, "brew.calls")))
 c = Case("one-ollama")
 c.fake("ollama", OLLAMA_FLAKY)
 c.fake("brew", "exit 0\n")
@@ -367,6 +376,22 @@ lc = read(os.path.join(c.home, "launchctl.calls"))
 t("one Ollama: a second mind run archives nothing more, never bootstraps the Alta job twice nor rewrites it",
   len([1 for dp, _, fs in os.walk(os.path.join(c.home, ".local", "share", "archive")) for f in fs]) == 1
   and lc.count("bootstrap gui/") == 1 and "stopped Homebrew" not in out, c.show() + lc)
+# a download on a bad connection: the first two pulls stay at 250 KB/s and never end; the third one is on a good one
+c = Case("ollama-slow")
+c.fake("ollama", r"""
+echo "$*" >> "$HOME/ollama.calls"
+n=$(grep -c "^pull" "$HOME/ollama.calls")
+while [ "$n" -le "${SLOW:-2}" ]; do printf 'pulling manifest\npulling 3e4c:  3%% 19 MB/639 MB  250 KB/s 41m2s\n'; sleep 0.05; done
+printf 'pulling manifest\npulling 3e4c:  64%% 410 MB/639 MB  71 MB/s 3s\n'; sleep 0.3; echo success
+""")
+SLOW = """
+import alta_ollama as OL
+print("PULL=%s" % OL.pull("ollama", "m:1b", os.path.join(os.environ["HOME"], "p.log"), say=print)[0])
+"""
+out = c.run(SLOW, env=dict(OLLAMA_UP, ALTA_PULL_POLL="0.05", ALTA_PULL_SLOW_AFTER="0.2"))
+t("ollama pull: a download that stays slow is stopped and started again, on a new connection, and says so",
+  "PULL=0" in out and out.count("m:1b comes slowly (250 KB/s): new connection") == 2
+  and read(os.path.join(c.home, "ollama.calls")).count("pull m:1b") == 3, c.show() + out)
 c = Case("ollama-silent")
 c.fake("ollama", OLLAMA_FLAKY)
 out = c.run("""
@@ -402,6 +427,24 @@ out = c.run(stuck.split("os.makedirs")[0] + 'print("SERVE=%s|%s" % OL.ensure_ser
 t("one Ollama: a job whose program is a dangling link is said at once (which file), never waited 90 s for",
   "SERVE=False|ai.altasystem.ollama runs ~/.local/bin/gbrain-local-ollama-serve.sh, which is missing" in out
   and not re.search(r"bootstrap|bootout|kickstart", read(os.path.join(c.home, "launchctl.calls"))[n_lc:]), c.show())
+# launchd lets go of a service a moment after bootout answered: a load that comes before is refused
+c = Case("service-lingers")
+c.fake("launchctl", """
+echo "$*" >> "$HOME/launchctl.calls"
+case "$1" in
+  print) [ -f "$HOME/going" ] || exit 0; n=$(cat "$HOME/going"); [ "$n" -gt 0 ] || exit 113; echo $((n - 1)) > "$HOME/going" ;;
+  bootout) echo "${LINGERS:-3}" > "$HOME/going" ;;
+esac
+""")
+linger = """
+import alta_platform as P
+print("GONE=%s STATUS=%s" % (P.service_unload("ai.altasystem.x"), P.service_status("ai.altasystem.x")))
+"""
+out = c.run(linger)
+t("a service asked to stop is waited for until launchd let go of it", "GONE=True STATUS=False" in out, c.show())
+os.unlink(os.path.join(c.home, "going"))
+out = c.run(linger, env={"LINGERS": "1000", "ALTA_SERVICE_STOP_WAIT": "0.5"})
+t("a service that never stops: the wait is bounded, and it is said", "GONE=False STATUS=True" in out, c.show())
 c = Case("ollama-bad-model")
 c.fake("ollama", 'echo "$*" >> "$HOME/ollama.calls"; echo "Error: pull model manifest: file does not exist"; exit 1\n')
 out = c.run("""
@@ -602,6 +645,7 @@ echo "openclaw $*" >> "$HOME/oc.calls"
 case "$1 $2" in
   "config get") [ -f "$HOME/mdns" ] && { cat "$HOME/mdns"; exit 0; }; echo "Config path not found: $3" >&2; exit 1 ;;
   "config set") [ "$3" = discovery.mdns.mode ] && printf '%s\n' "$4" > "$HOME/mdns" ;;
+  "agent exec") [ -f "$HOME/answers" ] && printf '{"final":"smoke-ok","ok":true}\n' ;;
 esac
 exit 0
 """)
@@ -622,6 +666,15 @@ write(os.path.join(c.home, "mdns"), '"minimal"\n')
 c.run(R7)
 t("R7: an owner's own discovery.mdns.mode is kept (never set again)",
   "config set discovery.mdns.mode" not in read(os.path.join(c.home, "oc.calls")), c.show())
+for f in ("mdns", "oc.calls"):
+    os.unlink(os.path.join(c.home, f))
+write(os.path.join(c.home, "answers"), "")
+c.run(R7)
+lines = read(os.path.join(c.home, "oc.calls")).splitlines()
+t("R7: the model connected before this step, so no onboarding: discovery.mdns.mode is set to off all the same",
+  'openclaw config set discovery.mdns.mode "off" --strict-json' in lines
+  and not any(l.startswith("openclaw onboard ") for l in lines), c.show() + "\n".join(lines))
+os.unlink(os.path.join(c.home, "oc.calls"))
 c.run(R7.replace('"apply"', '"plan"'))
 t("R7 plan: nothing written", "config set" not in read(os.path.join(c.home, "oc.calls")), c.show())
 
@@ -691,6 +744,78 @@ oc = local_r7(mode="plan")
 t("R7 local plan: nothing written", "config set" not in oc and "onboard" not in oc and not os.path.exists(
   os.path.join(c.home, "provider")), c.show() + oc)
 
+# ====================================================================== R10: a local model's settings, and its speed
+# VM of 16 GB, 2026-12-24: the model read 7 to 19 tokens a second and unloaded after 2 minutes, so the agent never
+# answered while the install said it was ready. The settings are written once, and a slow computer is a need.
+import http.server
+import threading
+
+
+class Ollama(http.server.BaseHTTPRequestHandler):
+    rate, asked = 200.0, []
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Ollama.asked.append(body)
+        n = 1200
+        out = json.dumps({"prompt_eval_count": n, "prompt_eval_duration": int(n / Ollama.rate * 1e9), "eval_count": 20,
+                          "eval_duration": int(20 / (Ollama.rate / 5) * 1e9)}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.HTTPServer(("127.0.0.1", 0), Ollama)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+c = Case("local-speed")
+c.fake("openclaw", r"""
+echo "openclaw $*" >> "$HOME/oc.calls"
+case "$1 $2" in
+  "config get") [ "$3" = agents.defaults.model.primary ] && { echo "${FAKE_PRIMARY:-ollama/qwen3:8b}"; exit 0; }
+    grep -qF "config set $3 " "$HOME/oc.kept" 2>/dev/null && { echo kept; exit 0; }; exit 1 ;;
+  "config set") echo "$*" >> "$HOME/oc.kept"; exit 0 ;;
+  "agent exec") printf '{"final":"smoke-ok","ok":true}\n'; exit 0 ;;
+esac
+exit 0
+""")
+R10 = """
+m = M.Machine("{mode}", M.Out("install"), non_interactive=True)
+m.model = "{model}"
+M.r10_inference(m)
+print("NEEDS=" + json.dumps(m.out.needs))
+"""
+def r10(rate=200.0, model="local", mode="apply", **env):
+    Ollama.rate = rate
+    Ollama.asked.clear()
+    p = os.path.join(c.home, "oc.calls")
+    if os.path.exists(p):
+        os.unlink(p)
+    c.run("import json" + R10.format(mode=mode, model=model), env=dict({"ALTA_OLLAMA_URL": f"http://127.0.0.1:{srv.server_port}"}, **env))
+    return read(p)
+oc = r10()
+t("R10 local: fewer tools and a model that stays loaded are set for this provider only; a fast computer goes on",
+  "config set tools.byProvider.ollama {\"deny\":[" in oc and 'config set agents.defaults.models["ollama/qwen3:8b"].params.keep_alive "1h"' in oc
+  and "config set models.providers.ollama.timeoutSeconds 1800" in oc and "config set agents.defaults.compaction.timeoutSeconds 1800" in oc
+  and "200 tokens read a second: about" in c.out and "NEEDS=[]" in c.out and "WARN" not in c.out, c.show() + oc)
+t("R10 local: the speed is asked with the context of the agent, a text never asked before",
+  len(Ollama.asked) == 1 and Ollama.asked[0]["options"]["num_ctx"] == 32768 and Ollama.asked[0]["model"] == "qwen3:8b", Ollama.asked)
+oc = r10()
+t("R10 local again: what is set is kept", "config set" not in oc, oc)
+r10(rate=10.0)
+t("R10 local, 10 tokens a second: the need local_slow, and the estimate in the log only",
+  '"key": "local_slow"' in c.out and '"minutes"' not in c.out and "about 24 min" in c.out, c.show())
+r10(rate=10.0, ALTA_LOCAL_SLOW="keep")
+t("R10 local, slow and kept by choice: said, no need", "NEEDS=[]" in c.out and "kept, as chosen" in c.out, c.show())
+oc = r10(rate=10.0, model="claude", FAKE_PRIMARY="anthropic/claude-opus-5")
+t("R10 Claude: no setting of a local model, no speed asked", "byProvider" not in oc and not Ollama.asked and "NEEDS=[]" in c.out, c.show() + oc)
+oc = r10(mode="plan")
+t("R10 plan: nothing written, nothing asked", "config set" not in oc and not Ollama.asked, oc)
+srv.shutdown()
+
 # ====================================================================== R7: the mind asked for is followed (the game's "Change")
 # A provider that still answers was kept whatever --model said: from Claude to the local mind, OpenClaw went on
 # thinking with Claude. An explicit choice now moves OpenClaw's default model; nothing asked, the working one stays.
@@ -750,7 +875,12 @@ dmg = os.path.join(c.dir, "dmg-bytes")
 write(dmg, "fake dmg bytes\n")
 dmg_sum = hashlib.sha256(open(dmg, "rb").read()).hexdigest()
 c.fake("curl", f"""
-for a in "$@"; do case "$a" in https://api.github.com/*) api=1 ;; esac; done
+for a in "$@"; do case "$a" in https://api.github.com/*) api=1 ;; */appcast.xml) cast=1 ;; esac; done
+if [ -n "${{cast:-}}" ]; then
+  [ -n "${{FAKE_CAST_FAIL:-}}" ] && exit 22
+  item() {{ printf '<item>\n<sparkle:shortVersionString>%s</sparkle:shortVersionString>\n<sparkle:minimumSystemVersion>%s</sparkle:minimumSystemVersion>\n</item>\n' "$1" "$2"; }}
+  item 2026.10.9 15.0; item 2026.11.10 26.2; item 2026.10.7 15.0; exit 0
+fi
 if [ -n "${{api:-}}" ]; then
   printf '[{{"draft":false,"prerelease":false,"assets":[{{"name":"OpenClaw-2026.11.10-arm64.zip","browser_download_url":"https://x/zip","digest":"sha256:00"}},{{"name":"OpenClaw-2026.11.10-arm64.dmg","browser_download_url":"https://x/OpenClaw-2026.11.10-arm64.dmg","digest":"sha256:%s"}}]}}]' "${{FAKE_SUM:-{dmg_sum}}}"; exit 0
 fi
@@ -767,6 +897,7 @@ exit 0
 """)
 c.fake("codesign", "exit 0\n")
 c.fake("spctl", "exit 0\n")
+c.fake("sw_vers", 'echo "${FAKE_MACOS:-26.2}"\n')
 apps = os.path.join(c.dir, "Apps")
 APP = 'M.oc_app_install(M.Out("install"))'
 hd = os.path.join(c.home, "hdiutil.calls")
@@ -786,6 +917,15 @@ c.run(APP, env={"FAKE_MOUNT_FAIL": "1"})
 t("OpenClaw app: a failed mount says so with hdiutil's own message",
   "hdiutil could not mount OpenClaw-2026.11.10-arm64.dmg: hdiutil: attach failed - no mountable file systems" in c.out
   and not os.path.isdir(os.path.join(apps, "OpenClaw.app")), c.show())
+for old in ("13.6.1", "15.7", "26.1.2"):
+    c.run(APP, env={"FAKE_MACOS": old})
+    t(f"OpenClaw app: macOS {old} is older than the newest app opens on -> nothing downloaded, said why",
+      f"it needs macOS 26.2 or later (here: {old})" in c.out and "downloading" not in c.out
+      and not os.path.isdir(os.path.join(apps, "OpenClaw.app")), c.show())
+for env in ({"FAKE_MACOS": "27.0"}, {"FAKE_MACOS": "13.6", "FAKE_CAST_FAIL": "1"}):
+    c.run(APP, env=env)
+    t(f"OpenClaw app: installed with {env}", "OpenClaw.app installed (signed, notarized)" in c.out, c.show())
+    shutil.rmtree(os.path.join(apps, "OpenClaw.app"), ignore_errors=True)
 os.makedirs(os.path.join(apps, "OpenClaw.app"))
 c.run(APP)
 t("OpenClaw app: already there -> nothing downloaded", "already in" in c.out and "downloading" not in c.out, c.show())
@@ -912,17 +1052,22 @@ ok = M.machine_phase(dict(mode=os.environ.get("MODE", "plan"), non_interactive=T
                      R(), lambda k, q, **h: needs.append(k), os.environ["IDS"].split(","))
 print("OK=%s NEEDS=%s" % (ok, needs))
 """
-MACHINE_IDS = "H1,H2,H3,H4,H5,H6,R5,R6"
+MACHINE_IDS = "H1,H2,H5,H6,R6"
 MIND_IDS = "R2,R3,R4,R7,R8,R9,R10,R11,R13"
 before = sorted(os.listdir(c.home))
 out = c.run(MP, env={"IDS": MACHINE_IDS})
 out_mind = c.run(MP, env={"IDS": MIND_IDS})
 out_mem = c.run(MP, env={"IDS": "R1,G1"})
-t("plan, part machine: report lines for H1..H6, R5, R6 only; nothing written",
+out_tools = c.run(MP, env={"IDS": "H3,H4,R5"})
+t("plan, part machine: report lines for H1, H2, H5, H6, R6 only; nothing written",
   out.startswith("== machine steps H1") and "OK=True" in out and "LINE OK    H1 machine-nam" in out
-  and "LINE OK    H3 cli-package   jq" in out and "LINE DIFF  H6 folders" in out
+  and " H3 " not in out and " H4 " not in out and " R5 " not in out and "LINE DIFF  H6 folders" in out
   and re.search(r"LINE OK +R6 openclaw-cl +OpenClaw 2026.11.10", out) and not re.search(r"LINE \w+ +R[12] ", out)
   and sorted(os.listdir(c.home)) == before, c.show())
+t("plan, part tools: the packages (H3), the apps (H4) and the OpenClaw app (R5), nothing else, nothing written",
+  "LINE OK    H3 cli-package   jq" in out_tools and re.search(r"LINE DIFF +R5 ", out_tools)
+  and not re.search(r"LINE \w+ +(H[1256]|R[^5]\d*) ", out_tools)
+  and sorted(os.listdir(c.home)) == before, out_tools)
 t("plan, part mind: R2..R11 and no V1 (local transcription is a module), no paid call (no agent exec, no claude -p), nothing written",
   "OK=True" in out_mind and "LINE DIFF  R2 your-daemon" in out_mind and "LINE OK    R10 openclaw-in" in out_mind
   and "LINE OK    R11 telegram" in out_mind and not re.search(r"LINE \w+ +V1 ", out_mind) and not re.search(r"LINE \w+ +H1 ", out_mind)
@@ -935,6 +1080,47 @@ t("plan, part memory: R1 then G1 (gbrain not in the Gateway yet: DIFF), nothing 
 out = c.run(MP, env={"MODE": "apply", "IDS": MIND_IDS, "ONLY": "R2"})
 t("apply, part mind, --steps R2 with no model and no terminal: a need, a FAIL, the part stops",
   "LINE FAIL  R2 your-daemon" in out and "OK=False NEEDS=['model']" in out and not re.search(r"LINE \w+ +R3 ", out), c.show())
+c = Case("downloads")
+MOVES = """
+import os, time
+def cli(cmd, f):
+    d = os.path.join(os.path.expanduser("~"), ".npm", "_cacache", "tmp"); os.makedirs(d)
+    for i in range(1, 5):
+        with open(os.path.join(d, str(i)), "wb") as x: x.truncate(M.OC_CLI_BYTES // 4)
+        time.sleep(0.3)
+    return 7
+M.shell, M.oc_find = cli, lambda: None
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.r6_openclaw_cli(m)
+M.r5_openclaw_app(m)
+"""
+out = c.run(MOVES, env={"ALTA_PULL_POLL": "0.05"})
+pct = [int(x) for x in re.findall(r"downloading OpenClaw: (\d+)%", out)]
+t("part machine: while the command line downloads, how far it is is said, and only goes up",
+  len(pct) >= 3 and all(a < b for a, b in zip(pct, pct[1:])) and pct[-1] <= 95 and "stopped with code 7" in out, c.show())
+t("part tools: no OpenClaw app where OpenClaw is not installed", "OpenClaw app" not in out, c.show())
+c = Case("downloads-casks")
+# Homebrew writes to `<cache>.incomplete` and prints nothing: 1000 bytes in four times, then the app is there.
+c.fake("brew", """
+f="$HOME/cache.$3"
+case "$1 $2" in
+  "list --cask") [ -f "$HOME/cask.$3" ]; exit ;;
+  "--cache --cask") echo "$f"; exit 0 ;;
+  "info --json=v2") echo '{"casks":[{"url":"https://example.com/x.dmg"}]}'; exit 0 ;;
+  "install --cask") f="$HOME/cache.$4"; for i in 1 2 3 4; do head -c 250 /dev/zero >> "$f.incomplete"; sleep 0.3; done
+    mv "$f.incomplete" "$f"; touch "$HOME/cask.$4"; exit 0 ;;
+esac
+exit 1
+""")
+c.fake("curl", 'printf "HTTP/2 302\\r\\ncontent-length: 0\\r\\n\\r\\nHTTP/2 200\\r\\nContent-Length: 1000\\r\\n"\n')
+out = c.run("""
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.chosen_apps = lambda: ["google-chrome", "obsidian"]
+M.h4_apps(m)
+""", env={"ALTA_PULL_POLL": "0.05"})
+one, two = ([int(x) for x in re.findall(rf"downloading {k}: (\d+)%", out)] for k in ("google-chrome", "obsidian"))
+t("part tools: while Homebrew downloads the apps, how far the step is is said, and only goes up from one app to the next",
+  len(one) >= 3 and len(two) >= 3 and all(a < b for a, b in zip(one + two, (one + two)[1:])) and one[-1] < 50 < two[-1] <= 97, c.show())
 c = Case("part-modules")
 c.fake("openclaw", 'echo "openclaw $*" >> "$HOME/oc.log"\ncase "$1 $2" in "automations list") echo \'{"jobs":[{"id":"a1","name":"Other","enabled":false}],"hasMore":false}\' ;; esac\nexit 0\n')
 out = c.run(MP, env={"IDS": "Y1,Y2"})
@@ -1007,6 +1193,10 @@ t("H3/H4 apply: only the missing formula and the casks are installed",
   "brew install --quiet jq" in read(h_home(c, "brew.calls")) and read(h_home(c, "brew.calls")).count("install --quiet") == 1
   and all(f"install --cask --quiet {k}" in read(h_home(c, "brew.calls")) for k in ("tailscale-app", "google-chrome", "obsidian"))
   and "jq (installed)" in c.out, read(h_home(c, "brew.calls")))
+h_calls = read(h_home(c, "brew.calls")).splitlines()
+t("H3/H4 apply: the apps are downloaded once, all together, before any of them is installed",
+  sum(x.startswith("brew fetch --cask --quiet ") for x in h_calls) == 1
+  and next(i for i, x in enumerate(h_calls) if x.startswith("brew fetch")) < next(i for i, x in enumerate(h_calls) if x.startswith("brew install --cask")), h_calls)
 t("H5 apply: the unsearchable repairable directory set to 755 with sudo -n chmod; H6 folders created; no warning",
   stat.S_IMODE(os.stat(c.locked).st_mode) == 0o755 and f"sudo /bin/chmod 755 {c.locked}" in read(h_home(c, "sudo.calls"))
   and os.path.isdir(h_home(c, "alta_system")) and os.path.isdir(h_home(c, ".local", "bin")) and "WARNS=0" in c.out,
@@ -1066,6 +1256,7 @@ t("Linux H1-H6 apply: renamed with sudo -n hostnamectl, sleep targets masked, jq
 t("Linux H1-H6: no brew, scutil, pmset or Keychain call",
   not os.path.exists(os.path.join(c.home, "brew.calls")) and not os.path.exists(os.path.join(c.home, "scutil.ComputerName"))
   and "pmset" not in sc and "scutil" not in sc, sc)
+c.fake("openclaw", "exit 0\n")
 c.run('m = M.Machine("apply", M.Out("install")); M.r5_openclaw_app(m); print("WARNS=%d" % len(m.out.warnings))', env=LX)
 t("Linux R5: no OpenClaw app, the CLI and its systemd --user Gateway do the work; nothing downloaded",
   "no OpenClaw app on Linux" in c.out and "WARNS=0" in c.out, c.show())

@@ -35,17 +35,20 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readLinks } from "../phones/adb.mjs";
+import { ownerVoiceState } from "../exec/owner-voice.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { readAccountsFile } from "../lib/accounts-file.mjs";
 import { core } from "../lib/core.mjs";
-import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
+import { answersPath, inside, installedChart, instances, MACHINE, machineManifest, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { readSignins, signinReleases, storedReadings } from "./signins.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
+import { behindOf, saveNow, setupGoing } from "../charts/going.mjs";
 import { answers, boundRuntime, call, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 import { withKnowledge } from "../knowledge/store.mjs";
@@ -66,15 +69,18 @@ const CN = await core("system/connections.ts");
 const SI = await core("system/signins.ts");
 const K = await core("charts/connects.ts");
 const RQ = await core("charts/requires.ts");
+const CAP = await core("runtimes/capabilities.ts");
 const PH = await core("phones/phone.ts");
+const OV = await core("system/owner-voice.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
 const CH = await core("charts/chart.ts");
+const P = await core("charts/plan.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
  * When the machine's first setup was first seen done (RFC 0031 §5): `{ doneAt }`, mode 600, written once by the server
- * the first time every part of the system chart's install is Ready, and never rewritten; the setup stays done after.
+ * the first time every part of the system chart's install is Ready and its setup waits for nothing else, and never rewritten; the setup stays done after.
  */
 export const setupStatePath = () => join(HOME, ".local/state/alta/setup.json");
 /** The moment the first setup was first seen done, or undefined. */
@@ -86,19 +92,20 @@ export function readSetupDone(home = HOME) {
 /**
  * What the connections are built from beyond the releases (RFC 0031 §4): the catalog's connector charts (with their
  * `connects`), the system chart of the catalog (the setup's steps before it is installed), and whether this machine can
- * take a provider (`hostCarries`; an opt-in provider is never offered here).
+ * take a provider (`hostCarries`; an opt-in provider is never offered here). Neither a chart nor a provider the machine's
+ * runtime cannot serve is offered (its capabilities, its `provides`).
  */
 export function connectionInputs() {
-  const connectors = [];
+  const connectors = [], manifest = machineManifest();
   let systemChart;
   for (const [, folder] of catalogFolders()) {
-    const c = readJson(join(folder, "chart.json"));
+    const c = readChart(folder);
     if (!c || typeof c !== "object") continue;
-    if (K.connectsOf(c)) connectors.push(c);
+    if (K.connectsOf(c) && !(manifest && CAP.degrade(CAP.requiredCapabilities(c), manifest).state === "blocked")) connectors.push(c);
     if (c.kind === "system" && !systemChart) systemChart = c;
   }
   const host = describeHost();
-  return { connectors, systemChart, carries: p => !p.optIn && N.hostCarries(p, host) };
+  return { connectors, systemChart, carries: p => !p.optIn && N.hostCarries(p, host) && N.runtimeCarries(p, manifest?.provides) };
 }
 
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
@@ -128,12 +135,15 @@ export function skillMdName(file) {
  * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
  * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
+ * An update due (`incident.outdated`) is `healthy`, what is there works, until the guard stops on it or asks for it
+ * (`UpdateAsks`); an update asked for whose part was applied since that reading (`appliedAt`, in ms: the agreement was
+ * given there) is `healthy` until the next reading.
  * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
  * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
  * time, in ms.
  */
 export const UNREADABLE_AFTER_MS = 24 * 3600 * 1000;
-export function proofHealth(proof, entry, row, now = Date.now()) {
+export function proofHealth(proof, entry, row, now = Date.now(), appliedAt = 0) {
   if (!entry?.lastAt) return { status: "unknown" };
   const readAt = iso(entry.lastAt);
   if (row?.result === "ran") return { status: "progressing", readAt };
@@ -146,8 +156,9 @@ export function proofHealth(proof, entry, row, now = Date.now()) {
     return { status: "unknown", readAt };
   }
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
-  if ((entry.incident?.failures ?? 0) < grace) return { status: "healthy", readAt };
-  return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
+  const inc = entry.incident;
+  if (inc?.outdated ? !inc.stop && (!inc.asked || appliedAt > entry.lastAt) : (inc?.failures ?? 0) < grace) return { status: "healthy", readAt };
+  return { status: "degraded", reason: inc?.stop ?? (inc?.outdated ? "UpdateAsks" : "ProofFails"), readAt };
 }
 
 /** Does a proof's check name this object (`agent { id }`, `automation { key }`, `skill { name }`; `identity`: the main agent)? */
@@ -169,8 +180,8 @@ const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "
 
 /**
  * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
- * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
- * program, never shown here).
+ * reason?, detail? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). `detail`: why the part's run failed,
+ * in one line; the message of what the part creates.
  */
 export function stepConditions(record) {
   const out = new Map();
@@ -178,7 +189,7 @@ export function stepConditions(record) {
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
     if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
-    out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
+    out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}), ...(c.state === "Failed" && typeof c.detail === "string" && c.detail.trim() ? { detail: c.detail.replace(/\s+/g, " ").trim().slice(0, S.MESSAGE_MAX) } : {}) });
   }
   return out;
 }
@@ -205,7 +216,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   host      this machine (describeHost): a part that does not run on its system is not this install's (absent: all)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, setupIsGoing = false, setupBehind = false, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host, ownerVoice }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -231,11 +242,12 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
     const key = local => SP.guardKey(scopeWord, id, local);
-    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs)]));
+    const appliedAt = p => { const c = typeof p.part === "string" ? record.conditions?.[`part-${p.part}`] : undefined; return c?.state === "Ready" ? Date.parse(c.since) || 0 : 0; };
+    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs, appliedAt(p))]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     // The owner label of the instance (alta-runtime §3.2): its space, absent for the machine scope (RFC 0020 §5).
-    const owner = { chart: id, revision: record.revision, ...(scope !== "machine" ? { space: scope } : {}) };
+    const owner = { chart: id, revision: record.revision, ...(scope !== "machine" ? { space: scope } : {}), ...(project ? { project } : {}) };
     // The revision each object kept from an earlier revision was last written for (alta-chart §14 `labels`).
     const carried = record.labels && typeof record.labels === "object" && !Array.isArray(record.labels) ? record.labels : undefined;
 
@@ -255,7 +267,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     };
     const installing = key => {
       const c = installingCond(key);
-      return c ? { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}) } : null;
+      return c ? { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}), ...(c.detail ? { message: c.detail } : {}) } : null;
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
@@ -274,8 +286,10 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
     // (the run engine writes it when the part's step proof passed, so every check passed then).
+    // A reading made before this install (the chart was removed, then added again) says nothing of it.
+    const installed = !record.replaced && typeof record.installedAt === "string" ? Date.parse(record.installedAt) : NaN;
     const partRead = (pid, p) => {
-      const r = partReading(readings, key(pid));
+      const last = partReading(readings, key(pid)), r = last && last.lastAt < installed ? null : last;
       const c = record.conditions?.[`part-${pid}`];
       const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
       if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
@@ -328,14 +342,16 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // An automation is wanted `on` only when a part of the chart turns it on (`automation.enable`) and that part ran.
     const turnedOn = key => [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key && !["Planned", "NeedsInput", "Blocked", "Unsupported", "Unknown"].includes(conds.get(`part-${p.id}`)?.state));
+    // An automation of a project or of the main agent is created by its part (RFC 0047): with no part that runs here, none is wanted.
+    const madeHere = a => !(project || a.agent === SP.MAIN_AGENT) || [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === a.key);
     // An agent that is the machine's main agent (RFC 0032, the record's `main`) is the machine chart's object, not this
     // release's: its skills are read among the main agent's.
     const onMain = Array.isArray(record.main) ? record.main : [];
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen) && !onMain.includes(a.id)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
-    if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
+    if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, SP.mainName(chart.main, chosen));
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
     // A skill an agent's entry lists is read among that agent's own skills (RFC 0027), by its runtime name.
-    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.MAIN_AGENT : SP.runtimeName(scope, String(a.id))));
+    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.hostOf(a.id, chosen) : SP.runtimeName(scope, String(a.id))));
     for (const s of chart?.skills ?? []) {
       const sid = skillId(s);
       // A skill whose `when` does not hold is not wanted (alta-chart §9): neither missing nor shown.
@@ -343,7 +359,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const agents = typeof s.slug === "string" ? givenTo(sid) : [];
       runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}), ...(agents.length ? { agents } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined);
     }
-    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
+    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen) && madeHere(a)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
     // An automation of the chart whose `when` does not hold is created off with its agent (agent.create creates every
     // automation of the agent, off; a value changed later turns another one on): while it is off, it is the release's,
     // neither outside any chart nor an extra; turned on, it is an extra (`ObjectExtra`).
@@ -381,6 +397,21 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
         h = proofHealth(proof, entries[carrier], rows.get(carrier), atMs);
       }
       add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
+    }
+
+    // A connection per sign-in of the chart's own (RFC 0070): its proof as last read (./signins.mjs). Not signed in: the
+    // chart does not work, whatever its parts say. An optional one is listed once it is signed in.
+    const own = signinReleases([{ record, raw, chart, chosen }])[0];
+    for (const s of own?.signins ?? []) {
+      if (!s.proof) continue;
+      const step = `signin-${s.id}`, r = signinReadings[SI.signinKey(own, step)];
+      const optional = (raw ?? chart).signins?.[s.id]?.optional === true;
+      if (optional && r?.status !== "pass") continue;
+      const readAt = r?.readAt ? { readAt: r.readAt } : {};
+      const title = P.signinTitle(s.use, s.args, s.id);
+      if (r?.status === "pass") add("connection", step, title, { status: "synced" }, { status: "healthy" }, readAt);
+      else if (r?.status === "fail") add("connection", step, title, { status: "out-of-sync", reason: "SigninMissing" }, { status: "missing", reason: "SigninMissing" }, { wanted: true, seen: false, ...readAt });
+      else add("connection", step, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }, readAt);
     }
 
     for (const p of alive) {
@@ -466,10 +497,20 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const connRows = CN.connectionRows({
     releases: connRels,
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
-    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
+    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
     // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
     signedIn: id => SI.accountSignedIn(id, signinReadings),
+    toPair: id => SI.channelToPair(id, signinReadings),
+    // A channel no chart is bound to: the system chart carries its proof (withHeldChannels, core/charts/bindings.ts).
+    held: id => {
+      const proof = (system?.chart?.proofs?.alive ?? []).find(p => p.id === `need-${id}`);
+      if (!proof) return undefined;
+      const k = SP.guardKey(S.releaseScope(system.raw ?? system.chart, system.record), system.record.chart, proof.id);
+      const h = proofHealth(proof, entries[k], rows.get(k), atMs);
+      // Not read yet (the channel was just connected): its sign-ins hold, no health is said.
+      return !h.readAt ? undefined : { health: h.status, ...(h.reason ? { reason: h.reason } : {}) };
+    },
     // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
     accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });
@@ -486,7 +527,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const sysChart = sys?.chart ?? systemChart;
   const chosenSys = sys ? sys.chosen : systemChart ? V.withDefaults(systemChart.values ?? {}, {}) : {};
   const setupParts = (sysChart?.parts ?? []).filter(p => V.holds(p.when, chosenSys)).map(p => ({ ready: sys?.record?.conditions?.[`part-${p.id}`]?.state === "Ready" }));
-  const setup = CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), now: at });
+  const setup = { ...CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), going: setupIsGoing, now: at }), ...(setupBehind ? { behind: true } : {}) };
 
   // The machine's default of each kind of account (RFC 0031 §6, core/system/defaults.ts): the owner's answer, else the
   // default space's binding; the needs that follow it and those that keep their own.
@@ -498,7 +539,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   // The phones of the machine's runtime (RFC 0036, alta-system-1 §3e): its answer to `phones`, when it gives a list.
   const phoneList = PH.phoneRows(phones, phoneLinks);
-  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults, ...(phoneList ? { phones: phoneList } : {}) };
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults, ...(phoneList ? { phones: phoneList } : {}), ...(ownerVoice ? { ownerVoice } : {}) };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -568,6 +609,8 @@ function keepObserved(fresh) {
     renameSync(tmp, path);
   } catch { /* the next fresh observation keeps it */ }
 }
+/** The runtimes the releases are bound to, and the machine's own. */
+const runtimesOf = releases => [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
 const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
 
 /**
@@ -577,7 +620,7 @@ const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skill
  * a runtime that fails answers "unknown".
  */
 export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
-  const ids = [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
+  const ids = runtimesOf(releases);
   if (cached) {
     const kept = readObserved();
     return ids.map(runtime => {
@@ -592,6 +635,15 @@ export async function observeRuntimes(releases, ask = observe, { cached = false 
   }));
   keepObserved(fresh);
   return fresh;
+}
+
+/** What was observed, or what another process observed and kept since then; a runtime of these releases seen by neither is unknown. */
+function newest(seen, releases) {
+  const kept = readObserved();
+  return runtimesOf(releases).map(runtime => {
+    const mine = seen.find(o => o.runtime === runtime), last = kept[runtime];
+    return last?.answer && typeof last.answer === "object" && typeof last.at === "string" && !(mine?.at && mine.at >= last.at) ? { runtime, answer: last.answer, at: last.at } : mine ?? { runtime, answer: { ...UNKNOWN } };
+  });
 }
 
 /** The last answer of the machine's runtime to `phones` in this process. */
@@ -638,7 +690,7 @@ export async function observeAccounts({ cached = false, runtime = machineRuntime
 
 /**
  * At the server's start: the runtime's logins read once, then the document written again with them, so an AI's
- * accounts show at once instead of at the next guard round (a valid document already there is not written again).
+ * accounts show at once instead of at the next guard round.
  */
 export async function readAccountsAtStart() {
   await observeAccounts();
@@ -655,7 +707,7 @@ let started = 0, written = 0;
  * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
  * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
  * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
- * when a write that started later already wrote (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ * when a write that started later already wrote or the machine was renamed meanwhile (`stale`; `renamed` for the second). Resolves to `{ written, path, doc?, problems?, stale?, renamed? }`.
  * @param {{ guard?: any, round?: any[], now?: number, repair?: any, journal?: any[], observe?: (id?: any, ctx?: any) => Promise<any>, cached?: boolean }} [opts]
  */
 export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
@@ -663,20 +715,26 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const spaces = spacesOfDocument();
-  const releases = installedReleases(spaces);
-  const observed = await observeRuntimes(releases, ask, { cached });
-  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
-  const setupDoneAt = readSetupDone();
-  const owner = N.ownerFromAnswers(readJson(answersPath()));
+  let spaces = spacesOfDocument(), releases = installedReleases(spaces);
+  const seen = await observeRuntimes(releases, ask, { cached });
   const phones = await observePhones({ cached });
   const logins = await observeAccounts({ cached });
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
+  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: connectionInputs().carries });
+  // Those reads may take a minute, in which an install ends: from here to the write nothing waits, and what is on the
+  // disk is read now. The guard and the app are two processes: the last observation is the newest either of them kept.
+  spaces = spacesOfDocument();
+  releases = installedReleases(spaces);
+  const observed = newest(seen, releases);
   const inputs = connectionInputs();
-  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
+  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
+  const setupDoneAt = readSetupDone(), save = saveNow(), setupIsGoing = setupGoing(save), setupBehind = behindOf(save);
+  const owner = N.ownerFromAnswers(readJson(answersPath()));
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, setupIsGoing, setupBehind, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost(), ownerVoice: OV.ownerVoiceRow(ownerVoiceState()) }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
+  // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.
+  if (readTarget(HOME).target !== target) return { written: false, path, doc, stale: true, renamed: true };
   if (ticket < written) return { written: false, path, doc, stale: true };
   written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });

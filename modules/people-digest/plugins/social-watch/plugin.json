@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "social-watch",
+  "version": "1.0.0",
+  "description": "Reads what close ones post on Facebook, Instagram and X, in the signed-in browser, read only, and stores it for a private digest. Works with the people-digest program of Alta.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2"
+}

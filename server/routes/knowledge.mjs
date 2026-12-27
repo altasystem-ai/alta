@@ -4,14 +4,14 @@
 // Alta server (server/alta-mcp/tools/knowledge.mjs).
 //
 //   GET  /api/spaces/<space>/profile                    { space, blocks: { <key>: { title, scope, state, change?, rev,
-//                                                        confirmed?, proposed?, declined?, declared, max, hint?, ask? } } }
+//                                                        confirmed?, proposed?, declined?, declared, max, hint?, ask? } }, titles }
 //   POST /api/spaces/<space>/profile/<key>              { do: confirm | write | decline | clear, rev, text? } → { block }
 //                                                        (a chart block: /profile/<chart>/<block>); 409 StaleRev with the
 //                                                        block as it is now
 //   GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
-//                                                       { rows, total, next?, choices: { kinds, by } }: one page;
+//                                                       { rows, total, next?, choices: { kinds, by }, titles }: one page;
 //                                                       with meaning on, the documents near q follow (found: meaning)
-//   GET  /api/spaces/<space>/documents/<id>             { header, status, body }; ?file=1: the file the owner added
+//   GET  /api/spaces/<space>/documents/<id>             { header, status, body, titles }; ?file=1: the file the owner added
 //   POST /api/spaces/<space>/documents                  { kind: "owner.note", title, body, about? } → 201 { id }
 //   PUT  /api/spaces/<space>/files/<name>?title=&note=  the file as it is, ≤ 25 MB → 201 { id }
 //   POST /api/spaces/<space>/documents/<id>             { do: confirm | unconfirm | stale | remove }
@@ -25,7 +25,7 @@ import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
 import { meaningHits } from "../knowledge/meaning.mjs";
-import { D, documentGesture, ensureKnowledge, openDemo, openSpace, ownerFile, ownerGesture, ownerNote, profileView, readDocument, readFile, reindex, searchDocuments } from "../knowledge/store.mjs";
+import { D, documentGesture, ensureKnowledge, openDemo, openSpace, ownerFile, ownerGesture, ownerNote, profileView, readDocument, readFile, reindex, searchDocuments, titlesOf } from "../knowledge/store.mjs";
 
 const SID = await core("spaces/space-id.ts");
 
@@ -43,6 +43,13 @@ async function rawBody(req, limit) {
   let size = 0; const parts = [];
   for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error("too large"), { status: 413 }); parts.push(c); }
   return Buffer.concat(parts);
+}
+
+/** The name of a file sent in a path, decoded, or null: one name, never a path. */
+function fileName(encoded) {
+  let name;
+  try { name = decodeURIComponent(encoded); } catch { return null; }
+  return /^[^/\\\0-\x1f\x7f]{1,200}$/.test(name) ? name : null;
 }
 
 async function gesture(req, res, space, key) {
@@ -75,7 +82,8 @@ export default [
       const f = /** @type {{ ok: boolean, bytes?: Buffer, type?: string }} */ (readFile(store, id));
       return f.ok ? send(res, 200, f.bytes, f.type) : answer(res, f);
     }
-    return answer(res, readDocument(store, id));
+    const r = readDocument(store, id);
+    return answer(res, r.ok ? { ...r, titles: titlesOf(store) } : r);
   } },
   { method: "POST", path: "/api/spaces/:space/documents", handler: async (req, res, url, { space }) => {
     const store = storeOf(space);
@@ -83,10 +91,13 @@ export default [
     if (store.readOnly) return demoRefusal(res);
     return answer(res, ownerNote(store, await readBody(req, D.BODY_MAX.max + 16 * 1024)), 201);
   } },
-  { method: "PUT", path: "/api/spaces/:space/files/:name", handler: async (req, res, url, { space, name }) => {
+  // A prefix: the name is the owner's own (spaces, accents, parentheses), sent encoded; it is never a path of the machine.
+  { method: "PUT", path: "/api/spaces/:space/files/", prefix: true, handler: async (req, res, url, { space }) => {
     const store = storeOf(space);
     if (!store) return noSpace(res, space);
     if (store.readOnly) return demoRefusal(res);
+    const name = fileName(url.pathname.slice(`/api/spaces/${space}/files/`.length));
+    if (!name) return send(res, 400, { error: "the file name: encoded, no /, no \\, 200 characters at most", reason: "BadInput" });
     const bytes = await rawBody(req, D.SPACE_LIMITS.file);
     return answer(res, ownerFile(store, { name, title: url.searchParams.get("title") ?? undefined, note: url.searchParams.get("note") ?? "", bytes }), 201);
   } },

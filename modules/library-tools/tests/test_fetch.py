@@ -74,6 +74,35 @@ class T(unittest.TestCase):
         log = open(f"{self.tmp}/state/spend.jsonl").read()
         self.assertEqual(log.count('"bought"'), 1)
 
+    def _buy_with(self, purchase):
+        """buy with a connector whose purchase() ends with that line; then the answer of a second buy."""
+        p = os.path.join(self.tmp, "ch", "demo_store.py")
+        with open(p) as f:
+            text = f.read()
+        head, _, _ = text.partition("        sku = candidate[\"id\"].split(\":\", 1)[1]\n        amount, cur = self.quote(sku)")
+        self.assertNotEqual(head, text)
+        with open(p, "w") as f:
+            f.write(head + f"        {purchase}\n")
+        run_cli(self.env, "search", "demo", "systems", "thinking")
+        buy = ("buy", "demo_store:demo-001", "--topic", "t", "--max", "10", "EUR")
+        return run_cli(self.env, *buy), run_cli(self.env, *buy)
+
+    def test_unknown_purchase_counts_in_the_cap(self):
+        (code, out), (_, again) = self._buy_with('raise TimeoutError("no answer from the store")')
+        self.assertEqual(code, 1)
+        self.assertIn("may have been paid", out)
+        self.assertIn("monthly cap: 7.5 + 7.5 > 10", again)
+
+    def test_refused_purchase_costs_nothing(self):
+        (code, out), (_, again) = self._buy_with('raise NotBought("sold out")')
+        self.assertEqual(code, 1)
+        self.assertIn("sold out", out)
+        self.assertNotIn("monthly cap", again)
+
+    def test_purchase_in_another_currency_counts_the_quoted_price(self):
+        _, (_, again) = self._buy_with('return {"file": "", "order_id": "x", "amount": 9, "currency": "USD"}')
+        self.assertIn("monthly cap: 7.5 + 7.5 > 10", again)
+
     def test_buy_needs_cap(self):
         with open(self.env["ALTA_LIBRARY_CONFIG"], "a") as f:
             f.write("purchase: {}\n")

@@ -199,7 +199,7 @@ export const DEMO_SESSIONS: readonly DemoSession[] = [
       { title: l("Run the tests", "Lancer les tests"), status: "done" }, { title: l("Push the branch and open the PR", "Pousser la branche et ouvrir la PR"), status: "running" },
     ],
     ask: {
-      title: l("Run `git push origin fix/cart-vat`", "Lancer `git push origin fix/cart-vat`"), step: 10,
+      title: l("Run git push origin fix/cart-vat", "Lancer git push origin fix/cart-vat"), step: 10,
       options: [{ id: "allow", label: ALLOW, kind: "allow" }, { id: "allow-always", label: l("Always allow git push", "Toujours autoriser git push"), kind: "allow-always" }, { id: "reject", label: REJECT, kind: "reject" }],
     },
   },

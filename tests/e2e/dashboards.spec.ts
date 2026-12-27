@@ -4,7 +4,7 @@
 // the server's API, read the window that shows it). The same gallery without a token (the demo's own files). In
 // English and in French. Nothing is run anywhere.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -57,13 +57,13 @@ test.describe("the dashboards of the example space", () => {
     await expect(page.frameLocator("iframe.dashboard-frame").locator("svg").first()).toBeVisible();
 
     // In French: the window's words, and the page's part in that language.
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(frame).toHaveAttribute("src", /#fr$/);
     await expect(page.frameLocator("iframe.dashboard-frame").locator("main#fr h1")).toHaveText("Commandes de la semaine");
     await one.locator(".spaces-back").click();
     await expect(page).toHaveURL(/#dashboards$/);
     await expect(page.locator('#dashboards[data-view="gallery"] h1')).toHaveText("Tableaux de bord");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
 
     // A dashboard that is not there says so.
     await served(page, "dashboards/p~site~nowhere");

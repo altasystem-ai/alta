@@ -1,0 +1,30 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "meeting-hours",
+  "version": "1.0.0",
+  "displayName": { "en": "Meeting hours", "fr": "Heures de réunion" },
+  "description": {
+    "en": "Notes each morning what time it is for a colleague far away.",
+    "fr": "Note chaque matin l'heure qu'il est pour un collègue au loin."
+  },
+  "agent": { "instructions": "AGENTS.md", "tools": ["fs.write"], "deny": ["mcp.time.convert_time"] },
+  "plugins": {
+    "clock": { "versions": { "pypi:mcp-server-time": "2026.10.10" } }
+  },
+  "questions": {
+    "colleague": { "ask": { "en": "What is the colleague's time zone?", "fr": "Quel est le fuseau horaire du collègue ?" }, "type": "text", "default": "Asia/Tokyo" },
+    "daily": { "ask": { "en": "Write a note every morning?", "fr": "Écrire une note chaque matin ?" }, "type": "boolean", "default": true },
+    "hour": { "ask": { "en": "At what time?", "fr": "À quelle heure ?" }, "type": "time", "default": "08:00", "when": { "daily": true } }
+  },
+  "automations": {
+    "note": {
+      "title": { "en": "The morning note", "fr": "La note du matin" },
+      "schedule": { "daily": "$hour" },
+      "prompt": { "file": "note.md" },
+      "when": { "daily": true }
+    }
+  },
+  "checks": {
+    "written": { "title": { "en": "The note was written", "fr": "La note est écrite" }, "automation": "note", "late": "1h", "when": { "daily": true } }
+  }
+}

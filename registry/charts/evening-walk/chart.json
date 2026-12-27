@@ -1,61 +1,48 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "evening-walk",
+  "schema": "alta.chart/0.2",
+  "name": "evening-walk",
   "version": "1.0.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Evening walk",
     "fr": "Marche du soir"
   },
-  "summary": {
+  "description": {
     "en": "One quest a day: walk twenty minutes after dinner.",
     "fr": "Une quête par jour : marche vingt minutes après le dîner."
   },
-  "author": "Example publisher",
-  "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      },
-      {
-        "os": "windows"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": [
-      {
-        "type": "chart",
-        "id": "evening-walk"
-      }
-    ]
-  },
-  "source": {
-    "git": "https://git.example.org/example-publisher/evening-walk",
-    "commit": "1111111111111111111111111111111111111111",
-    "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
-  },
-  "publisher": {
-    "id": "example-publisher",
+  "author": {
     "name": "Example publisher"
   },
+  "license": "MIT",
   "keywords": [
     "walk",
     "habit"
   ],
-  "categories": [
-    "home"
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    "ai.altasystem.engine"
   ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "content",
+      "proofs": {
+        "ready": [
+          {
+            "type": "chart",
+            "id": "evening-walk"
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "home"
+      ]
+    },
     "alta.world": {
       "quests": {
         "schema": "alta.quests/0.3",

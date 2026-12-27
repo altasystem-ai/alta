@@ -45,7 +45,5 @@ export function scopeOf(chart, space, home = HOME) {
 export const instanceId = (scope, chart) => S.instanceId(scope, chart);
 export const serverName = (scope, chart) => S.altaServerName(scope, chart);
 
-/** The agents of a chart that allow a tool of Alta's server: [{ agent, tools }] (core/charts/mcp.ts altaToolsOf). */
-export const altaAgents = chart => M.altaToolsOf(chart);
 /** The agents of a chart that allow one Alta tool of Alta's server (`knowledge.write`, `mcp.alta.event_emit`). */
 export const agentsAllowing = (chart, tool) => M.altaToolsOf(chart).filter(a => a.tools.some(w => M.altaToolMatches(w, tool))).map(a => a.agent);

@@ -37,15 +37,15 @@ Le serveur sert aussi les outils de l'app `alta.world` (`world_genres`, `world_s
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 24) | non |  |
+| `name` | string (one of 25) | non |  |
 
 ## `docs` {#docs}
 
-**Guides, standards and examples.** Reads a page of the documentation, read only: a guide, a standard (standards/alta-chart-0.1, …) or an example file (examples/chart-agent/chart.json, …). Without a name, lists the pages. Copy from the examples: they are valid.
+**Guides, standards and examples.** Reads a page of the documentation, read only: a guide, a standard (standards/alta-chart-0.2, …) or an example file (examples/chart-agent/chart.json, …). Without a name, lists the pages. Copy from the examples: they are valid.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 509) | non |  |
+| `name` | string (one of 552) | non |  |
 
 ## `executors` {#executors}
 
@@ -72,7 +72,7 @@ Il reçoit:
 
 ```text
 A step that does it: "kind": "action", "inputs" (a form), "run": { "do": <executor>, "args": { <name>: literal | { "input": id } | { "answer": "answers.<key>" } } }, and a read-only "check" that proves it.
-- channel.connect: Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). Args: channel (telegram|whatsapp|slack|discord), token (secret, optional), app_token (secret, optional), space (text, optional), talk (text, optional). Card: plan; secret via tool, page, terminal; macos/linux, hosted too.
+- channel.connect: Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). Args: channel (telegram|whatsapp|slack|discord), token (secret, optional), app_token (secret, optional), owner (text, optional), space (text, optional), talk (text, optional). Card: plan; secret via tool, page, terminal; macos/linux, hosted too.
 ```
 
 ## `checks` {#checks}
@@ -149,7 +149,7 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 
 ## `scaffold` {#scaffold}
 
-**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.
+**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.2: who the agent is, its tools, its instructions) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -174,13 +174,10 @@ L'agent envoie:
 Il reçoit:
 
 ```text
-created my-agent/chart.json, my-agent/README.md, my-agent/agents/my-agent/SOUL.md, my-agent/agents/my-agent/AGENTS.md (chart, kind agent, id my-agent)
+created my-agent/chart.json, my-agent/README.md, my-agent/AGENTS.md (chart, kind agent, id my-agent)
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 next: read the files, change the texts (write with overwrite: true), then check my-agent
 ```
 
@@ -237,11 +234,8 @@ Il reçoit:
 
 ```text
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 ```
 
 ## `pack` {#pack}

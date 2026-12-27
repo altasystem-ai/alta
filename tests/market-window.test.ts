@@ -22,7 +22,9 @@ const chart = (versions: MarketVersion[], o: Record<string, unknown> = {}) => ({
 describe("market window: logic", () => {
   it("builds the query of GET /api/market from the filters, leaving empty ones out", () => {
     expect(queryOf(NO_FILTERS)).toBe("");
-    expect(queryOf({ words: "  tea   timer ", fits: true, locality: "local", tier: "verified", free: true })).toBe("?words=tea+timer&locality=local&tier=verified&free=1&fits=1");
+    expect(queryOf({ words: "  tea   timer ", fits: true, locality: "local", tier: "verified", type: "", free: true })).toBe("?words=tea+timer&locality=local&tier=verified&free=1&fits=1");
+    expect(queryOf({ ...NO_FILTERS, type: "plugin" })).toBe("?plugin=1");
+    expect(queryOf({ ...NO_FILTERS, type: "chart" })).toBe("?plugin=0");
     expect(queryOf({ ...NO_FILTERS, locality: "moon" as never, tier: "gold" as never })).toBe("");
   });
 
@@ -143,7 +145,7 @@ describe("market window: the server calls it makes", () => {
   };
 
   it("filters as the window asks, and reads a pulled chart without installing it", async () => {
-    expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, locality: "local" })}`)).body.charts.map((c: any) => c.id)).toEqual(["night-reading"]);
+    expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, locality: "local" })}`)).body.charts.map((c: any) => c.id)).toEqual(["night-reading", "sky-notes", "tea-timer"]);
     expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, free: true, fits: true })}`)).body.charts.length).toBeGreaterThan(0);
     const t = await call(srv, "/api/charts/template", { id: "night-reading" });
     expect(t.status).toBe(200);

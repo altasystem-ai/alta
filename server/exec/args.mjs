@@ -8,10 +8,12 @@
 
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { core } from "../lib/core.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { SANDBOX } from "../lib/sandbox.mjs";
 
+const { looksCredential } = await core("runs/inputs.ts");
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
 export const SECRETISH = /(\bsk-[a-z0-9]|api[_-]?key|password|token=|secret=|\bghp_|\bxox[bp]-|-----BEGIN)/i;
@@ -33,6 +35,7 @@ function valueProblems(k, s, v) {
   }
   if (s.kind === "email") return typeof v === "string" && v.length <= 254 && EMAIL.test(v) && !CONTROL.test(v) ? [] : [`${k} is not an e-mail address`];
   if (s.kind === "path") return pathProblems(v, k);
+  if (s.kind === "time") return typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v) ? [] : [`${k} is not a time (HH:MM)`];
   if (s.kind === "boolean") return typeof v === "boolean" ? [] : [`${k} must be true or false`];
   if (s.kind === "number") return typeof v === "number" && Number.isFinite(v) ? [] : [`${k} must be a number`];
   return [`${k}: unknown kind`];
@@ -70,7 +73,8 @@ export function argsProblems(id, args) {
   if (typeof a !== "object" || Array.isArray(a)) return ["arguments must be an object"];
   const p = [];
   for (const [k, v] of Object.entries(a)) {
-    if (typeof v === "string" && SECRETISH.test(v)) { p.push(`${k} looks like a secret: secrets never travel in the arguments`); continue; }
+    const prose = Object.hasOwn(spec, k) && spec[k].prose === true;
+    if (typeof v === "string" && (prose ? looksCredential(v) : SECRETISH.test(v))) { p.push(`${k} looks like a secret: secrets never travel in the arguments`); continue; }
     if (!Object.hasOwn(spec, k)) { p.push(`unknown argument ${k}`); continue; }
     p.push(...valueProblems(k, spec[k], v));
   }

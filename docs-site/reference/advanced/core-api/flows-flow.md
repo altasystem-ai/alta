@@ -216,6 +216,9 @@ interface FlowStep {
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };
+  /** A join (no `each`, after steps that run per item): an item whose steps failed for good is left out, and the step
+   *  goes on with the others; at least one is needed. Without it, one item that fails holds the join back. */
+  partial?: true;
   /** Names of what the step reads: inputs, or what an earlier step writes. */
   reads?: string[];
   /** Names of what the step writes; each name is written by one step only. */
@@ -423,6 +426,14 @@ const MAX_STEPS = 64
 const MAX_RETRIES = 5
 ```
 
+### `MAX_STEP_MS` <Badge type="info" text="const" />
+
+The longest `timeout` and `retry.wait` of a step: 24d (a timer of the engines holds no more).
+
+```ts
+const MAX_STEP_MS = 24 * 24 * 3600_000
+```
+
 ### `SERVICE_DATA` <Badge type="info" text="const" />
 
 ```ts
@@ -433,6 +444,14 @@ const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
 
 ```ts
 const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
+```
+
+### `SECRET` <Badge type="info" text="const" />
+
+The name of a secret: an environment variable.
+
+```ts
+const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/
 ```
 
 ### `ENGINE_SECRET_PREFIXES` <Badge type="info" text="const" />

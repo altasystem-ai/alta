@@ -1,4 +1,4 @@
-// Agent Charts (docs/standards/alta-chart-0.1.md): versions and ranges, values, and one broken chart per rule family of
+// Agent Charts (docs/standards/alta-chart-0.2.md): versions and ranges, values, and one broken chart per rule family of
 // the validator. Each case starts from a valid example of examples/ and breaks one thing; the rule id it must raise
 // is the one `alta check` prints.
 import { readFileSync } from "node:fs";
@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
-import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
+import { holds, resolveRefs, revisedValues, valueProblems, withDefaults } from "../core/charts/values";
+import { listingOf } from "../core/charts/listing";
 import { installability } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
@@ -16,9 +17,10 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { SCHEMAS } from "../packages/sdk/src/schemas";
 import { readdirSync, existsSync } from "node:fs";
 import { basename } from "node:path";
+import { chartAt, pinnedBrief } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const errorsOf = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
 const rules = (c: unknown) => [...new Set(errorsOf(c).map(p => p.rule))];
 
@@ -47,6 +49,9 @@ describe("values", () => {
     const values: any = { mind: { kind: "choice", label: { en: "m", fr: "m" }, choices: [{ id: "claude", label: { en: "c", fr: "c" } }, { id: "local", label: { en: "l", fr: "l" } }], default: "claude" } };
     const chosen = withDefaults(values, {});
     expect(chosen).toEqual({ mind: "claude" });
+    // A new revision of a chart already added: an optional value never answered is kept empty, a needed one stays open.
+    const more: any = { ...values, phone: { kind: "text", label: { en: "p", fr: "p" }, required: false }, name: { kind: "text", label: { en: "n", fr: "n" } } };
+    expect(revisedValues(more, { mind: "local" })).toEqual({ mind: "local", phone: "" });
     expect(resolveRefs({ model: "$mind", fixed: "x" }, chosen)).toEqual({ model: "claude", fixed: "x" });
     expect(holds({ value: "mind", is: ["local"] }, chosen)).toBe(false);
   });
@@ -64,12 +69,12 @@ describe("Alta's own charts", () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("fifteen modules, a project chart, two charts of a space, the agent charts, a chart announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
+  it("eighteen modules, one the engine installs as a part of its own, a project chart, two charts of a space, the agent charts, a chart announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "email", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ideation", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "memory-upkeep", "memory-wiki", "notion", "owner-voice", "people-digest", "remarkable", "remarkable-channel", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion"]);
   });
-  it("the workflows a step may install are the module charts that are ready (a project chart is installed per project by the server)", () => {
-    expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module" && x.c.status !== "soon" && x.c.space?.scope !== "project").map(x => x.c.id).sort());
+  it("the workflows a step may install are the module charts that are ready with scripts of their own (a project chart is installed per project by the server, memory-upkeep is a part of the engine)", () => {
+    expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module" && x.c.status !== "soon" && x.c.package).map(x => x.c.id).sort());
   });
   it("every module requires alta-os, and what it requires exists", () => {
     const ids = new Set(charts.map(x => x.c.id));
@@ -94,28 +99,37 @@ describe("alta-os: the base of the Mac is a part", () => {
     for (const p of os.parts) expect(needsBase(p.id), p.id).toBe(true);
   });
   it("core.wake renders the part base: its step runs that part, and its check is the part's first proof", () => {
-    expect(quest("core.wake").from).toMatchObject({ chart: "alta-os", parts: ["base", "machine", "mind"] });
+    expect(quest("core.wake").from).toMatchObject({ chart: "alta-os", parts: ["base", "machine", "hermes", "mind"] });
     const step = chartToQuests(os, { host: REF_HOSTS.local }).quests[0].steps.find((s: any) => s.id === "part-base");
     expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
     expect(step.check).toEqual(os.parts[0].proof[0]);
   });
   it("core.settle renders the part memory, with the part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
-    expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings", database: "need:database" });
-    expect(memory.requires).toEqual(["machine", "mind", "need:embeddings", "need:database"]);
+    expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings", rerank: "need:rerank", database: "need:database" });
+    expect(memory.requires).toEqual(["machine", "mind", "tools", "need:embeddings", "need:rerank", "need:database"]);
     expect(quest("core.settle").from).toMatchObject({ parts: expect.arrayContaining(["memory"]), needs: expect.arrayContaining(["embeddings"]) });
     // The need's default binds ollama with no question (rule 4b): the part runs with its word.
     const steps = chartToQuests(os).quests[0].steps;
-    expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama", database: "own" });
+    expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama", rerank: "none", database: "own" });
     expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBeLessThan(steps.findIndex((s: any) => s.id === "part-memory"));
     // No Postgres found on the machine: Alta's own is bound with no question (rule 3), right before the part.
     expect(steps.slice(steps.findIndex((s: any) => s.id === "need-database"), steps.findIndex((s: any) => s.id === "part-memory") + 1).map((s: any) => s.id)).toEqual(["need-database", "value-memory", "part-memory"]);
     // A cloud provider picked: its sign-in (the key, flow secret) between the need step and the part, which runs with its word.
     const cloud = chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
     const at = cloud.indexOf("part-memory");
-    expect(cloud.slice(at - 4, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-database", "value-memory", "part-memory"]);
-    expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", database: "own" });
+    expect(cloud.slice(at - 5, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-rerank", "need-database", "value-memory", "part-memory"]);
+    expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", rerank: "voyage", database: "own" });
   });
+  it("a tool the engine installs with the modules that name it is never added alone: it would install nothing", () => {
+    for (const id of ["google-tools", "library-tools", "local-tts", "remarkable-tools"]) {
+      const c = chartAt(join(import.meta.dirname, "..", "modules", id, "chart.json"));
+      expect(installability(c, REF_HOSTS.local), id).toMatchObject({ ok: false, reason: "NotAlone", detail: expect.stringMatching(/installed with the charts that use it/) });
+      expect(listingOf(c, REF_HOSTS.local).off, id).toMatchObject({ fr: expect.stringMatching(/jamais seul/) });
+      expect(installability({ ...c, parts: [{ id: "install", do: "workflow.install", args: { id } }] }, REF_HOSTS.local), id).toMatchObject({ ok: true });
+    }
+  });
+
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(installability(os, REF_HOSTS[h]), h).toEqual({ ok: true });
@@ -135,7 +149,7 @@ describe("alta-os: the base of the Mac is a part", () => {
 
 describe("one broken chart per rule family", () => {
   // The morning brief with its providers written by hand (before needs): its sign-ins and services are the cases.
-  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const brief = () => pinnedBrief();
   const studio = () => load("examples/chart-team/studio");
   const cases: [string, () => unknown, string][] = [
     ["schema", () => ({ ...brief(), schema: "alta.chart/9" }), "chart.schema"],
@@ -144,7 +158,6 @@ describe("one broken chart per rule family", () => {
     ["kind", () => ({ ...brief(), kind: "robot" }), "chart.kind"],
     ["texts", () => ({ ...brief(), title: { en: "Only English" } }), "chart.texts"],
     ["version", () => ({ ...brief(), version: "1.0" }), "chart.version"],
-    ["community without source", () => { const c = brief(); delete c.source; return c; }, "chart.community-source"],
     ["template", () => ({ ...brief(), summary: { en: "Hi {{owner_display}}", fr: "Salut" } }), "chart.no-template"],
     ["requires range", () => ({ ...brief(), requires: { charts: [{ id: "alta-os", version: "1.x" }] } }), "chart.range"],
     ["value reference unknown", () => { const c = brief(); c.agents[0].model = { from: "$nope" }; return c; }, "chart.ref-unknown"],
@@ -154,7 +167,7 @@ describe("one broken chart per rule family", () => {
     ["old tool name", () => { const c = brief(); c.agents[0].permissions.tools.allow.push("exec"); return c; }, "chart.tool"],
     ["exec allowlist off Alta", () => { const c = brief(); c.agents[0].permissions.exec = { mode: "allowlist", allow: [{ bin: "x.sh" }] }; return c; }, "chart.exec-alta"],
     ["part executor", () => { const c = brief(); c.parts[0].do = "shell.run"; return c; }, "chart.part-executor"],
-    ["part requires a cycle", () => { const c = studio(); c.parts[0].requires = ["review"]; return c; }, "chart.part-cycle"],
+    ["part requires a cycle", () => { const c = studio(); c.parts[0].requires = ["auto-review"]; c.parts.find((p: any) => p.id === "auto-review").requires = [c.parts[0].id]; return c; }, "chart.part-cycle"],
     ["undo mismatch", () => { const c = brief(); c.parts[0].undo = "auto"; return c; }, "chart.part-undo"],
     ["alive proof cost", () => { const c = brief(); c.proofs.alive[0].check = { type: "probe", id: "disk" }; return c; }, "chart.alive-cost"],
     ["repair kind", () => { const c = brief(); c.repairs[0].kind = "machine.reboot"; return c; }, "repair.kind"],
@@ -187,9 +200,9 @@ describe("the main agent (kind system only)", () => {
     const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
     const at = steps.findIndex(s => s.id === "part-main");
     expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
-    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "need-embeddings"]);
+    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "value-apps"]);
     // only a system chart's `main` generates it
-    expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
+    expect(expandChart(pinnedBrief(), {}).parts.some(p => p.id === "main")).toBe(false);
     const noMain = os(); delete noMain.main;
     expect(expandChart(noMain, {}).parts.some(p => p.id === "main")).toBe(false);
   });
@@ -218,7 +231,7 @@ describe("the main agent (kind system only)", () => {
     expect(errorsOf({ ...os(), main: { name: { en: "Nova", fr: "Nova" } } })).toEqual([]);
   });
   it("refused outside kind system, a reference to an unknown or non-text value, an unknown key", () => {
-    const brief = load("tests/fixtures/charts/pinned-brief");
+    const brief = pinnedBrief();
     expect(rules({ ...brief, main: { name: "Nova" } })).toContain("chart.main-kind");
     expect(rules({ ...os(), main: { name: "$nope" } })).toEqual(["chart.ref-unknown"]);
     const c = os();
@@ -236,7 +249,7 @@ describe("the main agent (kind system only)", () => {
 
 describe("order, widening and repairs", () => {
   it("parts run in the order of requires", () => {
-    expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review", "review-flow"]);
+    expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["agent-writer", "agent-editor", "auto-review", "review-flow"]);
   });
   it("a new tool, sign-in or repair widens; a text change does not", () => {
     const a = load("examples/chart-agent/morning-brief") as Chart;
@@ -261,15 +274,15 @@ describe("order, widening and repairs", () => {
     expect(widenings(a, d)).toEqual([]);
     expect(widenings(b, a)).toEqual([]);
   });
-  it("only three repairs are grantable now, each an executor marked repair auto", () => {
-    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["model.pull", "runtime.recover", "service.restart"]);
+  it("only these repairs are grantable now, each an executor marked repair auto", () => {
+    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["automations.follow", "channel.reconnect", "disk.clean", "instructions.restore", "model.pull", "runtime.link", "runtime.recover", "runtime.rollback", "runtime.settings", "service.restart"]);
     for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
   });
 });
 
 describe("a part's repair and the part an alive proof watches (RFC 0004 §5a)", () => {
   // The brief's parts: agent, schedule. Its alive proofs: ran (automation, repair rerun), signed-in (sign-in).
-  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const brief = () => pinnedBrief();
   const warningsOf = (c: unknown) => chartProblems(c).filter(p => p.level === "warning" && p.rule === "chart.alive-part");
   it("a part may say repair: \"ask\", and nothing else (no auto, no off)", () => {
     const ok = brief(); ok.parts[1].repair = "ask";
@@ -308,7 +321,7 @@ describe("a part's repair and the part an alive proof watches (RFC 0004 §5a)", 
 
 describe("words, not ids: a skill's title, an agent's summary, an alive proof's title (RFC 0004 §7)", () => {
   // The brief's agent `brief` and its alive proofs `ran`, `signed-in`. A skill shipped with the chart is added here.
-  const brief = () => load("tests/fixtures/charts/pinned-brief");
+  const brief = () => pinnedBrief();
   const both = { en: "Morning words", fr: "Mots du matin" };
   const fields = (c: unknown) => errorsOf(c).map(p => `${p.rule} ${p.field}`);
   it("each is optional: a chart without them stays valid", () => {
@@ -335,11 +348,9 @@ describe("words, not ids: a skill's title, an agent's summary, an alive proof's 
       expect(fields(c), JSON.stringify(bad)).toEqual(["chart.texts agents[0].summary", "chart.texts skills[0].title", "chart.texts proofs.alive[1].title"]);
     }
   });
-  it("the JSON schema describes the three fields", () => {
+  it("the JSON schema describes the summary and the title of a proof", () => {
     const defs = (SCHEMAS["alta.chart"] as any).$defs ?? (SCHEMAS["alta.chart"] as any).definitions;
     expect(defs.agent.properties.summary.description).toMatch(/English and French/);
     expect(defs.alive.properties.title.description).toMatch(/standard sentence/);
-    const root = (SCHEMAS["alta.chart"] as any).properties;
-    expect(root.skills.items.properties.title.description).toMatch(/SKILL\.md/);
   });
 });

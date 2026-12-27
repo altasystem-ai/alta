@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { delivered, type Run } from "../core/flows/run";
-import { skillDocProblems, skillFolderProblems, skillFront, withCurrent, withGiven, withRevision, type SkillEntry } from "../core/skills/store";
+import { readableFront, skillDocProblems, skillFolderProblems, skillFront, withCurrent, withGiven, withRevision, type SkillEntry } from "../core/skills/store";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "alta-rfc-0025-"));
@@ -27,9 +27,13 @@ describe("a skill folder", () => {
   it("needs a SKILL.md with a name and a description", () => {
     expect(skillFolderProblems([], undefined)).toEqual(["no SKILL.md in the folder"]);
     expect(skillFolderProblems([file("SKILL.md")], "# no front matter")[0]).toMatch(/front matter/);
-    expect(skillFolderProblems([file("SKILL.md")], "---\nname: Qi Gong\ndescription: x\n---\n")[0]).toMatch(/name is 1 to 40 lowercase/);
+    expect(skillFolderProblems([file("SKILL.md")], "---\nname: Qi Gong\ndescription: x\n---\n")[0]).toMatch(/name is 1 to 63 lowercase/);
     expect(skillFolderProblems([file("SKILL.md")], "---\nname: qigong\n---\n")[0]).toMatch(/description/);
     expect(skillFront(MD("qigong"))).toEqual({ name: "qigong", description: "Answer questions on qigong." });
+    // Only a plain description with a colon in it is written again, whole, even on two lines.
+    const front = (d: string) => `---\nname: x\n${d}\nlicense: MIT\n---\n\nBody: here\n`;
+    for (const d of ["description: Plain.", "description: \"Quoted: yes\"", "description: >\n  Folded: yes", "description: At http://example.org"]) expect(readableFront(front(d))).toBe(front(d));
+    expect(readableFront(front("description: Use it: one\n  two"))).toBe(front('description: "Use it: one two"'));
     expect(skillFolderProblems([file("SKILL.md"), { path: "references", bytes: 0, kind: "dir" }, file("references/a.md")], MD("qigong"))).toEqual([]);
   });
   it("holds text only: no link, no hidden file, no program, within its size", () => {
@@ -143,9 +147,9 @@ describe("skill.give", () => {
     const p = await e.plan("skill.give", { skill: "posture", agent: "main" });
     expect(writesOf(n0)).toEqual([]);
     expect(existsSync(target)).toBe(false);
-    expect(p.card).toMatchObject({ title: { en: "Give the skill posture to main", fr: "Donner la compétence posture à main" }, undo: { how: "none" } });
-    expect(p.card.body.en).toContain("revision 1");
-    expect(p.card.body.fr).toContain("révision 1");
+    expect(p.card).toMatchObject({ title: { en: "Give the skill posture to “Main agent”", fr: "Donner la compétence posture à « Agent principal »" }, undo: { how: "none" } });
+    expect(p.card.body.en).toContain("version 1");
+    expect(p.card.body.fr).toContain("version 1");
     expect(p.card.writes[0]).toMatch(/workspace\/skills\/posture\/$/);
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r).toMatchObject({ state: "ok", result: { ok: true, skill: "posture", revision: 1 } });
@@ -160,12 +164,23 @@ describe("skill.give", () => {
     expect(store.keepSkill(from, { flow: "make-skill", run: "run-000009" })).toMatchObject({ revision: 2 });
     const e = engine();
     const p = await e.plan("skill.give", { skill: "posture", agent: "main" });
-    expect(p.card.body.en).toMatch(/revision 2.*goes to the archive first/);
+    expect(p.card.body.en).toMatch(/version 2.*goes to the archive first/);
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r.state).toBe("ok");
     expect(readFileSync(join(target, "SKILL.md"), "utf8")).toContain("Second revision.");
     expect(readFileSync(join(r.result.archived, "SKILL.md"), "utf8")).not.toContain("Second revision.");
     expect(store.readSkill("posture").given).toMatchObject([{ agent: "main", revision: 2 }]);
+    // a reference changed and nothing else: the folder is not the same
+    mkdirSync(join(from, "references"), { recursive: true });
+    writeFileSync(join(from, "references", "how.md"), "One.\n");
+    expect(store.keepSkill(from, { flow: "make-skill", run: "run-000010" })).toMatchObject({ revision: 3 });
+    const ref = await e.plan("skill.give", { skill: "posture", agent: "main" });
+    expect(ref.card.already).toBeUndefined();
+    expect((await e.run(ref.planId, { agree: true, wait: true })).state).toBe("ok");
+    expect((await e.plan("skill.give", { skill: "posture", agent: "main" })).card.already).toBe(true);
+    writeFileSync(join(from, "references", "how.md"), "Two.\n");
+    expect(store.keepSkill(from, { flow: "make-skill", run: "run-000011" })).toMatchObject({ revision: 4 });
+    expect((await e.plan("skill.give", { skill: "posture", agent: "main" })).card.already).toBeUndefined();
     // going back: the earlier revision, named
     const back = await e.plan("skill.give", { skill: "posture", agent: "main", revision: "1" });
     await e.run(back.planId, { agree: true, wait: true });

@@ -55,6 +55,6 @@ Chaque action qui écrit dit comment l'annuler. Une annulation éteint ou archiv
 
 <NextSteps :items="[
   { title: 'Le jeu le fait, le joueur accepte', text: 'Pourquoi une étape ne tourne qu’après un oui.', link: '/fr/concepts/do-it', kind: 'concept' },
-  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, une vérification et le oui du joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, ses champs et une vérification.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Exécuteurs', text: 'La liste fermée de ce qu’une étape peut lancer.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors', kind: 'reference' },
 ]" />

@@ -2,9 +2,7 @@
    gold for what is to do, waxed seals. Only the --q-* variables of client/styles/base.css and a few touches of the
    card. Loaded only in this universe. */
 :root {
-  --q-radius: 8px; --q-step-radius: 6px; --q-bubble-radius: 6px; --q-node: 12px; --q-edge-width: 2px;
-  --q-frame: color-mix(in srgb, #3b2a18 70%, var(--panel));
-  --q-edge: color-mix(in srgb, var(--accent) 70%, #8a6a44);
+  --q-radius: 8px; --q-step-radius: 6px; --q-bubble-radius: 6px; --q-node: 12px;
   --q-glow: 0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
   --q-proof: #9ccc5a; --q-word: #e0a43a;
   --q-card: color-mix(in srgb, #3b2a18 55%, var(--panel));

@@ -53,7 +53,7 @@ If the command answers `Cannot find module`, the index was never fetched: run `a
 The store's form asks for:
 
 - **Chart id** and **Version**. Leave the version empty when every version is concerned. `alta search <id> --json` gives both, with the repository's name.
-- **What is wrong**, from a list: harmful or hidden behaviour, a network use the chart does not declare, personal data or a secret, a chart that pretends to be someone else, a licence problem, a chart that does not work as its summary says.
+- **What is wrong**, from a list: harmful or hidden behaviour, a network use the chart does not declare, personal data or a secret, a chart that pretends to be someone else, a licence problem, a chart that does not work as its summary says or asks for more than it needs, a request about your own chart (deprecate, rename, withdraw), something else.
 - **What you saw**: which file, which step, what happened. Describe a harmful instruction; quoting it in full is not needed.
 
 Never paste a password, a token or a personal message into a report, even one the chart asked for.
@@ -68,7 +68,7 @@ The rules are those of the community registry, written in its [MODERATION.md](ht
 
 1. A moderator reads every report within one working day.
 2. Harmful content is withdrawn first and discussed after. A withdrawal names the versions and gives a reason.
-3. A withdrawn version stays in the index, so machines learn about it at their next `alta repo update`. `alta search` shows it as not installable, and `alta pull` refuses it with the reason. Its archive is no longer served.
+3. A withdrawn version stays in the index, so machines learn about it at their next `alta repo update`. `alta search` shows it as not installable, and `alta pull` refuses it with the reason, before downloading anything.
 4. Nothing is removed from a machine. A chart already installed stays until its owner runs `alta uninstall <chart>`, which undoes each of its parts in reverse order.
 5. The publisher is told, with the reason, and may appeal once within 30 days. A different moderator decides.
 

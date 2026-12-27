@@ -9,17 +9,15 @@ check (default, read-only):
   schema         `state-act check` exits 0 (state/collections.toml schema, source guard, backup scope).   FAIL if not
   memory-verify  the Memory agent's automation ("Daemon · state verify") is installed, enabled, was evaluated or run
                  within max_age_h (default 26 h), its last run did not fail and it has no consecutive errors.   FAIL if not
-  memory-index   the memory index job of the OpenClaw memory plugin (name prefix "Memory Dreaming") is enabled, ran
-                 within max_age_h and its last run did not fail. Not installed = WARN (optional plugin).
   Automation list unreadable = FAIL automations-unreadable.
-  Prints `OK|WARN|FAIL state-watch <name>: <detail>` per line, then `STATUS state-watch ok|warn|fail`. Exit 1 on FAIL.
+  Prints `OK|FAIL state-watch <name>: <detail>` per line, then `STATUS state-watch ok|fail`. Exit 1 on FAIL.
 watch (acting, run by main from the morning briefing): runs check; on any FAIL opens ONE Workboard card for main
   (P1, labels module:state,src:state-watch) unless a not-done card with label src:state-watch is open (unreadable
   board -> create: a duplicate is cheaper than a missed watch). --dry-run prints the card instead. Prints the check
   lines, then `CARD <id>|CARD open <id>|CARD dry-run|CARD none|CARD failed(<why>)`.
 selftest: simulated misses of each line (no Gateway, no board).
 
-Config (optional) ~/.config/alta/lifecycle.json key state_watch: {verify_job, index_job_prefix, max_age_h}.
+Config (optional) ~/.config/alta/lifecycle.json key state_watch: {verify_job, max_age_h}.
 Never sends messages, never edits state; the only write is `openclaw workboard create` in watch mode."""
 import json, os, subprocess, sys, time
 
@@ -29,7 +27,7 @@ import alta_runtime as RT  # noqa: E402  where the runtime lives and its program
 HOME = os.path.expanduser("~")
 ENV = dict(os.environ, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins(), "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"]))
 RT.select_profile(ENV)   # the runtime started here is the profile's install
-DEFAULTS = {"verify_job": "Daemon · state verify", "index_job_prefix": "Memory Dreaming", "max_age_h": 26}
+DEFAULTS = {"verify_job": "Daemon · state verify", "max_age_h": 26}
 LABEL = "src:state-watch"
 
 
@@ -67,10 +65,10 @@ def state_act_path():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "tools", "daemon-memory", "state-act")
 
 
-def job_line(name, job, now_ms, max_age_h, missing_level):
+def job_line(job, now_ms, max_age_h):
     """(level, detail) for one automation. Activity = latest of last run and last trigger evaluation."""
     if not job:
-        return missing_level, "automation not installed"
+        return "FAIL", "automation not installed"
     if not job.get("enabled"):
         return "FAIL", "automation disabled"
     st = job.get("state") or {}
@@ -106,17 +104,13 @@ def check(c=None, now_ms=None, jobs=None, state_rc=None):
         rows.append(("FAIL", "automations-unreadable", "openclaw automations list --all --json gave no job list"))
         return rows
     verify = next((j for j in jobs if j.get("name") == c["verify_job"]), None)
-    lvl, det = job_line(c["verify_job"], verify, now_ms, c["max_age_h"], "FAIL")
+    lvl, det = job_line(verify, now_ms, c["max_age_h"])
     rows.append((lvl, "memory-verify", f"\"{c['verify_job']}\": {det}"))
-    index = next((j for j in jobs if (j.get("name") or "").startswith(c["index_job_prefix"])), None)
-    lvl, det = job_line(c["index_job_prefix"], index, now_ms, c["max_age_h"], "WARN")
-    rows.append((lvl, "memory-index", f"\"{(index or {}).get('name') or c['index_job_prefix']}\": {det}"))
     return rows
 
 
 def verdict(rows):
-    lv = {r[0] for r in rows}
-    return "fail" if "FAIL" in lv else ("warn" if "WARN" in lv else "ok")
+    return "fail" if any(r[0] == "FAIL" for r in rows) else "ok"
 
 
 def open_card(lister=None):
@@ -178,7 +172,7 @@ def selftest():
     now = 10_000 * 3600_000
     c = dict(DEFAULTS)
     fresh = {"enabled": True, "state": {"lastRunAtMs": now - 3600_000, "lastRunStatus": "ok", "consecutiveErrors": 0}}
-    good = [dict(fresh, name=c["verify_job"]), dict(fresh, name="Memory Dreaming Promotion")]
+    good = [dict(fresh, name=c["verify_job"]), dict(fresh, name="Another automation")]
     lv = lambda rows, n: next(r[0] for r in rows if r[1] == n)
     expect("all ok", verdict(check(c, now, good, 0)), "ok")
     # simulated misses, one per line
@@ -191,8 +185,6 @@ def selftest():
     expect("verify quiet trigger eval counts", lv(check(c, now, [evald, good[1]], 0), "memory-verify"), "OK")
     err = dict(good[0], state={"lastRunAtMs": now, "lastRunStatus": "error", "consecutiveErrors": 2})
     expect("verify error", lv(check(c, now, [err, good[1]], 0), "memory-verify"), "FAIL")
-    expect("index absent warn", lv(check(c, now, good[:1], 0), "memory-index"), "WARN")
-    expect("index stale", lv(check(c, now, [good[0], dict(stale, name="Memory Dreaming Promotion")], 0), "memory-index"), "FAIL")
     expect("unreadable", check(c, now, "x", 0)[-1][1], "automations-unreadable")
     # watch: card made, deduped, dry-run, board unreadable -> create
     made = []
@@ -211,7 +203,7 @@ def selftest():
     if bad:
         print("FAIL state-watch selftest: " + "; ".join(bad))
         return 1
-    print("OK state-watch selftest (8 simulated misses, card dedup)")
+    print("OK state-watch selftest (6 simulated misses, card dedup)")
     return 0
 
 

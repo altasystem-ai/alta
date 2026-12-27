@@ -30,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-Look at the first line: the four files written. An id already in the registry, or a folder that already exists, is refused: nothing is overwritten. The last line names a file of the registry: do not edit it by hand, the last step writes it for you.
+Look at the first line: the four files written. An id already in the registry, or a folder that already exists, is refused: nothing is overwritten. The last line names the command that adds your adapter to the registry: it is the last step of this guide.
 
 </Step>
 
@@ -123,7 +123,7 @@ Write `detect` first: read only, the runtime's version and whether it answers, n
 - `runtime.install` and `runtime.update` run as jobs. If your install takes more than a few seconds, answer `apply` with `{ ok: true, job }`.
 - `automation.set` names the agent and the automation's key: keep your own map from them to the runtime's job.
 
-With the sandbox on, `alta runtime test` also loads your code: it checks the verbs, that `describe` answers the manifest, and calls `detect` on the fake programs only. Run it with `ALTA_SANDBOX=1`, a temporary `ALTA_USER_HOME` and the fakes of the repository on `ALTA_BIN_PATH`; the skeleton's own test runs with `node --test runtimes/my-runtime/`.
+With the sandbox on, `alta runtime test` also loads your code: it checks the verbs, that `describe` answers the manifest, and calls `detect` on the fake programs only. Run it with `ALTA_SANDBOX=1`, a temporary `ALTA_USER_HOME` and the fakes of the repository on `ALTA_BIN_PATH`; the skeleton's own test runs with `node --test runtimes/my-runtime/adapter.test.mjs`.
 
 When the verbs are written, `alta runtime test my-runtime --live` drives them through the server on the runtime itself: for each conformance chart it can run, it renders each agent, checks it, locates its files, turns its automations on and off, then removes it. It also checks that two instances of one space are kept apart.
 
@@ -138,6 +138,14 @@ This step is optional. Without it, the owner still installs charts on your runti
 A session is a conversation with one agent that the owner follows live. The contract is ACP, the [Agent Client Protocol](https://agentclientprotocol.com): if your runtime has a program that speaks ACP on standard input and output, the seven session verbs are that program's argv and the names of its sessions. `runtimes/lib/acp.mjs` is the client: `connect({ program, args, onUpdate, onAsk })` starts the program with a constant argv and gives you `request` and `notify`; `initializeParams` says the client reads no file and opens no terminal for the agent.
 
 Answer `session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel` and `session.close`, all seven. Pass each ACP update to `ctx.update` unchanged, and each permission request to `ctx.ask`; when nobody can be asked, answer `{ outcome: "cancelled" }`, never a yes. The [reference](/runtimes/reference#session-verbs) lists each verb's input and output; `runtimes/openclaw/lib/sessions.mjs` is a complete example.
+
+</Step>
+
+<Step title="Give the owner its automations" id="automations">
+
+This step is optional. Without it, the automations of a chart still run on the runtime, and no page lists them.
+
+An automation is what an agent does on its own, at a time the runtime keeps. Answer `automation.list`, `automation.runs`, `automation.write` and `automation.remove`, all four, over the runtime's own scheduler. Name each automation by the key `observe` gives it, give its owner label when a chart made it, and refuse to write or remove such an automation (`code: "ChartOwned"`) unless the input carries the same `owner`. Translate the runtime's schedule to `when`: five cron fields, an interval or one time; leave `when` out for what the clock does not start. Build every argv from constants and checked values, never a shell string. The [reference](/runtimes/reference#automation-verbs) lists each verb's input and output; `runtimes/openclaw/lib/automations.mjs` is a complete example.
 
 </Step>
 

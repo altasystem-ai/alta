@@ -4,8 +4,8 @@
 //   - a todo about a connection that has a page of its own (connection-pages.ts: Telegram, Slack, Discord, WhatsApp)
 //     opens that page, where that connection is done (its bot's card, its token): a channel's sign-in is not always a
 //     step of the install quest the server serves for the chart (a provider already bound for the machine places none);
-//   - any other todo opens Setup over that one step (`#setup/<chart>/<step>[?space=]`), which plays it alone
-//     (ChartSetup.tsx, journey/session.ts stepGuide).
+//   - any other todo opens Setup over that one step (`#setup/<chart>/<step>[?space=]`), which plays it alone, or after the
+//     charts its chart asks for that are not installed yet (ChartSetup.tsx, journey/session.ts stepGuide, resumeGuide).
 // desktop/tests/resume.test.ts checks every kind of todo of every chart of the catalog against this.
 import type { SystemConnection } from "@altasystem/ui-core";
 import { connectionViewOf, setupHash, systemHash, type SystemRoute } from "../chrome/pages";

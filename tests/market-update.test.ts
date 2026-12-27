@@ -42,7 +42,7 @@ const homeWithRepo = () => {
 };
 
 beforeAll(serveRepo, 60_000);
-afterAll(() => { if (savedHttp === undefined) delete process.env.ALTA_TEST_HTTP; else process.env.ALTA_TEST_HTTP = savedHttp; http?.close(); for (const d of temps) rmSync(d, { recursive: true, force: true }); });
+afterAll(() => { if (savedHttp === undefined) delete process.env.ALTA_TEST_HTTP; else process.env.ALTA_TEST_HTTP = savedHttp; http?.close(); for (const d of temps) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
 
 describe("the update of the catalog from the page", () => {
   let srv: Running | undefined, base = "", home = "";
@@ -84,6 +84,17 @@ describe("the update of the catalog from the page", () => {
     expect(charts).toEqual(expect.arrayContaining(["night-reading", "sky-notes"]));
     expect(existsSync(join(home, ".local/state/alta/releases/night-reading.json"))).toBe(false);
   }, 90_000);
+});
+
+describe("the server's own reading", () => {
+  it("never reads a repository whose index is not signed", async () => {
+    const home = homeWithRepo();
+    const srv = await launchServer(["--allow-install"], { env: sandboxEnv(home, { ALTA_TEST_HTTP: "1", ALTA_CATALOG_ALONE: "1", ALTA_CHART_UPDATES_AFTER_MS: "100" }) });
+    try {
+      await new Promise(r => setTimeout(r, 2500));
+      expect(existsSync(join(home, ".cache/alta/repos/demo"))).toBe(false);
+    } finally { await srv.stop(); }
+  }, 30_000);
 });
 
 describe("without --allow-install", () => {

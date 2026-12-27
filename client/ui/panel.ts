@@ -1,6 +1,5 @@
 // The side panel: a thing of the world (inspect) or an agent and its quests (giver).
 
-import type { AgentRole } from "../../core/worldmodel/types";
 import { ROLE_COLOR, S, type PanelState } from "../app/state";
 import { $, button, el } from "../app/dom";
 import { T, agentName, every, has, kindGloss, kindLabel, roleGloss, roleLabel } from "../app/i18n";

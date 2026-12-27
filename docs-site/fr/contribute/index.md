@@ -15,7 +15,7 @@ Agent Charts est un standard ouvert, et le dépôt qui le porte accueille chaque
 | Corriger une faute, un lien cassé, un test qui échoue, un bug montré par un test | Une pull request, directement | [Ouvrir une première pull request](/fr/contribute/pull-request) |
 | Ajouter une fonction, un exécuteur, un type de vérification, quelque chose qu'une personne verra | Une issue qui dit quel problème cela résout | [Ouvrir une issue](https://github.com/altasystem-ai/alta/issues/new?template=feature.yml) |
 | Ajouter un champ, une sorte ou une règle de lint à un standard | Une issue, puis une RFC | [Proposer un changement de standard](/fr/contribute/standards) |
-| Améliorer une page de cette doc | Une pull request sur la page (chaque page a un lien « Modifier cette page ») | [Améliorer la doc](/fr/contribute/docs) |
+| Améliorer une page de cette doc | Une pull request sur la page (chaque page a un lien « Edit this page ») | [Améliorer la doc](/fr/contribute/docs) |
 | Partager un chart (un agent, une équipe, un module, un skill) | Une pull request sur le registre communautaire, pas sur ce dépôt | [Publier un chart](/fr/marketplace/publish) |
 | Signaler une faille | Un signalement privé, jamais une issue publique | [Signaler une faille](/fr/contribute/security) |
 

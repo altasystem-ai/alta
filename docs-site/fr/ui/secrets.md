@@ -18,10 +18,10 @@ là : aucun autre élément de la bibliothèque ne crée de champ mot de passe, 
 |---|---|
 | Un champ mot de passe, non mémorisé | L'élément crée lui-même le champ : `type="password"`, `autocomplete="off"`, pas de `name`, ignoré par le remplissage des gestionnaires de mots de passe ; jamais dans un `<form>` avec une action |
 | La page ne peut pas le lire | Une racine shadow fermée ; l'élément n'a pas de `value` ; ses événements ne disent que `{ filled, lengthOk }` |
-| Il ne va qu'au serveur du propriétaire | Le client prend le champ, pas une chaîne : `agree(planId, { secretsFrom: { key: field } })`. La valeur est lue et le champ vidé dans le même instant, puis mise dans le corps JSON de cette seule requête |
+| Il ne va qu'au serveur du propriétaire | Le client prend le champ, pas une chaîne : `agree(planId, { secretsFrom: { key: field } })`. La valeur est lue et le champ vidé dans le même instant, puis mise dans le corps JSON de cette seule requête. `checkSecrets(target, { key: field })` demande au serveur, avant l'accord, si la valeur est bonne : elle part de la même façon, et le champ reste rempli pour `agree` |
 | Même origine, transport sûr | Le client refuse de l'envoyer à une autre origine, ou en HTTP simple hors de `localhost` : erreur `secret-origin`, rien n'est envoyé |
 | Jamais dans une URL, un journal, une sauvegarde | Ni dans un en-tête, ni dans la demande de plan ; les états et les erreurs des flux n'ont aucune place qui puisse le contenir |
-| Effacé | Après l'envoi, à l'annulation, quand l'élément quitte la page, et après 10 minutes sans y toucher |
+| Effacé | Une fois l'accord donné, quand l'élément quitte la page ou qu'elle se ferme, et après 10 minutes sans y toucher |
 
 Sur le serveur, la valeur va au programme par son entrée standard, ou dans le coffre de secrets du programme, jamais
 dans ses arguments. Elle n'est jamais écrite dans le journal du run, jamais renvoyée à la page.

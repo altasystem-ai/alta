@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "remarkable",
+  "version": "1.0.0",
+  "description": "Sends documents to a reMarkable tablet, reads its handwriting back, and redraws a tagged sketch as a clean diagram. Works with rmapi and the reMarkable tools of Alta.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2"
+}

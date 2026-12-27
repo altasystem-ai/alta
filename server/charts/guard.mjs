@@ -1,4 +1,4 @@
-// The guard loop (docs/standards/alta-chart-0.1.md §13, "Who does what"; RFC 0004 §5): reads the `alive` proofs of
+// The guard loop (docs/standards/alta-chart-extensions-0.2.md §13, "Who does what"; RFC 0004 §5): reads the `alive` proofs of
 // every installed chart, decides with decideRepair (core/charts/repairs.ts) under the machine's repair policy
 // (`repair = "auto" | "ask"` in ~/.config/alta/system.toml, `auto` when absent: readPolicy, grants.mjs) and runs only
 // an allowed repair, through the repair's own executor, with the actor "guard": under `auto` a repair of the class
@@ -51,20 +51,25 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
+import { jobAlive } from "../lib/jobs.mjs";
 import { installedChart, instances, MACHINE, releaseBindings } from "../lib/charts.mjs";
 import { setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
+import { forgetReads, outsideRound, sharingRound } from "../checks/run.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { instanceCheck, instanceScope, scopeWhere } from "../projects/scope.mjs";
 import { isProjectScope, scopeFields, scopeOfRecord, spaceOfScope } from "../spaces/paths.mjs";
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
-import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
+import { installedReleases, objectStates, UNREADABLE_AFTER_MS, writeSystem } from "../system/document.mjs";
 import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
+import { answers, boundRuntime, call } from "../runtimes/index.mjs";
+import { cleanLine } from "../exec/proc.mjs";
+import { noteSignedIn } from "../system/signins.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -74,7 +79,7 @@ const B = await core("charts/bindings.ts");
 const T = await core("system/todo.ts");
 const SP = await core("spaces/spaces.ts");
 
-const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
+const EXEC = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
 export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
 export const ledgerPath = () => join(HOME, ".local/share/lifecycle/guardian/actions.jsonl");
 const LOCK = () => join(HOME, ".local/state/alta/bootstrap/lock");
@@ -97,6 +102,14 @@ export function ledger(entry, now = Date.now()) {
   return line;
 }
 
+/**
+ * Why a repair failed, said in the guard's own log on this machine (one line, nothing that looks like a secret). Never in
+ * the ledger, which holds no output of a program: it is read by pages and told to the owner.
+ */
+function sayWhy(chart, repair, r) {
+  if (!r?.ok) console.error(`guard: the repair ${chart}/${repair} failed: ${cleanLine(r?.error ?? "") ?? "no reason that can be shown"}`);
+}
+
 /** The ledger's repair lines, newest last (the last `max`). */
 export function ledgerLines(max = 200) {
   let text;
@@ -105,7 +118,10 @@ export function ledgerLines(max = 200) {
     .filter(l => l && l.verb === "repair").slice(-max);
 }
 
-/** Why the machine is busy, or null: an apply holds the engine's lock, or a job (a download, an install) runs. */
+/**
+ * Why the machine is busy, or null: an apply holds the engine's lock, or a job (a download, an install) runs. A job
+ * whose server is gone (the machine stopped in the middle) runs no more, whatever its file says.
+ */
 function busy(now) {
   if (existsSync(LOCK())) {
     // The engine holds its lock with flock while an apply runs: a free lock can be taken, a held one cannot.
@@ -116,7 +132,7 @@ function busy(now) {
   try {
     for (const f of readdirSync(dir)) {
       const j = readJson(join(dir, f));
-      if (j?.state === "running" && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
+      if (j?.state === "running" && jobAlive(j) && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
     }
   } catch { /* no jobs folder: nothing runs */ }
   return null;
@@ -138,8 +154,32 @@ async function runRepair(repair) {
   const ac = new AbortController();
   try {
     const r = await ex.run(args, { signal: ac.signal, log() {}, progress() {}, keep() {}, state: undefined, env: { actor: "guard" } });
+    // What was read before it says nothing any more: the connections are read again with this round's document.
+    if (r?.ok) noteSignedIn(info.id, args);
     return r?.ok ? { ok: true } : { ok: false, error: String(r?.error ?? "failed").slice(0, 200) };
   } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
+}
+
+/** An incident whose repair the owner asked to try again: its attempts and the guard's stop are forgotten. */
+const afresh = ({ stop: _s, asked: _a, gaveUp: _g, ...inc }, again) => ({ ...inc, attempts: {}, again });
+
+/** The repairs of a chart that put its runtime back to a version that worked (alta-runtime §3.9). */
+const rollbacks = chart => (chart.repairs ?? []).filter(r => r.kind === "runtime.rollback").map(r => r.id);
+/** A copy of the runtime's data while it works, when one is due (the adapter's verb `runtime.keep`). */
+async function keepRuntime(chart) {
+  const rt = boundRuntime(chart);
+  if (rt && answers(rt, "runtime.keep")) return call(rt, "runtime.keep", {}, "apply");
+}
+/** The repairs that often have nothing to do: a version or settings to go back to, a cleanup that is installed, a channel that gave up. */
+const MAY_BE_IDLE = ["runtime.rollback", "runtime.settings", "disk.clean", "channel.reconnect"];
+/** Has this repair something to do? (Its plan, read only: `blocked`, or `already` done, is nothing.) */
+async function hasWork(repair) {
+  try {
+    const info = executorInfo(R.repairKind(repair.kind)?.executor);
+    const ex = (await import(pathToFileURL(join(EXEC, info.file)).href)).default;
+    const a = repair.args ?? {}, plan = await ex.plan(a, await ex.probe?.(a));
+    return !plan.blocked && !plan.already;
+  } catch { return false; }
 }
 
 /** A part's install is under way (its step's condition): its check is not read yet. */
@@ -155,19 +195,67 @@ const SETTLING = ["Failed", "Unknown"];
 const KEEP_READING_MS = 3600 * 1000;
 
 /**
+ * Each check of a part's `proof`, read: `pass`, `fail` or `unverifiable`. One that fails as `outdated` counts as passed:
+ * what is there works and is no drift; the alive proof that reads the same asks for the update.
+ */
+async function readProofs(p, record, scope, read) {
+  const checks = [];
+  let detail;
+  for (const c of p.proof) {
+    let r;
+    try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c, record.values)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
+    const st = r?.status === "pass" || (r?.status === "fail" && r.reason === "outdated") ? "pass" : r?.status === "fail" ? "fail" : "unverifiable";
+    checks.push(st);
+    // What the first failing check said (a check never returns a secret): kept, so a drift says why.
+    if (st === "fail" && detail === undefined && typeof r.detail === "string" && r.detail) detail = r.detail.slice(0, 300);
+  }
+  return { checks, detail };
+}
+/** A part's check, run as the guard's round runs it. */
+const partCheck = env => (c, chart, scope) => runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
+
+/**
+ * The parts of one instance read now, after a request wrote a new revision of it (a value or a provider changed): the
+ * revision starts with no condition, and the document would say `unknown` until the next round. A part whose every check
+ * passes is `Ready`; anything else is left to the run engine and to the round. The guard's state is not written: a round
+ * may run in its own process. Returns whether a condition was written.
+ * @param {string} id @param {string} scope @param {{ check?: (check: any) => any }} [opts]
+ */
+export async function readPartsNow(id, scope, { check } = {}) {
+  const env = { home: HOME, map: readJson(MAP), bridges: null };
+  const host = describeHost();
+  const same = r => r.record.chart === id && instanceScope(r.raw ?? r.chart, r.record) === scope;
+  const one = guardedReleases().find(r => r.chart && same(r));
+  if (!one) return false;
+  const { record, chart, chosen } = one;
+  const revision = record.revision ?? 1;
+  const wrote = await Promise.all(B.withMainPart(chart).map(async p => {
+    const step = `part-${p.id}`;
+    if (record.conditions?.[step] || !C.partHere(p, chosen, host) || !Array.isArray(p.proof) || !p.proof.length) return false;
+    const { checks } = await readProofs(p, record, scope, check ? c => check(c) : partCheck(env));
+    // The run engine may have started the part meanwhile: its condition stands.
+    if (!checks.every(x => x === "pass") || installedChart(id, scope)?.release?.conditions?.[step]) return false;
+    return !!setPartCondition(id, step, { state: "Ready" }, { revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) });
+  }));
+  return wrote.includes(true);
+}
+
+/**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
  * list. A part with no condition (its step was never run by the run engine: the install found it "already there", an
  * installer applied it, or it is not applied yet) is read at every round: every check passes, it is there, `Ready`;
- * otherwise its reading is kept (a check that fails is a drift, with its todo) and no condition is written. A part `Ready` (or `Drifted`)
+ * otherwise its reading is kept (a check that fails is a drift, with its todo, unless an install runs on the machine:
+ * then it is read again at the next round) and no condition is written. A part `Ready` (or `Drifted`)
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
- * every round, then is `unknown`. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
+ * every round, then is `unknown`, still read at every round. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
   const at = new Date(now).toISOString();
   const host = describeHost();
+  let installing;
   for (const { record, chart, raw, chosen } of guardedReleases()) {
     if (!chart) continue;
     const scope = instanceScope(raw ?? chart, record);
@@ -179,17 +267,14 @@ async function readParts(st, now, read) {
       if (UNDER_WAY.includes(cond?.state)) continue;
       const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
-      if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
-      const checks = [];
-      let why;
-      for (const c of p.proof) {
-        let r;
-        try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
-        checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
-        // What the first failing check said (a check never returns a secret): kept, so a drift says why.
-        if (r?.status === "fail" && why === undefined && typeof r.detail === "string" && r.detail) why = r.detail.slice(0, 300);
-      }
+      if (!settling && old?.lastAt && old.status !== "unknown" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
+      const { checks, detail: why } = await readProofs(p, record, scope, read);
+      // A run may have written this part while its proofs were read: they say nothing of what it did.
+      if (JSON.stringify(installedChart(record.chart, scope)?.release?.conditions?.[step]) !== JSON.stringify(cond)) { if (old) kept[key] = old; continue; }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
+      // While the machine installs something, a part with no condition whose check fails may be the one being put there (a
+      // chart brought by another's install): it is judged once the install is over.
+      if (!cond?.state && status === "drift" && (installing ??= !!busy(now))) { if (old) kept[key] = old; continue; }
       // No condition (the run engine never ran it: an installer applied it, or the install has not reached it): its
       // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
       // as a part nothing could read. Its condition is written only when it passes.
@@ -215,7 +300,7 @@ const VALUE_REF = /^\$[a-z][a-z0-9_]*$/;
 const guardedReleases = () => installedReleases();
 
 /** What a step of an instance's part runs with, in its space: `space` for an executor that takes it (§5). */
-const inSpace = (args, executor, scope) => (scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, ...(isProjectScope(scope) && executorInfo(executor)?.args?.project ? scopeFields(scope) : { space: spaceOfScope(scope) }) } : args);
+const inSpace = (args, executor, scope) => (executorInfo(executor)?.args?.project && !isProjectScope(scope) ? args : scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, ...(isProjectScope(scope) && executorInfo(executor)?.args?.project ? scopeFields(scope) : { space: spaceOfScope(scope) }) } : args);
 /** A repair of an instance of a space other than `default`: an automation it reruns is named by its runtime name. */
 const repairInSpace = (repair, scope) => (repair?.kind === "automation.rerun" && typeof repair.args?.key === "string" ? { ...repair, args: { ...repair.args, key: SP.runtimeName(scope, repair.args.key) } } : repair);
 
@@ -240,7 +325,8 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
       if (!at || at.chart !== record.chart || at.scope !== spaceOfScope(scope) || at.project !== record.project || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
       const p = partOf.get(`${at.kind}/${at.local}`);
       if (!p) continue;
-      const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
+      const auto = p.do === "automation.enable" ? (chart.automations ?? []).find(a => a.key === p.args?.key) : undefined;
+      const spends = auto?.spends === "model";
       const cls = R.reapplyClass(o.reason, executorInfo(p.do), spends);
       const d = R.decideReapply({ reason: o.reason, class: cls, partAsks: p.repair === "ask", tried: oid in tried }, state);
       const repair = R.reapplyId(String(p.id));
@@ -248,9 +334,15 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
       if (d.do === "run") {
         const args = { ...V.resolveRefs(p.args ?? {}, chosen) };
         if (Object.values(args).some(v => typeof v === "string" && (VALUE_REF.test(v) || v.startsWith("need:")))) continue;
-        if (executorInfo(p.do)?.args?.chart && args.chart === undefined) args.chart = record.chart;
+        // An automation is named by its runtime name; `project` in the table: arguments of a project instance only.
+        if (p.do === "automation.enable" && typeof args.key === "string") args.key = SP.runtimeName(scope, args.key);
+        const info = executorInfo(p.do)?.args;
+        if (info?.chart && args.chart === undefined && (!info.project || isProjectScope(scope))) args.chart = record.chart;
+        // The main agent's: its step makes it, for the instance it names.
+        if (auto?.agent === SP.MAIN_AGENT) Object.assign(args, { chart: record.chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
+        sayWhy(record.chart, repair, r);
         tried[oid] = now;
         runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...scopeWhere(scope) });
         state.recentRuns += 1;
@@ -267,11 +359,17 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
 }
 
 /**
- * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
- * observe?(runtime) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
- * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any }} [opts]
+ * One round. The programs its checks ask are asked once (checks/run.mjs `sharingRound`), again after a repair; what
+ * repairs, and the document written at the end, read the machine as it is then. `opts`: { caps, now?, run?(repair) → {ok},
+ * check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs), observe?(runtime), keep?(chart), hasWork?(repair) → boolean, timed?(what, ms) (how long each reading took) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, timed?: (what: string, ms: number) => void, hasWork?: (repair: any) => Promise<boolean> }} [opts]
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe } = {}) {
+export const guardOnce = (opts = {}) => { forgetReads(); return sharingRound(() => round(opts)); };
+/** @param {Parameters<typeof guardOnce>[0]} opts */
+async function round({ caps = {}, now = Date.now(), run: repairNow = runRepair, check, send, observe, keep: keepNow = keepRuntime, hasWork: worksNow = hasWork, timed = () => {} } = {}) {
+  // What a repair changed is read again: nothing read before it is shared after it.
+  const run = async r => { try { return await outsideRound(() => repairNow(r)); } finally { forgetReads(); } };
+  const keep = id => outsideRound(() => keepNow(id)), works = r => outsideRound(() => worksNow(r));
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
@@ -288,6 +386,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     ...(target ? { object: S.objectId(target, spaceOfScope(instanceScope(chart, record)), chart.id, "proof", S.proofLocalId("alive", proof.id), record?.project), target } : {}), policy,
   });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind, ...(typeof l.space === "string" ? { space: l.space } : {}) }));
+  // The repairs the owner asked to try again (`POST /api/repairs/again`): what came before counts no more.
+  const agains = ledgerLines(500).filter(l => l.result === "again");
   const env = { home: HOME, map: readJson(MAP), bridges: null };
   const out = [];
   let pausedNow = !!grants.paused;
@@ -306,27 +406,43 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const key = SP.guardKey(at, id, proof.id);
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
-      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
+      // A proof that could not be read (the network was down) is read again at the next round, not a period later: for a
+      // day, then at its own period (what cannot be read for a day will not be at the next round either).
+      const unread = Number.isFinite(ps.unreadableSince) && now - ps.unreadableSince < UNREADABLE_AFTER_MS;
+      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident && !unread) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
       // An agent that is the machine's main agent (RFC 0032, the release's `main`) is read as `main`.
-      const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check));
+      const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check, ic.release.values));
+      const asked = Date.now();
       const res = check ? await check(k) : await runCheck(k, { ...env, chart: id, ...where });
+      timed(`${id} ${proof.id}`, Date.now() - asked);
       ps.lastAt = now;
       // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run. The series' first
       // unverifiable reading is kept (`unreadableSince`); the document shows `Unreadable` after 24 h of it.
       if (res.status === "unverifiable") { st.proofs[key] = { ...ps, unreadableSince: Number.isFinite(ps.unreadableSince) ? ps.unreadableSince : now }; out.push({ chart: id, ...where, proof: proof.id, status: res.status }); continue; }
       const passed = res.status === "pass";
-      const before = ps.incident;
-      const inc = R.nextIncident(before, id, proof.id, passed, now);
+      const mine = x => x.chart === id && (x.space ?? undefined) === (where.space ?? undefined);
+      const again = Math.max(0, ...agains.filter(l => mine(l) && (proof.repair ?? []).includes(l.repair)).map(l => Date.parse(l.at)));
+      if (again) st.incidents = st.incidents.filter(i => !(mine(i) && i.proof === proof.id && i.at <= again));
+      const before = ps.incident && again > (ps.incident.again ?? ps.incident.openedAt) ? afresh(ps.incident, again) : ps.incident;
+      // `outdated` (core/steps/checks.ts): what is there works and waits for the version Alta ships. The repair brings it;
+      // no incident is counted, so new versions never stop the proof's automatic repair.
+      const inc = R.nextIncident(before, id, proof.id, passed, now, res.reason === "outdated");
       const policy = R.proofPolicy(ic.chart, proof.id, machinePolicy);
       const tags = { ...about(ic.raw ?? ic.chart, proof, policy, ic.release), ...where };
       if (!inc) {
-        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
+        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ...(before.outdated ? { reason: "outdated" } : {}), ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
         st.proofs[key] = { failures: 0, incident: null, lastAt: now };
+        // The runtime works: a copy of its data, when one is due, is what a version that does not is left with.
+        if (caps.repair && !pausedNow && (proof.repair ?? []).some(r => rollbacks(ic.chart).includes(r))) {
+          try { const k = await keep(id); if (k?.ok === false) console.error(`guard: the runtime's data was not copied: ${k.error}`); } catch (e) { console.error(`guard: the runtime's data was not copied: ${e.message}`); }
+        }
         out.push({ chart: id, ...where, proof: proof.id, status: res.status });
         continue;
       }
-      if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
+      if (!inc.outdated && inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
+      const idle = [];
+      if (inc.failures > 1) for (const r of ic.chart.repairs ?? []) if (MAY_BE_IDLE.includes(r.kind) && (proof.repair ?? []).includes(r.id) && !(await works(r))) idle.push(r.id);
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, spaceOfScope(at), ic.release.project), { runs: again ? runs.filter(r => !(mine(r) && (proof.repair ?? []).includes(r.repair) && r.at <= again)) : runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
       /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
@@ -338,15 +454,16 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         delete inc.asked;
         const t0 = Date.now();
         const r = await run(where.space ? repairInSpace(decision.repair, where.space) : decision.repair);
+        sayWhy(id, decision.repair.id, r);
         const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
         runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind, ...where });
-        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ...(inc.outdated ? { reason: "outdated" } : {}), ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;
-        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason, ...(decision.needs ? { class: decision.needs } : {}), ...tags }, now);
+        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason, ...(inc.outdated ? { outdated: true } : {}), ...(decision.needs ? { class: decision.needs } : {}), ...tags }, now);
         if (decision.pause && !pausedNow) { setPaused(true); pausedNow = true; ledger({ marker: "WARN", chart: id, proof: proof.id, result: "paused", reason: "circuit-breaker", ...tags }, now); }
       } else if (decision.do === "give-up" && !inc.gaveUp) {
         inc.gaveUp = true;
@@ -359,12 +476,17 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   // The sync repair (RFC 0004 lot 4e): what the last document showed missing, put back once when it is `safe`.
   try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch (e) { console.error(`guard: the sync repair failed: ${e.message}`); }
   // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
-  try { await readParts(st, now, (c, chart, scope) => (check ? check(c) : runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) }))); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
+  const readPart = check ? c => check(c) : partCheck(env);
+  try { await readParts(st, now, async (c, chart, scope) => { const asked = Date.now(); try { return await readPart(c, chart, scope); } finally { timed(`${chart} ${c.type} (part)`, Date.now() - asked); } }); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
-    const w = await writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) });
-    if (w.written) st.objects = objectStates(w.doc);
+    const wrote = Date.now();
+    const w = await outsideRound(() => writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) }));
+    timed("the machine's document", Date.now() - wrote);
+    // A write overtaken by another one (the refresh after a step) still says what this round saw: without it, what is
+    // missing would wait for one more round.
+    if (w.written || (w.stale && !w.renamed)) st.objects = objectStates(w.doc);
     else if (!w.stale) console.error(`guard: the system document was not written: ${(w.problems ?? []).slice(0, 3).join("; ")}`);
   } catch (e) { console.error(`guard: the system document was not written: ${e.message}`); }
   writePrivate(statePath(), st);

@@ -19,6 +19,7 @@ import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import altaArchitecture from "../../../../modules/alta-architecture/chart.json";
+import { fromShort } from "../../../../core/charts/short";
 import { listingOf } from "../../../../core/charts/listing";
 import { osViewsOf } from "../../../../core/os/extension";
 import { bind, NEED_DATA, PROVIDERS, type NeedKind } from "../../../../core/charts/needs";
@@ -65,7 +66,7 @@ function row(c: ChartJson): ListedChart {
 }
 
 /** The charts the demo's catalog reads, by id: which charts a chart requires are connectors (RFC 0031 §7). */
-const ALL = [altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[];
+const ALL = [altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest].map(c => fromShort(c)) as unknown as ChartJson[];
 const CHARTS: Record<string, unknown> = Object.fromEntries(ALL.map(c => [c.id, c]));
 
 /** The demo's catalog: the installed charts (those of the space bakery among them, its project Site's team too), then the ones only available. */
@@ -76,7 +77,7 @@ export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolea
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
   const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
   return {
-    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, channels: undefined, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [],
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [],
       // Nothing connected yet, the first setup not started: what this machine could take stays available.
       connections: DEMO_SYSTEM.connections.filter(c => c.status !== "connected"), setup: { done: false, steps: DEMO_SYSTEM.setup.steps, left: DEMO_SYSTEM.setup.steps }, defaults: [] } : structuredClone(DEMO_SYSTEM))),
     charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),
@@ -97,7 +98,7 @@ export function demoBindingPlan(kind: NeedKind, to: string): BindingPlan {
   const p = PROVIDERS.find(x => x.id === to && x.kind === kind);
   if (!p) throw Object.assign(new Error(`${to}: a provider of ${kind}`), { code: "error", status: 400, reason: "Provider" });
   const services = (x: typeof p) => (x.local || !x.service ? [] : [{ name: x.service.name, hosts: [...x.service.hosts], account: x.service.account, data: [NEED_DATA[kind]] }]);
-  const choices = bindingChoices(kind, row.provider, { host: DEMO_HOST, connected });
+  const choices = bindingChoices(kind, row.provider, { host: DEMO_HOST, connected, owner: Object.fromEntries(DEMO_SYSTEM.defaults.flatMap(d => (d.provider ? [[d.kind, d.provider]] : []))) });
   const mine = choices.find(c => c.provider === to);
   const was = PROVIDERS.find(x => x.id === row.provider);
   const follow = row.follow.filter(f => f.provider !== to).map(f => {

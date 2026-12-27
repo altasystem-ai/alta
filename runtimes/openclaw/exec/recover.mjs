@@ -1,4 +1,4 @@
-// Repair runtime.recover of OpenClaw (was gateway.recover) (docs/standards/alta-chart-0.1.md §13): the engine's recovery of a Gateway whose lock is held
+// Repair runtime.recover of OpenClaw (was gateway.recover) (docs/standards/alta-chart-extensions-0.2.md §13): the engine's recovery of a Gateway whose lock is held
 // by a process that died (engine/scripts/run/pulse.py `gateway-recover`). Every safety check is the engine's own: no
 // holder, a live holder, an update or a doctor running, a listener on the port… and it refuses (exit 3), changing
 // nothing. Only when all hold does it clear the lock once and restart the Gateway through the app that hosts it.

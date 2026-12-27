@@ -10,7 +10,7 @@ outline: [2,3]
 
 Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). One executor, `signin.cli`, runs any tool of the closed table below in one of six shapes (`flow`); one check, `signin { tool }`, proves it. A step only names a tool, a flow and the hosts its link may point at: the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a program, an argument or a host outside this table (AGENTS.md §1, closed lists). The six flows (the SDK's sign-in templates, one per flow): link-code the program prints a sign-in link; the page shows it as a button that opens the owner's own browser; the code the provider then shows is pasted in the page, and goes to the program's standard input as a secret (Claude Code: `claude auth login`). page-code a page of the provider, at a fixed address of the table, gives a one-time code; the page shows a button that opens it, and the code pasted in the page goes to the program's standard input as a secret (rmapi: my.remarkable.com/device/desktop/connect, then `rmapi ls /` reads the code). device-code the program prints a link and a short code; the page shows both; the owner types the code on the provider's page; the program waits for the provider by itself (Codex `login --device-auth`, gh). email-link the program sends an e-mail (or shows a link) and waits; the owner confirms in their own browser; the program, then the proof, see it. secret a password or a token typed in the page goes to the program's standard input (AGENTS.md §2). tool-browser the program's own flow in a Terminal window on the owner's Mac (it opens that Mac's browser): local, with a screen only. Nothing here runs anything: the server (server/exec/signin-cli.mjs) reads this table, and the SDK checks packs against it. The functions at the end read a program's output (link, code, prompt, problem) and are pure.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -125,6 +125,8 @@ interface SigninTool {
    * well), or `leave`, the arguments that sign out first.
    */
   replace?: { config: string } | { leave: readonly string[] };
+  /** Where the program keeps the key typed in the page, said under its field: a file of the owner's home, mode 600. */
+  keeps?: string;
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -150,6 +152,8 @@ The closed table. Each row was read from the tool itself:
   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+  elevenlabs  `alta-voice-key` (RFC 0058): the ElevenLabs API key of the voice `elevenlabs`, in a file of its own
+          (~/.config/alta/voice/elevenlabs.key, mode 600). The same three commands as `alta-memory-key`.
   antigravity  Google's Antigravity CLI 1.6.1 (`agy`, read from the CLI itself, December 2026): `agy login --no-browser`
           prints "Open this URL in a browser to sign in with Google:", https://accounts.google.com/o/oauth2/auth?…, then
           "Paste the authorization code (or full callback URL) and press Enter:", and reads the authorization code
@@ -172,6 +176,13 @@ The closed table. Each row was read from the tool itself:
           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
           `rmapi account` asks the reMarkable cloud and prints "User: &lt;e-mail&gt;, SyncVersion: &lt;n&gt;". Its file is the one
           $RMAPI_CONFIG names, when set.
+  plaud   Plaud's own command line 0.3.21 (the npm package `@plaud-ai/cli`, RFC 0075): `plaud login` opens a page of
+          Plaud in the browser of the machine, where the owner allows the program (its own browser flow only: no
+          link or code to hand over); `plaud logout` ends the session, which the program keeps itself in ~/.plaud.
+          No command of it is known to read that session without the network: the status is
+          `plaud recordings list --limit 1 --json`, which asks Plaud's servers for one recording and exits 0 only when
+          signed in (its output is not read). So the status needs the network, and the live question is the same
+          call, held when it prints JSON.
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

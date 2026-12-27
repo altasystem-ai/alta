@@ -14,7 +14,7 @@ a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON 
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
-A chart ([alta-chart-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1)) knows nothing of the game. What Alta World shows of a chart, beyond its
+A chart ([alta-chart-0.2](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.2)) knows nothing of the game. What Alta World shows of a chart, beyond its
 install plan, is an **extension**: data under `extensions["alta.world"]`, its files under `extensions/alta.world/`
 (alta-chart §3a). The protocol checks only the envelope; this page says what is inside, and the game checks it with its
 own standards. An app that does not read `alta.world` ignores it, says so, and installs the chart the same way.
@@ -117,7 +117,7 @@ consent step.
 
 ```json
 {
-  "schema": "alta.chart/0.1", "id": "evening-words", "version": "1.0.0", "kind": "content",
+  "schema": "alta.chart/0.2", "id": "evening-words", "version": "1.0.0", "kind": "content",
   "capabilities": [], "parts": [], "proofs": { "ready": [] },
   "extensions": {
     "alta.world": {

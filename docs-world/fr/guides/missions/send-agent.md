@@ -12,7 +12,7 @@ Tu écris une étape où le joueur choisit un agent, relit ses instructions et l
 
 <Prereqs time="15 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Le [démarrage rapide](/fr/quickstart), pour savoir ce que sont une quête et une étape.
 
 </Prereqs>
@@ -124,6 +124,6 @@ Limites connues, dites simplement : seuls les cinq agents du jeu reçoivent des 
 
 <NextSteps :items="[
   { title: 'Construire un agent métier', text: 'Un chart dont la première quête envoie un agent.', link: 'https://docs.altasystem.ai/fr/charts/guides/business-agent', kind: 'guide' },
-  { title: 'Faire une étape qui le fait', text: 'Des étapes que le jeu fait pour le joueur, après un oui.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Des étapes que le jeu fait pour le joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Mission', text: 'Chaque champ d’une étape de mission.', link: '/fr/reference/standards/mission', kind: 'reference' },
 ]" />

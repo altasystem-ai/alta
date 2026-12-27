@@ -22,6 +22,7 @@ The engine reads the manifests here and nowhere else, as plain JSON (Python 3.9,
                             set by the server from the adapter's `locate`, else the manifest of ALTA_RUNTIME (default
                             openclaw) with ALTA_RUNTIME_PROFILE, else DEFAULT_HOME. tilde=True: "~/..." for messages.
                             The one place the engine learns that folder; no other engine file names it.
+  current()                 the world's runtime: ALTA_RUNTIME, set by the server, else the default
   runtime_path(*parts)      a path under it
   runtime_bins()            the folders of its programs (its manifest's `bin`), absolute
   select_profile()          with ALTA_RUNTIME_PROFILE, sets the runtime's own variable (its manifest's `profile.env`,
@@ -43,9 +44,9 @@ DEFAULT = "openclaw"   # the runtime of every world and release that names none 
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channel", "browser", "mcp", "multi-agent",
                 "permissions.tools", "exec.allowlist", "mind.choice", "mind.local",
-                "transcription", "phones", "accounts")
+                "transcription", "voice", "phones", "accounts")
 LEVELS = ("native", "assisted", "none")
-KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
+KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "places", "repairs", "installHosts",
         "tools", "home", "profile", "bin", "settings", "extension")
 TOOL_KEYS = ("$comment", "map", "always", "mcp")
 PROFILE_KEYS = ("$comment", "home", "env")
@@ -102,7 +103,7 @@ DEFAULT_TOOLS = {"map": {
     "board.comment": "workboard_comment", "board.move": "workboard_move", "board.block": "workboard_block",
     "board.claim": "workboard_claim", "board.complete": "workboard_complete", "board.dispatch": "workboard_dispatch",
     "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
-    "devices.use": ["nodes", "mobile_ui"], "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
+    "devices.use": ["nodes", "mobile_ui"], "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer", "memory.use": "alta_memory",
     "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search",
     "knowledge.write": "alta__knowledge_write", "knowledge.propose": "alta__knowledge_propose",
     "thread.open": "alta__thread_open", "thread.read": "alta__thread_read",
@@ -125,6 +126,12 @@ def _expand(p, home):
     return os.path.join(home, p[2:]) if p.startswith("~/") else p
 
 
+def current(env=None):
+    """The world's runtime: ALTA_RUNTIME, set by the server, else the default."""
+    env = os.environ if env is None else env
+    return env.get("ALTA_RUNTIME") or DEFAULT
+
+
 def runtime_home(env=None, root=None, tilde=False):
     """Where the world's runtime keeps its state (alta-runtime §2.3), absolute (tilde=True: "~/..." under the home).
 
@@ -142,7 +149,7 @@ def runtime_home(env=None, root=None, tilde=False):
         prof = env.get("ALTA_RUNTIME_PROFILE") or ""
         if prof and not PROFILE_RE.match(prof):
             raise ValueError(f"ALTA_RUNTIME_PROFILE {prof}: a lowercase name")
-        rid = env.get("ALTA_RUNTIME") or DEFAULT
+        rid = current(env)
         m = None
         try:
             m = runtime(root or _REPO, rid)
@@ -166,7 +173,7 @@ def runtime_bins(env=None, root=None):
     """The folders where the world's runtime keeps the programs it installs (its manifest's `bin`), absolute."""
     env = os.environ if env is None else env
     home = env.get("HOME") or os.path.expanduser("~")
-    rid = env.get("ALTA_RUNTIME") or DEFAULT
+    rid = current(env)
     try:
         m = runtime(root or _REPO, rid)
     except ManifestError:
@@ -183,7 +190,7 @@ def select_profile(env=None, root=None):
     if not prof:
         return {}
     runtime_home(env, root)   # refuses a malformed profile, or one the runtime does not have
-    rid = env.get("ALTA_RUNTIME") or DEFAULT
+    rid = current(env)
     try:
         m = runtime(root or _REPO, rid)
     except ManifestError:
@@ -196,13 +203,13 @@ def select_profile(env=None, root=None):
 
 
 def profile_env(env=None, root=None):
-    """What a job started outside this process (a LaunchAgent) needs to work on the same install: with
-    ALTA_RUNTIME_PROFILE, {"ALTA_RUNTIME_PROFILE": p, <profile.env>: p} (and ALTA_RUNTIME when it is not the default);
-    without a profile, {} (a default install's jobs carry nothing more)."""
+    """What a job started outside this process (a LaunchAgent) needs to work on the same install: ALTA_RUNTIME when it
+    is not the default, and with ALTA_RUNTIME_PROFILE {"ALTA_RUNTIME_PROFILE": p, <profile.env>: p}; {} for a default
+    install."""
     env = os.environ if env is None else env
     prof = env.get("ALTA_RUNTIME_PROFILE") or ""
     if not prof:
-        return {}
+        return {} if current(env) == DEFAULT else {"ALTA_RUNTIME": current(env)}
     e = {k: env[k] for k in ("HOME", "ALTA_RUNTIME") if env.get(k)}
     e["ALTA_RUNTIME_PROFILE"] = prof
     select_profile(e, root)   # refuses a malformed profile; adds the runtime's own variable

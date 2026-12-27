@@ -11,7 +11,7 @@ import type { Choice, Step } from "../steps/step";
 import { isPerOSTable, pick, type OS } from "../platform/platform";
 import { EXECUTORS, paramKind, paramRequired, paramValues, type ParamSpec } from "./executors";
 
-export const INPUT_KINDS = ["text", "choice", "email", "path", "number", "boolean", "secret"] as const;
+export const INPUT_KINDS = ["text", "choice", "email", "path", "time", "number", "boolean", "secret"] as const;
 export type InputKind = (typeof INPUT_KINDS)[number];
 
 interface InputBase {
@@ -83,6 +83,8 @@ export const NOT_MAX = 64;
 /** The core's words for a refused value (the page says the input's `not.why` instead). */
 export const NOT_PROBLEM = "is kept for something else";
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
+/** A time of the day, two digits for the hour (kind `time`): "07:00". */
+export const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
 
 /** A value that looks like a credential: the install script's detector (core/install/alta-os.ts), plus common token prefixes. */
@@ -149,6 +151,7 @@ export function inputProblems(input: Input, value: unknown): string[] {
     case "email":
       return typeof value === "string" && value.length <= EMAIL_MAX && EMAIL.test(value) && !CONTROL.test(value) ? [] : [`${what} is not an e-mail address`];
     case "path": return pathProblems(value, what);
+    case "time": return typeof value === "string" && TIME.test(value) ? [] : [`${what} is not a time (HH:MM)`];
     case "number": {
       if (typeof value !== "number" || !Number.isFinite(value)) return [`${what} must be a number`];
       if (input.min !== undefined && value < input.min) return [`${what} must be at least ${input.min}`];
@@ -172,6 +175,7 @@ function paramValueProblems(k: string, s: ParamSpec, v: unknown): string[] {
   if (kind === "text") return textProblems(v, o, k, o.prose ? PROSE_CAP : TEXT_CAP);
   if (kind === "email") return typeof v === "string" && v.length <= EMAIL_MAX && EMAIL.test(v) ? [] : [`${k} is not an e-mail address`];
   if (kind === "path") return pathProblems(v, k);
+  if (kind === "time") return typeof v === "string" && TIME.test(v) ? [] : [`${k} is not a time (HH:MM)`];
   if (kind === "number") {
     if (typeof v !== "number" || !Number.isFinite(v)) return [`${k} must be a number`];
     if (o.min !== undefined && v < o.min) return [`${k} must be at least ${o.min}`];

@@ -33,7 +33,7 @@ alta uninstall <chart|folder> [--space <id>] [--project <id>] [--yes] [--server 
 
 | Nom | | Description |
 |---|---|---|
-| `chart|folder` | **requis** | The id of an installed chart, or its folder (the id its chart.json says). |
+| `chart\|folder` | **requis** | The id of an installed chart, or its folder (the id its chart.json says). |
 
 </div>
 
@@ -78,7 +78,7 @@ alta uninstall <chart|folder> [--space <id>] [--project <id>] [--yes] [--server 
 alta uninstall morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Uninstall it from one space</p>
 
@@ -86,7 +86,7 @@ alta uninstall morning-brief --yes
 alta uninstall social-posts --space atelier-nord --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 </template>
 </ToolTabs>

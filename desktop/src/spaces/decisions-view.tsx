@@ -27,6 +27,9 @@ import "./decisions.css";
 export const decisionsSourceFor = (spaces: SpacesSource): DecisionsSource =>
   spaces.mode() === "demo" ? decisionsDemo() : decisionsSource({ token: takeToken });
 
+/** The run an answer moved is followed this often until it ends or waits for the next answer; an answer its engine has
+ *  not taken after `HELD_MS` is said so. */
+const FOLLOW_MS = 2000, HELD_MS = 6000;
 /** After an answer the server builds the queue again (within a second): it is read now and once more a moment later. */
 const AGAIN_MS = 1500;
 
@@ -121,15 +124,18 @@ function BlockHere(p: Loaded & { inSpace: string; block: string }) {
   if (!b) return <p>{t(p.lang, "block")}</p>;
   return (
     <BlockRow lang={p.lang} space={p.inSpace} block={b} writes={knowledgeSourceOf(p.spaces)} example={p.spaces.mode() === "demo"}
-      titles={{}} disputed={[]} held={[]} changed={() => { setN(x => x + 1); p.reload(); }} />
+      names={profile!.titles} titles={{}} disputed={[]} held={[]} changed={() => { setN(x => x + 1); p.reload(); }} />
   );
 }
 
 const titleOf = (p: Pick<DecisionsViewProps, "titles" | "lang">, space?: string) =>
   space ? p.titles.find(s => s.id === space)?.title ?? space : t(p.lang, "machine");
 
+/** "2h" as it is read: "2 h", "30 min". */
+const gapWords = (gap: string) => gap.replace(/^(\d+)m$/, "$1 min").replace(/^(\d+)h$/, "$1 h");
+
 function askWord(lang: Lang, d: Pick<Decision, "ask" | "count">) {
-  return d.ask === "pick" && d.count ? t(lang, "ask.pickAmong", { n: d.count }) : t(lang, `ask.${d.ask}` as const);
+  return d.ask === "pick" && d.count && d.count > 1 ? t(lang, "ask.pickAmong", { n: d.count }) : t(lang, `ask.${d.ask}` as const);
 }
 
 function Queue(p: Loaded) {
@@ -267,12 +273,47 @@ function DecisionOpen(p: Loaded & { id: string }) {
           </div>
         </article>
       )}
-      {!d && answered && <p className="notice" role="status" data-part="sent">{sentLine(lang, answered)}</p>}
+      {!d && answered && <Sent {...p} from={answered} />}
     </>
   );
 }
 
-const sentLine = (lang: Lang, s: RunSummary) => t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+/** The error of a run without the instance it names first ("brain: …"), for a person to read. */
+export const plainError = (error: string) => error.replace(/^[a-z0-9-]+(@\S+)?: /, "");
+
+/** After an answer: where the run is now, read again until it ends or waits for someone, and why it does not go on. */
+function Sent(p: DecisionsViewProps & { from: RunSummary }) {
+  const { lang, from } = p;
+  const [s, setS] = useState(from);
+  const [again, setAgain] = useState<string>();
+  const [late, setLate] = useState(false);
+  const [lost, setLost] = useState(false);
+  const held = (s.held ?? 0) > 0;
+  const over = s.state !== "running" && !held;
+  useEffect(() => {
+    if (over) return;
+    let gone = false;
+    const since = Date.now();
+    const tm = setInterval(() => {
+      p.decisions.run(from.id).then(r => {
+        if (gone) return;
+        setS(r.summary); setLost(false); setLate(Date.now() - since > HELD_MS);
+        // A step that failed and is tried again: the run goes on, and why it waits is said.
+        setAgain(Object.values(r.run.steps).find(x => x.state === "waiting" && x.tries > 0 && x.error)?.error);
+      }, () => { if (!gone) setLost(true); });
+    }, FOLLOW_MS);
+    return () => { gone = true; clearInterval(tm); };
+  }, [p.decisions, from.id, over]);
+  const failed = s.state === "failed";
+  const says = failed ? t(lang, "sent.failed", { why: plainError(s.error ?? "") }) : lost ? t(lang, "sent.lost") : held ? t(lang, late ? "sent.held" : "sent.kept")
+    : again ? t(lang, "sent.again", { why: again }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+  return (
+    <div className="decisions-sent">
+      <p className="notice" role={failed ? "alert" : "status"} data-part="sent" data-state={failed ? "failed" : held ? "held" : s.state}>{says}</p>
+      <a className="link" href={flowsHash({ flow: flowKeyOf(s.flow.id, p.space?.id ?? s.space), run: s.id })} data-part="run-link">{t(lang, "run.open")}</a>
+    </div>
+  );
+}
 
 function Later(p: Loaded & { d: Decision }) {
   const { lang, d } = p;
@@ -309,7 +350,7 @@ function StepAnswerView(p: Loaded & { d: Decision; run: string; flow: string; st
     return () => { gone = true; };
   }, [p.decisions, run]);
   const runLink = <a className="link" href={flowsHash({ flow: flowKeyOf(p.flow, d.space), run, key: stepKey })} data-part="run-link">{t(lang, "run.open")}</a>;
-  if (p.answered) return <div className="decisions-sent"><p role="status" data-part="sent">{sentLine(lang, p.answered)}</p>{runLink}</div>;
+  if (p.answered) return <Sent {...p} from={p.answered} />;
   if (failed !== undefined) return <p className="spaces-refused" role="alert" data-part="detail-failed">{t(lang, "detail.failed", { error: refusalOf(failed, lang) })}</p>;
   if (!detail) return <p aria-busy="true">{t(lang, "detail.loading")}</p>;
   const instance = detail.run.steps[stepKey];
@@ -428,7 +469,7 @@ function PickForm(p: Loaded & { run: string; stepKey: string; onAnswered(s: RunS
   const full = picked.length >= view.max;
   return (
     <form className="spaces-form decisions-answer" onSubmit={submit} data-part="pick-form" noValidate>
-      <p className="spaces-panel-lead">{view.min === 0 && view.verdict ? t(lang, "pick.leadNone", { max: view.max }) : t(lang, "pick.lead", { min: view.min, max: view.max })}</p>
+      <p className="spaces-panel-lead">{view.min === 0 && view.verdict ? t(lang, "pick.leadNone", { max: view.max }) : view.min === 0 ? t(lang, "pick.leadMost", { max: view.max }) : t(lang, "pick.lead", { min: view.min, max: view.max })}</p>
       <ul className="decisions-items">
         {view.items.map(it => (
           <li key={it.id} data-item={it.id} data-kept={kept.has(it.id) || undefined}>
@@ -595,7 +636,7 @@ function Budget(p: Loaded & { notify: Notify }) {
     const r = await send(() => p.decisions.notify({ perDay: Number(perDay), quiet, gap }));
     if (r) { setSaved(true); setOpen(false); p.reload(); }
   };
-  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, from, to, gap: n.gap, used: n.used });
+  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, from, to, gap: gapWords(n.gap), used: n.used });
   if (n.next) line = <>{line} {t(lang, "notify.next", { when: when(n.next, lang) })}</>;
   return (
     <section className="decisions-section" aria-labelledby="decisions-notify" data-part="notify">

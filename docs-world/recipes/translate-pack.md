@@ -43,12 +43,12 @@ The game speaks English and French. It shows each text in the player's language,
 
 ## Variants
 
-- **In CI.** Add `node missing-fr.mjs <file>` after `alta lint` in your workflow: it fails the job when a text has no French. See [Check a repository in GitHub Actions](https://docs.altasystem.ai/recipes/ci-github-actions).
+- **In CI.** Add `node missing-fr.mjs <file>` after `alta lint` in your workflow: it fails the job when a text has no French. See [Validate in CI](/guides/tools/validate-ci).
 - **Other languages.** The game speaks English and French only for now; another key is kept in the file but never shown.
 - **With an agent.** The [author MCP](/recipes/agent-writes-pack) reads and writes the same files: ask your agent to add the French and run the check.
 
 <NextSteps :items="[
   { title: 'Create a quest pack', text: 'Your first pack, checked and played.', link: '/guides/quests/create-pack', kind: 'guide' },
-  { title: 'Check a repository in GitHub Actions', text: 'alta lint on every pull request.', link: 'https://docs.altasystem.ai/recipes/ci-github-actions', kind: 'guide' },
+  { title: 'Validate in CI', text: 'alta lint on every push and pull request.', link: '/guides/tools/validate-ci', kind: 'guide' },
   { title: 'Let an agent write a pack', text: 'Your agent writes, alta lint checks.', link: '/recipes/agent-writes-pack', kind: 'guide' },
 ]" />

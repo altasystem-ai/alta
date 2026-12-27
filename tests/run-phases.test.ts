@@ -109,8 +109,36 @@ describe("the Alta install: the engine's sub-steps make the phases of each part"
       expect([...flat].sort(), part).toEqual([...alta.SUBSTEPS[part]].sort());
       const order = (alta.SUBSTEPS[part] as string[]).map(id => alta.phaseOfStep(part, id));
       const seen = order.filter((x: string, i: number) => order.indexOf(x) === i);
-      expect(seen, part).toEqual(ALTA_PART_PHASES[part].map(p => p.id));
+      // A phase without a sub-step is named by the lines one of them prints.
+      expect(seen, part).toEqual(ALTA_PART_PHASES[part].map(p => p.id).filter(id => alta.PART_PHASES[part][id].length));
     }
+  });
+  it("the wait for the local model is a phase of its own, most of the mind's run; with an account there is none", () => {
+    expect(alta.phaseOfLine("mind", "  waiting for qwen3:8b to finish downloading (log: ~/Library/Logs/x.log)")).toBe("download");
+    expect(alta.phaseOfLine("mind", "  downloading the local model qwen3:8b: 40%")).toBe("download");
+    expect(alta.phaseOfLine("mind", "downloading something else: 40%")).toBeNull();
+    expect(alta.phaseOfLine("upkeep", "  downloading the local model qwen3:8b: 40%")).toBeNull();
+    const local = executorPhases("setup.alta-apply", { part: "mind", model: "local", channel: "none" })!;
+    const at = (n: number) => phasePercent(local, "download", n)!;
+    expect(at(90) - at(10)).toBeGreaterThan(60);
+    expect(executorPhases("setup.alta-apply", { part: "mind", model: "claude" })!.map(p => p.id)).not.toContain("download");
+  });
+  it("the test question of a local model and the measure of its speed: phases of their own, which say they can be long", () => {
+    expect(alta.phaseOfLine("mind", "  asking the local model a test question")).toBe("answer");
+    expect(alta.phaseOfLine("mind", "  measuring how fast this computer reads with this model")).toBe("speed");
+    const local = executorPhases("setup.alta-apply", { part: "mind", model: "local", channel: "none" })!;
+    for (const id of ["answer", "speed"]) {
+      const { title } = local.find(p => p.id === id)!;
+      expect((title as { en: string }).en, id).toContain("several minutes"); expect((title as { fr: string }).fr, id).toContain("plusieurs minutes");
+    }
+    // Nothing near the end while they go: the slowest machine spends minutes there.
+    expect(phasePercent(local, "answer", 0)).toBeLessThan(90);
+    expect(executorPhases("setup.alta-apply", { part: "mind", model: "claude" })!.map(p => p.id)).not.toContain("answer");
+  });
+  it("the lines read are the ones the engine prints", async () => {
+    const { readFileSync } = await import("node:fs");
+    const engine = readFileSync(new URL("../engine/lib/alta_machine.py", import.meta.url), "utf8");
+    for (const l of ["asking the local model a test question", "measuring how fast this computer reads with this model"]) expect(engine).toContain(`say("${l}")`);
   });
   it("a line names its sub-step: the engine's start marker or a report line", () => {
     expect(alta.stepOfLine("== step H3")).toBe("H3");

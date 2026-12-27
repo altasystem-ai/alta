@@ -380,7 +380,7 @@ describe("links across the spaces (docs-site/scripts/links.mjs)", () => {
     expect(unresolved("/world/reference/errors#standard-quests")).toBeUndefined();
     expect(unresolved("/reference/errors#standard-chart")).toBeUndefined();
     expect(unresolved("/reference/errors#standard-quests")).toBe("no anchor");
-    expect(unresolved("/reference/advanced/specs/alta-chart-0.1#15-the-install-plan-and-how-a-renderer-shows-it")).toBe("no anchor");
+    expect(unresolved("/reference/advanced/specs/alta-chart-extensions-0.2#15-the-install-plan-and-how-a-renderer-shows-it")).toBe("no anchor");
     expect(unresolved("/world/no-such-page")).toBe("no page");
   });
 

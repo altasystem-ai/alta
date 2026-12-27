@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// tools/sign-index.mjs: writes index.json.sig, a DSSE envelope over index.json signed with Ed25519
-// (https://github.com/secure-systems-lab/dsse). Runs only in .github/workflows/index.yml, on the main branch.
+// tools/sign-index.mjs: writes index.json.sig, the signature `alta repo update` checks (alta.attestation/0.1, the same
+// as `alta repo sign`): a DSSE envelope (https://github.com/secure-systems-lab/dsse) around an in-toto statement whose
+// subject is index.json and the sha256 of its bytes, signed with Ed25519. Runs only in .github/workflows/index.yml, on
+// the main branch.
 //
 // usage: node tools/sign-index.mjs <index.json> --key-file <private key file> --keyid <id> [--out <file>]
 //        node tools/sign-index.mjs <index.json> --verify <index.json.sig> --public <base64 public key>
@@ -9,12 +11,15 @@
 // the repository publishes: `--print-public` prints it as base64 (the raw 32 bytes), for repo.json's README and for
 // `alta repo add --key`.
 
-import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const PAYLOAD_TYPE = "application/vnd.alta.index+json";
+export const PAYLOAD_TYPE = "application/vnd.in-toto+json";
+export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
+export const PREDICATE_TYPE = "https://altasystem.ai/attestations/index/v0.1";
+const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 
 /** DSSE pre-authentication encoding. */
 export function pae(type, body) {
@@ -29,15 +34,24 @@ export const publicFromRaw = (b64) => createPublicKey({ key: Buffer.concat([SPKI
 export function signIndex(indexBytes, privatePem, keyid) {
   const key = createPrivateKey(privatePem);
   if (key.asymmetricKeyType !== "ed25519") throw new Error("the key is not an Ed25519 key");
-  const sig = sign(null, pae(PAYLOAD_TYPE, indexBytes), key);
-  return { payloadType: PAYLOAD_TYPE, payload: indexBytes.toString("base64"), signatures: [{ keyid, sig: sig.toString("base64") }] };
+  const index = JSON.parse(indexBytes.toString("utf8"));
+  const statement = {
+    _type: STATEMENT_TYPE, subject: [{ name: "index.json", digest: { sha256: sha256(indexBytes) } }], predicateType: PREDICATE_TYPE,
+    predicate: { ...(index.repo?.id ? { repo: index.repo.id } : {}), ...(index.generatedAt ? { generatedAt: index.generatedAt } : {}) },
+  };
+  const payload = Buffer.from(JSON.stringify(statement), "utf8");
+  const sig = sign(null, pae(PAYLOAD_TYPE, payload), key);
+  return { payloadType: PAYLOAD_TYPE, payload: payload.toString("base64"), signatures: [{ keyid, sig: sig.toString("base64") }] };
 }
 
-/** True when the envelope carries this index and one of its signatures verifies with the public key. */
+/** True when the envelope is about this index and one of its signatures verifies with the public key. */
 export function verifyIndex(indexBytes, envelope, publicB64) {
   if (envelope?.payloadType !== PAYLOAD_TYPE) return false;
   const body = Buffer.from(String(envelope.payload ?? ""), "base64");
-  if (!body.equals(indexBytes)) return false;
+  let statement;
+  try { statement = JSON.parse(body.toString("utf8")); } catch { return false; }
+  if (statement?._type !== STATEMENT_TYPE || statement.predicateType !== PREDICATE_TYPE) return false;
+  if (!statement.subject?.some?.((s) => s?.name === "index.json" && s.digest?.sha256 === sha256(indexBytes))) return false;
   const key = publicFromRaw(publicB64);
   return (envelope.signatures ?? []).some((s) => { try { return verify(null, pae(PAYLOAD_TYPE, body), key, Buffer.from(String(s.sig), "base64")); } catch { return false; } });
 }

@@ -15,7 +15,7 @@
 // is read again); a note added; a file added. In the example, every gesture is disabled.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  AltaError, type DocumentQuery, type DocumentRow, type DocumentStatus, type HeldRow, type KnowledgeSource, type ProfileBlock, type SpaceProfile,
+  AltaError, kindTitle, type DocumentQuery, type DocumentRow, type DocumentStatus, type HeldRow, type KnowledgeSource, type KnowledgeTitles, type ProfileBlock, type SpaceProfile,
 } from "@altasystem/ui-core";
 import { flowsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
@@ -24,7 +24,7 @@ import { t } from "./strings-knowledge";
 import { knowledgeSourceOf } from "./knowledge-source";
 import { KnowledgeMeaning } from "./KnowledgeMeaning";
 import { blockGestures, blockLook, disputing, heldFor } from "./knowledge-model";
-import { dayOf, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
+import { agentTitle, authorTitle, chartTitle, dayOf, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
 import "./knowledge.css";
 
 const STATUSES: DocumentStatus[] = ["disputed", "stale", "replaced"];
@@ -80,7 +80,7 @@ export function KnowledgeTab(p: SpaceProps) {
             <ul className="kn-blocks">
               {Object.values(profile.blocks).map(b => (
                 <li key={b.key} data-block={b.key}>
-                  <BlockRow lang={lang} space={space.id} block={b} writes={writes} example={example} titles={titles}
+                  <BlockRow lang={lang} space={space.id} block={b} writes={writes} example={example} names={profile.titles} titles={titles}
                     disputed={disputing(disputed, b.key)} held={heldFor(held, b.key)} changed={changed} />
                 </li>
               ))}
@@ -95,8 +95,8 @@ export function KnowledgeTab(p: SpaceProps) {
 export const docHash = (space: string, id: string) => spacesHash({ view: "space", space, tab: "knowledge", doc: id });
 
 /** One block of the profile with the owner's gestures; the decision of a block (decisions-view.tsx) shows it too. */
-export function BlockRow({ lang, space, block: b, writes, example, titles, disputed, held, changed }: {
-  lang: Lang; space: string; block: ProfileBlock; writes: KnowledgeSource; example: boolean; titles: Record<string, string>;
+export function BlockRow({ lang, space, block: b, writes, example, names, titles, disputed, held, changed }: {
+  lang: Lang; space: string; block: ProfileBlock; writes: KnowledgeSource; example: boolean; names: KnowledgeTitles; titles: Record<string, string>;
   disputed: DocumentRow[]; held: HeldRow[]; changed(): void;
 }) {
   const look = blockLook(b);
@@ -120,13 +120,13 @@ export function BlockRow({ lang, space, block: b, writes, example, titles, dispu
     if (r.ok) { setEditing(false); setDone(t(lang, "done.written", { title })); }
     changed();
   };
-  const by = (x: { by: string; agent?: string; at: string }) => (x.agent ? t(lang, "block.proposedByAgent", { by: x.by, agent: x.agent, date: dayOf(x.at, lang) }) : t(lang, "block.proposedBy", { by: x.by, date: dayOf(x.at, lang) }));
+  const by = (x: { by: string; agent?: string; at: string }) => (x.agent ? t(lang, "block.proposedByAgent", { by: authorTitle(x.by, names, lang), agent: agentTitle(x.by, x.agent, names, lang), date: dayOf(x.at, lang) }) : t(lang, "block.proposedBy", { by: authorTitle(x.by, names, lang), date: dayOf(x.at, lang) }));
   return (
     <article className="kn-block" data-look={look} data-state={b.state} aria-labelledby={`kn-b-${b.key}`}>
       <header className="kn-block-head">
         <span className="kn-dot" data-look={look} aria-hidden="true" />
         <h3 id={`kn-b-${b.key}`} className="kn-block-title">{title}</h3>
-        <span className="kn-tag">{b.scope === "space" ? t(lang, "block.scope.space") : t(lang, "block.scope.chart", { chart: b.key.split("/")[0] })}</span>
+        <span className="kn-tag">{b.scope === "space" ? t(lang, "block.scope.space") : t(lang, "block.scope.chart", { chart: chartTitle(b.key.split("/")[0], names, lang) })}</span>
         <span className="kn-state" data-part="state">{t(lang, `block.state.${look}`)}</span>
       </header>
       <div className="kn-block-body">
@@ -150,7 +150,7 @@ export function BlockRow({ lang, space, block: b, writes, example, titles, dispu
           <p className="kn-from" data-part="from">{t(lang, "block.from")} · {b.proposed.from.map((id, i) => <span key={id}>{i > 0 && ", "}<a className="link" href={docHash(space, id)}>{titles[id] ?? id}</a></span>)}</p>
         ) : null}
         {look === "empty" && <p className="kn-ask" data-part="ask">{b.ask ? t(lang, "block.ask", { ask: textIn(b.ask, lang) }) : b.hint ? textIn(b.hint, lang) : ""}</p>}
-        {b.declined && <p className="kn-muted" data-part="declined">{t(lang, "block.declined", { by: b.declined.by, date: dayOf(b.declined.at, lang) })}</p>}
+        {b.declined && <p className="kn-muted" data-part="declined">{t(lang, "block.declined", { by: authorTitle(b.declined.by, names, lang), date: dayOf(b.declined.at, lang) })}</p>}
         {b.reason === "NoDeclarer" && <p className="kn-muted" data-part="no-declarer">{t(lang, "block.noDeclarer")}</p>}
         {disputed.length > 0 && (
           <p className="kn-disputed" data-part="disputed">{t(lang, "block.disputed")} · {disputed.map((d, i) => <span key={d.id}>{i > 0 && ", "}<a className="link" href={docHash(space, d.id)}>{d.title}</a></span>)}</p>
@@ -161,7 +161,7 @@ export function BlockRow({ lang, space, block: b, writes, example, titles, dispu
             <ul>{held.map(h => <li key={`${h.run}/${h.key}`}><a className="link" href={flowsHash({ flow: h.flow, run: h.run })}>{t(lang, "block.heldRow", { flow: textIn(h.flowTitle, lang), step: textIn(h.title, lang) })}</a></li>)}</ul>
           </div>
         )}
-        {b.declared.length > 0 && <p className="kn-muted kn-small">{t(lang, "block.declared", { charts: b.declared.join(", ") })}</p>}
+        {b.declared.length > 0 && <p className="kn-muted kn-small">{t(lang, "block.declared", { charts: b.declared.map(x => chartTitle(x, names, lang)).join(", ") })}</p>}
         {editing ? (
           <form className="spaces-form kn-edit" onSubmit={save}>
             <label className="spaces-field">
@@ -208,7 +208,7 @@ type Open = "note" | "file" | undefined;
 function Documents({ lang, source, space, example, writes, blocks, changed, n, client, refresh }: SpaceProps & { writes: KnowledgeSource; blocks: ProfileBlock[]; changed(): void; n: number }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState<DocumentQuery>({});
-  const [page, setPage] = useState<{ rows: DocumentRow[]; total: number; next?: number }>();
+  const [page, setPage] = useState<{ rows: DocumentRow[]; total: number; next?: number; titles: KnowledgeTitles }>();
   const [more, setMore] = useState(false);
   const [choices, setChoices] = useState<{ kinds: string[]; by: string[] }>({ kinds: [], by: [] });
   const [failed, setFailed] = useState<string>();
@@ -219,7 +219,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n, c
     let gone = false;
     source.documentPage(space.id, { ...query, n: PAGE_N }).then(r => {
       if (gone) return;
-      setPage({ rows: r.rows, total: r.total, next: r.next }); setChoices(r.choices); setFailed(undefined);
+      setPage({ rows: r.rows, total: r.total, next: r.next, titles: r.titles }); setChoices(r.choices); setFailed(undefined);
     }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
     return () => { gone = true; };
   }, [source, space.id, query, n]);
@@ -228,10 +228,10 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n, c
     if (page?.next === undefined || more) return;
     setMore(true);
     source.documentPage(space.id, { ...query, n: PAGE_N, from: page.next })
-      .then(r => setPage(x => (x ? { rows: [...x.rows, ...r.rows], total: r.total, next: r.next } : x)), e => setFailed(e instanceof AltaError ? e.code : String(e)))
+      .then(r => setPage(x => (x ? { rows: [...x.rows, ...r.rows], total: r.total, next: r.next, titles: r.titles } : x)), e => setFailed(e instanceof AltaError ? e.code : String(e)))
       .finally(() => setMore(false));
   };
-  const shown = page?.rows;
+  const shown = page?.rows, names = page?.titles;
   const counts = space.knowledge?.documents;
   const search = (e: FormEvent) => { e.preventDefault(); setQuery(x => ({ ...x, q: q.trim() || undefined })); };
   const added = (text: string, id: string) => { setOpen(undefined); setDone({ text, id }); changed(); };
@@ -261,14 +261,14 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n, c
           <span className="spaces-label">{t(lang, "docs.kind")}</span>
           <select name="kind" value={query.kind ?? ""} onChange={e => setQuery(x => ({ ...x, kind: e.target.value || undefined }))}>
             <option value="">{t(lang, "docs.any")}</option>
-            {choices.kinds.map(k => <option key={k} value={k}>{k}</option>)}
+            {choices.kinds.map(k => <option key={k} value={k}>{names ? kindTitle(k, names, lang) : k}</option>)}
           </select>
         </label>
         <label className="spaces-field">
           <span className="spaces-label">{t(lang, "docs.by")}</span>
           <select name="by" value={query.by ?? ""} onChange={e => setQuery(x => ({ ...x, by: e.target.value || undefined }))}>
             <option value="">{t(lang, "docs.any")}</option>
-            {choices.by.map(k => <option key={k} value={k}>{k}</option>)}
+            {choices.by.map(k => <option key={k} value={k}>{names ? authorTitle(k, names, lang) : k}</option>)}
           </select>
         </label>
         <label className="spaces-field">
@@ -283,7 +283,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n, c
       <p className="spaces-hint">{t(lang, "docs.searchHint")}</p>
       <KnowledgeMeaning lang={lang} space={space} example={example} client={client} refresh={refresh} />
       {failed ? <Refused lang={lang} e={new AltaError(0, failed)} />
-        : !shown ? <p aria-busy="true">{t(lang, "loading")}</p>
+        : !shown || !names ? <p aria-busy="true">{t(lang, "loading")}</p>
         : shown.length === 0 ? <p className="kn-muted" data-part="no-docs">{query.q ? t(lang, "docs.noneFound") : t(lang, "docs.none")}</p>
         : (
           <>
@@ -293,7 +293,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n, c
                   <a className="kn-row" href={docHash(space.id, r.id)}>
                     <span className="kn-row-title">{r.title}</span>
                     <StatusMark lang={lang} status={r.status} confirmed={r.confirmed} />
-                    <span className="kn-row-meta">{r.kind} · {whoWords(r, lang)} · {dayOf(r.at, lang)}{r.found === "meaning" && <> · <span data-part="found">{t(lang, "found.meaning")}</span></>}</span>
+                    <span className="kn-row-meta">{kindTitle(r.kind, names, lang)} · {whoWords(r, names, lang)} · {dayOf(r.at, lang)}{r.found === "meaning" && <> · <span data-part="found">{t(lang, "found.meaning")}</span></>}</span>
                     {r.excerpt && <span className="kn-row-excerpt">{r.excerpt}</span>}
                   </a>
                 </li>

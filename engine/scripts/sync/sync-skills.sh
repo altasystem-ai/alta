@@ -11,12 +11,12 @@ _rt=$(/usr/bin/python3 -I "${0:A:h:h:h}/lib/alta_runtime.py" shell) || exit 2; e
 SRC="${ALTA_WORKSHOP_SKILLS:-$RUNTIME_HOME/agents/main/agent/workshop-skills}"
 DST="$OS_REPO/skills"
 [ -d "$SRC" ] || { echo "FAIL source missing: $SRC"; exit 2; }
-# Skills shipped by a module of Alta OS (modules/<id>/skills/<name>/, or ALTA_WORKFLOWS_DIR / ALTA_PACKAGES_DIR) are not the owner's: they are left out of the core mirror (removed from it on sync) and the live copy
+# Skills shipped by a module of Alta OS (modules/<id>/plugins/<plugin>/skills/<name>/ or modules/<id>/skills/<name>/, or ALTA_WORKFLOWS_DIR / ALTA_PACKAGES_DIR) are not the owner's: they are left out of the core mirror (removed from it on sync) and the live copy
 # is compared with its source instead. Neither the Engine nor the owner core ships a workflow (R-058 amendment
 # 2026-11-29), so neither is scanned.
 typeset -A SHIPPED
-for d in "${ALTA_WORKFLOWS_DIR:-${0:A:h:h:h:h}/modules}"/*/skills/*(N/) \
-         "${ALTA_PACKAGES_DIR:-${0:A:h:h:h:h}/modules}"/*/skills/*(N/); do
+for d in "${ALTA_WORKFLOWS_DIR:-${0:A:h:h:h:h}/modules}"/*/{skills,plugins/*/skills}/*(N/) \
+         "${ALTA_PACKAGES_DIR:-${0:A:h:h:h:h}/modules}"/*/{skills,plugins/*/skills}/*(N/); do
   SHIPPED[${d:t}]=$d
 done
 EXCL=(--exclude='.archive/' --exclude='.DS_Store')

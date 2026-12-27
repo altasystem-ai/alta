@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -23,7 +24,7 @@ const proofObject = (proof: string) => `${TARGET}/machine/alta-os/proof/alive/${
 function setup(language: string) {
   const d = join(HOME, ".local/state/alta/charts/alta-os");
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "engine/chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
   mkdirSync(join(HOME, ".config/alta"), { recursive: true });
   writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "${TARGET}"\n`);
@@ -31,7 +32,7 @@ function setup(language: string) {
 }
 
 describe("telling", () => {
-  const fail = async (c: any) => ({ status: c?.type === "database" || c?.id === "openclaw" ? "pass" : "fail" });
+  const fail = async (c: any) => ({ status: ["database", "instructions", "automations", "disk"].includes(c?.type) || ["openclaw", "memory"].includes(c?.id) ? "pass" : "fail" });
   const pass = async () => ({ status: "pass" });
   const ollamaOnly = (ok: boolean) => async (c: any) => (c?.type === "service" || JSON.stringify(c).includes("ollama") ? { status: ok ? "pass" : "fail" } : { status: "pass" });
   const ran: string[] = [];
@@ -96,12 +97,12 @@ describe("telling", () => {
     const gave = ledger().filter(l => l.result === "gave-up" && l.proof === "ollama-up");
     expect(gave).toHaveLength(1);
     const allGave = ledger().filter(l => l.result === "gave-up").length;
-    const stops = sent.filter(s => /automatic repair stopped/.test(s));
+    const stops = sent.filter(s => /after the repairs tried/.test(s));
     expect(stops).toHaveLength(allGave);
-    expect(stops[0]).toMatch(/A person must look\./);
+    expect(stops[0]).toMatch(/tried again every 6 hours; a person should look\./);
     expect(ledger().filter(l => l.result === "told" && l.about === "stop" && l.proof === "ollama-up")).toHaveLength(1);
     await round(T + 30 * M);
-    expect(sent.filter(s => /automatic repair stopped/.test(s))).toHaveLength(allGave);
+    expect(sent.filter(s => /after the repairs tried/.test(s))).toHaveLength(allGave);
   });
 
   it("a success is not sent at once; lastRepair is the object's last repair line", async () => {

@@ -6,7 +6,7 @@
   .alta-split .VPDoc .container { max-width: 1280px !important; }
   .alta-split .VPDoc .content { max-width: none !important; padding-right: 0 !important; }
   .alta-split .VPDoc .content-container { max-width: 1200px !important; }
-  .alta-split .vp-doc > div > :not(.alta-steps):not(.alta-next):not(.alta-wide):not(.alta-api) { max-width: 660px; }
+  .alta-split .vp-doc > div > :not(.alta-steps):not(.alta-next):not(.alta-api) { max-width: 660px; }
 }
 
 /* ---------- Reference: prose on the left, a sticky dark code panel on the right ---------- */
@@ -35,7 +35,7 @@
 .vp-doc .alta-params td { display: block; border: 0; padding: 0; font-size: 13.5px; color: var(--alta-muted); }
 .vp-doc .alta-params td:first-child code { border: 0; background: none; padding: 0; font: 600 14.5px var(--vp-font-family-mono); color: var(--alta-ink); }
 .vp-doc .alta-params td:last-child { flex-basis: 100%; font-size: 15px; line-height: 1.6; color: var(--alta-soft); margin-top: 4px; }
-.vp-doc .alta-params td.alta-empty, .vp-doc .alta-params td:empty { display: none; }
+.vp-doc .alta-params td:empty { display: none; }
 .vp-doc .alta-params.is-compact tr { padding: 9px 0; gap: 14px; flex-wrap: nowrap; }
 .vp-doc .alta-params.is-compact td:last-child { flex-basis: auto; margin-top: 0; }
 .vp-doc .alta-params td strong { font-size: 11.5px; font-weight: 650; letter-spacing: .03em; color: var(--alta-warn); text-transform: uppercase; }

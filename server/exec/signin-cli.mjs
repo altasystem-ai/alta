@@ -23,22 +23,20 @@
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { childEnv } from "../lib/bins.mjs";
+import { onEnded, stopChild } from "../lib/child.mjs";
+import { core } from "../lib/core.mjs";
 import signin from "../checks/signin.mjs";
 import { cleanLine, runProgram } from "./proc.mjs";
-import { openInTerminal, shown } from "./terminal.mjs";
+import { openInTerminal, shown, terminalHere } from "./terminal.mjs";
 import { freshConfig, signinProgram } from "../lib/signin-program.mjs";
 
-const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
-const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
+const S = await core("runs/signin.ts");
 
 /** A program that opens nothing: what the tool's browser variable names, so no browser opens on the server's machine. */
 const NOOP = ["/usr/bin/true", "/bin/true"].find(p => existsSync(p)) ?? "true";
 const MAX_TEXT = 64 * 1024;
 
-const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
 const t2 = (en, fr) => ({ en, fr });
 
 /** The tool, flow, way and hosts of a run, from either executor's arguments. */
@@ -197,7 +195,7 @@ function linkSession({ t, flow, way, hosts, path, ctx, env: more = {} }) {
       if (phase === "link" && way.prompt && text.includes(way.prompt)) phase = "code";
       if (flow === "device-code" && code && phase === "starting" && url) phase = "device";
       // A link to a host the step does not allow is never shown: the run stops and says why.
-      if (offHost && !url) { log?.("the program gave a link to a host this step does not allow; it was not shown"); child.kill("SIGTERM"); }
+      if (offHost && !url) { log?.("the program gave a link to a host this step does not allow; it was not shown"); stopChild(child); }
       push();
     };
     child.stdout.on("data", c => read(c, false));
@@ -216,8 +214,8 @@ function linkSession({ t, flow, way, hosts, path, ctx, env: more = {} }) {
         return { ok: true };
       } finally { buf.fill(0); }
     });
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, way.minutes * 60_000);
-    const onAbort = () => child.kill("SIGTERM");
+    const timer = setTimeout(() => { timedOut = true; stopChild(child); }, way.minutes * 60_000);
+    const onAbort = () => stopChild(child);
     signal?.addEventListener?.("abort", onAbort, { once: true });
     const end = exit => {
       if (settled) return;
@@ -236,7 +234,7 @@ function linkSession({ t, flow, way, hosts, path, ctx, env: more = {} }) {
       else resolve({ ok: false, error: `Error: the sign-in program ended before the sign-in was done${own}` });
     };
     child.on("error", () => end(-1));
-    child.on("close", c => end(c ?? -1));
+    onEnded(child, end);
   });
 }
 

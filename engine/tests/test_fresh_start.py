@@ -290,6 +290,57 @@ rc, j, err = fresh(["apply"], h, ALTA_FRESH_DB_WAIT="1")
 t("database held past the wait: apply fails with Postgres's reason, gbrain kept, its dump in the backup",
   rc == 1 and j.get("status") == "fail" and "gbrain" in dbs(h) and "being accessed by other users" in err, (j, err))
 
+# 4c. the undo of an apply that stopped midway: what it had not moved yet is the old install's, never a newer one's
+def stopped(name, **kw):
+    h = home(name)
+    make_install(h)
+    was = {k: v[0] for k, v in tree(h).items()}
+    rc, j, _ = fresh(["apply"], h, **kw)
+    return h, was, os.path.basename(j.get("backup", "x"))
+
+
+def back(h, was):
+    now = {k: v[0] for k, v in tree(h).items() if not k.startswith("Alta Backups")}
+    return now == was and "gbrain" in dbs(h) and len(dbs(h)) == 2 and {
+        "ai.altasystem.pulse", "ai.openclaw.gateway", "com.gbrain.autopilot"} <= loaded(h)
+
+
+h, was, b = stopped("undo-dump", FAKE_PG_DUMP_FAIL="all")
+rc, j, err = fresh(["restore", b], h)
+t("undo of an apply stopped at the dump: everything in its place, the services run again", rc == 0 and back(h, was),
+  (j, err, dbs(h), loaded(h)))
+
+h, was, b = stopped("undo-moves")
+bdir = os.path.join(h, "Alta Backups", b)
+m = read(os.path.join(bdir, "manifest.json"))
+late = [x for x in m["moves"] if x["from"] in ("~/.gbrain", "~/Library/LaunchAgents/com.gbrain.autopilot.plist")]
+for x in late:   # as if apply had stopped before these two
+    os.rename(os.path.join(bdir, x["to"]), os.path.join(h, x["from"][2:]))
+    x["done"] = False
+m["status"] = "running"
+write(os.path.join(bdir, "manifest.json"), json.dumps(m))
+# apply stopped: the note that this machine is clean, and the keys kept for the new install, were not written
+shutil.rmtree(os.path.join(h, ".local", "state", "alta"), ignore_errors=True)
+rc, j, err = fresh(["restore", b], h)
+t("undo of an apply stopped between two moves: everything in its place", rc == 0 and len(late) == 2 and back(h, was),
+  (j, err, dbs(h), loaded(h)))
+
+# 4d. a restore that stopped midway goes on: what it had put back stays
+h, was, b = stopped("redo-restore")
+shutil.rmtree(os.path.join(h, ".local", "state", "alta"), ignore_errors=True)
+s = read(os.path.join(h, ".fake-postgres.json"))
+for n in s["databases"]:
+    s["databases"][n]["busy"] = 1000
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc1, j, _ = fresh(["restore", b], h, ALTA_FRESH_DB_WAIT="1")
+s = read(os.path.join(h, ".fake-postgres.json"))
+for n in s["databases"]:
+    s["databases"][n]["busy"] = 0
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["restore", b], h)
+t("a restore stopped at the database, run again: everything in its place", rc1 == 1 and rc == 0 and back(h, was),
+  (rc1, j, err, dbs(h), loaded(h)))
+
 # 5. Postgres down
 h = home("pgdown")
 make_install(h)
@@ -428,6 +479,43 @@ pgc = [c for c in calls if c["bin"] in ("psql", "pg_dump")]
 t("existing Postgres with a password: given to psql and pg_dump in their environment, as the role alta, never in an argument or a line",
   rc == 0 and pgc and all(c.get("user") == "alta" and c.get("password") == "given" for c in pgc)
   and "k3pt-by-alta" not in text and "k3pt-by-alta" not in err + json.dumps(j) and "gbrain" not in dbs(h), (rc, j, err))
+
+# 13. folders moved whole (no kept child then: OpenClaw from npm, the app not started yet), whose kept children the
+#     newer install made since: the undo puts the old entries back beside them
+h = home("kept-since")
+make_install(h)
+shutil.rmtree(os.path.join(h, ".openclaw", "bin"))
+for n in ("secrets", "world"):
+    shutil.rmtree(os.path.join(h, ".local", "share", "alta", n))
+os.remove(os.path.join(h, ".local", "share", "alta", "server.json"))
+rc, j, err = fresh(["apply"], h)
+backup = os.path.join(h, *j.get("backup", "~/x")[2:].split("/"))
+t("kept since: the folders without a kept child moved whole", rc == 0 and not os.path.exists(os.path.join(h, ".openclaw"))
+  and not os.path.exists(os.path.join(h, ".local", "share", "alta")), (j, err))
+write(os.path.join(h, ".openclaw", "bin", "openclaw"), "new\n")
+write(os.path.join(h, ".openclaw", ".DS_Store"))
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+write(os.path.join(h, ".local", "share", "alta", "server.json"), "new\n")
+# stopped midway (the database is held once the files are back), then run again: what is back is not taken for a newer install
+s = read(os.path.join(h, ".fake-postgres.json"))
+for d in s["databases"]:
+    if d != "keepme":
+        s["databases"][d]["busy"] = 1000
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["restore", os.path.basename(backup)], h, ALTA_FRESH_DB_WAIT="1")
+t("kept since: restore stopped at the database", rc == 1 and "being accessed by other users" in err, (j, err))
+s = read(os.path.join(h, ".fake-postgres.json"))
+for d in s["databases"].values():
+    d.pop("busy", None)
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["restore", os.path.basename(backup)], h)
+t("kept since: restore puts the old entries back beside the kept ones, the database and the services too",
+  rc == 0 and open(os.path.join(h, ".openclaw", "openclaw.json")).read() == "{}\n"
+  and os.path.isfile(os.path.join(h, ".openclaw", "workspace", "AGENTS.md"))
+  and open(os.path.join(h, ".openclaw", "bin", "openclaw")).read() == "new\n"
+  and open(os.path.join(h, ".local", "share", "alta", "server.json")).read() == "new\n"
+  and os.path.isfile(os.path.join(h, ".local", "share", "alta", "voice", "voice.json"))
+  and "gbrain" in dbs(h) and "ai.openclaw.gateway" in loaded(h), (j, err))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))

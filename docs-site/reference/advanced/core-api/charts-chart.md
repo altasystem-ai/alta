@@ -8,16 +8,16 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/chart.ts"><code>core/charts/chart.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
+The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
-### `CHART_SCHEMA` <Badge type="info" text="const" />
+### export … <Badge type="info" text="re-export" />
 
 ```ts
-const CHART_SCHEMA = "alta.chart/0.1"
+export { CHART_SCHEMA, CHART_SHAPE } from "./short";
 ```
 
 ### `agentSkills` <Badge type="info" text="function" />
@@ -77,7 +77,7 @@ const reservedPrefix = (id: string): string | undefined => …
 The connection executors a sign-in may use: they declare `secret` and connect an account or a device.
 
 ```ts
-const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const
+const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair", "flow.secret"] as const
 ```
 
 ### `CHART_FLOW` <Badge type="info" text="const" />
@@ -91,37 +91,13 @@ const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/
 ### `MAX_CHART_FLOWS` <Badge type="info" text="const" />
 
 ```ts
-const MAX_CHART_FLOWS = 8
-```
-
-### `OWNER_RENDER_NAMES` <Badge type="info" text="const" />
-
-`{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
-marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
-it stays as written (`chart.render-engine`, a warning in a community chart).
-
-```ts
-const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const
-```
-
-### `ENGINE_RENDER_NAMES` <Badge type="info" text="const" />
-
-```ts
-const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const
+const MAX_CHART_FLOWS = 16
 ```
 
 ### export … <Badge type="info" text="re-export" />
 
-The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`).
-
 ```ts
-export { PROJECT_RENDER_NAMES };
-```
-
-### `RENDER_NAMES` <Badge type="info" text="const" />
-
-```ts
-const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const
+export { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, PROJECT_RENDER_NAMES, RENDER_NAMES } from "./marks";
 ```
 
 ### `HOOK_KINDS` <Badge type="info" text="const" />
@@ -195,16 +171,22 @@ interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
   /** One sentence of what the agent does, so an interface shows words (§9). */
   summary?: Text;
-  files: string[];
+  /** Under agents/<id>/; or one file made of several of the chart's, in their order (core/charts/short.ts). */
+  files: (string | { as: string; from: string[] })[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
   fallbacks?: string[];
   /** A channel need ("need:<id>"), or a pinned channel. */
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
+  /** A speech need ("need:<id>"): the agent answers aloud on its channel, with that voice (§9). */
+  voice?: string;
   permissions: Permissions;
-  wake?: string[];
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];
+  /** The chart's plugins this agent gets: names of `plugins` (§10b). Their skills and servers' tools are added to its own. */
+  plugins?: string[];
+  /** Never written by a chart: this entry is the machine's main agent (core/plugins/expand.ts). */
+  on?: "main";
   watch?: { function: string; controller: string; mother: string; watches: string[] };
   instance?: string[];
   when?: When;
@@ -246,7 +228,10 @@ interface Automation {
   key: string; title: Text; agent: string;
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
   schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
-  message: string;
+  /** The file of the message; or its text (core/charts/short.ts). */
+  message: string | { text: string };
+  /** The edition of the chart's `output` it makes (§9b). */
+  edition?: string;
   spends: "none" | "model";
   /** Installed without it on a runtime that cannot schedule (alta-runtime §5.3). */
   optional?: true;
@@ -281,9 +266,17 @@ interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; ar
 ```ts
 type Package =
   | { type: "chart" }
-  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
+  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string; download?: string }>; module?: Record<string, unknown> }
   | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
+```
+
+### `MAX_DOWNLOADS` <Badge type="info" text="const" />
+
+At most this many files in a part's `downloads`.
+
+```ts
+const MAX_DOWNLOADS = 16
 ```
 
 ### `ChartPart` <Badge type="info" text="interface" />
@@ -297,6 +290,8 @@ interface ChartPart {
   /** Where this part exists (core/platform/platform.ts `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
   host?: HostCond;
   resources?: Resources;
+  /** What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download. */
+  downloads?: string[];
   undo?: "auto" | "command" | "archive" | "none";
   /** More careful than the machine's repair policy, never less: what this part installed is asked, unless the owner gave a standing grant. Absent: the machine's policy. */
   repair?: "ask";
@@ -356,6 +351,14 @@ const chartPrivacy = (c: { privacy?: unknown }): ChartPrivacy => …
 function privacyFindings(text: string, keywords: readonly RegExp[] = []): string[]
 ```
 
+### `SECRET_FILE` <Badge type="info" text="const" />
+
+A file whose name says it holds secrets: `.env` (never its `.env.example`), a private key, a key store.
+
+```ts
+const SECRET_FILE = /(^|\/)(\.env(?!\.(example|sample|template)$)(\.[^/]*)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem| …
+```
+
 ### `CHART_CATEGORIES` <Badge type="info" text="const" />
 
 Categories a chart may be listed under (closed, at most 3 per chart).
@@ -370,17 +373,10 @@ const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "
 type ChartCategory = (typeof CHART_CATEGORIES)[number];
 ```
 
-### `Publisher` <Badge type="info" text="interface" />
-
-Who publishes a chart: never an e-mail.
-
-```ts
-interface Publisher { id: string; name: string; url?: string }
-```
-
 ### `SPDX_COMMON` <Badge type="info" text="const" />
 
-SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error.
+Who publishes a chart: never an e-mail. 
+ SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error.
 
 ```ts
 const SPDX_COMMON = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", …
@@ -412,9 +408,11 @@ type ChartStatus = (typeof CHART_STATUSES)[number];
 
 One preview of a chart (RFC 0019): a picture or a short sound of what it makes, a file of the chart folder that is
 shown or played, never run. `when` follows the choice being made (a value, or the provider a need is bound to).
+ 
+ `file` is one path, or one per language (`{ en, fr }`) when what it shows is written in words.
 
 ```ts
-interface ChartPreview { file: string; caption: Text; when?: When }
+interface ChartPreview { file: Text; caption: Text; when?: When }
 ```
 
 ### `PREVIEW_KEYS` <Badge type="info" text="const" />
@@ -467,17 +465,16 @@ const previewKind = (file: unknown): "image" | "audio" | undefined => …
 
 ```ts
 interface Chart {
-  schema: typeof CHART_SCHEMA;
+  schema: typeof CHART_SHAPE;
   id: string; version: string; kind: ChartKind; status?: ChartStatus;
   title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
-  origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
+  origin: "alta" | "community";
   /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
   privacy?: ChartPrivacy;
   /** What it needs of the network at run time (§8, "External services and locality"). Absent: not declared. */
   locality?: Locality;
   /** The online services it talks to. */
   external?: External;
-  publisher?: Publisher;
   /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
   connects?: Connects;
   homepage?: string;
@@ -495,11 +492,13 @@ interface Chart {
   /** What it needs, by kind (a mind, a channel), bound by the owner to a provider (section "Needs"). */
   needs?: Record<string, NeedDecl>;
   values?: Record<string, Value>;
+  /** Values shown together: one screen of the add, one block of the chart's page (RFC 0055). */
+  groups?: ValueGroup[];
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its
    *  own that its agents get only while a value holds (a mission turned on); a pinned skill's part has its own `when`. */
-  skills?: (({ slug: string; path: string; when?: When } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
+  skills?: (({ slug: string; path: string; when?: When; /** The plugin it comes from, and whether it holds programs: never written by a chart. */ plugin?: string; programs?: true } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
   events?: ChartEventDecl[];
@@ -507,6 +506,10 @@ interface Chart {
   flows?: string[];
   /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
   knowledge?: Knowledge;
+  /** What an agent settles with the owner in a conversation once the chart is installed (RFC 0056). */
+  personalize?: Personalize;
+  /** What it makes, in blocks Alta lays out: a page, a message, a speech (RFC 0057). */
+  output?: Output;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -515,6 +518,8 @@ interface Chart {
   package?: Package;
   /** The MCP servers it gives its agents (§10a): each installed by a generated part `mcp-<server>`. */
   mcp?: McpServers;
+  /** The Agent Plugins it gives its agents (§10b), each in its folder `plugins/<name>/`. */
+  plugins?: Record<string, ChartPlugin>;
   parts: ChartPart[];
   proofs: Proofs;
   repairs?: Repair[];
@@ -535,7 +540,11 @@ interface Chart {
 One file of the chart folder, as the caller read it: its size, its text when it is a text file, and whether it is a link that leaves the folder.
 
 ```ts
-interface ChartFile { size: number; text?: string; escapes?: boolean }
+interface ChartFile {
+  size: number; text?: string; escapes?: boolean;
+  /** A file of a plugin whose first bytes are those of a program (core/plugins/plugin.ts `runs`). */
+  runs?: boolean;
+}
 ```
 
 ### `ChartEnv` <Badge type="info" text="interface" />

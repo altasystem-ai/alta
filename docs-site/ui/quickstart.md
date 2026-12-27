@@ -48,17 +48,29 @@ Open the address Vite prints. Look at three things:
 
 - The card lists what it installs and what it costs.
 - **Install** starts the fake run; the progress goes to **Done.**; the badge says **Proven by the machine**.
-- The browser console shows four events, in order: `alta-plan`, `alta-agreed`, `alta-run-done` and `alta-proof`.
+- The browser console shows four events, in order: `alta-plan`, `alta-agree`, `alta-run-done` and `alta-proof`.
 
-With `lang="fr"` on the `<alta-provider>`, the same page speaks French.
+With `lang="fr"` on the `<alta-provider>`, the same page speaks French. The library's words say "tu" by default;
+`register="impersonal"` on the provider addresses nobody.
 
 ## 4. Against the owner's server
 
 On a page served by the owner's own server, the client is `createAltaClient({ token })`: the server's run routes
-(`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), the token in the `X-Alta-Token` header. Open the example
-with `?server=1&t=<token>` from a page of that server. The target is an executor with its arguments, as here.
+(`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), the token in the `X-Alta-Token` header. The target is an
+executor with its arguments, as here. Build the example, then have the server serve it in place of its own page:
 
-Nothing changes in the page: the same elements, the same events.
+```sh [Terminal]
+npx vite build examples/ui/plan-card --base ./ --outDir /tmp/plan-card
+node server/server.mjs --ui /tmp/plan-card --allow-setup
+```
+
+The server prints an address that ends with `?t=<token>`: open it with `&server=1` added. The card is now the plan for
+this machine, and **Install** really installs what it lists. Without `--allow-setup`, the card says the action is
+turned off on this server.
+
+The elements are the same, but the real client does not know which check proves an executor run on its own: the badge
+stays on **Checking…** until the page says. Give `createRunStore` a `prove` function that answers `"pass"`, `"fail"` or
+`"unverifiable"`.
 
 <NextSteps :items="[
   { title: 'Theming', text: 'The same card in your own look: tokens, parts, classes.', link: '/ui/theming', kind: 'guide' },

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""alta-database: the Postgres the owner's need `database` is bound to (RFC 0015, alta-chart-0.1 §4a).
+"""alta-database: the Postgres the owner's need `database` is bound to (RFC 0015, alta-chart-extensions-0.2 §4a).
 
   alta-database found [--json]      the Postgres servers that answer on the loopback (127.0.0.1, ports 5432 to 5442)
                                     and are not Alta's own: their port, and whether they let the owner's user in with

@@ -44,16 +44,17 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 - <span id="event-alta-setup-change"></span>`alta-setup-change`
 - <span id="event-alta-setup-need"></span>`alta-setup-need`
+- <span id="event-alta-setup-rest"></span>`alta-setup-rest`
 
 ## Parties
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`note` · `retry` · `made` · `heading` · `card` · `card-icon` · `card-name` · `card-kind` · `facts` · `fact` · `fact-label` · `fact-value` · `fact-words` · `fact-icon` · `machine` · `machine-name` · `machine-size` · `sizer` · `drawer` · `segments` · `segment` · `count` · `title` · `lead` · `body` · `foot` · `next` · `back` · `subhead` · `choices` · `field` · `field-label` · `field-input` · `field-hint` · `ideas` · `idea` · `rows` · `row` · `row-icon` · `row-words` · `row-title` · `row-why` · `row-state` · `switch` · `asked` · `asked-title` · `asked-line` · `getting` · `getting-bar` · `getting-fill` · `refused` · `install` · `weight` · `meter` · `percent` · `left` · `bar` · `fill` · `wait` · `trouble` · `trouble-title` · `trouble-why` · `trouble-text` · `try` · `details` · `log` · `signin` · `after` · `uses` · `use-side` · `change` · `keep` · `other` · `signin-play`
+`note` · `retry` · `made` · `heading` · `card` · `card-icon` · `card-name` · `card-kind` · `facts` · `fact` · `fact-label` · `fact-value` · `fact-words` · `fact-icon` · `machine` · `machine-name` · `machine-size` · `sizer` · `drawer` · `segments` · `segment` · `count` · `title` · `lead` · `body` · `foot` · `next` · `back` · `subhead` · `choices` · `field` · `field-switch` · `field-words` · `time-hour` · `time-minutes` · `field-label` · `field-input` · `field-hint` · `ideas` · `idea` · `rows` · `row` · `row-icon` · `row-words` · `row-title` · `row-why` · `row-bar` · `row-fill` · `row-state` · `switch` · `asked` · `asked-title` · `asked-line` · `asked-talks` · `getting` · `getting-bar` · `getting-fill` · `refused` · `install` · `weight` · `meter` · `percent` · `left` · `bar` · `fill` · `wait` · `trouble` · `trouble-title` · `trouble-why` · `trouble-text` · `try` · `settle` · `details` · `log` · `signin` · `after` · `uses` · `use-side` · `change` · `keep` · `other` · `without` · `signin-play`
 
 ## Emplacements
 
-Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+Des enfants avec `data-slot="…"` remplacent ou complètent ces endroits.
 
 `made`
 

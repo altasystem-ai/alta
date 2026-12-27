@@ -32,7 +32,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 | Name | | Description |
 |---|---|---|
 | `bind` | **required** | bind: the machine's default provider of a kind. The plan says the agents that follow the default and change with it (each a new revision, its steps listed), those that keep their own and why, what leaves the machine through the new provider, and its sign-in when it is not connected yet. With --yes, the default is written and each of those agents changed; a failure on one is said and leaves the others changed. The server must be started with --allow-install. |
-| `kind` | **required** | The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page, alta space channel). |
+| `kind` | **required** | The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page). |
 | `provider` | **required** | A provider of that kind (claude, codex, gemini, antigravity, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …). |
 
 </div>
@@ -76,7 +76,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 alta system bind mind gemini
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Change it</p>
 
@@ -84,7 +84,7 @@ alta system bind mind gemini
 alta system bind mind gemini --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 </template>
 </ToolTabs>

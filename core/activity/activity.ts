@@ -20,8 +20,8 @@ export const CAP_DEFAULTS: Required<CapSettings> = { perAgent: 200, perSpace: 10
 export const MAX_CAP = 10000;
 /** The events kept in `recent`, newest first. */
 export const MAX_RECENT = 50;
-/** How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread. */
-export const MESSAGE_VIAS = ["flow", "mission", "thread"] as const;
+/** How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread, another agent. */
+export const MESSAGE_VIAS = ["flow", "mission", "thread", "agent"] as const;
 export type MessageVia = (typeof MESSAGE_VIAS)[number];
 /** Which cap a message met (closed). */
 export const CAP_KINDS = ["agent", "space"] as const;
@@ -54,14 +54,14 @@ const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v 
  * The agent a message went to, as `<chart>/<agent>` (or the agent alone when no chart is said: a mission), and how; null
  * when the event is not a message to an agent. A message is work the engine gives an agent: `agent.asked` (a step of a
  * flow, a mission), and each turn of a thread after the first, which answers what the other side sent (`thread.answered`
- * with `turn` 2 or more). The first turn of a thread is written by its opener in its own work: not a message to it.
+ * with `turn` 2 or more), and what an agent gives another through the runtime's own tools (`agent.messaged`). The first turn of a thread is written by its opener in its own work: not a message to it.
  */
 export function messageTo(e: ActivityEvent): { agent: string; via: MessageVia } | null {
-  if (e.name === "agent.asked") {
+  if (e.name === "agent.asked" || e.name === "agent.messaged") {
     const agent = str(e.data.agent);
     if (!agent) return null;
     const chart = str(e.data.chart);
-    return { agent: chart ? `${chart}/${agent}` : agent, via: e.data.via === "mission" ? "mission" : "flow" };
+    return { agent: chart ? `${chart}/${agent}` : agent, via: e.name === "agent.messaged" ? "agent" : e.data.via === "mission" ? "mission" : "flow" };
   }
   if (e.name === "thread.answered" && typeof e.data.turn === "number" && e.data.turn >= 2) {
     const by = str(e.data.by);
@@ -73,15 +73,35 @@ export function messageTo(e: ActivityEvent): { agent: string; via: MessageVia } 
 /** The owner's day (YYYY-MM-DD) of a time, in a time zone. */
 export const dayOf = (iso: string, tz?: string): string => localTime(iso, tz).day;
 
+/** When the owner's next day begins (ISO, to the second): the messages held back by the day's cap may go then. */
+export function nextDay(iso: string, tz?: string): string {
+  const day = dayOf(iso, tz);
+  // Searched, not computed: a day has 23 or 25 hours when the clocks change.
+  let before = Math.floor(Date.parse(iso) / 1000), after = before + 26 * 3600;
+  while (after - before > 1) {
+    const mid = Math.floor((before + after) / 2);
+    if (dayOf(new Date(mid * 1000).toISOString(), tz) === day) before = mid; else after = mid;
+  }
+  return new Date(after * 1000).toISOString();
+}
+
 /** Is this event of this scope (a space id, or undefined: the machine scope) and of this day of the owner? */
 const inScope = (e: ActivityEvent, space: string | undefined) => (space === undefined ? e.space === undefined : e.space === space);
 const onDay = (e: ActivityEvent, day: string, tz?: string) => typeof e.at === "string" && Number.isFinite(Date.parse(e.at)) && localTime(e.at, tz).day === day;
+
+/** The step of a run a flow's event is about, one try of it: what `agent.asked` and the `agent.capped` that held it share. */
+const tryOf = (e: ActivityEvent) => (str(e.data.run) ? JSON.stringify([e.data.run, e.data.step, e.data.item, e.data.attempt]) : undefined);
+/** The events without the `agent.asked` of a step whose message was held back: it is said when the step begins, and no agent got it. */
+function given(events: readonly ActivityEvent[]): readonly ActivityEvent[] {
+  const held = new Set(events.filter(e => e.name === "agent.capped").map(tryOf).filter((k): k is string => k !== undefined));
+  return held.size ? events.filter(e => { const t = tryOf(e); return e.name !== "agent.asked" || t === undefined || !held.has(t); }) : events;
+}
 
 /** The messages of a scope on a day: per agent, and the whole scope. */
 export function messagesOn(events: readonly ActivityEvent[], { space, day, tz }: { space?: string; day: string; tz?: string }): { perAgent: Record<string, number>; total: number } {
   const perAgent: Record<string, number> = {};
   let total = 0;
-  for (const e of events) {
+  for (const e of given(events)) {
     if (!inScope(e, space) || !onDay(e, day, tz)) continue;
     const m = messageTo(e);
     if (!m) continue;
@@ -91,7 +111,7 @@ export function messagesOn(events: readonly ActivityEvent[], { space, day, tz }:
   return { perAgent, total };
 }
 
-export type CapCheck = { ok: true; used: number; spaceUsed: number } | { ok: false; over: CapKind; cap: number; used: number };
+export type CapCheck = { ok: true; used: number } | { ok: false; over: CapKind; cap: number; used: number };
 
 /**
  * May the engine give `agent` one more message now? `counted`: is the message being checked already in `events` (a
@@ -106,7 +126,7 @@ export function capCheck(events: readonly ActivityEvent[], { space, agent, now, 
   const spaceUsed = Math.max(0, total - (counted ? 1 : 0));
   if (used >= s.perAgent) return { ok: false, over: "agent", cap: s.perAgent, used };
   if (spaceUsed >= s.perSpace) return { ok: false, over: "space", cap: s.perSpace, used: spaceUsed };
-  return { ok: true, used, spaceUsed };
+  return { ok: true, used };
 }
 
 /** What the engine says when it holds a message back (the error of a step, the reason a thread stopped). */
@@ -166,7 +186,7 @@ function agentOf(e: ActivityEvent): string | undefined {
 export function buildActivity(events: readonly ActivityEvent[], { space, day, tz = "UTC", at, settings, team = [], flowCharts = {} }:
   { space?: string; day: string; tz?: string; at: string; settings?: CapSettings; team?: readonly string[]; flowCharts?: Record<string, string> }): Activity {
   const s = capSettings(settings);
-  const mine = events.filter(e => inScope(e, space) && onDay(e, day, tz));
+  const mine = given(events).filter(e => inScope(e, space) && onDay(e, day, tz));
   // A run's events name its flow only: its chart is the one the agents' and decisions' events of that flow name.
   const charted: Record<string, string> = { ...flowCharts };
   for (const e of mine) { const f = str(e.data.flow), c = str(e.data.chart); if (f && c && !charted[f]) charted[f] = c; }

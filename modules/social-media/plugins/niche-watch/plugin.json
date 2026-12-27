@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "niche-watch",
+  "version": "1.0.0",
+  "description": "Watches a niche from public sources only, and turns what works into hooks and subjects for videos.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "watch": {
+          "title": {
+            "en": "The watch of the niche",
+            "fr": "La veille de la niche"
+          }
+        }
+      }
+    }
+  }
+}

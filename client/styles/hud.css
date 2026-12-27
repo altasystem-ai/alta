@@ -71,7 +71,7 @@
   #topbar .toprow #xpText { flex: none; }
   #right { top: calc(60px + env(safe-area-inset-top)); left: 10px; right: 10px; width: auto; align-items: stretch; }
   #tracker { max-height: none; overflow: visible; padding: 4px 8px; border-radius: 999px; }
-  #tracker h4, #tracker .qt-group, #tracker > small { display: none; }
+  #tracker h4, #tracker > small { display: none; }
   #tracker .tq ~ .tq { display: none; }
   #tracker .tq { padding: 6px 8px; }
   #tracker .tq small, #tracker .tq .bar { display: none; }

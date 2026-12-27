@@ -3,9 +3,6 @@
    the system sans while it loads). The structure and the calm come from the great API docs: white paper, hairlines, soft shadows, and a
    code panel that is dark in both modes. No glow. */
 :root {
-  --alta-blue: #8ec8ff;
-  --alta-blue-deep: #0a64c8;
-
   /* light: paper */
   --alta-bg: #ffffff;
   --alta-bg2: #f6f7f9;

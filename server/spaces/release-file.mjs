@@ -3,11 +3,22 @@
 // (RFC 0029 §2) is under its project; a chart a project chart requires is read in the project, then in its space. Read
 // only.
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { DEFAULT_SPACE, projectState, scopeParts, spaceState } from "./paths.mjs";
 
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/;
+
+/**
+ * Where the answers of a chart being added are kept (alta-chart §14, "Before the agreement"): next to its release's place.
+ * @param {string} chart
+ * @param {{ home?: string, space?: string, project?: string }} [at]
+ */
+export function addingFile(chart, { home = HOME, space, project } = {}) {
+  const machine = join(home, ".local/state/alta/charts", chart, "adding.json");
+  if (existsSync(machine)) return machine;
+  return join(dirname(releaseFile(chart, { home, space, project })), "adding.json");
+}
 
 /**
  * The release.json of `chart`: in the machine scope, else in `space` (a space id, or a project instance's scope word

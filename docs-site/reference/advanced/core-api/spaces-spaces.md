@@ -8,11 +8,17 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/spaces/spaces.ts"><code>core/spaces/spaces.ts</code></a> · <code>npm run docs:gen</code></p>
 
-alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC 0020). A space is a named partition of the machine: its chart instances, its connections, its place to talk. The file `~/.config/alta/spaces.json` is written by the server only; this module is the format, pure: the types, `spacesProblems` and `checkSpaces`, the scope of a chart and the problems of its `space` field (alta-chart-0.1 §3b), and the names an instance's objects take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
+alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC 0020). A space is a named partition of the machine: its chart instances, its connections, its place to talk. The file `~/.config/alta/spaces.json` is written by the server only; this module is the format, pure: the types, `spacesProblems` and `checkSpaces`, the scope of a chart and the problems of its `space` field (alta-chart-extensions-0.2 §3b), and the names an instance's objects take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export { hostOf };
+```
 
 ### export … <Badge type="info" text="re-export" />
 
@@ -100,24 +106,6 @@ type TalkFor = (typeof TALK_FOR)[number];
 interface Talk { id: string; title: string; provider: string; for: TalkFor }
 ```
 
-### `SpaceChannel` <Badge type="info" text="interface" />
-
-How the space uses a channel provider (RFC 0031 §3): what for (`talk`: the agents talk with the owner there; `read`:
-they read its messages), and, for a provider that offers several, how its agents are laid out. Written by the server
-only (`POST /api/spaces/<space>/channels/<provider>`).
-
-```ts
-interface SpaceChannel { provider: string; uses: Direction[]; layout?: ChannelLayout }
-```
-
-### `MAX_CHANNELS` <Badge type="info" text="const" />
-
-The most channel providers one space says how it uses: one entry per channel provider of the table at most.
-
-```ts
-const MAX_CHANNELS = 8
-```
-
 ### `SpaceSite` <Badge type="info" text="interface" />
 
 A site signed in to in the agent's browser (RFC 0038 §2): when, and until when the browser keeps the session (its check's reading).
@@ -137,8 +125,6 @@ interface Space {
   /** The space's default provider per need kind: read by `bind` before the owner's (alta-chart §4a, rule 4). */
   bindings?: Partial<Record<NeedKind, string>>;
   talk?: Talk[];
-  /** How the space uses each channel provider (RFC 0031 §3). */
-  channels?: SpaceChannel[];
   sites?: SpaceSite[];
   /** The folders of the owner's, under git, the space works on (RFC 0029 §2): written by the server only. */
   projects?: Project[];
@@ -198,7 +184,7 @@ interface SpacesProblem { rule: SpacesRule; field: string; msg: string }
 ### `SPACES_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"] as const
+const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects"] as const
 ```
 
 ### `SpacesRule` <Badge type="info" text="type" />
@@ -236,24 +222,6 @@ project's path is then checked to be inside it and not in a hidden folder of it.
 
 ```ts
 function spacesProblems(doc: unknown, { home }: { home?: string } = {}): SpacesProblem[]
-```
-
-### `channelsProblems` <Badge type="info" text="function" />
-
-The problems of a space's `channels` (RFC 0031 §3, rule `spaces.channels`): 1 to 8 entries, each a channel provider of
-the table once, `uses` 1 or 2 of what that provider can be used for (its `directions`), each once, and `layout` only
-for a provider that offers layouts, one of them.
-
-```ts
-function channelsProblems(list: unknown, at = "channels"): { field: string; msg: string }[]
-```
-
-### export … <Badge type="info" text="re-export" />
-
-The layouts every channel provider of the table may be given (the closed list): `per-person`, `per-agent`.
-
-```ts
-export { CHANNEL_LAYOUTS };
 ```
 
 ### `checkSpaces` <Badge type="info" text="function" />
@@ -326,7 +294,7 @@ type ChartScope = (typeof SCOPES)[number];
 
 ### `ChartSpace` <Badge type="info" text="interface" />
 
-A chart's `space` field (alta-chart-0.1 §3b).
+A chart's `space` field (alta-chart-extensions-0.2 §3b).
 
 ```ts
 interface ChartSpace {
@@ -354,6 +322,23 @@ The runtime's own main agent, as a holder of a role names it (RFC 0032).
 
 ```ts
 const MAIN_AGENT = "main"
+```
+
+### `MAIN_TITLE` <Badge type="info" text="const" />
+
+What the main agent is called when its chart gives it no name and none was chosen.
+
+```ts
+const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" })
+```
+
+### `mainName` <Badge type="info" text="function" />
+
+The main agent's name (a system chart's `main.name`), in English and French: its words, or the value it names
+(`"$name"`) as chosen at the install, the same in both languages; else the fixed word.
+
+```ts
+function mainName(main: { name?: unknown } | null | undefined, chosen: Record<string, unknown> = {}): { en: string; fr: string }
 ```
 
 ### `SPACE_ROLE` <Badge type="info" text="const" />
@@ -467,6 +452,14 @@ the agent `main`, or null when no installed machine chart gives its main agent a
 function mainHolder(machineCharts: readonly ({ id: string; kind?: unknown; main?: unknown } | null | undefined)[], scope: string): SpaceChart | null
 ```
 
+### `guestAgents` <Badge type="info" text="const" />
+
+The agent of a chart with none of its own that is the machine's main agent, whatever the scope: the one its plugins go to (core/plugins/expand.ts).
+
+```ts
+const guestAgents = (c: { agents?: unknown } | null | undefined): string[] => …
+```
+
 ### `onMainAgents` <Badge type="info" text="function" />
 
 The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0032 §3): the agent of its
@@ -545,7 +538,8 @@ const ALTA_SERVER_NAME = /^alta-[0-9a-f]{10}$/
 ### `runtimeName` <Badge type="info" text="function" />
 
 The runtime name of an object of an instance (an agent, an automation key, an MCP server, a channel group): the id as
-written in the machine scope and in `default`, `<space>--<id>` in any other space.
+written in the machine scope and in `default`, `<space>--<id>` in any other space. An automation of a project instance
+(its scope word `<space>@<project>`, RFC 0047) is `<space>--<project>--<key>`, its space named even when `default`.
 
 ```ts
 function runtimeName(scope: string, id: string): string
@@ -582,10 +576,10 @@ function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k
 ### `onMainCheck` <Badge type="info" text="function" />
 
 A proof of an instance whose agents in `onMain` are the main agent (RFC 0032 §3): `agent { id }` and the agent of
-`skill { agent }` read `main` (each check of an `all` too). Any other check is returned as it is.
+`skill { agent }` read `main`, or the agent `values` name for a plugin installed alone (each check of an `all` too). Any other check is returned as it is.
 
 ```ts
-function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K): K
+function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K, values?: Record<string, unknown> | null): K
 ```
 
 ### `guardKey` <Badge type="info" text="function" />

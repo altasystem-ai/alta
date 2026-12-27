@@ -80,7 +80,11 @@ export function phoneFiles(paths, run) {
     try { st = statSync(p); } catch { return { error: `${basename(p)} cannot be read` }; }
     if (!st.isFile()) return { error: `${basename(p)} is not a file` };
     if (st.size > PH.MAX_PHONE_FILE_BYTES) return { error: `${basename(p)} is larger than 4 GB` };
-    const name = PH.phoneFileName(run, basename(p));
+    // Two files may have one name there ("東京.mp4" and "大阪.mp4", or the same name in two folders; a gallery's folder
+    // does not tell capitals apart): the second one is numbered, never put over the first.
+    const taken = new Set(files.map(f => f.name.toLowerCase()));
+    let name = PH.phoneFileName(run, basename(p));
+    for (let n = 2; name && taken.has(name.toLowerCase()); n++) name = PH.phoneFileName(run, basename(p), n);
     if (!name) return { error: `${basename(p)} is not a video or a picture (${PH.PHONE_FILE_EXT.source})` };
     files.push({ path: p, name, bytes: st.size });
   }

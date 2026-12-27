@@ -21,13 +21,16 @@ describe("every Connect and Renew plays its sign-in alone", () => {
   }, 60000);
   afterAll(() => srv?.stop());
 
-  it("Accounts: only what asks a sign-in; Claude signed in is connected; each button's action plans", async () => {
+  it("Accounts: only what asks a sign-in; Claude Code signed in but no login of the runtime is not connected; each button's action plans", async () => {
     expect((await post("/api/system/signins/check", {})).status).toBe(200);
     let d: any;
-    for (let i = 0; i < 40; i++) { d = await doc(); if (d?.connections?.find((c: any) => c.id === "provider/claude")?.status === "connected") break; await new Promise(r => setTimeout(r, 250)); }
+    const ok = (x: any) => x?.connections?.find((c: any) => c.id === "provider/claude")?.signins?.some((s: any) => s.state === "ok");
+    for (let i = 0; i < 40; i++) { d = await doc(); if (ok(d)) break; await new Promise(r => setTimeout(r, 250)); }
     expect(checkSystem(d)).toEqual([]);
     const accounts = d.connections.filter((c: any) => c.kind === "account");
-    expect(accounts.find((c: any) => c.id === "provider/claude")).toMatchObject({ status: "connected", from: "owner", usedBy: [] });
+    // Claude Code is signed in, but OpenClaw holds no Claude login the agents can use: not connected, no login listed,
+    // so its first one is added (account.add).
+    expect(accounts.find((c: any) => c.id === "provider/claude")).toMatchObject({ status: "available", accounts: [] });
     for (const id of ["provider/ollama", "provider/postgres-own", "provider/local", "provider/agent-chrome"]) expect(accounts.map((c: any) => c.id)).not.toContain(id);
 
     const buttons: { label: string; use: string; args: Record<string, unknown> }[] = [];
@@ -36,7 +39,7 @@ describe("every Connect and Renew plays its sign-in alone", () => {
       if (v.action?.do === "signin") buttons.push({ label: `Connect ${c.id}`, use: v.action.use, args: v.action.args });
       for (const s of v.signins ?? []) if (s.action) buttons.push({ label: `Renew ${c.id} ${s.id}`, use: s.action.use, args: s.action.args });
     }
-    expect(buttons.map(b => b.label)).toEqual(expect.arrayContaining(["Renew provider/claude signin-need-claude", "Connect provider/codex", "Connect provider/gemini", "Connect provider/openai", "Connect provider/voyage"]));
+    expect(buttons.map(b => b.label)).toEqual(expect.arrayContaining(["Connect provider/claude", "Connect provider/codex", "Connect provider/gemini", "Connect provider/openai", "Connect provider/voyage"]));
     for (const b of buttons) {
       const p = await post("/api/runs/plan", { executor: b.use, args: b.args });
       expect(p.status, `${b.label}: ${JSON.stringify(p.body)}`).toBe(200);

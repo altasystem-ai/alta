@@ -51,7 +51,7 @@ The document is not a JSON object.
 
 The `schema` field is missing or names an unknown standard.
 
-**Fix:** Write the schema of the file, e.g. `"schema": "alta.chart/0.1"`.
+**Fix:** Write the schema of the file, e.g. `"schema": "alta.chart/0.2"`.
 
 ### `env.chart-folder` {#env-chart-folder}
 
@@ -80,6 +80,12 @@ A step `id` is missing or malformed.
 The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here.
 
 **Fix:** Write `"kind"` with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
+
+### `step.host` {#step-host}
+
+The step's `host` is not a host condition.
+
+**Fix:** Use local, hosted, hosted-free or hosted-paid, or leave `host` out: the step then exists everywhere.
 
 ### `step.per-os` {#step-per-os}
 
@@ -119,7 +125,7 @@ The check names a type neither the protocol nor a registered app knows, so the s
 
 ### `check.signin` {#check-signin}
 
-A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.
+A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both.
 
 **Fix:** Write `"check": { "type": "signin", "tool": "gh" }`.
 
@@ -127,7 +133,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Fix:** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack.
+**Fix:** Use `"tool"`: claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud or practice. A new tool is added in the engine's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 
@@ -157,7 +163,7 @@ A sign-in step is proven by a `signin` check of the same tool, never by the run 
 
 A `model` check must name the mind the runtime should think with.
 
-**Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
+**Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex`, `gemini`, `antigravity` or `local`).
 
 ### `step.manual-reason` {#step-manual-reason}
 
@@ -199,7 +205,7 @@ A manual step may carry a helper `run` only if it changes nothing (an executor w
 
 An input has an unknown kind, a field its kind does not take, a default of another kind, or does not fit the executor argument it feeds.
 
-**Fix:** Use text, choice, email, path, number, boolean or secret, with the fields of that kind, and an input of the argument's kind.
+**Fix:** Use text, choice, email, path, time, number, boolean or secret, with the fields of that kind, and an input of the argument's kind.
 
 ### `step.input-ref` {#step-input-ref}
 
@@ -247,7 +253,7 @@ A `channel` check must name a channel, and its `state` is configured, paired or 
 
 An `account` check must name a service it knows, and a scope of that service.
 
-**Fix:** Write `"check": { "type": "account", "service": "google", "scope": "gmail" }` (scope gmail or calendar, or none).
+**Fix:** Write `"check": { "type": "account", "service": "google", "scope": "gmail" }` (scope gmail, calendar, search_console, analytics or gmail_send, or none).
 
 ### `check.backup` {#check-backup}
 
@@ -275,9 +281,39 @@ A `transcription` check says where voice notes are transcribed: `local: true` (o
 
 ### `check.embeddings` {#check-embeddings}
 
-An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.
+An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine), `openai` or `voyage`.
 
 **Fix:** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
+
+### `check.flow-secret` {#check-flow-secret}
+
+A `flow-secret` check must name the secret, as the flow's service names it.
+
+**Fix:** Write `"check": { "type": "flow-secret", "name": "SMTP_PASSWORD" }`.
+
+### `check.rerank` {#check-rerank}
+
+A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`.
+
+**Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
+
+### `check.memory` {#check-memory}
+
+A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.
+
+**Fix:** Write `"check": { "type": "memory" }`, or add `"provider": "ollama"` or `"upkeep": true`.
+
+### `check.disk` {#check-disk}
+
+A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).
+
+**Fix:** Write `"check": { "type": "disk", "minFreeGb": 5 }`.
+
+### `check.automations` {#check-automations}
+
+An `automations` check must say what it reads: `state`, `current` or `allowed`.
+
+**Fix:** Write `"check": { "type": "automations", "state": "current" }`.
 
 ### `check.database` {#check-database}
 
@@ -287,9 +323,9 @@ A `database` check must name the provider of the need `database` (`postgres-own`
 
 ### `check.part` {#check-part}
 
-A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.
+A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model`, `channel`, `embeddings`, `rerank` or `database`, each a word or `need:<id>`.
 
-**Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules), or `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
+**Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, tools, memory, agents, map, modules or upkeep), or `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
 
 ### `check.all` {#check-all}
 
@@ -431,11 +467,17 @@ A note is given for a system that is not supported.
 
 Standard: [Agent Charts](/reference/standards/chart)
 
+### `chart.core` {#chart-core}
+
+A field of an Agent Chart is missing, unknown, or does not hold what it should.
+
+**Fix:** Write what the message says at the place it names; the core page lists every field.
+
 ### `chart.schema` {#chart-schema}
 
-An Agent Chart must say `alta.chart/0.1`.
+An Agent Chart must say `alta.chart/0.2`.
 
-**Fix:** Write `"schema": "alta.chart/0.1"` at the top of chart.json.
+**Fix:** Write `"schema": "alta.chart/0.2"` at the top of chart.json.
 
 ### `chart.unknown-key` {#chart-unknown-key}
 
@@ -445,9 +487,9 @@ A key the object does not have (a typo is never ignored).
 
 ### `chart.id` {#chart-id}
 
-The chart id is malformed, reserved, or differs from the folder name.
+The chart name is malformed, reserved, or differs from the folder name.
 
-**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts.
+**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after it. The names tests, docs and index are reserved; names starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts.
 
 ### `chart.version` {#chart-version}
 
@@ -459,25 +501,25 @@ The version is not semver.
 
 The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).
 
-**Fix:** Use agent, team, module, package, skill, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
+**Fix:** Leave it out: it is worked out from what the chart holds. A chart of the engine writes module, package, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
 
 ### `chart.status` {#chart-status}
 
 `status` is not ready, draft or soon.
 
-**Fix:** Write `"status": "draft"` while you work on it, `"soon"` to announce it before it is ready, or leave it out.
+**Fix:** In `ai.altasystem.store`, write `"status": "draft"` while it is worked on, `"soon"` to announce it before it is ready, or leave it out.
 
 ### `chart.soon` {#chart-soon}
 
-A chart announced with `"status": "soon"` has no `icon`: a catalog lists it with its title, summary and icon.
+A chart announced with `"status": "soon"` has no icon: a library lists it with its name, its sentence and its icon.
 
-**Fix:** Add a small .png or .webp in the chart folder and name it in `icon`.
+**Fix:** Add a small picture, `assets/icon.png`.
 
 ### `chart.texts` {#chart-texts}
 
-A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).
+A text is missing its English or its French in an extension: what a service is for, the title of a part, a proof or an event.
 
-**Fix:** Write `{ "en": "…", "fr": "…" }`, or remove an optional text (a skill's or a proof's `title`, an agent's `summary`).
+**Fix:** Write `{ "en": "…", "fr": "…" }`, or remove an optional text.
 
 ### `chart.texts-address` {#chart-texts-address}
 
@@ -489,7 +531,7 @@ A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton,
 
 The chart needs an author.
 
-**Fix:** Add `"author"`.
+**Fix:** Add `"author": { "name": "…" }`.
 
 ### `chart.license` {#chart-license}
 
@@ -501,7 +543,7 @@ The chart needs a license.
 
 The price is malformed, or the chart carries its amount.
 
-**Fix:** Write `"price": "free"` or `"paid"`; the amount lives in the catalog.
+**Fix:** In `ai.altasystem.store`, write `"price": "paid"`, or leave it out: free by default. The amount lives in the catalog.
 
 ### `chart.origin` {#chart-origin}
 
@@ -509,39 +551,15 @@ The origin is unknown.
 
 **Fix:** Use alta or community.
 
-### `chart.community-source` {#chart-community-source}
-
-A community chart needs a pinned source.
-
-**Fix:** Add `source` with the repository, the full commit and the digest printed by `alta package`.
-
-### `chart.community-verified` {#chart-community-verified}
-
-A community chart cannot say it is verified.
-
-**Fix:** Remove `verified`: Alta's review sets it.
-
-### `chart.source` {#chart-source}
-
-The source is malformed.
-
-**Fix:** Give an https repository without credentials, a 40-character commit and a 64-character sha256.
-
-### `chart.source-placeholder` {#chart-source-placeholder}
-
-The source still holds placeholders (zeros).
-
-**Fix:** Replace them with the commit git prints and the digest `alta package` prints.
-
 ### `chart.privacy` {#chart-privacy}
 
 `privacy` is not `personal` or `shareable`, or this kind of chart has no privacy.
 
-**Fix:** Write `"privacy": "personal"` (the default: kept private) or `"shareable"` (may be published), on an agent, team, module, package or skill chart only.
+**Fix:** In `ai.altasystem.store`, write `"privacy": "shareable"` when it may be published; `personal` is the default. On an agent, team, module, package or skill chart only.
 
 ### `chart.privacy-secret` {#chart-privacy-secret}
 
-A shareable chart holds something that looks like a secret (a key, a password, a token).
+A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).
 
 **Fix:** Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal.
 
@@ -574,12 +592,6 @@ A shareable chart holds a word of your private keyword list (`~/.config/alta/pri
 `locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services).
 
 **Fix:** Write one of the three words; on a content chart, remove `locality` and `external`: it is local by construction.
-
-### `chart.locality-required` {#chart-locality-required}
-
-The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise).
-
-**Fix:** Add `"locality": "local"`, `"local-first"` or `"cloud"`, and list in `external.services` every online service it talks to.
 
 ### `chart.locality-floor` {#chart-locality-floor}
 
@@ -639,19 +651,13 @@ Something the chart names reaches the network (a part, a repair, a model, a chan
 
 A run-time service does not say what leaves the machine, or `data` is malformed.
 
-**Fix:** Write `data` with prompts, files, messages, contacts, calendar, audio, images, location, identifiers or usage; `["none"]` alone when nothing of the owner's leaves.
+**Fix:** Write `data` with prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage or browsing; `["none"]` alone when nothing of the owner's leaves.
 
 ### `external.when` {#external-when}
 
-A service's `when` names an unknown value or a choice that value does not have.
+A service's `when` names an unknown question or an answer that question does not have.
 
-**Fix:** Name a choice or boolean value of the chart and choices it has.
-
-### `chart.publisher` {#chart-publisher}
-
-`publisher` is malformed, or holds an e-mail address.
-
-**Fix:** Write `{ "id": "your-name", "name": "Your Name", "url": "https://…" }`; never an e-mail.
+**Fix:** Name a choice or boolean question of the chart and answers it has.
 
 ### `chart.homepage` {#chart-homepage}
 
@@ -673,15 +679,27 @@ A service's `when` names an unknown value or a choice that value does not have.
 
 ### `chart.icon` {#chart-icon}
 
-`icon` is not a .png or .webp file of the chart, or is larger than 256 KB.
+`assets/icon.png` is larger than 256 KB, or `icon` names something that is not a picture of the chart.
 
-**Fix:** Put a small .png or .webp in the chart folder and name its path; never SVG (it can carry script).
+**Fix:** Put a small picture in `assets/icon.png`; there is no field to write.
 
 ### `chart.previews` {#chart-previews}
 
 `previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder.
 
 **Fix:** List 1 to 6 previews, each `{ "file": "previews/morning.png", "caption": { "en": …, "fr": … } }` with a file of the folder; never SVG or an address. Add `when` to follow a choice.
+
+### `chart.personalize` {#chart-personalize}
+
+`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project.
+
+**Fix:** Write `{ "about": "personalize/about.md" }` with a file that says what the chart does by default and what the agent should learn; leave `agent` out for the machine's main agent, or name an agent of the chart whose tools allow fs.read and fs.write.
+
+### `chart.output` {#chart-output}
+
+`output` has an unknown key or a missing part, a section of an unknown block type, a list that names a section or a rendering it does not have, a limit out of bounds, a theme that loads something from outside; or an automation's `edition` is not one of its editions, or runs with an agent that cannot write a file and run a command.
+
+**Fix:** Start from `{ "renderings": ["message"], "sections": { "news": { "type": "list", "title": { "en": "News", "fr": "Actualités" } } }, "editions": { "daily": { "title": { "en": "Digest", "fr": "Sélection" }, "sections": ["news"] } } }`, and add `page` for a PDF. The message names the field.
 
 ### `chart.changes` {#chart-changes}
 
@@ -709,33 +727,33 @@ A file or the whole chart is too large.
 
 ### `chart.no-template` {#chart-no-template}
 
-chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating.
+An extension holds a template mark (double braces, a dollar brace or an angle percent): marks are for instructions and prompts only.
 
-**Fix:** Use a value by writing `"$<id>"` as the whole string of the field.
+**Fix:** Use an answer by writing `"$<question>"` as the whole string of the field.
 
 ### `chart.render-name` {#chart-render-name}
 
 An agent file holds a render mark (a name between double braces) that is not a render name.
 
-**Fix:** Use owner_slug, owner_display, language, timezone, home, space, space_title, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
+**Fix:** Use `{{owner}}`, `{{language}}`, `{{timezone}}` or `{{answers.<question>}}`. A chart with the extension `ai.altasystem.engine` may also use home, space, space_title, project, project_title, project_path, agents, engine, os_repo, model_primary, template_ref, telegram_group and telegram_topic.
 
 ### `chart.render-engine` {#chart-render-engine}
 
 An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning).
 
-**Fix:** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home), or write the text without the mark.
+**Fix:** Use the marks every machine fills (owner, language, timezone), or write the text without the mark.
 
 ### `chart.render-skill` {#chart-render-skill}
 
 A skill file of the chart holds a render mark (owner_display, language…): a skill is copied as it is, so the mark reaches the agent as written (a warning).
 
-**Fix:** Write the words instead of the mark, such as "the owner"; a mark is replaced only in the files of an agent, under agents/.
+**Fix:** Write the words instead of the mark, such as "the owner"; a mark is replaced only in the instructions of an agent and in a prompt.
 
 ### `chart.value-kind` {#chart-value-kind}
 
-A value has an unknown kind, is a secret, or is malformed.
+A question has an unknown kind, is a secret, or is malformed.
 
-**Fix:** Use text, choice, email, path, number or boolean; a secret is asked by the step that needs it.
+**Fix:** Use text, choice, time, number or boolean as the `type` of the question; `email` and `path` are the `kind` of the question in the extension `ai.altasystem.engine`. A secret is asked by the plugin that needs it (`asks`).
 
 ### `chart.value-secret` {#chart-value-secret}
 
@@ -745,7 +763,7 @@ A value's default looks like a secret.
 
 ### `chart.value-from` {#chart-value-from}
 
-`from` names an unknown key, or a value the chart does not have.
+`from` names an unknown key, or a question the chart does not have.
 
 **Fix:** Use `values.<id>` (another text value of the chart), `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
 
@@ -755,23 +773,29 @@ A value's default looks like a secret.
 
 **Fix:** Use `computer.first_name`, `computer.full_name`, `answers.<key>` or `owner.<key>` on a text value without `default`; to answer with no question, use `from`.
 
+### `chart.value-ideas` {#chart-value-ideas}
+
+`ideas` names something this machine cannot list, or is on a value that is not a text.
+
+**Fix:** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet; or `{ "agents": true }`.
+
 ### `chart.need-kind` {#chart-need-kind}
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `database`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
+**Fix:** Name the need after its kind: `model` and `channel` in the core; `browser`, `embeddings`, `rerank`, `database`, `speech` or `transcription` in the extension `ai.altasystem.engine`; `model-deep`, `channel-alerts` for a second one. In a proof, the engine calls a model a mind: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
+**Fix:** Use providers of the closed list: a model claude, codex, gemini, antigravity, local; a channel telegram, whatsapp, slack, discord, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a ranking memory-order, voyage-rerank; a database postgres-own, postgres-existing; speech qwen3-tts, openai-speech, elevenlabs-speech; transcription whisper, openai-transcription.
 
 ### `chart.need-feature` {#chart-need-feature}
 
 `features` names something no provider of that kind can offer.
 
-**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings have no feature in this version.
+**Fix:** Use a model's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful; a database's vector. Embeddings, a ranking, speech and transcription have no feature in this version.
 
 ### `chart.need-sites` {#chart-need-sites}
 
@@ -783,13 +807,13 @@ A browser need's `sites` are not host names (a wildcard, a scheme, a path, an ad
 
 `model` is on a channel, is not provider/model of a known provider (anthropic, openai, google, ollama), or comes with `accept`.
 
-**Fix:** Pin a mind with `"model": "anthropic/<model>"` alone, or list providers with `accept`, not both.
+**Fix:** In `needs.model` of the extension `ai.altasystem.engine`, pin a model with `"model": "anthropic/<model>"` alone, or list providers with `accept`, not both.
 
 ### `chart.need-tier` {#chart-need-tier}
 
-`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`.
+`strength` is on a need that is not a model, is not one of light, mid, strong, strongest, or comes with a pinned `model`.
 
-**Fix:** Write `"mind-reviewer": { "tier": "strong" }` on a mind need; with a pinned `model`, leave `tier` out (or remove `model` to let the owner pick the provider).
+**Fix:** Write `"model-reviewer": { "strength": "strong" }`; with a pinned `model`, leave `strength` out (or remove `model` to let the owner pick the provider).
 
 ### `chart.need-unreachable` {#chart-need-unreachable}
 
@@ -797,17 +821,29 @@ No provider has everything the need asks (an error); or none fits a reference ma
 
 **Fix:** Ask for less (fewer features, a wider accept), or support a bigger machine.
 
+### `chart.need-from` {#chart-need-from}
+
+A need asked by a value (`from`) names no choice value of the chart, has an answer that is neither `none` nor a provider of its kind with its `features`, is a mind, a browser or a database, or also says how to pick a provider (`accept`, `prefer`, `default`, `reuse`, `optional`).
+
+**Fix:** Write `"channel": { "from": "$audio-channel" }`, where each choice of `audio-channel` is `none` or a provider (`telegram`, `slack`), and leave the other keys out: the choices are the list.
+
 ### `chart.need-instead` {#chart-need-instead}
 
-(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.
+(warning) A choice picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.
 
-**Fix:** Declare `"needs": { "mind": {} }` and write `"need:mind"` where the value was used.
+**Fix:** Write `"needs": { "model": {} }` or `{ "channel": {} }` and drop the question; to ask in the words of the chart, keep it and name it in the need, in the extension `ai.altasystem.engine`: `"channel": { "from": "$<question>" }`.
 
 ### `chart.need-default` {#chart-need-default}
 
 (warning) A need writes a default: `reuse: "owner"` or `optional: false`.
 
 **Fix:** Leave the default out: `{}` already means any provider, the owner's own choice.
+
+### `chart.need-apart` {#chart-need-apart}
+
+A need's `apart` names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not.
+
+**Fix:** Name the need this one must not share a provider with, of the same kind and always there: `"model-second": { "optional": true, "apart": "model" }` in `extensions["ai.altasystem.engine"].needs`.
 
 ### `chart.need-default-provider` {#chart-need-default-provider}
 
@@ -823,21 +859,21 @@ A default does not fit its own kind, pattern or bounds.
 
 ### `chart.ref-unknown` {#chart-ref-unknown}
 
-`$name` is not a value of the chart, or `need:<id>` is not one of its needs.
+`$name` is not a question of the chart, or `need:<id>` is not one of its needs.
 
-**Fix:** Declare the value in `values` or the need in `needs`, or fix the name.
+**Fix:** Add the question to `questions` or the need to `needs`, or fix the name.
 
 ### `chart.ref-kind` {#chart-ref-kind}
 
-The value's kind does not fit the argument it feeds.
+The type of the question does not fit the argument it feeds.
 
-**Fix:** Use a value of the kind the executor takes (a choice inside its list for a closed list).
+**Fix:** Use a question of the type the executor takes (a choice inside its list for a closed list).
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
+`when` names an unknown question or an answer it does not have, or a need and a provider not of its kind, or a question asked for the answer of one that has a `when` itself.
 
-**Fix:** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
+**Fix:** In the core, write `"when": { "<question>": "<answer>" }`. In an extension, write `"when": { "value": "<question>", "is": [ "<answer>" ] }`, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
 ### `chart.range` {#chart-range}
 
@@ -853,33 +889,33 @@ Charts require each other, or a chart requires itself.
 
 ### `chart.capabilities` {#chart-capabilities}
 
-`capabilities` differs from what the named executors need, or holds forge or pay.
+The rights a chart asks of the server hold forge, pay or projects.
 
-**Fix:** List exactly the capabilities the message gives.
+**Fix:** Remove the step the message names: no chart may ask for them.
 
 ### `chart.tool` {#chart-tool}
 
-`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).
+`tools` or `deny` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).
 
-**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read`, `thread.open`, `mcp.<server>.<tool>`… (alta-runtime §6); never `mcp.alta.knowledge_read` or `mcp.alta.thread_open`, which are the Alta tools `knowledge.read` and `thread.open`. The message names the one to write.
+**Fix:** Write a tool of the core (`fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `mcp.<server>.<tool>`…), or, in `agents.<agent>.tools` of the extension `ai.altasystem.engine`, another Alta tool: `knowledge.read`, `thread.open`… (alta-runtime §6). The message names the one to write.
 
 ### `chart.tools-floor` {#chart-tools-floor}
 
 A community agent is allowed a tool of the floor list.
 
-**Fix:** Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`, `computer.use`) from `allow`.
+**Fix:** Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `devices.use`, `secrets.use`, `computer.use`, `phone.see`, `phone.act`) from its tools.
 
 ### `chart.exec-alta` {#chart-exec-alta}
 
 An exec allowlist outside Alta's own charts, or a program outside the agent's folder.
 
-**Fix:** Use `"exec": { "mode": "deny" }`.
+**Fix:** Remove `exec`: an agent of any other chart runs commands with `shell.run`, when its owner lets it.
 
 ### `chart.signin-use` {#chart-signin-use}
 
 A sign-in does not use a connection executor.
 
-**Fix:** Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect or tablet.pair.
+**Fix:** Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect, tablet.pair or flow.secret.
 
 ### `chart.signin-secret` {#chart-signin-secret}
 
@@ -891,19 +927,19 @@ A sign-in writes a secret argument.
 
 A required sign-in cannot be done hosted, though the chart says it works hosted.
 
-**Fix:** Pick a flow without a terminal or a screen (link-code, device-code), make it optional, or say `hosted: limited`.
+**Fix:** Pick a flow without a terminal or a screen (link-code, device-code), make it optional, or say `"hosted": "limited"` in `support`.
 
 ### `chart.agent` {#chart-agent}
 
-An agent lacks files, a model or permissions, or names a missing file.
+An agent lacks its instructions, or names a missing file.
 
-**Fix:** Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny.
+**Fix:** Write `"instructions": "AGENTS.md"`, the path of a file of the chart, or a list of paths.
 
 ### `chart.skill-unlisted` {#chart-skill-unlisted}
 
-A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.
+A skill of the chart is given to no agent.
 
-**Fix:** List the skill in the `skills` of the agent that uses it: `"agents": [{ "id": "writer", "skills": ["tone"], … }]`, or remove it from `skills`.
+**Fix:** Give its plugin to the agent that uses it: `"agents": { "writer": { "plugins": ["tone"], … } }`, or leave `plugins` out to give every plugin.
 
 ### `chart.main-kind` {#chart-main-kind}
 
@@ -915,7 +951,7 @@ A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no a
 
 `main` is not `{ "name": … }`, or its `name` is neither a Text with English nor a reference to one text value.
 
-**Fix:** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
+**Fix:** Write `"main": { "name": "$name" }` with a question `name` of type `text`.
 
 ### `chart.main-role` {#chart-main-role}
 
@@ -925,9 +961,9 @@ A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no a
 
 ### `chart.mcp` {#chart-mcp}
 
-An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.
+An MCP server of a plugin is malformed: its id, where it comes from (an npm or PyPI package at an exact version, an https address), its arguments, variables or headers; or a chart of a kind that installs none has one.
 
-**Fix:** Write `"mcp": { "linear": { "from": { "npm": "@scope/linear-mcp", "version": "1.2.0" }, "env": { "LINEAR_API_KEY": "secret:key" }, "secrets": { "key": { "label": { "en": "Linear API key", "fr": "Clé d'API Linear" } } } } }`.
+**Fix:** Fix `mcp.json` in the plugin, in the format of Agent Plugins, and give the version of its package in the chart: `"plugins": { "linear": { "versions": { "npm:@scope/linear-mcp": "1.2.0" } } }`.
 
 ### `chart.mcp-alta` {#chart-mcp-alta}
 
@@ -937,21 +973,57 @@ An MCP server names Alta's own (`from: { alta }`, or the id `alta`), which no ch
 
 ### `chart.mcp-secret` {#chart-mcp-secret}
 
-An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses.
+An MCP server holds a secret written as it is, in its arguments, its address or a variable.
 
-**Fix:** Declare it in the server's `secrets` and write `"secret:<id>"` as the whole value of a variable (`env`) or a header (`headers`): the owner types it at install, and it goes to the runtime's secret store.
+**Fix:** Write `${LINEAR_API_KEY}` in the `mcp.json` of the plugin, and ask for it in the chart: `"asks": { "LINEAR_API_KEY": { "label": "A Linear API key", "secret": true } }`. It goes to the secret store, never in a file.
 
 ### `chart.mcp-tool` {#chart-mcp-tool}
 
-An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).
+An agent names `mcp.<server>.<tool>` with a server no plugin of this chart brings (a warning: the owner would register it by hand), or a tool its server does not list (an error).
 
-**Fix:** Declare the server in `mcp` (or require the chart that does), and name only the tools it lists.
+**Fix:** Add the plugin that brings the server (or require the chart that does), and name only the tools it has.
+
+### `chart.plugin` {#chart-plugin}
+
+A plugin of `plugins` is malformed: its name, its files (`plugins/<name>/`, missing or not an Agent Plugin), what it asks, or an agent that names a plugin the chart does not have, or a plugin no agent gets.
+
+**Fix:** Put the plugin's files, unchanged, in `plugins/<name>/`, with its `plugin.json`; every agent gets it, or the agents that list it in their `plugins`.
+
+### `chart.plugin-from` {#chart-plugin-from}
+
+Where a plugin comes from (`plugins.<name>.from`) is not an https address, a whole commit and the digest of its files, or its files are not those of the digest.
+
+**Fix:** Write `"from": { "git": "https://…", "commit": "<40 characters>", "sha256": "<alta.tree/1 digest>" }`, and copy the plugin again without changing it.
+
+### `chart.plugin-version` {#chart-plugin-version}
+
+A plugin runs a package without saying its version, or `versions` names a package it does not run or a version that is not exact.
+
+**Fix:** Write the version in the chart: `"versions": { "npm:@scope/server": "1.2.0" }`.
+
+### `chart.plugin-refused` {#chart-plugin-refused}
+
+A plugin brings a program of its own (a script in a skill, a file or a command as a server) and its publisher is not verified, or gives nothing Alta can take.
+
+**Fix:** Use a plugin whose skills are text and whose servers are online or published packages (npm, PyPI), or have its publisher verified.
+
+### `chart.plugin-left` {#chart-plugin-left}
+
+A part of a plugin is left out: Alta does not take it, or it is malformed (a warning).
+
+**Fix:** Nothing to do when the rest is enough; else tell the plugin's author.
 
 ### `chart.flows` {#chart-flows}
 
 A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.
 
-**Fix:** List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`, and give each agent the tools its steps need.
+**Fix:** In the extension `ai.altasystem.engine`, list the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" }, "last": true }`, and give each agent the tools its steps need.
+
+### `chart.flow-secret` {#chart-flow-secret}
+
+A flow the chart ships needs a secret no sign-in of the chart asks, or that sign-in is not proven by the check `flow-secret`: the owner would find it out at the flow's first run.
+
+**Fix:** Add to `signins`: `"mailbox": { "use": "flow.secret", "args": { "name": "SMTP_PASSWORD", "label": "Email (SMTP)" }, "proof": { "type": "flow-secret", "name": "SMTP_PASSWORD" }, "why": { "en": "…", "fr": "…" } }`.
 
 ### `chart.owner-channel` {#chart-owner-channel}
 
@@ -991,21 +1063,21 @@ An agent allows a knowledge tool and the chart declares no `knowledge`, `knowled
 
 ### `chart.automation` {#chart-automation}
 
-An automation has a bad key, schedule or message, or names an agent the chart does not have.
+An automation has a bad key, schedule or prompt, or names an agent the chart does not have.
 
-**Fix:** Write `{ key, title, agent, schedule, message: "automations/<key>.message.md", spends }`.
+**Fix:** Write `"<id>": { "schedule": { "daily": "09:00" }, "prompt": "…" }`, with `agent` when the chart has several; the prompt is 16000 characters at most.
 
 ### `chart.automation-enabled` {#chart-automation-enabled}
 
 An automation asks to be created on.
 
-**Fix:** Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card.
+**Fix:** Remove `enabled`: the step worked out for the automation turns it on.
 
 ### `chart.trigger-alta` {#chart-trigger-alta}
 
 A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.
 
-**Fix:** Use a `cron`, `daily` or `every` schedule.
+**Fix:** Use a `daily`, `every` or `cron` schedule.
 
 ### `service.owner` {#service-owner}
 
@@ -1029,13 +1101,13 @@ Scripts that are run, outside Alta's own charts.
 
 A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.
 
-**Fix:** Keep its data in `extensions`, with `"capabilities": []` and `"parts": []`; leave `package` out, or write `{ "type": "data" }`.
+**Fix:** Keep its data in the extension of its app, with `"kind": "content"` in `ai.altasystem.engine`, and nothing else.
 
 ### `chart.bundle` {#chart-bundle}
 
 A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.
 
-**Fix:** Keep only `requires.charts` (2 to 12 published charts of kind agent, team, module, skill or content), with `"parts": []` and `"capabilities": []`; leave `proofs` out: one chart check per member is generated.
+**Fix:** Keep only `requires.charts` (2 to 12 published charts of kind agent, team, module, skill or content) in `ai.altasystem.engine`; its proofs are generated, one per member.
 
 ### `chart.bundle-roles` {#chart-bundle-roles}
 
@@ -1045,9 +1117,9 @@ Two members of a bundle give the same role in the space (one would be refused at
 
 ### `chart.extension` {#chart-extension}
 
-`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries.
+`extensions` is not an object of names, a name is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, or there are more than 8.
 
-**Fix:** Write `"extensions": { "<app id>": { … } }` with an id such as `alta.world`; keep an extension's files in `extensions/<app id>/`.
+**Fix:** Write `"extensions": { "com.example.name": { … } }`, a domain its author owns, written backwards.
 
 ### `chart.extension-unknown` {#chart-extension-unknown}
 
@@ -1069,7 +1141,7 @@ A part runs an executor that is not in the closed list.
 
 ### `chart.part-os` {#chart-part-os}
 
-The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.
+The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or not hosted where the chart says ok.
 
 **Fix:** Restrict `support`, give the part `"host": "local"`, or use an executor that runs there.
 
@@ -1095,7 +1167,7 @@ A part writes a secret argument.
 
 `requires` names an unknown part or sign-in.
 
-**Fix:** Name parts of this chart, and sign-ins as `"signin:<id>"`.
+**Fix:** Name parts of this chart (`agent-<agent>` and `auto-<automation>` are those worked out), and sign-ins as `"signin:<id>"`.
 
 ### `chart.part-cycle` {#chart-part-cycle}
 
@@ -1133,6 +1205,18 @@ An `inputs` entry of a part's `part` proof names a need that no argument of the 
 
 **Fix:** Use the executor's own undo, or none.
 
+### `chart.groups` {#chart-groups}
+
+The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`.
+
+**Fix:** Write `{ "id": "content", "title": { "en": …, "fr": … }, "values": [ … ], "ask": true }`, each value in one group, the switch before what it turns on.
+
+### `chart.part-downloads` {#chart-part-downloads}
+
+A part's `downloads` that is not a list of files under `~/`.
+
+**Fix:** Write the files that are there once the download is whole, such as `["~/.local/share/alta/models/x/config.json"]`, or leave it out.
+
 ### `chart.part-repair` {#chart-part-repair}
 
 A part's `repair` that is not `"ask"`: a part may be more careful than the machine's repair policy, never less.
@@ -1141,9 +1225,9 @@ A part's `repair` that is not `"ask"`: a part may be more careful than the machi
 
 ### `chart.proof-ready` {#chart-proof-ready}
 
-`proofs.ready` is missing or empty for an agent, a team or a module.
+Nothing says that an agent, a team or a module works: no agent, no automation and no `proofs.ready`.
 
-**Fix:** Add the checks that say it works once, end to end.
+**Fix:** Add to `proofs.ready`, in the extension `ai.altasystem.engine`, the checks that say it works once, end to end.
 
 ### `chart.proof-check` {#chart-proof-check}
 
@@ -1179,7 +1263,7 @@ No reference machine the chart supports can meet its resources.
 
 Unknown repair kind, or a malformed repair.
 
-**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, automations.follow, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
 
 ### `repair.target` {#repair-target}
 
@@ -1433,6 +1517,12 @@ A service of a version is malformed: id and name, host names, phase install or r
 
 **Fix:** Build the index with `alta repo index`: the risk is computed from the chart, never written by hand.
 
+### `index.plugin` {#index-plugin}
+
+`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart.
+
+**Fix:** Build the index with `alta repo index`: it reads the plugin's files.
+
 ### `index.audit` {#index-audit}
 
 A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date.
@@ -1627,9 +1717,9 @@ An agent id, an automation key, an MCP server id, a role or a flow id holds `--`
 
 ### `chart.project-scope` {#chart-project-scope}
 
-A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`.
+A chart of scope `project` declares `agents`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act for a project (only `project.kit` and `automation.enable` do); or one of its automations names an agent that is not `role:<role>` with the role in `space.requires`, has no part `automation.enable` that creates it, or has an `x-<runtime>` block; or a chart of space or machine scope names `project.kit`.
 
-**Fix:** Put the agents in a chart of space scope; a project chart only installs a kit (`"do": "project.kit"`).
+**Fix:** Put the agents in a chart of space scope. For an automation, write `"agent": "role:lead"`, add `lead` to `space.requires`, and add a part `{ "do": "automation.enable", "args": { "key": "<key>" } }`.
 
 ### `chart.project-kit` {#chart-project-kit}
 
@@ -1645,9 +1735,9 @@ A part `project.kit` names a kit that is not in the engine's list, or its `minds
 
 ### `chart.connects` {#chart-connects}
 
-`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project.
+`connects` is malformed: an unknown key, a kind that is not `channel`, `source`, `account` or `machine`, no direction for a source, a direction twice, a direction that is not `read` or `send`, any direction on another kind, `connects` on a chart that is not a module, or on a chart of scope project.
 
-**Fix:** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; an account says only `{ "kind": "account" }`.
+**Fix:** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; a channel, an account or a part of the machine says only its kind: `{ "kind": "account" }`.
 
 ### `chart.threads` {#chart-threads}
 
@@ -1663,9 +1753,9 @@ An agent allows `thread.open` without `threads.open`, declares `threads.open` wi
 
 ### `chart.threads-outward` {#chart-threads-outward}
 
-(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.
+(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside.
 
-**Fix:** Give the outward tools to an agent that answers no thread, or answer only the lead.
+**Fix:** Give the outward tools to an agent of the chart that answers no thread.
 
 ## The state of a machine {#standard-system}
 
@@ -1721,7 +1811,7 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 ### `system.connection` {#system-connection}
 
-The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
@@ -1730,6 +1820,12 @@ The document's `connections` is malformed: an id that is not `provider/…`, `ch
 The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date.
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.owner-voice` {#system-owner-voice}
+
+The document's `ownerVoice` is malformed: a `state` outside absent, none, learning and ready, a count that is not a number from 0, `at` missing once something was learnt or given before.
+
+**Fix:** The engine writes this block from what the module `owner-voice` keeps: run `npm run guard:once` again.
 
 ### `system.setup` {#system-setup}
 
@@ -1764,12 +1860,6 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), its context (instructions over 8000 characters, a context file that is not a relative path of the folder or is hidden, more than 24 files, an agent not written `<chart>/<agent>`, more than 16 agents, an entry twice), or more than 32 projects in a space.
 
 **Fix:** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it, and the page of a project changes its context.
-
-### `spaces.channels` {#spaces-channels}
-
-A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.
-
-**Fix:** Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it.
 
 ## Flows {#standard-flow}
 
@@ -1943,6 +2033,12 @@ The steps' `after` make a cycle.
 
 **Fix:** Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list.
 
+### `flow.partial` {#flow-partial}
+
+`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does.
+
+**Fix:** Write `"partial": true` on the step that joins the items (no `each`), with a step that has an `each` in its `after`, or remove it.
+
 ### `flow.when` {#flow-when}
 
 `when` is malformed, or names a required input (always given).
@@ -2043,7 +2139,7 @@ A name of `skills` is written by no step, by a step that runs once per item, or 
 
 The flow runs scripts and its folder changed since the owner approved it.
 
-**Fix:** Read the changes, then run `alta-flow approve <folder>`.
+**Fix:** Read the changes, then run `alta flow approve <flow>`.
 
 ## The owner's queue of decisions {#standard-decisions}
 
@@ -2171,7 +2267,7 @@ Standard: [The tabs of the page of an instance](/reference/advanced/specs/alta-o
 
 ### `os.extension` {#os-extension}
 
-`extensions["alta.os"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.
+`extensions["alta.os"]` has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views.
 
 **Fix:** Write `"alta.os": { "views": [{ "id": "content", "title": { … }, "sections": [ … ] }] }`.
 
@@ -2199,9 +2295,15 @@ A section of documents names a kind the chart does not write.
 
 **Fix:** Name a kind of `knowledge.writes`, or declare it there first.
 
+### `os.memory` {#os-memory}
+
+`memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once.
+
+**Fix:** Name the flows of the memory: `"memory": { "import": "<flow id>", "follow": "<flow id>", "ask": ["<flow id>"] }`.
+
 ### `os.flow` {#os-flow}
 
-A section of flows or decisions names a flow the chart does not ship.
+A section of flows or decisions, or `memory`, names a flow the chart does not ship.
 
 **Fix:** Name a flow of `flows` (the id of `flows/<id>`).
 
@@ -2242,6 +2344,28 @@ The file is not the manifest of a dashboard of this version, or not an object.
 A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.
 
 **Fix:** Keep `schema`, `title`, and when they apply `agent` and `updatedAt`; write the date as `2026-12-21T08:00:00Z`.
+
+## The memory a chart keeps {#standard-memory}
+
+Standard: [The memory a chart keeps](/reference/advanced/specs/alta-memory-0.2)
+
+### `memory.schema` {#memory-schema}
+
+The file is not the state of a memory of this version, or not an object.
+
+**Fix:** Write `"schema": "alta.memory/0.2"` in `memory/state.json`, in the folder of the chart's instance.
+
+### `memory.field` {#memory-field}
+
+A field of the state is missing, malformed, too long or unknown.
+
+**Fix:** Follow the fields of the standard: dates as `2026-12-21T08:00:00Z`, `counts` with `sources`, `read` and `kinds`. The pages are not in this file: GBrain holds them.
+
+### `memory.ref` {#memory-ref}
+
+Two followed sources have the same id.
+
+**Fix:** Give each entry of `followed` its own `id`.
 
 ## Threads between agents {#standard-thread}
 

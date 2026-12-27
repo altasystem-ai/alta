@@ -24,13 +24,19 @@ done
 
 lt_whisper_cli >/dev/null || print "WARN whisper-cli is not installed yet: the machine part of Alta OS installs it (whisper.cpp)"
 
+# One download of the file at a time: started ahead of the install (module.download), it is waited for, never doubled.
+if (( ! DRY )); then
+  mkdir -p ${LT_MODEL_PATH:h}; : >> $LT_MODEL_PATH.lock
+  lt_alone $LT_MODEL_PATH.lock $LT_MODEL_PATH.part $LT_MB "the voice model"
+fi
 if lt_model_ok; then print "KEEP voice model $LT_MODEL"
 else
   print "DOWNLOAD voice model $LT_MODEL (about 550 MB, once), so your voice stays on this machine"
   if (( ! DRY )); then
-    mkdir -p ${LT_MODEL_PATH:h}
     part=$LT_MODEL_PATH.part
-    if ! curl -fsSL --retry 3 -C - -o $part $LT_URL; then
+    # A line that no longer moves for two minutes is dropped and tried again, from where it was.
+    curl -fsSL --retry 3 --speed-limit 1 --speed-time 120 -C - -o $part $LT_URL & pid=$!
+    if ! lt_watch $pid $part $LT_MB "the voice model"; then
       print "FAIL the voice model did not download completely: run this again (it resumes)"; exit 1
     fi
     if [[ $(lt_sha $part) != $LT_SHA ]]; then

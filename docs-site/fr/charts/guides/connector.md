@@ -28,65 +28,80 @@ Un chart dit qu'il est de la seconde sorte avec un champ, `connects`. Un store l
 alta chart new tracker-link --kind module
 ```
 
-Ajouter `connects` au premier niveau de `tracker-link/chart.json`. Seul un chart de type `module` peut le dire. Son `kind` dit où les connexions de la machine le listent :
+Ce qu'un store dit d'un chart va dans son extension, `ai.altasystem.store`. Y ajouter `connects`, dans `tracker-link/chart.json`. Seul un chart sans agent à lui peut le dire. Son `kind` dit où les connexions de la machine le listent :
 
 | `kind` | Ce que c'est | `directions` |
 |---|---|---|
-| `channel` | là où les agents parlent avec le propriétaire, ou les messages qu'ils lisent | `talk`, `read` : l'un ou les deux |
+| `channel` | là où le propriétaire écrit aux agents : ils lisent les messages qui leur sont envoyés et y répondent | à ne pas mettre |
 | `source` | ce que les agents lisent du propriétaire, là où ils envoient des fichiers | `read`, `send` : l'un ou les deux |
-| `account` | ce avec quoi les agents travaillent, comme une voix ou une transcription | aucune : ne pas l'écrire |
+| `account` | un service en ligne où le propriétaire se connecte, comme une voix ou une transcription | aucune : ne pas l'écrire |
+| `machine` | une partie de la machine, ce qui y tourne, comme une voix locale ou une transcription locale | aucune : ne pas l'écrire |
 
-<!-- example: examples/chart-module/connector/chart.json#/connects -->
-```json [tracker-link/chart.json : connects]
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.store/connects -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.store → connects]
 (drawn from the example)
 ```
 
-Un compte dit seulement son type : `"connects": { "kind": "account" }`.
+Un canal, un compte ou une partie de la machine dit seulement son type : `"connects": { "kind": "account" }`.
 
 ```sh [Terminal]
 alta lint tracker-link
 ```
 
-La première ligne commence par `ok`. Un type hors de la liste, un canal ou une source sans direction, une direction que son type n'a pas, ou toute direction sur un compte est refusé (<ErrorRef id="chart.connects" />).
+La première ligne commence par `ok`. Un type hors de la liste, une source sans direction, une direction écrite deux fois, ou toute direction sur un autre type est refusé (<ErrorRef id="chart.connects" />).
 
 </Step>
 
 <Step title="Le relier une fois" id="connect">
 
-La connexion elle-même, ce sont les parties, les connexions de compte et les preuves du chart. Le squelette livre une automatisation quotidienne, qui est une capacité à elle : enlever `values` et `automations` (le fichier de message sous `automations/` ne sert alors plus).
+La connexion elle-même est faite d'étapes, de connexions de compte et de preuves. Le squelette livre une automatisation quotidienne, qui est une capacité à elle : enlever `questions`, `automations` et le fichier `daily.md`.
 
-Puis ajouter `space` et `mcp`, et remplacer `parts` et `proofs`. Ici, la connexion est un serveur MCP en ligne partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime.
+La suite va dans l'extension du moteur, `ai.altasystem.engine` : ajouter `"requires": ["ai.altasystem.engine"]` à la racine du fichier, puis `space`, `plugins`, `parts` et `proofs` dans l'extension. Ici, la connexion est un [Agent Plugin](/fr/marketplace/install-a-plugin) avec un serveur MCP en ligne, partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime.
 
-<!-- example: examples/chart-module/connector/chart.json#/space -->
-```json [tracker-link/chart.json : space]
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.engine/space -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.engine → space]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-module/connector/chart.json#/mcp -->
-```json [tracker-link/chart.json : mcp]
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.engine/plugins -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.engine → plugins]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-module/connector/chart.json#/parts -->
-```json [tracker-link/chart.json : parts]
+Le plugin est un dossier du chart, `plugins/issue-tracker/`, avec deux fichiers :
+
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/mcp.json -->
+```json [tracker-link/plugins/issue-tracker/mcp.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-module/connector/chart.json#/proofs -->
-```json [tracker-link/chart.json : proofs]
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/plugin.json -->
+```json [tracker-link/plugins/issue-tracker/plugin.json]
 (drawn from the example)
 ```
 
-`"share": "space"` enregistre le serveur une fois par espace, et seul un chart de portée espace peut le dire (<ErrorRef id="chart.space-cross" />). `connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
+Un chart sans agent ni automatisation a une partie à lui : ici, celle qui branche le serveur.
+
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.engine/parts -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.engine → parts]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.engine/proofs -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.engine → proofs]
+(drawn from the example)
+```
+
+`"share": "space"` sur le plugin enregistre ses serveurs une fois par espace, et seul un chart de portée espace peut le dire (<ErrorRef id="chart.space-cross" />). `connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
 
 </Step>
 
 <Step title="Déclarer ce qui va sur le réseau" id="network">
 
-Un serveur en ligne est un usage du réseau au fonctionnement. Ajouter son service dans `external`, et changer `"locality"` de `"local"` à `"cloud"` :
+Un serveur en ligne est un usage du réseau au fonctionnement : Alta déclare d'office l'adresse du serveur, en mots généraux. Pour dire quel compte il demande et ce qui sort de la machine, ajouter son service dans `external` avec l'id `plugin-<serveur>`, qui prend la place de celui qui est généré :
 
-<!-- example: examples/chart-module/connector/chart.json#/external -->
-```json [tracker-link/chart.json : external]
+<!-- example: examples/chart-module/connector/chart.json#/extensions/ai.altasystem.engine/external -->
+```json [tracker-link/chart.json : extensions → ai.altasystem.engine → external]
 (drawn from the example)
 ```
 
@@ -94,7 +109,7 @@ Un serveur en ligne est un usage du réseau au fonctionnement. Ajouter son servi
 alta lint tracker-link
 ```
 
-La première ligne commence par `ok` et la dernière compte `0 errors`. Sans le service, lint répond <ErrorRef id="external.undeclared" /> ; si `local` reste en place, <ErrorRef id="chart.locality-floor" />.
+La première ligne commence par `ok` et la dernière compte `0 errors`. Le chart n'a pas à dire qu'il marche en ligne : c'est déduit du serveur.
 
 </Step>
 
@@ -110,14 +125,14 @@ Rien n'est installé. Le plan a une partie, `mcp-tracker`, qui lance `mcp.add` e
 
 <Step title="S'en servir depuis un autre chart" id="use">
 
-Un chart qui lit le suivi demande le chart de connexion dans `requires.charts`, et nomme le serveur partagé dans `space.uses` :
+Un chart qui lit le suivi demande le chart de connexion dans `requires.charts`, et nomme le serveur partagé dans `space.uses`, tous deux dans l'extension du moteur :
 
-```json [chart.json du chart qui s'en sert]
+```json [chart.json du chart qui s'en sert : extensions → ai.altasystem.engine]
 "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }, { "id": "tracker-link", "version": ">=0.1.0" }] },
 "space": { "uses": ["mcp:tracker"] }
 ```
 
-Ses agents peuvent alors permettre `mcp.tracker.<outil>`. Sans `space.uses`, lint avertit que le propriétaire devrait enregistrer le serveur à la main (<ErrorRef id="chart.mcp-tool" />).
+Ses agents peuvent alors avoir `mcp.tracker.<outil>` dans leurs `tools`. Sans `space.uses`, lint avertit que le propriétaire devrait enregistrer le serveur à la main (<ErrorRef id="chart.mcp-tool" />).
 
 La ligne du catalogue de ce chart liste le chart de connexion dans `uses`, avec `connected` quand il est installé sur la machine : un store le montre sur la ligne « Utilise » de la carte.
 

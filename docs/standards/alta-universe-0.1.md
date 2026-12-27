@@ -20,4 +20,4 @@ The neutral index is written at build: `npm run build` → `dist/neutral-words.j
 (`{ schema: "alta.neutral-words/0.1", layers, words[] }`, by `scripts/neutral-words.mjs`, same tokenizer as
 `words()` in the pack module; tested equal).
 
-`universeFromPack(p, makeRenderer)` makes a playable `Universe` from a valid pack (the parametric renderer is lot W).
+`universeFromPack(p, makeRenderer)` makes a playable `Universe` from a valid pack (`makeRenderer` gives the renderer of its `art`).

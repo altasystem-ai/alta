@@ -25,12 +25,12 @@ export function alta(args, cwd) {
  * Starts `alta world dev <pack>` in `cwd` on `port` and resolves once it prints the address to open (`Open: http://…`).
  * Returns that address and a `stop()` that ends the server (Ctrl+C in the quickstart).
  */
-export function startDev(pack, cwd, port, timeoutMs = 240_000) {
+export function startDev(pack, cwd, port) {
   const child = spawn(process.execPath, [ALTA, "world", "dev", pack, "--port", String(port)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } });
   let log = "";
   const stop = () => new Promise(r => { if (child.exitCode !== null) return r(); child.once("exit", () => r()); child.kill("SIGINT"); });
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { stop(); reject(new Error(`alta world dev printed no address in time:\n${log}`)); }, timeoutMs);
+    const timer = setTimeout(() => { stop(); reject(new Error(`alta world dev printed no address in time:\n${log}`)); }, 240_000);
     const read = c => {
       log += String(c);
       const m = log.match(/Open: (http:\/\/\S+)/);

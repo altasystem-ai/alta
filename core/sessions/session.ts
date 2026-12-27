@@ -39,14 +39,18 @@ export interface PlanEntry { title: string; status: (typeof PLAN_STATUSES)[numbe
 
 export const ASK_KINDS = ["allow", "allow-always", "reject", "reject-always"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
-/** What the agent asks the owner before it acts (ACP `session/request_permission`). */
+/** What the agent asks the owner before it acts (ACP `session/request_permission`); `title`: the whole of it, plain text of one or more lines. */
 export interface Ask { id: string; title: string; step?: string; options: { id: string; label: string; kind: AskKind }[] }
 
 /** The modes of a session (ACP session modes). */
 export interface Modes { current: string; available: { id: string; title: string }[] }
 
 /** A session as an adapter's `session.list` names it (alta-runtime §3.5). */
-export interface RuntimeSession { id: string; agent?: string; title?: string; at?: string; cwd?: string }
+export interface RuntimeSession {
+  id: string; agent?: string; title?: string; at?: string; cwd?: string;
+  /** Opened by `send` with a `session` (a flow's step, a turn of a thread): the agents' work, no conversation with the owner. */
+  work?: true;
+}
 
 // ---------------------------------------------------------------- limits
 
@@ -56,6 +60,8 @@ export const MAX_SESSION_TEXT = 16000;
 export const MAX_ITEMS = 2000;
 export const MAX_ITEM_TEXT = 200_000;
 export const MAX_TITLE = 200;
+/** The most characters of what an ask says: a yes is given to all of it, so it is never cut without a sign. */
+export const MAX_ASK_TEXT = 20_000;
 export const MAX_PLAN = 100;
 export const MAX_OPTIONS = 8;
 export const MAX_PATHS = 20;
@@ -70,6 +76,8 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const str = (x: unknown): string => (typeof x === "string" ? x : "");
 /** One line: control characters and line breaks become spaces, cut at `max`. */
 export const oneLine = (x: unknown, max = MAX_TITLE): string => str(x).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+/** One line of at most MAX_TITLE characters, which ends with "…" when some of it is left out. */
+const cutLine = (x: unknown): string => { const line = oneLine(x, MAX_TITLE + 1); return line.length > MAX_TITLE ? `${line.slice(0, MAX_TITLE - 1)}…` : line; };
 
 // ---------------------------------------------------------------- the context of a session's first turn (RFC 0042 §3)
 
@@ -82,11 +90,18 @@ export const CONTEXT_CLOSE = "</session-context>";
  * frame's own closing word is taken out of the context, so that the frame ends where the server ended it.
  */
 export const framedContext = (context: string): string => `${CONTEXT_OPEN}\n${context.split(CONTEXT_CLOSE).join("")}\n${CONTEXT_CLOSE}`;
-/** An owner's text as the runtime replays it, without the framed context that came before it. */
+/**
+ * An owner's text as the runtime replays it, without the framed contexts. One can also stand inside it: a runtime gives
+ * two texts with no answer between them (a turn that failed, then the next) as one.
+ */
 export function withoutContext(text: string): string {
-  if (!text.startsWith(CONTEXT_OPEN)) return text;
-  const end = text.indexOf(CONTEXT_CLOSE);
-  return end < 0 ? text : text.slice(end + CONTEXT_CLOSE.length).replace(/^\s+/, "");
+  let out = text;
+  for (let from = out.indexOf(CONTEXT_OPEN); from >= 0; from = out.indexOf(CONTEXT_OPEN)) {
+    const end = out.indexOf(CONTEXT_CLOSE, from);
+    if (end < 0) break;
+    out = out.slice(0, from) + out.slice(end + CONTEXT_CLOSE.length).replace(/^\s+/, "");
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the id of a session in a route
@@ -114,7 +129,8 @@ export function runtimeSessionOf(id: unknown): string | null {
 }
 
 /** The title of a session that has none of the runtime's: the first words of the owner's first text. */
-export function titleOfText(text: unknown, max = 60): string {
+export function titleOfText(text: unknown): string {
+  const max = 60;
   const line = oneLine(text, 400);
   if (line.length <= max) return line;
   const cut = line.slice(0, max + 1);
@@ -240,10 +256,10 @@ function step(s: Shown, u: Record<string, unknown>, o: ReduceOptions): Change[] 
   const out = closeOpen(s);
   let item = s.items.find(i => i.id === id);
   if (!item) {
-    item = { kind: "step", id, at: o.at, title: oneLine(u.title) || oneLine(u.name) || "…", status: STATUS_OF[str(u.status)] ?? "pending" };
+    item = { kind: "step", id, at: o.at, title: cutLine(u.title) || cutLine(u.name) || "…", status: STATUS_OF[str(u.status)] ?? "pending" };
     push(s, item);
   } else if (item.kind === "step") {
-    if (oneLine(u.title)) item.title = oneLine(u.title);
+    if (cutLine(u.title)) item.title = cutLine(u.title);
     if (STATUS_OF[str(u.status)]) item.status = STATUS_OF[str(u.status)];
   }
   if (item.kind !== "step") return out;
@@ -305,6 +321,20 @@ export function endTurn(s: Shown, ok: boolean): Change[] {
   return out;
 }
 
+/**
+ * What an ask says, as plain text: the whole title of the tool call, its lines kept, then the command it runs
+ * (`rawInput.command`) when the title does not hold all of it: a runtime may shorten its titles. A character that would
+ * change the order the text is read in is written as its code; a text too long ends with "[…]".
+ */
+function askText(call: Record<string, unknown>): string {
+  const plain = (x: string) => x.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029]+/g, " ")
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`).trim();
+  const raw = isObj(call.rawInput) ? call.rawInput.command : undefined;
+  const title = plain(str(call.title)), command = plain(Array.isArray(raw) ? raw.filter(x => typeof x === "string").join(" ") : str(raw));
+  const text = title.includes(command) ? title : [title, command].filter(Boolean).join("\n");
+  return text.length > MAX_ASK_TEXT ? `${text.slice(0, MAX_ASK_TEXT)} […]` : text;
+}
+
 /** The ask of an ACP permission request (`{ toolCall, options }`), or null when it offers nothing to choose. */
 export function askOf(id: string, request: unknown): Ask | null {
   if (!isObj(request) || !Array.isArray(request.options)) return null;
@@ -312,7 +342,7 @@ export function askOf(id: string, request: unknown): Ask | null {
     .slice(0, MAX_OPTIONS).map(o => ({ id: o.optionId as string, label: oneLine(o.name, 80) || (o.optionId as string), kind: ASK_OF[str(o.kind)] }));
   if (!options.length) return null;
   const call = isObj(request.toolCall) ? request.toolCall : {};
-  return { id, title: oneLine(call.title), ...(typeof call.toolCallId === "string" && call.toolCallId ? { step: stepId(call.toolCallId) } : {}), options };
+  return { id, title: askText(call), ...(typeof call.toolCallId === "string" && call.toolCallId ? { step: stepId(call.toolCallId) } : {}), options };
 }
 
 // ---------------------------------------------------------------- the demo's file

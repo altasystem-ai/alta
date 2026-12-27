@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta publish: dry run: checks the folder is committed and pushed, prints the source block; sends nothing."
+description: "alta publish: dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing."
 ---
 
 
 # `alta publish`
 
-Dry run: checks the folder is committed and pushed, prints the source block; sends nothing.
+Dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -68,16 +68,15 @@ alta publish <dir> [--json]
 <ToolTabs>
 <template #cli>
 
-<p class="alta-api-caption">Print the source block of a pushed folder</p>
+<p class="alta-api-caption">What a folder still needs before it can be published</p>
 
 ```sh [Terminal]
-alta publish my-pack
+alta publish my-agent
 ```
 
 ```text [Sortie · exit 1]
 not ready (dry run: nothing sent)
-  problem: the content does not pass `alta lint`
-  problem: my-pack is not in a git repository
+  problem: my-agent is not in a git repository
   1. Nothing was sent. Fix the problems above, then run `alta publish` again.
 ```
 

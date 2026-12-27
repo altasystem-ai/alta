@@ -1,12 +1,17 @@
 {
-  "locality": "cloud",
-  "needs": {
-    "mind": {},
-    "browser": {
-      "sites": [
-        "mail.google.com",
-        "my.remarkable.com"
-      ]
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "needs": {
+        "browser": {
+          "sites": [
+            "mail.google.com",
+            "my.remarkable.com"
+          ]
+        }
+      }
     }
   }
 }

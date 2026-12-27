@@ -7,7 +7,7 @@
 //   journeyChainSteps(view, beat, lang)   → the steps of one beat for <alta-step-chain>.show()
 //   proveFromGame(client, target)         → "pass" | "fail" | "unverifiable", from GET /api/game?fresh=1
 //   journeyClient(client)                 → the client with `prove` and the answers a run keeps (`saves`)
-//   saveAnswers(client, answers)          → the answers written into the save (POST /api/save)
+//   saveAnswers(client, answers)          → the answers written into the save (POST /api/save/changes)
 //   createJourneyStore({ client, onboarding }) → a store that loads, recomputes and keeps answers
 //
 // A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, `locked` (its quest is
@@ -25,7 +25,7 @@
 // it or connects another one, in a beat that still has something to do. A beat found finished asks nothing.
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { installQuestChart } from "../../../../core/quests/from-chart";
-import { checkFix } from "../../../../core/steps/checks";
+import { checkFix, checkKey, type Check } from "../../../../core/steps/checks";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";
@@ -157,6 +157,24 @@ export interface JourneyOptions {
    * from a guide or a chart: a chart from elsewhere always shows what it asks for.
    */
   shipped?: readonly string[];
+  /**
+   * The person answers the questions and has not confirmed yet: what is answered is kept, no chart is installed
+   * (`chartConsent` with `adding`). Read at each answer; absent, the shipped charts are agreed to at the first one.
+   */
+  adding?(): boolean;
+}
+
+/**
+ * The shipped charts of a guide the owner has not agreed to: no release of theirs on the machine, whatever was answered
+ * while adding them. Read on the consent step of each beat as served.
+ */
+export function notAgreed(onboarding: unknown, game: GameAnswer | undefined, shipped: readonly string[] | undefined): string[] {
+  const quests = game ? upgradeGame(game.game).branches.flatMap(b => b.quests) : [];
+  return ((onboarding as Onboarding | null)?.beats ?? []).flatMap(b => {
+    const consent = quests.find(q => q.uid === (b as Beat).quest)?.steps.find(s => shippedConsent(s, shipped));
+    const chart = consent && shippedConsent(consent, shipped), check = consent?.check as (Check & { adding?: boolean }) | undefined;
+    return chart && check && (check.adding || game!.checks?.[checkKey(check)]?.status !== "pass") ? [chart] : [];
+  });
 }
 
 /** The chart whose consent this step is, when the interface ships it (`shipped`): a step this guide does not show. */
@@ -285,6 +303,15 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
 }
 
 /**
+ * The accounts a guide's quests already use (`beat/step`): those connected now, in the steps the answers ask for. Read
+ * before a setting of a chart already added changes, so that only an account the change brings is asked about.
+ */
+export async function accountsKept(client: Pick<AltaClient, "game" | "save">, onboarding: unknown, install: string[]): Promise<string[]> {
+  const [game, save] = await Promise.all([client.game(false, install), client.save()]);
+  return journey(onboarding as Onboarding, game as GameAnswer, save as SaveAnswer).steps.filter(s => s.state === "done" && heldAccount(s.def)).map(s => `${s.beat}/${s.step}`);
+}
+
+/**
  * The steps of one beat as <alta-step-chain> draws them (`show(quest, steps)`): the skipped ones left out, the answer
  * given as the folded step's value (a choice's label in `lang`).
  */
@@ -294,13 +321,13 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
     const choice = s.answer ? (d.choices as { id: string; label: Text }[] | undefined)?.find(c => c.id === s.answer) : undefined;
     const value = choice ? textOf(choice.label, lang) : s.answer;
     // A chart's step (RFC 0003 §7): its answer goes to the release, proven by its check; done, it may change.
-    const release = releaseOf(d);
+    const release = releaseOf(d), account = heldAccount(d);
     return {
       id: s.step, title: s.title, kind: s.kind, proof: !release && (s.kind === "value" || d.check?.type === "seen") ? "word" : "machine",
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
-      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}),
+      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}), ...(account ? { account } : {}),
       ...(release ? { release, ...(changeable(release, d.choices) ? { change: true } : {}), ...(s.answer ? { answer: s.answer } : {}) } : {}),
     };
   });
@@ -314,7 +341,7 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
 async function stepViewOf(client: AltaClient, target: Target) {
   if (!("quest" in target)) return undefined;
   const chart = installQuestChart(target.quest);
-  const [game, save] = await Promise.all([client.game(true, chart ? [chart] : []) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
+  const [game, save] = await Promise.all([client.game(true, chart ? [chart] : [], [target.quest]) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
   return evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
 }
 /** The step's check as the server read it, with what to do when it does not pass (core/steps/checks.ts checkFix). */
@@ -333,14 +360,10 @@ export async function proveFromGame(client: AltaClient, target: Target): Promise
   return sv.check?.status === "unverifiable" ? "unverifiable" : "fail";
 }
 
-/** Writes answers into the save (`answers.…` keys only, as the server keeps them): read, merged, written back. */
-export async function saveAnswers(client: AltaClient, answers: Record<string, string>, seen: string[] = []): Promise<SaveAnswer> {
-  const save = ((await client.save()) ?? {}) as SaveAnswer;
+/** Writes answers into the save (`answers.…` keys only, as the server keeps them), and nothing else of it. */
+export async function saveAnswers(client: AltaClient, answers: Record<string, string>, seen: string[] = []): Promise<void> {
   const keep = Object.fromEntries(Object.entries(answers).filter(([k]) => k.startsWith("answers.")));
-  const next: SaveAnswer = { ...save, answers: { ...(save.answers ?? {}), ...keep } };
-  if (seen.length) next.seen = { ...(save.seen ?? {}), ...Object.fromEntries(seen.map(k => [k, true as const])) };
-  await client.storeSave(next);
-  return next;
+  await client.changeSave({ answers: keep, ...(seen.length ? { seen: Object.fromEntries(seen.map(k => [k, true as const])) } : {}) });
 }
 
 const WRAPPED = Symbol.for("alta.journeyClient");
@@ -353,7 +376,7 @@ const WRAPPED = Symbol.for("alta.journeyClient");
  * interface ships is written right before the first step of it the person agrees to or answers (or whose plan needs it), since its
  * consent step is not shown.
  */
-export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped"> = {}): AltaClient {
+export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped" | "adding"> = {}): AltaClient {
   if ((base as unknown as Record<symbol, unknown>)[WRAPPED]) return base;
   const saves = new Map<string, Record<string, string>>();
   const planTarget = new Map<string, Target>();
@@ -362,15 +385,19 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
   const key = (t: Target) => ("quest" in t ? `${t.quest}/${t.step}` : "");
   const seen = (id: string, r: RunView) => { const k = runTarget.get(id); if (k) lastRun.set(k, r); return r; };
   const said = new Set<string>();
+  const onceOf = (chart: string) => (o.adding?.() ? `adding ${chart}` : chart);
+  /** Whether a shipped chart has no release yet. */
+  const due = (chart: string | undefined): chart is string => !!chart && !said.has(chart) && !said.has(onceOf(chart)) && !!o.shipped?.includes(chart);
   /** The release of a shipped chart, written once (the server leaves one that exists as it is). */
   const release = async (chart: string | undefined) => {
-    if (!chart || said.has(chart) || !o.shipped?.includes(chart)) return;
-    await base.chartConsent(chart);
-    said.add(chart);
+    if (!due(chart)) return;
+    const once = onceOf(chart), adding = !!o.adding?.();
+    await base.chartConsent(chart, adding ? { adding } : undefined);
+    said.add(once);
   };
   /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
   const chartOf = async (uid: string) => {
-    const own = installQuestChart(uid), g = (await base.game(false, own ? [own] : [])) as GameAnswer & { charts?: Record<string, unknown> };
+    const own = installQuestChart(uid), g = (await base.game(false, own ? [own] : [], [uid])) as GameAnswer & { charts?: Record<string, unknown> };
     const chart = own ?? upgradeGame(g.game).branches.flatMap(b => b.quests).find(q => q.uid === uid)?.from?.chart;
     if (chart && g.charts?.[chart]) said.add(chart);
     return chart;
@@ -385,7 +412,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       const chart = o.shipped?.length && "quest" in t ? await chartOf(t.quest) : undefined;
       // A plan made from the chart's release (the MCP servers it gives) is blocked until there is one: installing the
       // interface is the agreement to a chart it ships, so the release is written and the plan asked again.
-      if (p.card?.blocked && chart && !said.has(chart) && o.shipped!.includes(chart)) { await release(chart); p = await base.plan(t); }
+      if (p.card?.blocked && due(chart)) { await release(chart); p = await base.plan(t); }
       if (p.saves) saves.set(p.planId, p.saves);
       planTarget.set(p.planId, t);
       if (chart) planChart.set(p.planId, chart);
@@ -396,7 +423,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       // Only when there is a release to write: a key typed in the page is taken from its field in this same tick, and
       // the field is gone once the page draws the run.
       const chart = planChart.get(planId);
-      if (chart && !said.has(chart) && o.shipped?.includes(chart)) await release(chart);
+      if (due(chart)) await release(chart);
       const r = await base.agree(planId, how);
       if (t && "quest" in t) { runTarget.set(r.id, key(t)); lastRun.set(key(t), r); }
       const kept = Object.entries(saves.get(planId) ?? {});
@@ -411,7 +438,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       const r = lastRun.get(key(t));
       if (r?.state === "ok" && r.result?.ok !== false && r.result?.pass !== false) {
         const chart = installQuestChart(t.quest);
-        const game = (await base.game(false, chart ? [chart] : [])) as GameAnswer;
+        const game = (await base.game(false, chart ? [chart] : [], [t.quest])) as GameAnswer;
         const step = upgradeGame(game.game).branches.flatMap(b => b.quests).find(q => q.uid === t.quest)?.steps.find(s => s.id === t.step);
         const k = step?.check?.type === "seen" ? String(step.check.key) : "";
         if (k && !isSceneKey(k)) await saveAnswers(base, {}, [k]).catch(() => undefined);
@@ -430,6 +457,12 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
 export function guideInstalls(onboarding: unknown): string[] {
   const beats = (onboarding as { beats?: { quest?: unknown }[] } | null)?.beats ?? [];
   return [...new Set(beats.map(b => installQuestChart(b.quest)).filter((x): x is string => !!x))];
+}
+
+/** The quests the beats of the guide play: the server waits for their checks alone and reads the others behind. */
+export function guideQuests(onboarding: unknown): string[] {
+  const beats = (onboarding as { beats?: { quest?: unknown }[] } | null)?.beats ?? [];
+  return [...new Set(beats.map(b => b.quest).filter((x): x is string => typeof x === "string"))];
 }
 
 export const JOURNEY_STATES = ["loading", "ready", "complete", "error"] as const;
@@ -478,9 +511,9 @@ const settle = (s: JourneyS): JourneyS => {
   return patch(s, { view, already, confirm, state: view.complete ? "complete" : "ready", error: undefined });
 };
 
-export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[]; confirm?: boolean }> = {
+export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[]; confirm?: boolean; kept?: readonly string[] }> = {
   states: JOURNEY_STATES,
-  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}), ...(i.confirm ? { confirm: { said: [], over: [] } } : {}) }),
+  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}), ...(i.confirm ? { confirm: { said: [...(i.kept ?? [])], over: [] } } : {}) }),
   reduce(s, e) {
     switch (e.type) {
       case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
@@ -516,8 +549,12 @@ export interface JourneyStoreOptions {
   auto?: boolean;
   /** The charts the interface itself ships (JourneyOptions): their consent step is not shown. */
   shipped?: readonly string[];
+  /** The person has not confirmed yet (JourneyOptions `adding`). */
+  adding?(): boolean;
   /** An account found connected is shown and waits for the person's word, never taken silently (JourneyOptions `confirm`). */
   confirm?: boolean;
+  /** The steps (`beat/step`) whose account the person already gave their word on, before this journey (`accountsKept`). */
+  kept?: readonly string[];
 }
 
 /**
@@ -530,20 +567,31 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const sent = new Set<string>();
   // The reads again while the server checks behind: a few, spaced out, one at a time.
   let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
-  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}) }, (fx, ctx) => {
+  // One answer written after the other, in the order given.
+  let writing: Promise<unknown> = Promise.resolve();
+  // The reads in the order they began: one that lands after a newer one, or that began before the last answer was
+  // given, does not hold that answer. It is not shown; what it was for is read again.
+  let reads = 0, landed = 0;
+  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}), ...(o.kept ? { kept: o.kept } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
-      Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
-        .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+      const n = ++reads;
+      Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding), guideQuests(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
+        .then(([game, save]) => {
+          if (n < landed) { ctx.send({ type: "refresh" }); return; }
+          landed = n;
+          ctx.send({ type: "loaded", game, save: save ?? {} });
+        }, fail);
     } else if (fx.type === "later") {
       if (waiting !== undefined || again >= 20) return;
       waiting = setTimeout(() => { waiting = undefined; again++; if (!ctx.stopped) ctx.send({ type: "refresh" }); }, Math.min(1000 + again * 500, 5000));
       ctx.onStop(() => clearTimeout(waiting));
     } else if (fx.type === "agree") {
-      const todo = fx.charts.filter(c => !sent.has(c));
-      for (const c of todo) sent.add(c);
+      const adding = !!o.adding?.(), once = (c: string) => (adding ? `adding ${c}` : c);
+      const todo = fx.charts.filter(c => !sent.has(once(c)));
+      for (const c of todo) sent.add(once(c));
       if (!todo.length) return;
-      Promise.allSettled(todo.map(c => o.client.chartConsent(c)))
+      Promise.allSettled(todo.map(c => o.client.chartConsent(c, adding ? { adding } : undefined)))
         .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else if (fx.type === "bind") {
       const todo = fx.binds.filter(b => !sent.has(`${b.chart}/${b.need}`));
@@ -552,7 +600,10 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
       Promise.allSettled(todo.map(b => o.client.chartAnswer({ id: b.chart, need: b.need, provider: b.provider })))
         .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else {
-      saveAnswers(o.client, { [fx.key]: fx.value }).then(() => ctx.send({ type: "refresh" }), fail);
+      landed = ++reads;
+      const wrote = writing.then(() => saveAnswers(o.client, { [fx.key]: fx.value }));
+      writing = wrote.catch(() => undefined);
+      wrote.then(() => ctx.send({ type: "refresh" }), fail);
     }
   });
   if (o.auto !== false) store.send({ type: "refresh" });

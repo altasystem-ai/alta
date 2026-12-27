@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/bindings.ts"><code>core/charts/bindings.ts</code></a> · <code>npm run docs:gen</code></p>
 
-A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never learns which provider it is. Pure: no disk, no network.
+A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): what the install plan, the guard loop and the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never learns which provider it is. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -45,8 +45,8 @@ resolved by `expandChart`), so a new provider makes it a step to do again. "Conn
 subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
 `primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
 and its proof; another chart's lets the runtime think with the provider, its default unchanged. A system chart's
-channel need bound to a channel whose person is paired (RFC 0041) gives the runtime's default destination: after the
-pairing, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
+channel need bound to a channel whose owner is known (RFC 0041) gives the runtime's default destination: after its
+last sign-in, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
 
 ```ts
 function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined
@@ -109,6 +109,16 @@ keeps those that apply (none: undefined; one: that check).
 function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined
 ```
 
+### `withHeldChannels` <Badge type="info" text="function" />
+
+The system chart with the channels the machine holds and no chart is bound to (RFC 0076): a WhatsApp linked for the
+main agent alone answers people as any other, so its proof is read and it is started again when it gave up. Its proof
+is the sign-in's own (somebody may still have to pair: no breakdown), its repair the one that needs nobody.
+
+```ts
+function withHeldChannels(c: Chart, held: readonly string[]): Chart
+```
+
 ### `expandChart` <Badge type="info" text="function" />
 
 The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
@@ -133,4 +143,14 @@ Bindings as kept in a release record (need id → provider), and back.
 
 ```ts
 const bindingIds = (b: Record<string, Binding>): Record<string, string> => …
+```
+
+### `recordedIds` <Badge type="info" text="const" />
+
+What a release record keeps of its needs (alta-chart-extensions-0.2 §4): the provider of each bound need, and `none` for an
+optional need the owner left unticked (rule 0), so that the steps, an upgrade and the guard leave it out too. A need
+left out because nothing is connected keeps nothing: it is decided again when something is.
+
+```ts
+const recordedIds = (b: Record<string, Binding>): Record<string, string> => …
 ```

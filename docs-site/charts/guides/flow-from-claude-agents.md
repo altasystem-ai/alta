@@ -64,34 +64,37 @@ Move the body of each subagent's file into `agents/<id>/SOUL.md`: who the agent 
 - End the answer with the line of JSON the message asks for, and nothing after it.
 ```
 
-Declare it in `chart.json`, with the tools it may use, and create it with a part:
+Declare it in `chart.json`, with the files of its instructions and the tools it may use. The engine works out the step that creates it, `agent-translator-a`:
 
 ```json [chart.json]
-"needs": { "mind": { "features": ["tools"] } },
-"agents": [
-  { "id": "translator-a", "name": { "en": "Translator A", "fr": "Traducteur A" },
-    "summary": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
-    "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-    "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "web.browse"] } } }
-],
-"parts": [
-  { "id": "translator-a", "do": "agent.create", "args": { "agent": "translator-a" }, "requires": ["need:mind"],
-    "undo": "archive", "proof": [{ "type": "agent", "id": "translator-a" }] }
-]
+"needs": { "model": { "features": ["tools"] } },
+"agents": {
+  "translator-a": {
+    "displayName": { "en": "Translator A", "fr": "Traducteur A" },
+    "description": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
+    "instructions": ["agents/translator-a/SOUL.md", "agents/translator-a/AGENTS.md"],
+    "tools": ["fs.write"]
+  }
+}
 ```
 
 An agent's id is its name on the whole machine, next to the agents of the other charts: pick ids of your own (`translator-a`, not `reviewer`).
 
-`need:mind` is the AI the owner chose in the Setup (Claude with its sign-in, ChatGPT, or a local model). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent on `need:mind` thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
+`needs.model` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **Settings > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, which every agent has unless it is denied, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
 
-To put agents on different models, give each one a need of its own pinned to a model, and name it on the agent:
+To put agents on different models, give each one a need of its own with a `strength` (`light`, `mid`, `strong` or `strongest`), and name it on the agent:
 
 ```json [chart.json]
-"needs": { "mind-fast": { "model": "anthropic/claude-haiku-4-5" }, "mind-deep": { "model": "anthropic/claude-sonnet-4-6" } },
-"agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
+"needs": { "model-fast": { "strength": "light" }, "model-deep": { "strength": "strong" } },
+"agents": {
+  "translator-a": { "model": "model-deep", … },
+  "translator-c": { "model": "model-fast", … }
+}
 ```
 
-A model no runtime offers (DeepL, Gemini, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
+Each agent then gets the model of that strength from the AI the owner chose: the chart runs with Claude, ChatGPT or Gemini, unchanged. See [Needs](/charts/concepts/needs).
+
+A service that is not a model of the machine (DeepL, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
 
 ## 3. Turn the script into steps
 
@@ -136,6 +139,8 @@ Read the script that chains the calls, and write one step per call. Three kinds 
   "outputs": ["avatar-video"]
 }
 ```
+
+`translate-b` and `translate-c` are left out of this excerpt: each is `translate-a` with its own `id`, `agent` and `writes` (`draft-b`, `draft-c`). `alta lint` refuses `pick` until they are there.
 
 - **A step done by an agent** (`"by": "agent"`). The engine sends the agent the brief, then the list of what to read and the folders to write in, as absolute paths. The agent must leave a file in each folder of `writes`, and end its answer with one line of JSON: `{"note": "…"}`, or `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` when the step has a `verdict`.
   A brief says what to do and names the files: what the step reads is a folder per name, and the next step must know which file to open.
@@ -200,18 +205,29 @@ The service is declared twice: in `services` of `flow.json` (what the step may c
 
 ## 5. Ship the flow in the chart
 
-```json [chart.json]
+```json [chart.json: extensions → ai.altasystem.engine]
 "requires": { "charts": [ { "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": ">=0.4.0" } ] },
 "flows": ["flows/course-localization"],
 "parts": [
-  … the agent.create parts …,
-  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" },
-    "requires": ["translator-a", "translator-b", "translator-c", "editor"],
+  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" }, "last": true,
+    "requires": ["agent-translator-a", "agent-translator-b", "agent-translator-c", "agent-editor"],
     "undo": "auto", "proof": [{ "type": "flow", "id": "course-localization" }] }
 ]
 ```
 
-The part `flow.add` comes after the parts that create the agents the flow uses. More in [Ship flows and triggers](/charts/guides/ship-flows).
+All of this goes in the engine's extension, with `"requires": ["ai.altasystem.engine"]` at the root of `chart.json`. `"last": true` puts the part after the steps that create the agents.
+
+Each secret of the flow also needs a sign-in, `flow.secret`, so that the owner gives the key when the chart is installed. Without it, `alta lint` answers <ErrorRef id="chart.flow-secret" />. The service in `external.services` names it with `"signin": "heygen"`.
+
+```json [chart.json: extensions → ai.altasystem.engine]
+"signins": {
+  "heygen": { "use": "flow.secret", "args": { "name": "HEYGEN_API_KEY", "label": "HeyGen" },
+    "proof": { "type": "flow-secret", "name": "HEYGEN_API_KEY" },
+    "why": { "en": "A HeyGen API key, paid by use: the avatar and its voice are generated there.", "fr": "Une clé d'API HeyGen, payée à l'usage : l'avatar et sa voix y sont générés." } }
+}
+```
+
+More in [Ship flows and triggers](/charts/guides/ship-flows).
 
 ## 6. Check and install
 
@@ -222,7 +238,7 @@ alta install ./course-localization-crew --yes
 alta status course-localization-crew
 ```
 
-`alta lint` reads the chart and its flow: every step names an agent of the chart, a brief or a script that exists, and what it reads is written by a step or given as an input. `alta install` creates the agents and adds the flow to the machine with its scripts, as the plan shows them.
+`alta lint` reads the chart and its flow: every step names an agent of the chart, a brief or a script that exists, and what it reads is written by a step or given as an input. `alta install` creates the agents and adds the flow to the machine with its scripts, as the plan shows them. It does not take the key: it stops at the sign-in `heygen` when the key is not on the machine yet. Give the key in the app, then run `alta upgrade course-localization-crew --yes`.
 
 ## 7. Start a run and follow it
 
@@ -233,7 +249,7 @@ alta flow start course-localization languages=en,nl-be script=./lesson-1.md --ti
 alta flow status <run> --watch
 ```
 
-`alta flow start` prints the id of the run. A file input takes a path; a choices input takes `a,b`. The run goes on Inngest: each step is tried, kept and shown in Inngest's own interface, whose address `alta flow status` prints. In the Alta OS app, the **Flows** page shows the same flow, its runs, the graph of its steps and what waits for a person.
+`alta flow start` prints the id of the run. A file input takes a path; a choices input takes `a,b`. The example of the repository also requires `video=` and `scorm=`: `alta flow show` lists the inputs. The run goes on Inngest: each step is tried, kept and shown in Inngest's own interface, whose address `alta flow status` prints. In the Alta OS app, the **Flows** page shows the same flow, its runs, the graph of its steps and what waits for a person.
 
 When a step waits for a person, `alta flow status` says which, and the command that answers it:
 
@@ -289,7 +305,7 @@ What Claude Code gets:
 
 - **One call per step.** Each agent step is one `claude -p` in the run's folder, with only the step's tools and none of the machine's Claude Code settings, MCP servers or hooks. Its file tools stay in the run's folder.
 - **The agent of the chart.** Its `SOUL.md` and `AGENTS.md` come first in the message. Its tools are the step's `tools` (files, shell and web): a tool of an MCP server is not given to Claude Code, and `check` refuses such a step.
-- **Its model.** The one its need pins, an `anthropic/` model. `check` refuses an agent pinned to another provider: Claude Code runs Claude models only.
+- **Its model.** The one its need pins, an `anthropic/` model. `check` refuses an agent pinned to another provider: Claude Code runs Claude models only. A need with only a `tier` pins nothing: the agent then runs on Claude Code's own default model.
 - **A small environment.** Only what reaches its model: `ANTHROPIC_*`, the `CLAUDE_*` of its sign-in, provider and limits, the proxy, and more with `ALTA_FLOW_AGENT_ENV=NAME,…`. A key of a service or a token of the machine never reaches an agent.
 - **A limit.** The agent steps of the example name the service `claude`, whose `limit.atOnce` of 4 keeps at most four `claude -p` running at once over every run, so ten languages never start thirty agents together.
 
@@ -319,7 +335,7 @@ alta lint course-localization-crew
 alta upgrade ./course-localization-crew --yes
 ```
 
-The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. A part the new version no longer has is listed, not undone: `alta uninstall` then `alta install` removes it. A run that already started keeps the flow it started with; the next run takes the new one.
+The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. What a part the new version no longer has had made is taken away by the upgrade, with a step of its own; a part that cannot be undone stays, and the plan says so. A run that already started keeps the flow it started with; the next run takes the new one.
 
 Without Alta OS, the engine's own command does the same, from the clone, in this order (the served flow never stops):
 

@@ -18,13 +18,13 @@ import { calls, sandboxEnv } from "./helpers/server";
 
 // In-process modules read their environment when loaded: the sandbox comes first.
 const home = mkdtempSync(join(tmpdir(), "world-alta-"));
-Object.assign(process.env, sandboxEnv(home));
+Object.assign(process.env, sandboxEnv(home), { ALTA_BUSY_POLL_MS: "50", ALTA_BUSY_WAIT_MS: "8000" });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
-const { HELLO_NOTICE } = await import("../server/exec/setup-alta.mjs" as any);
+const { view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
 const tablet = (await import("../server/exec/tablet-pair.mjs" as any)).default;
 const { cleanLine } = await import("../server/exec/proc.mjs" as any);
@@ -32,7 +32,8 @@ const baseBrew = (await import("../server/exec/setup-brew.mjs" as any)).default;
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "keychain", "audio", "sudo"] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false };
-const engine = createEngine({ caps, host: mac });
+const journal = join(home, "runs.jsonl");
+const engine = createEngine({ caps, host: mac, journal });
 const play = async (id: string, args: Record<string, unknown>) => {
   const p = await engine.plan(id, args);
   const r = await engine.run(p.planId, { agree: true, wait: true });
@@ -57,16 +58,18 @@ describe("the whole install, part by part, from a virgin machine", () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
     // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
     expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
-    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
+    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw", fr: "OpenClaw" });
     expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);
-    expect(p.card.steps.find((s: any) => s.where.startsWith("H3"))).toMatchObject({ kind: "DIFF" });
+    expect(p.card.steps.find((s: any) => s.where.startsWith("R6"))).toMatchObject({ kind: "DIFF" });
+    // The packages, the apps and the OpenClaw app wait for the first agent: they are the part tools.
+    expect(p.card.steps.some((s: any) => /^(H[34]|R5)/.test(s.where))).toBe(false);
     expect(p.card.body.fr).toMatch(/chose\(s\) à faire/);
     // the executor itself, to see its progress
     const r = await setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log: (l: string) => lines.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]) });
     expect(r).toMatchObject({ ok: true, status: "ok", part: "machine" });
-    expect(lines.some(l => /^OK\s+H3/.test(l))).toBe(true);
+    expect(lines.some(l => /^OK\s+R6/.test(l))).toBe(true);
     // Every phase of the part, in its order, named by the engine's sub-steps; the percent never goes back.
     expect([...new Set(seen.map(([ph]) => ph))]).toEqual(ALTA_PART_PHASES.machine.map(x => x.id));
     const pct = seen.map(([ph, w]) => phasePercent(ALTA_PART_PHASES.machine, ph, w)!);
@@ -80,9 +83,19 @@ describe("the whole install, part by part, from a virgin machine", () => {
       const { run } = await play("setup.alta-apply", { part: "machine" });
       expect(run.state).toBe("failed");
       expect(run.result.fails).toHaveLength(2);
-      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "H6 folders", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
-      expect(run.log.some((l: any) => /^FAIL\s+H6/.test(l.msg))).toBe(true);
+      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R6 openclaw", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
+      expect(run.log.some((l: any) => /^FAIL\s+R6/.test(l.msg))).toBe(true);
+      // Kept once the run is forgotten: the journal has the same lines.
+      const end = readFileSync(journal, "utf8").trim().split("\n").map(l => JSON.parse(l)).at(-1);
+      expect(end).toMatchObject({ event: "end", state: "failed", executor: "setup.alta-apply", fails: run.result.fails.map((f: any) => `${f.where}: ${f.text}`.slice(0, 300)) });
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
+  });
+
+  it("an engine that could not work: the card and the result say why, never only that it did not answer", () => {
+    const why = "alta-bootstrap exited 2 without its JSON report: FAIL alta-bootstrap needs Python 3.11+ (tomllib)";
+    const v = viewOf({ schema: "alta.step/1", status: "engine", exit: 2, steps: [{ kind: "FAIL", where: "mind", text: why }] }, { part: "mind" });
+    expect(v.error).toBe(why);
+    expect(viewOf({ schema: "alta.step/1", status: "diff", exit: 0, steps: [{ kind: "FAIL", where: "R5", text: "x" }] }, { part: "machine" }).error).toBeUndefined();
   });
 
   it("a plan that already holds FAIL lines: the card says how many would fail and which, in both languages", async () => {
@@ -99,10 +112,12 @@ describe("the whole install, part by part, from a virgin machine", () => {
 
   it("the card's short list: what the part installs, a few words each, what is already there ticked; chips", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
-    expect(p.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "OpenClaw", "Power settings", "Alta's folders and commands"]);
+    expect(p.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["OpenClaw", "Power settings", "Alta's folders and commands"]);
     expect(p.card.items.every((i: any) => i.what.en && i.what.fr)).toBe(true);
-    expect(p.card.duration).toEqual({ en: "5 to 15 min", fr: "5 à 15 min" });
-    expect(p.card.size.fr).toMatch(/Go/);
+    expect(p.card.duration).toEqual({ en: "1 to 5 min", fr: "1 à 5 min" });
+    expect(p.card.size.fr).toMatch(/Mo/);
+    const tools = await engine.plan("setup.alta-apply", { part: "tools" });
+    expect(tools.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "The OpenClaw app"]);
   });
 
   it("mind without a model: the need becomes a choice field; with claude not signed in: the sign-in step", async () => {
@@ -113,6 +128,22 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(run.state).toBe("failed");
     expect(run.result.needs[0]).toMatchObject({ key: "claude_signin", then: { do: "llm.signin", args: { mind: "claude" } } });
     expect(run.result.words.en).toMatch(/answers are missing/);
+  });
+
+  it("mind with a model of this machine too slow: said not suited to it, and what a person can choose", async () => {
+    const { stopReason } = await import("../packages/ui-core/src/index");
+    const slow = join(home, ".fake-local-slow");
+    writeFileSync(slow, "");
+    try {
+      const { run } = await play("setup.alta-apply", { part: "mind", model: "local" });
+      expect(run.state).toBe("failed");
+      expect(run.result.needs.map((n: any) => n.key)).toEqual(["local_slow"]);
+      expect(stopReason(run, "en")).toEqual({ why: expect.stringContaining("not suited to this AI"), person: true, settle: [
+        { need: "mind", label: { en: "Choose another AI", fr: "Choisir une autre IA" } }, { args: { slow: "keep" }, label: { en: "Keep this AI", fr: "Garder cette IA" } }] });
+      expect(stopReason(run, "fr").why).toMatch(/ne convient pas à cette IA/);
+      expect((await play("setup.alta-apply", { part: "mind", model: "local", slow: "keep" })).run.state).toBe("ok");
+      await expect(engine.plan("setup.alta-apply", { part: "mind", model: "claude", slow: "keep" })).rejects.toMatchObject({ status: 400 });
+    } finally { rmSync(slow); }
   });
 
   it("mind with Claude signed in and its account refused: the reason is said, for a person to settle, no sign-in again", async () => {
@@ -131,8 +162,9 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(stopReason({ result: {} } as any, "en")).toEqual({ person: false });
   });
 
-  it("mind, memory: applied with their choices", async () => {
+  it("mind, tools, memory: applied with their choices", async () => {
     expect((await play("setup.alta-apply", { part: "mind", model: "local" })).run.state).toBe("ok");
+    expect((await play("setup.alta-apply", { part: "tools" })).run.state).toBe("ok");
     expect((await play("setup.alta-apply", { part: "memory", embeddings: "ollama" })).run.state).toBe("ok");
     expect((await check({ type: "part", id: "memory" })).status).toBe("pass");
   });
@@ -152,14 +184,12 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(c.argv).not.toContain("nova");
   });
 
-  it("agents on Telegram with no group yet: the card says, before the button, to write hello in the group", async () => {
+  it("agents on Telegram with no group yet: nothing waits for one, nothing is asked, and no line of the plan would fail", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "agents", channel: "telegram" });
-    expect(p.card.steps.some((s: any) => s.kind === "DIFF" && /^O7/.test(s.where))).toBe(true);
-    expect(p.card.notice).toEqual(HELLO_NOTICE);
-    expect(p.card.notice.en).toMatch(/write hello in the Telegram group/);
-    expect(p.card.notice.fr).toMatch(/écrire hello dans le groupe Telegram/);
-    // A group already given, or no channel: nothing to write.
-    expect((await engine.plan("setup.alta-apply", { part: "agents", channel: "none" })).card.notice).toBeUndefined();
+    const o7 = p.card.steps.find((s: any) => /^O7/.test(s.where));
+    expect(o7.kind).toBe("SKIP");
+    expect(JSON.stringify(p.card)).not.toMatch(/hello/i);
+    expect(p.card.secret).toBeUndefined();
   });
 
   it("agents with a Telegram group: the bot token is a password field of the card, then reaches the engine on stdin only", async () => {
@@ -217,12 +247,32 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "agents", embeddings: "openai" })).toEqual(["embeddings belongs to the memory part"]);
   });
 
+  it("upkeep: the memory's model downloads as a job, its percentage moving, and the machine is free meanwhile", async () => {
+    const sw = join(home, ".fake-alta-step.json");
+    writeFileSync(sw, JSON.stringify({ lineMs: 1200 }));
+    try {
+      const { run } = await play("setup.alta-apply", { part: "upkeep" });
+      expect(run).toMatchObject({ state: "ok", result: { ok: true, running: true } });
+      rmSync(sw);   // only the download is slow (its program has read the switch already)
+      expect((await check({ type: "part", id: "upkeep" })).status).toBe("fail");
+      // Another action of the machine is agreed to while the download goes: it is not refused as busy.
+      expect((await play("setup.alta-check", { part: "memory" })).run.state).toBe("ok");
+      const seen = new Set<number>();
+      let v: any;
+      for (let i = 0; i < 200; i++) { v = await engine.get(run.id); seen.add(v.progress?.percent); if (!v.result.running) break; await new Promise(r => setTimeout(r, 50)); }
+      expect(v.result).toMatchObject({ running: false });
+      expect([...seen].filter(n => n > 0 && n < 100).length).toBeGreaterThan(1);
+      expect((await check({ type: "part", id: "upkeep" })).status).toBe("pass");
+    } finally { rmSync(sw, { force: true }); }
+  });
+
   it("map, then modules: every module of the index, and the list says every part is applied", async () => {
     expect((await play("setup.alta-apply", { part: "map" })).run.state).toBe("ok");
     const all = "ipad,remarkable,briefing,external-drive-ingest,people-digest,google,rhythms,local-voice";
     const { run } = await play("setup.alta-apply", { part: "modules", with: all });
     expect(run.state).toBe("ok");
-    for (const id of ["machine", "mind", "memory", "agents", "map", "modules"]) expect((await check({ type: "part", id })).status, id).toBe("pass");
+    expect((await play("setup.alta-apply", { part: "upkeep" })).run.state).toBe("ok");
+    for (const id of ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"]) expect((await check({ type: "part", id })).status, id).toBe("pass");
     const chk = await play("setup.alta-check", { part: "modules" });
     expect(chk.run.result).toMatchObject({ ok: true, status: "ok" });
     expect(chk.card.writes).toEqual([]);
@@ -235,13 +285,19 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(card.body.en).toMatch(/Gmail/);
     expect(run.state).toBe("ok");
     expect(altaCalls().at(-1).argv).toEqual(["modules", "apply", "--json", "--with", "google"]);
+    // What the page says while it goes: this module, never the boards or the automations of the others.
+    expect(card.phases.map((p: any) => p.id)).toEqual(["module", "finish"]);
+    expect(run.progress).toMatchObject({ phase: "finish", percent: 100 });
+    const { default: install } = await import("../server/exec/workflow-install.mjs" as any), told: [string, number][] = [];
+    await install.run({ id: "google" }, { progress: (p: string, w: number) => told.push([p, w]) });
+    expect(new Set(told.map(x => x[0]))).toEqual(new Set(["module", "finish"]));
   });
 });
 
 describe("arguments the server refuses", () => {
   const bad = async (id: string, a: any) => { try { await engine.plan(id, a); return null; } catch (e: any) { return e.body?.problems ?? e.message; } };
   it("parts, sub-steps, modules, answers, anything that looks like a secret", async () => {
-    expect(await bad("setup.alta-apply", { part: "kernel" })).toEqual(["part must be one of machine, mind, memory, agents, map, modules"]);
+    expect(await bad("setup.alta-apply", { part: "kernel" })).toEqual(["part must be one of machine, mind, tools, memory, agents, map, modules, upkeep"]);
     expect(await bad("setup.alta-apply", { part: "mind", with: "google" })).toEqual(["with belongs to the modules part (module ids) or the memory part (supabase)"]);
     expect(await bad("setup.alta-apply", { part: "modules", with: "google,bitcoin" })).toEqual(["with: bitcoin is not a module of the index"]);
     expect(await bad("setup.alta-apply", { part: "agents", steps: "O1" })).toEqual(["steps: the agents part runs as a whole"]);
@@ -250,7 +306,7 @@ describe("arguments the server refuses", () => {
     expect(await bad("setup.alta-apply", { part: "agents", telegram: "12345" })).toEqual(["telegram does not have the expected form"]);
     expect(await bad("setup.alta-apply", { part: "agents", display_name: "sk-abc123456789" })).toEqual([expect.stringMatching(/^display_name.*secret/)]);
     expect(await bad("setup.alta-apply", { part: "agents", token: "x" })).toEqual(["unknown argument token"]);
-    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest, library"]);
+    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, owner-voice, remarkable-channel, flows-inngest, library, email"]);
     expect(await bad("memory.import", { source: "obsidian", path: "/etc" })).toEqual(["path must start with ~/ or /Volumes/"]);
     expect(await bad("tablet.pair", { device: "remarkable", code: "abcdefgh" })).toEqual([expect.stringMatching(/^code.*secret/)]);
   });
@@ -261,7 +317,7 @@ describe("needs in the game's terms", () => {
     for (const [k, v] of Object.entries(NEEDS) as any) {
       expect(!!(v.input || v.then || v.human || v.retry), k).toBe(true);
       if (v.input) expect(v.input.label.fr, k).toBeTruthy();
-      if (v.text) expect(v.text.fr, k).toBeTruthy();
+      if (v.text) expect((mapNeed({ key: k, question: "q" }) as any).text.fr, k).toBeTruthy();
     }
     expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "codex" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "codex" } });
     expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "claude" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "claude" } });
@@ -311,7 +367,18 @@ describe("Google: connector.connect and the account check", () => {
     expect(p.card.title).toEqual({ en: "Allow Search Console and Analytics", fr: "Autoriser la Search Console et Analytics" });
     expect(p.card.command).toBe("alta-google connect --search-console --analytics --json");
     const { argsProblems } = await import("../server/exec/args.mjs");
-    expect(argsProblems("connector.connect", { id: "google", services: "sitemaps" })).toEqual(["services must be one of search-console, search-console-analytics"]);
+    expect(argsProblems("connector.connect", { id: "google", services: "sitemaps" })).toEqual(["services must be one of search-console, search-console-analytics, send"]);
+    const send = await engine.plan("connector.connect", { id: "google", services: "send" });
+    expect(send.card.title).toEqual({ en: "Allow sending mail", fr: "Autoriser l'envoi de mails" });
+    expect(send.card.command).toBe("alta-google connect --send --json");
+  });
+  it("services: sending mail is allowed apart: the check fails before it, passes after", async () => {
+    const sends = { type: "account", service: "google", scope: "gmail_send" };
+    expect(await check(sends)).toEqual({ status: "fail", detail: "Google is connected, without gmail_send" });
+    const { run } = await play("connector.connect", { id: "google", services: "send" });
+    expect(run.state).toBe("ok");
+    expect((await check(sends)).status).toBe("pass");
+    expect((await check({ type: "account", service: "google", scope: "gmail" })).status).toBe("pass");
   });
   it("the verdict, from the package's JSON", () => {
     expect(account.verdict({ service: "google" }, null).status).toBe("unverifiable");
@@ -319,7 +386,10 @@ describe("Google: connector.connect and the account check", () => {
     expect(account.verdict({ service: "google", scope: "calendar" }, { connected: true, services: { gmail: true, calendar: false } }).status).toBe("fail");
     expect(account.verdict({ service: "google" }, { connected: true, email: "a@b.c", services: {} }).detail).not.toContain("a@b.c");
     // live: a service that did not answer is not allowed (the package says false); Google out of reach proves nothing.
-    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: true } })).toEqual({ status: "pass", detail: "Google is connected, gmail answers" });
+    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: true } })).toEqual({ status: "pass", detail: "Google is connected, gmail answers", grants: ["read"] });
+    // What the account allowed: drafts alone are not sending.
+    expect(account.verdict({ service: "google" }, { connected: true, services: { gmail: true, gmail_drafts: true, gmail_send: true } }).grants).toEqual(["read", "send"]);
+    expect(account.verdict({ service: "google" }, { connected: true, services: { calendar: true, gmail_drafts: true, gmail_send: false } }).grants).toEqual(["read"]);
     expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: false } }).status).toBe("fail");
     expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "offline", services: { gmail: true } }).status).toBe("unverifiable");
   });
@@ -505,6 +575,25 @@ describe("memory.import and the base", () => {
   });
 });
 
+describe("another install is going", () => {
+  const lock = join(home, "other-install");
+  const apply = (log: (l: string) => void, signal?: AbortSignal) => setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log, signal });
+  it("the part waits for its end, then goes on by itself; stopped, it starts nothing", async () => {
+    process.env.FAKE_ALTA_STEP_BUSY = lock;
+    try {
+      writeFileSync(lock, "");
+      const lines: string[] = [];
+      const going = apply(l => { lines.push(l); if (/another install is running/.test(l)) setTimeout(() => rmSync(lock), 300); });
+      expect(await going).toMatchObject({ ok: true, status: "ok" });
+      expect(lines.filter(l => /another install is running/.test(l))).toHaveLength(1);
+
+      writeFileSync(lock, "");
+      const stop = new AbortController();
+      expect(await apply(l => { if (/another install is running/.test(l)) stop.abort(); }, stop.signal)).toMatchObject({ ok: false, status: "busy" });
+    } finally { delete process.env.FAKE_ALTA_STEP_BUSY; rmSync(lock, { force: true }); }
+  }, 30_000);
+});
+
 describe("the standard: the part check", () => {
   const quest = (steps: any[]): Game => ({ schema: "alta.game/0.3", langs: ["en", "fr"], branches: [{ id: "pack", version: "0.1.0", title: { en: "P" }, acts: [{ id: 0, title: { en: "A" } }], skills: [], quests: [
     { id: "q", uid: "pack.q", act: 0, giver: "daemon", title: { en: "Q" }, reward: { xp: 20 }, steps }] }] } as any);
@@ -512,7 +601,7 @@ describe("the standard: the part check", () => {
     const ok = quest([{ id: "s", kind: "action", title: { en: "S", fr: "S" }, run: { do: "setup.alta-apply", args: { part: "memory", embeddings: "ollama" } }, check: { type: "part", id: "memory" } }]);
     expect(checkGame(ok)).toEqual([]);
     const bad = quest([{ id: "s", kind: "check", title: { en: "S", fr: "S" }, check: { type: "part", id: "kernel" } }]);
-    expect(checkGame(bad)).toEqual(["pack.q/s: part check needs id machine, mind, memory, agents, map, modules"]);
+    expect(checkGame(bad)).toEqual(["pack.q/s: part check needs id machine, mind, tools, memory, agents, map, modules, upkeep"]);
     expect(explain("game", checkGame(bad), bad).map((x: any) => x.rule)).toEqual(["check.part"]);
     expect(ruleInfo("check.part")).toBeTruthy();
   });

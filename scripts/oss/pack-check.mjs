@@ -113,7 +113,7 @@ export async function packCheck({ keep = false, log = console.log } = {}) {
       `const schema = await import("@altasystem/sdk/schemas/alta.chart.schema.json", { with: { type: "json" } });`,
       `if (!schema.default.$schema) throw new Error("@altasystem/sdk/schemas: not a JSON Schema");`,
       `const core = await import("@altasystem/ui-core");`,
-      `if (core.CHART_SCHEMA !== "alta.chart/0.1") throw new Error("@altasystem/ui-core: CHART_SCHEMA");`,
+      `if (core.CHART_SCHEMA !== "alta.chart/0.2") throw new Error("@altasystem/ui-core: CHART_SCHEMA");`,
       `const testing = await import("@altasystem/ui-core/testing");`,
       `if (typeof testing.createFakeClient !== "function") throw new Error("@altasystem/ui-core/testing");`,
       `const ui = await import("@altasystem/ui");`,

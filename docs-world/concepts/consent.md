@@ -55,6 +55,6 @@ Every action that writes says how it is undone. An undo turns things off or arch
 
 <NextSteps :items="[
   { title: 'The game does it, the player agrees', text: 'Why a step runs only after a yes.', link: '/concepts/do-it', kind: 'concept' },
-  { title: 'Make a step that does it', text: 'An executor, a check and the player’s yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'An executor, its inputs and a check.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Executors', text: 'The closed list of what a step may run.', link: 'https://docs.altasystem.ai/reference/standards/executors', kind: 'reference' },
 ]" />

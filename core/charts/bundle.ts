@@ -1,4 +1,4 @@
-// A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): a whole service installed in one go. Its only
+// A bundle chart (kind `bundle`, RFC 0037, alta-chart-extensions-0.2 §3 "Bundles"): a whole service installed in one go. Its only
 // content is a list of published charts, `requires.charts`, each installed as its own instance with its own release,
 // role, values and needs. Nothing is copied: a bundle names its members, and the install plan installs the ones that
 // are missing after one consent. Pure: no disk, no clock.

@@ -203,6 +203,19 @@ describe("a server on the fake runtime, with --allow-ask", () => {
     expect(await call(srv, "POST", `/api/sessions/${MAIN}/stop`, {})).toEqual({ status: 200, body: {} });
     await until(() => s.events.some(e => e[0] === "state" && e[1].state === null));
     expect(calls(home).filter(c => c.bin === "openclaw-acp").map(c => c.argv[0])).toContain("session/cancel");
+    // The account at its limit: the stream says it and until when, a read after it too, no word of it is the agent's; the next turn leaves it behind.
+    s.events.length = 0;
+    await call(srv, "POST", `/api/sessions/${MAIN}/send`, { text: "usage-limit" });
+    await until(() => s.events.some(e => e[0] === "state" && e[1].state === null));
+    const failed = { error: expect.stringContaining("hit your 5-hour limit"), until: expect.any(String) };
+    expect(s.events.find(e => e[0] === "error")![1]).toEqual(failed);
+    const after = (await call(srv, "GET", `/api/sessions/${MAIN}`)).body;
+    expect(after.failed).toEqual(failed);
+    expect(JSON.stringify(after.items)).not.toContain("5-hour limit");
+    s.events.length = 0;
+    await call(srv, "POST", `/api/sessions/${MAIN}/send`, { text: "and now" });
+    await until(() => s.events.some(e => e[0] === "state" && e[1].state === null));
+    expect((await call(srv, "GET", `/api/sessions/${MAIN}`)).body.failed).toBeUndefined();
     // a session nobody holds: stop is a no-op
     expect(await call(srv, "POST", `/api/sessions/${sessionId("agent:helper:stock")}/stop`, {})).toEqual({ status: 200, body: {} });
     s.leave();

@@ -43,7 +43,10 @@ if (sudo.status !== 0) {
 console.log("\n==> [02] Packages  (0m03s)");
 await sleep(Number(conf.delayMs ?? delayOf("install-alta-os", "packages")));
 if (fails("install-alta-os", "late") || conf.fail === "late") {
-  console.log("  FAIL Homebrew could not install node: the download stopped. Check the network, then run this command again.");
+  // In two times, as a pipe may give it: whoever reads it puts the line back together.
+  process.stdout.write("  FAIL Homebrew could not install node: the down");
+  await sleep(200);
+  process.stdout.write("load stopped. Check the network, then run this command again.\n");
   process.exit(1);
 }
 console.log("  ok Homebrew already installed");

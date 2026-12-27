@@ -14,12 +14,6 @@ Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0
 
 ## Exports
 
-### `ATTESTATION_SCHEMA` <Badge type="info" text="const" />
-
-```ts
-const ATTESTATION_SCHEMA = "alta.attestation/0.1"
-```
-
 ### `DSSE_PAYLOAD_TYPE` <Badge type="info" text="const" />
 
 ```ts
@@ -42,14 +36,6 @@ const PREDICATES = { publish: "https://altasystem.ai/attestations/chart-publish/
 
 ```ts
 type AttestationType = keyof typeof PREDICATES;
-```
-
-### `CHART_ATTESTATION_TYPES` <Badge type="info" text="const" />
-
-The types `alta attest` writes for a chart (provenance comes from a CI, later; index is `alta repo sign`).
-
-```ts
-const CHART_ATTESTATION_TYPES: readonly AttestationType[]
 ```
 
 ### `Subject` <Badge type="info" text="interface" />

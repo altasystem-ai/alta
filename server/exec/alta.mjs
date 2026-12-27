@@ -1,4 +1,4 @@
-// What the executors of the Alta install share: where `alta-step` is, the six parts in the player's words, and how an
+// What the executors of the Alta install share: where `alta-step` is, the eight parts in the player's words, and how an
 // engine `need` becomes a field of the card (or another step Alta can do), engine/STEPS.md being the contract.
 //
 //   alta-step <part> plan|apply|check --json [--answers FILE] [--with IDS] [--steps IDS] [--model M] [--channel C]
@@ -20,36 +20,54 @@ import { assertSandbox } from "../lib/sandbox.mjs";
 import { engineRoot, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
-export const PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
-export const REQUIRES = { machine: [], mind: ["machine"], memory: ["machine", "mind"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"] };
+export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
-  machine: ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+  machine: ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],
   mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
+  tools: ["H3", "H4", "R5"],
   memory: ["R1", "S3", "X", "G1"],
   agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
   modules: ["W", "M2", "M3", "Y1", "Y2"],
+  upkeep: ["S6", "S7"],
 };
 
 /**
  * The sub-steps of each phase of a part (the phases are the core's, core/runs/phases.ts ALTA_PART_PHASES, in the same
  * order; tests/run-phases.test.ts keeps the two equal): a sub-step the engine starts (`== step <id>`) or reports
- * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
+ * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase; a phase without one is named by the
+ * lines a sub-step prints (`phaseOfLine`).
  */
 export const PART_PHASES = {
-  machine: { settings: ["H1", "H2"], tools: ["H3"], apps: ["H4"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
-  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
+  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R6"], commands: ["S4", "S1", "S2"] },
+  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], download: [], agent: ["R8", "R9"], test: ["R10"], answer: [], speed: [], telegram: ["R11"], onepassword: ["R13"] },
+  tools: { packages: ["H3"], apps: ["H4"], app: ["R5"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
   map: { map: ["S5"] },
   modules: { modules: ["W"], boards: ["M2"], automations: ["M3", "Y1", "Y2"] },
+  upkeep: { model: ["S6"], autopilot: ["S7"] },
 };
 
 /** The phase of a part a sub-step belongs to, or null. */
 export function phaseOfStep(part, id) {
   for (const [phase, ids] of Object.entries(PART_PHASES[part] ?? {})) if (ids.includes(id)) return phase;
   return null;
+}
+
+/**
+ * The phases of the mind a line that is no report names: the wait for its local model (or how much of it is
+ * downloaded), then the first answer of that model and the measure of its speed, both long on a slow machine.
+ */
+/** @type {[string, RegExp][]} */
+const LINE_PHASES = [
+  ["download", /^\s*(waiting for \S+ to finish downloading|downloading the local model )/],
+  ["answer", /^\s*asking the local model a test question/],
+  ["speed", /^\s*measuring how fast this computer reads/],
+];
+export function phaseOfLine(part, line) {
+  return part === "mind" ? LINE_PHASES.find(([, re]) => re.test(String(line ?? "")))?.[0] ?? null : null;
 }
 
 /**
@@ -66,8 +84,8 @@ export const PART_WORDS = {
   machine: {
     title: { en: "Prepare the machine", fr: "Préparer la machine" },
     what: {
-      en: "the command line tools and apps the system needs, the folders, power settings (never sleep on power), and OpenClaw with its command line",
-      fr: "les outils en ligne de commande et les apps dont le système a besoin, les dossiers, l'alimentation (jamais en veille sur secteur), et OpenClaw avec sa ligne de commande",
+      en: "the folders, power settings (never sleep on power), and OpenClaw with its command line",
+      fr: "les dossiers, l'alimentation (jamais en veille sur secteur), et OpenClaw avec sa ligne de commande",
     },
   },
   mind: {
@@ -77,11 +95,18 @@ export const PART_WORDS = {
       fr: "le modèle avec lequel l'assistant pense (local, Claude ou Codex), l'agent principal d'OpenClaw et son service en arrière-plan, une question d'essai, et la voix locale",
     },
   },
+  tools: {
+    title: { en: "Add the tools", fr: "Ajouter les outils" },
+    what: {
+      en: "the command line tools the memory, the agents and the modules use, and the chosen apps",
+      fr: "les outils en ligne de commande dont se servent la mémoire, les agents et les modules, et les apps choisies",
+    },
+  },
   memory: {
     title: { en: "Build the memory", fr: "Construire la mémoire" },
     what: {
-      en: "Postgres with pgvector on this machine, the brain (gbrain) and its shared server, the embeddings, and the brain plugged into OpenClaw",
-      fr: "Postgres avec pgvector sur cette machine, le cerveau (gbrain) et son serveur partagé, les embeddings, et le cerveau branché sur OpenClaw",
+      en: "Postgres with pgvector on this machine, the brain (gbrain) and its shared server, the embeddings, and the brain plugged into the agent",
+      fr: "Postgres avec pgvector sur cette machine, le cerveau (gbrain) et son serveur partagé, les embeddings, et le cerveau branché sur l'agent",
     },
   },
   agents: {
@@ -102,6 +127,13 @@ export const PART_WORDS = {
       fr: "les modules choisis, les tableaux de tâches, les automatisations des modules, et chaque automatisation allumée une fois",
     },
   },
+  upkeep: {
+    title: { en: "Keep the memory in order", fr: "Entretenir la mémoire" },
+    what: {
+      en: "the model the memory sorts and links its notes with on this machine (none when the memory works online), and the background service that does it",
+      fr: "le modèle avec lequel la mémoire trie et relie ses notes sur cette machine (aucun quand la mémoire travaille en ligne), et le service en arrière-plan qui le fait",
+    },
+  },
 };
 
 /**
@@ -111,11 +143,9 @@ export const PART_WORDS = {
  */
 export const PART_ITEMS = {
   machine: {
-    duration: t("5 to 15 min", "5 à 15 min"), size: t("about 1 GB", "environ 1 Go"),
+    duration: t("1 to 5 min", "1 à 5 min"), size: t("about 500 MB", "environ 500 Mo"),
     items: [
-      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
-      { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
-      { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
+      { only: "openclaw", ids: ["R6"], name: "OpenClaw", what: t("the program of the agents", "le programme des agents") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
     ],
@@ -125,9 +155,17 @@ export const PART_ITEMS = {
     items: [
       { ids: ["R2"], name: t("The AI of the agent", "L'IA de l'agent"), what: t("Claude, ChatGPT or a model on this machine", "Claude, ChatGPT ou un modèle sur cette machine") },
       { ids: ["R3", "R4"], name: "Claude Code", what: t("installed and signed in", "installé et connecté") },
-      { ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
-      { ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
-      { ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
+      { only: "openclaw", ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
+      { only: "openclaw", ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
+      { only: "openclaw", ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
+    ],
+  },
+  tools: {
+    duration: t("3 to 10 min", "3 à 10 min"), size: t("about 1 GB", "environ 1 Go"),
+    items: [
+      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
+      { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
+      { only: "openclaw", ids: ["R5"], name: t("The OpenClaw app", "L'app OpenClaw"), what: t("a window on the same agent", "une fenêtre sur le même agent") },
     ],
   },
   memory: {
@@ -136,7 +174,7 @@ export const PART_ITEMS = {
       { ids: ["R1"], name: "gbrain", what: t("the brain's program", "le programme du cerveau") },
       { ids: ["S3"], name: t("Postgres and the brain", "Postgres et le cerveau"), what: t("where memories are kept", "là où vivent les souvenirs") },
       { ids: ["X"], name: t("The data add-on", "Le module de données"), what: t("only if asked", "seulement si demandé") },
-      { ids: ["G1"], name: t("The brain in OpenClaw", "Le cerveau dans OpenClaw"), what: t("the agents can search it", "les agents peuvent y chercher") },
+      { ids: ["G1"], name: t("The brain in the agent", "Le cerveau dans l'agent"), what: t("it can search there", "il peut y chercher") },
     ],
   },
   agents: {
@@ -144,8 +182,9 @@ export const PART_ITEMS = {
     items: [
       { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("The owner's settings", "Les réglages du propriétaire"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
       { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where the main agent works", "là où l'agent principal travaille") },
-      { ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
-      { ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
+      { only: "openclaw", ids: ["1", "2", "3", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
+      { only: "openclaw", ids: ["4"], name: t("The commands they may run", "Les commandes permises"), what: t("each agent runs these ones, and no other", "chaque agent lance celles-là, et aucune autre") },
+      { only: "openclaw", ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
     ],
   },
   map: {
@@ -162,23 +201,43 @@ export const PART_ITEMS = {
       { ids: ["M3", "Y1", "Y2"], name: t("The automations", "Les automatisations"), what: t("each turned on once", "chacune allumée une fois") },
     ],
   },
+  upkeep: {
+    duration: t("5 min to 1 hour, in the background", "5 min à 1 heure, en arrière-plan"), size: t("5.2 GB", "5,2 Go"),
+    items: [
+      { ids: ["S6"], name: t("The memory's model", "Le modèle de la mémoire"), what: t("sorts and links the notes, on this machine", "trie et relie les notes, sur cette machine") },
+      { ids: ["S7"], name: t("The maintenance service", "Le service d'entretien"), what: t("works in the background", "travaille en arrière-plan") },
+    ],
+  },
 };
 
-/** The apps the machine part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
+/** What a part is with a runtime other than OpenClaw, which its own adapter installs: no OpenClaw step, no team. */
+const ELSEWHERE = {
+  machine: { what: t("the folders and power settings (never sleep on power)", "les dossiers et l'alimentation (jamais en veille sur secteur)") },
+  mind: { what: t("the AI the agent thinks with (Claude or ChatGPT), and its sign-in", "l'IA avec laquelle l'agent réfléchit (Claude ou ChatGPT), et sa connexion") },
+  tools: { what: t("the command line tools the memory uses, and the chosen apps", "les outils en ligne de commande dont se sert la mémoire, et les apps choisies") },
+  agents: { title: t("Give the agent its rules", "Donner ses règles à l'agent"), what: t("the owner's settings, the owner's own system folder, and the rules the agent reads first", "les réglages du propriétaire, son propre dossier système, et les règles que l'agent lit en premier") },
+  map: { what: t("the system map Alta reads, refreshed every 15 minutes, and the guard that checks the agent every 5 minutes", "la carte du système qu'Alta lit, rafraîchie toutes les 15 minutes, et le gardien qui vérifie l'agent toutes les 5 minutes") },
+};
+/** A part's words on the machine's runtime (its id; none known: OpenClaw's). */
+export const partWords = (part, runtime = "openclaw") => ({ ...PART_WORDS[part], ...(runtime === "openclaw" ? {} : ELSEWHERE[part]) });
+
+/** The apps the tools part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
 export const APP_NAMES = { "google-chrome": "Google Chrome", obsidian: "Obsidian", "tailscale-app": "Tailscale" };
 
-/** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"). */
-const subId = where => String(where ?? "").split(/\s+/)[0];
+/** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"; an agent's own, "architect 4 approvals" → "4"). */
+const subId = where => { const [a, b] = String(where ?? "").split(/\s+/); return /^\d+$/.test(b ?? "") ? b : a; };
 
 /**
  * The card's items of a part, from its plan's report lines when there is one: an item whose lines are all OK is
  * `done`; an item the plan only notes (SKIP, NOTE: not chosen, not asked) is left out. Without a plan, the whole list.
+ * `runtime`: the machine's; an item of another runtime only (`only`) is left out.
  */
-export function partItems(part, steps = null, apps = undefined) {
+export function partItems(part, steps = null, apps = undefined, runtime = "openclaw") {
   const spec = PART_ITEMS[part];
   if (!spec) return [];
   const out = [];
   for (const it of spec.items) {
+    if (it.only && it.only !== runtime) continue;
     const lines = (steps ?? []).filter(s => it.ids.includes(subId(s.where)));
     if (steps && lines.length && lines.every(s => s.kind === "SKIP" || s.kind === "NOTE")) continue;
     if (!steps && it.ids.includes("X")) continue;
@@ -197,7 +256,8 @@ export const ANSWER_ARGS = { slug: "slug", group: "group", company: "company", d
 
 /**
  * Engine need key → what Alta does with it. `input`: a field of the card, whose value comes back as the argument
- * `arg`; `then`: another executor of the table; `human`: words only; `signin`: the tool whose other account settles it. Keys from alta-bootstrap and lib/alta_machine.py.
+ * `arg`; `then`: another executor of the table; `human`: words only; `signin`: the tool whose other account settles it;
+ * `settle`: what a person can choose, a need of the chart answered otherwise (`need`) or the same run with more arguments (`args`). Keys from alta-bootstrap and lib/alta_machine.py.
  */
 export const NEEDS = {
   model: { arg: "model", input: { id: "model", kind: "choice", label: t("Where the assistant thinks", "Où l'assistant pense"),
@@ -215,12 +275,18 @@ export const NEEDS = {
     hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram."),
     get: { url: "https://web.telegram.org/a/", how: t(
       "In Telegram, create a group, turn on Topics in its settings and add the bot as an admin. Then open the group in Telegram Web: the end of the address, after #, is its id (it starts with -100).",
-      "Dans Telegram, crée un groupe, active les Sujets dans ses réglages et ajoute le bot comme admin. Ouvre ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
+      "Dans Telegram : créer un groupe, activer les Sujets dans ses réglages et ajouter le bot comme admin. Ouvrir ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
   // Signed in, and the account is refused: no other step helps, the person settles it with Claude.
   claude_refused: { human: "external", signin: "claude", text: t(
     "Claude is signed in, but the account is refused: a payment past due, a usage limit reached, or an access closed by the organization. To settle on claude.ai/settings/billing, then try again.",
     "Claude est connecté, mais le compte est refusé : un paiement en retard, une limite d'usage atteinte ou un accès fermé par l'organisation. À régler sur claude.ai/settings/billing, puis réessayer.") },
+  // The model of this machine answers, too slowly for an agent: another mind, or this one all the same.
+  local_slow: { human: "external",
+    text: t(
+      "This machine is not suited to this AI: in a conversation, an answer can take many minutes, or never come. An online AI, such as Claude or ChatGPT, answers much faster. With this AI kept, what the agents do on their own, such as the work of the night, stays paused.",
+      "Cette machine ne convient pas à cette IA : dans une conversation, une réponse peut prendre de longues minutes, ou ne jamais arriver. Une IA en ligne, comme Claude ou ChatGPT, répond bien plus vite. Si cette IA est gardée, ce que les agents font d'eux-mêmes, comme le travail de nuit, reste en pause."),
+    settle: [{ need: "mind", label: t("Choose another AI", "Choisir une autre IA") }, { args: { slow: "keep" }, label: t("Keep this AI", "Garder cette IA") }] },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
   ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Needs Ollama installed first.", "Demande d'abord Ollama installé.") },
@@ -262,6 +328,7 @@ export function mapNeed(n, { model } = {}) {
   if (known.signin) out.signin = known.signin;
   if (known.retry) out.retry = true;
   if (known.text) out.text = known.text;
+  if (known.settle) out.settle = known.settle;
   return out;
 }
 
@@ -300,7 +367,7 @@ export const STATUS_WORDS = {
   blocked: t("Another part must be done first.", "Une autre partie doit être faite avant."),
   unsupported: t("This part does not run on this system yet.", "Cette partie ne tourne pas encore sur ce système."),
   fail: t("A step failed.", "Une étape a échoué."),
-  busy: t("Another install is running: it has to end first.", "Une autre installation tourne : elle doit d'abord finir."),
+  busy: t("Another install is still running: try again once it ends.", "Une autre installation tourne encore : réessayer une fois qu'elle a fini."),
   usage: t("The install did not understand the request.", "L'installation n'a pas compris la demande."),
   engine: t("The install engine did not answer.", "Le moteur d'installation n'a pas répondu."),
 };

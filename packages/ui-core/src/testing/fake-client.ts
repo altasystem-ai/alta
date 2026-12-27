@@ -6,7 +6,7 @@ import type { PlanCard, SigninLive } from "../../../../core/runs/card";
 import { SIGNIN_TOOLS } from "../../../../core/runs/signin";
 import { BASE_MAC_PHASES, PKG_PHASES } from "../../../../core/runs/phases";
 import { checkFix } from "../../../../core/steps/checks";
-import { clientOver, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
+import { clientOver, RUN_GOING, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
 import type { ProofResult } from "../flows/run";
 
 type Reply = { status: number; json: unknown };
@@ -168,7 +168,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   /** Its owner started the server without the action's capability. */
   "turned-off": { plan: { status: 403, json: { error: TURNED_OFF, cap: "setup", flag: "--allow-setup" } } },
   "secrets-old": { agree: { status: 400, json: { error: SECRETS_COMING } } },
-  busy: { agree: { status: 409, json: { error: "an action is already going" } } },
+  /** Another action goes first: refused twice, then its turn comes. */
+  busy: { agree: n => (n < 3 ? { status: 409, json: { error: RUN_GOING, run: "run-0", target: "programs", executor: "pkg.install", title: L("Install the voice", "Installer la voix") } } : { status: 200, json: view("run-3", "ok", { result: { ok: true } }) }), proofs: ["pass"] },
   expired: { agree: n => (n === 1 ? { status: 410, json: { error: "plan expired" } } : { status: 200, json: going("run-2", 0, "Starting") }), views: (n, id) => (n < 1 ? going(id, 50, "Working") : view(id, "ok", { result: { ok: true } })), proofs: ["pass"] },
   "proof-late": { views: (_n, id) => view(id, "ok", { result: { ok: true } }), proofs: ["fail"] },
   /** A check step that does not pass, and says what to do (core/steps/checks.ts checkFix). */
@@ -181,8 +182,8 @@ export interface FakeClient extends AltaClient {
   prove(t: Target): Promise<ProofResult>;
 }
 
-/** A client that plays a scenario (by name or given). `page` is the page's address for the secret rule. */
-export function createFakeClient(scenario: string | Scenario = "ok", o: { page?: string; card?: PlanCard; executor?: string } = {}): FakeClient {
+/** A client that plays a scenario (by name or given). `page` is the page's address for the secret rule; `pauseMs`, the wait before a busy place is asked again. */
+export function createFakeClient(scenario: string | Scenario = "ok", o: { page?: string; card?: PlanCard; executor?: string; pauseMs?: number } = {}): FakeClient {
   const sc: Scenario = typeof scenario === "string" ? SCENARIOS[scenario] ?? SCENARIOS.ok : scenario;
   const requests: FakeClient["requests"] = [];
   const count: Record<string, number> = {};
@@ -238,7 +239,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
     if (id && reads[id] >= 1e6) { requests.push({ method: init.method, path }); return { status: 200, json: view(id, "cancelled") }; }
     return transport(path, init);
   };
-  const client = clientOver(wrapped as never, { token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
+  const client = clientOver(wrapped as never, { pause: () => (o.pauseMs ? new Promise(r => setTimeout(r, o.pauseMs)) : Promise.resolve()), token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
   let proofs = 0;
   return Object.assign(client, {
     requests,
@@ -258,10 +259,13 @@ export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
 export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_PROJECTS, DEMO_SPACE, DEMO_THREADS, spacesDemo } from "./spaces-demo";
 export { knowledgeDemo } from "./spaces-knowledge-demo";
 export { decisionsDemo } from "./spaces-decisions-demo";
-export { spacesThreadsDemo } from "./spaces-threads-demo";
+export { instanceDemo } from "./instance-demo";
 export { DEMO_SESSIONS, sessionsDemo } from "./sessions-demo";
 export type { SessionsDemoOptions } from "./sessions-demo";
 export { activityDemo } from "./activity-demo";
+export { skillsDemo } from "./skills-demo";
 export { spaceCatalogDemo, spaceCatalogOf } from "./spaces-add-demo";
 export type { FlowsDemoOptions } from "./flows-demo";
 export { DEMO_DASHBOARDS, dashboardsDemo } from "./dashboards-demo";
+export { memoryDemo } from "./memory-demo";
+export { DEMO_AUTOMATIONS, automationsDemo } from "./automations-demo";

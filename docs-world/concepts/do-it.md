@@ -29,7 +29,7 @@ A step that the machine can do is done by the game, not by the player: it asks w
 
 ## Three kinds of steps
 
-Every step of a quest is one of three things. **The game does it**: installing a program, changing a setting, connecting a channel. The step shows **Do it**. **You choose**: a preference only the player has, such as the time of a morning brief; the choice feeds a later step. **It is yours**: speaking, approving a window of the system, picking up your phone, creating an account on another site. Only these keep a button that says "I did it", and only when nothing on the machine can show it.
+Every step of a quest is one of three things. **The game does it**: installing a program, changing a setting, connecting a channel. The step shows its plan card, with a button that names the action. **You choose**: a preference only the player has, such as the time of a morning brief; the choice feeds a later step. **It is yours**: speaking, approving a window of the system, picking up your phone, creating an account on another site. Only these keep a button that says "I did it", and only when nothing on the machine can show it.
 
 Take "Connect Telegram". Creating the bot happens in Telegram, so that step is the player's. Pasting the bot's token, connecting the channel and approving the phone are the game's: the step asks for the token in a password field, the card says it will run `openclaw channels add`, and once the player agrees, the game runs it and then checks that the channel has an account.
 
@@ -48,7 +48,7 @@ A token, a key or a one-time code is typed by the player in the card, in a passw
 - Ask for secrets with a `secret` input; never write one in a file.
 
 <NextSteps :items="[
-  { title: 'Make a step that does it', text: 'An executor, a check and the player’s yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'An executor, its inputs and a check.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Executors', text: 'The closed list of what a step may run.', link: 'https://docs.altasystem.ai/reference/standards/executors', kind: 'reference' },
   { title: 'Check types', text: 'What the protocol proves on the machine; the game adds its own.', link: 'https://docs.altasystem.ai/reference/standards/checks', kind: 'reference' },
 ]" />

@@ -110,7 +110,7 @@ type AskKind = (typeof ASK_KINDS)[number];
 
 ### `Ask` <Badge type="info" text="interface" />
 
-What the agent asks the owner before it acts (ACP `session/request_permission`).
+What the agent asks the owner before it acts (ACP `session/request_permission`); `title`: the whole of it, plain text of one or more lines.
 
 ```ts
 interface Ask { id: string; title: string; step?: string; options: { id: string; label: string; kind: AskKind }[] }
@@ -129,7 +129,11 @@ interface Modes { current: string; available: { id: string; title: string }[] }
 A session as an adapter's `session.list` names it (alta-runtime §3.5).
 
 ```ts
-interface RuntimeSession { id: string; agent?: string; title?: string; at?: string; cwd?: string }
+interface RuntimeSession {
+  id: string; agent?: string; title?: string; at?: string; cwd?: string;
+  /** Opened by `send` with a `session` (a flow's step, a turn of a thread): the agents' work, no conversation with the owner. */
+  work?: true;
+}
 ```
 
 ### `MAX_SESSION_TEXT` <Badge type="info" text="const" />
@@ -158,6 +162,14 @@ const MAX_ITEM_TEXT = 200_000
 
 ```ts
 const MAX_TITLE = 200
+```
+
+### `MAX_ASK_TEXT` <Badge type="info" text="const" />
+
+The most characters of what an ask says: a yes is given to all of it, so it is never cut without a sign.
+
+```ts
+const MAX_ASK_TEXT = 20_000
 ```
 
 ### `MAX_PLAN` <Badge type="info" text="const" />
@@ -241,7 +253,8 @@ const framedContext = (context: string): string => …
 
 ### `withoutContext` <Badge type="info" text="function" />
 
-An owner's text as the runtime replays it, without the framed context that came before it.
+An owner's text as the runtime replays it, without the framed contexts. One can also stand inside it: a runtime gives
+two texts with no answer between them (a turn that failed, then the next) as one.
 
 ```ts
 function withoutContext(text: string): string
@@ -269,7 +282,7 @@ function runtimeSessionOf(id: unknown): string | null
 The title of a session that has none of the runtime's: the first words of the owner's first text.
 
 ```ts
-function titleOfText(text: unknown, max = 60): string
+function titleOfText(text: unknown): string
 ```
 
 ### `modesOf` <Badge type="info" text="function" />

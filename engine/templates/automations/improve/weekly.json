@@ -32,7 +32,7 @@
     ]
   },
   "schedule": {
-    "expr": "0 18 * * 0",
+    "expr": "0-25/5 18 * * 0",
     "kind": "cron",
     "tz": "{{timezone}}"
   },

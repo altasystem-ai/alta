@@ -1,4 +1,4 @@
-// The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
+// The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-extensions-0.2.md): a chart, its values, a release
 // and its revision, a repo.
 //
 //   alta template <dir>        what installing the chart does here: its install plan (read only; --consent: only
@@ -26,14 +26,15 @@ import { riskLines, riskOf } from "../../../core/charts/risk";
 import { repairLines, repairPlan } from "../../../core/charts/repairs";
 import { chosenProblems, withDefaults } from "../../../core/charts/values";
 import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/platform";
-import { readChartFolder } from "../../../packages/sdk/src/node";
+import { readChart, readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
-import { copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, readFolderArg } from "./local";
-import { machinePaths, remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
+import { addPlugin, copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, pluginArg, readFolderArg } from "./local";
+import { machinePaths, remoteRows, repoAdd, repoRemove, reposProblem, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
+import { GUEST_VALUE } from "../../../core/plugins/expand";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 import { reasonWords, statusWords } from "../../../core/system/titles";
 import type { HealthStatus, Reason, SyncStatus } from "../../../core/system/document";
@@ -46,7 +47,8 @@ type Json = Record<string, any>;
 function load(dir: string): { chart?: Chart; error?: string } {
   const f = join(dir, "chart.json");
   if (!existsSync(f)) return { error: `no chart.json in ${dir}` };
-  try { return { chart: JSON.parse(readFileSync(f, "utf8")) as Chart }; } catch { return { error: `${f} is not JSON` }; }
+  const chart = readChart(dir) as Chart | undefined;
+  return chart ? { chart } : { error: `${f} is not JSON` };
 }
 
 function readValues(file: string | undefined, io: ChartIO): { values?: Json; error?: string } {
@@ -100,7 +102,7 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
   // What the consent step says of repairs (RFC 0004 section 5c): what runs by itself and is reported, what is always
   // asked. A chart is read here with no machine: under the policy auto, the default on every machine.
-  const fix = repairLines(repairPlan(expandChart(c, bindings), "auto")).en;
+  const fix = repairLines(repairPlan(expandChart(c, bindings), "auto", values)).en;
   if (fix.length) lines.push("repairs (policy auto, the default):", ...fix.map(x => `  ${x}`));
   return lines;
 }
@@ -167,7 +169,7 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   // runtime chart itself installs its own runtime, and a content chart runs on none: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "content" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), consent: consentJson(consent), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto", values), ...(rt ? { runtime: runtimeJson(rt) } : {}), consent: consentJson(consent), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
   if (o.consent && !renderer) { io.out(consentLines(consent).join("\n")); return 0; }
   const lines = renderer ? renderer.lines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
   if (rt && !renderer) lines.splice(1, 0, ...runtimeLines(chart as never, rt));
@@ -358,13 +360,13 @@ export async function status(arg: string | undefined, o: { json?: boolean; histo
   return 0;
 }
 
-/** The chart folders this machine installs from: this repository's, then ALTA_CHARTS, then `local` (the copies
- *  `alta install <folder>` made), in the order the server's catalog reads them. */
+/** The chart folders this machine installs from, in the order the server's catalog reads them: `local` (the copies
+ *  `alta install <folder>` made), ALTA_CHARTS, then this repository's. */
 export function repoFolders(): { name: string; path: string }[] {
   const root = repoRoot();
-  return [...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : []),
+  return [{ name: LOCAL_REPO, path: join(machinePaths().pulled, LOCAL_REPO) },
     ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "ALTA_CHARTS", path: p })),
-    { name: LOCAL_REPO, path: join(machinePaths().pulled, LOCAL_REPO) }].filter(r => existsSync(r.path));
+    ...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : [])].filter(r => existsSync(r.path));
 }
 
 export function chartsIn(path: string): { chart: Chart; folder: string }[] {
@@ -387,6 +389,8 @@ export interface RepoOptions {
  */
 export async function repo(sub: string | undefined, words: string[], o: RepoOptions, io: ChartIO): Promise<number> {
   if (sub === "list") {
+    const unread = reposProblem();
+    if (unread) { io.err(unread); return 1; }
     const rows = repoFolders().map(r => ({ ...r, charts: chartsIn(r.path).length }));
     const remote = remoteRows();
     if (o.json) { io.out(JSON.stringify({ schema: "alta.repos/1", repos: rows, remote }, null, 2)); return 0; }
@@ -443,27 +447,47 @@ const questOf = (g: Json, uid: string): Json | undefined => (g.game?.branches ??
 /** The words of a step's plan card the owner reads before it (its hint), on their own line; "" when it has none. */
 const notice = (step: Json) => (en(step?.hint).trim() ? `\n      ${en(step.hint).trim()}` : "");
 
-/** Plans one step, runs it with the owner's yes, waits for its end. */
-async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number): Promise<boolean> {
+/**
+ * Plans one step, runs it with the owner's yes, waits for its end: the run's, then the end of what it left going (a job,
+ * or the Terminal window a person finishes it in). `holds`: whether the step's proof holds, read now. `left`: nothing
+ * failed, and the step is not done.
+ */
+async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number, holds: () => Promise<boolean> = async () => false): Promise<"done" | "left" | "failed"> {
   const p = await s.post("/api/runs/plan", { quest, step: step.id, values: {} });
-  if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return false; }
+  if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return "failed"; }
   const card = p.body.card ?? {};
   io.out(`  ${step.id}: ${card.summary ?? (en(card.title) || step.run?.do)}${notice(step)}${card.command ? `\n      ${card.command}` : ""}`);
   const r = await s.post("/api/runs/run", { planId: p.body.planId, agree: true });
-  if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return false; }
+  if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return "failed"; }
+  const left = (what: string) => { io.err(`      not done: ${what}`); return "left" as const; };
+  let going: Json | undefined;
   for (const end = Date.now() + timeoutMs; Date.now() < end;) {
     const v = (await s.get(`/api/runs/${r.body.id}`)).body;
     if (v.state && v.state !== "running") {
-      if (v.state === "ok") { io.out("      done"); return true; }
-      // A failed run says why in its result (`error`; the executor's own words in `message` when it gives them).
-      const reason = en(v.result?.message).trim() || (typeof v.result?.error === "string" ? v.result.error : "") || (typeof v.error === "string" ? v.error : "");
-      io.err(`      ${v.state}: ${reason || "see the run journal"}`);
-      return false;
+      if (v.state !== "ok") {
+        // A failed run says why in its result (`error`; the executor's own words in `message` when it gives them).
+        const reason = en(v.result?.message).trim() || (typeof v.result?.error === "string" ? v.result.error : "") || (typeof v.error === "string" ? v.error : "");
+        io.err(`      ${v.state}: ${reason || "see the run journal"}`);
+        return "failed";
+      }
+      if (v.result?.windowOpen === true || v.result?.running === true) {
+        if (!going && v.result.windowOpen) io.out("      to finish in the Terminal window that opened: waiting for it");
+        going = v.result;
+        await pause(1000);
+        continue;
+      }
+      // No window can open here: nothing ran, the command is the owner's to type.
+      const typed = v.result?.opened === false;
+      if ((typed || v.result?.opened) && !(step.check ? await holds() : v.result.window))
+        return left(typed ? `no window can open here, ${v.result.command ? `run \`${v.result.command}\` in a terminal` : "do it in a terminal"}, or do it in the app` : v.result.window ? "the Terminal window is closed, and the check of this step does not pass" : "finish it in the Terminal window that opened");
+      io.out("      done");
+      return "done";
     }
     await pause(250);
   }
+  if (going) return left(going.windowOpen ? `the Terminal window is still open after ${Math.round(timeoutMs / 1000)} s, finish it there` : `still going after ${Math.round(timeoutMs / 1000)} s`);
   io.err(`      still running after ${Math.round(timeoutMs / 1000)} s: see \`alta status\``);
-  return false;
+  return "failed";
 }
 
 /**
@@ -473,7 +497,7 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
 export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
   const last = { at: 0 };
   let g = await freshGame(s, last, uid);
-  const q = questOf(g, uid);
+  const q = questOf(g, uid), left: Json[] = [];
   if (!q) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
   const passes = (c: Json | undefined) => !!c && g.checks?.[checkKey(c)]?.status === "pass";
   for (const step of q.steps as Json[]) {
@@ -485,17 +509,24 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
     // A step's notice (its hint, the words its card has the owner read before it) is printed even when the step is
     // already there: what it says still holds.
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
+    // An optional sign-in is offered, never waited for (alta-chart §5): this command has no field for a key, so it goes on.
+    if (step.optional) { io.out(`  ${step.id}: left out, it is optional; the app offers it${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
-      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
+      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version: give it in the app`);
       return 1;
     }
-    if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;
+    const end = await runStep(s, uid, step, io, timeoutMs, async () => { g = await freshGame(s, last, uid); return passes(step.check); });
+    if (end === "failed") return 1;
+    // Not done, not failed either (a sign-in, a model to download): the steps after it go on, and the end says it.
+    if (end === "left") left.push(step);
     g = await freshGame(s, last, uid);
   }
   g = await freshGame(s, last, uid);
   const proofs = (q.steps as Json[]).filter(x => x.check && !String(x.id).startsWith("requires-"));
-  const ok = proofs.every(x => passes(x.check));
-  if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x.check])).values()].map(c => `  ${passes(c) ? "ok     " : "not yet"} ${checkText(c)}`)].join("\n"));
+  const ok = proofs.every(x => x.optional || passes(x.check));
+  if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x])).values()].map(x => `  ${passes(x.check) ? "ok     " : x.optional ? "left out" : "not yet"} ${checkText(x.check)}`)].join("\n"));
+  const waiting = left.filter(x => !passes(x.check));
+  if (waiting.length) { io.err(`not finished: ${waiting.map(x => x.id).join(", ")}`); return 1; }
   // Every change ran: the release is installed. A proof that does not hold yet is its state (`alta status`), not a failure.
   if (!ok) io.out("some proofs do not hold yet: `alta status` follows them");
   return 0;
@@ -528,25 +559,36 @@ function editedLines(e: Json | undefined, verb: string, id: string, replace: boo
 
 /** `alta install|upgrade <chart | folder> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`.
  *  A folder is linted and copied to ~/.local/share/alta/charts/local/<id>/ first (local.ts). */
-export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string; project?: string }, io: ChartIO): Promise<number> {
+export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string; project?: string; agent?: string }, io: ChartIO): Promise<number> {
   const sp = spaceField(o.space, io, o.project);
   if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   const v = readValues(o.values, io);
   if (!v.values) { io.err(v.error!); return 2; }
+  if (o.agent !== undefined) v.values[GUEST_VALUE] = o.agent;
   const verb = o.upgrade ? "upgrade" : "install";
-  let id = arg, copied: string | undefined;
-  if (isFolderArg(arg, io.cwd)) {
-    const c = await copyLocal(arg, s, io);
-    if (typeof c === "number") return c;
-    id = c.id; copied = c.digest;
-  }
+  const plugin = pluginArg(arg, io.cwd);
+  const c = plugin ? await addPlugin(plugin, s, io) : isFolderArg(arg, io.cwd) ? await copyLocal(arg, s, io) : undefined;
+  if (typeof c === "number") return c;
+  // Refused before anything is recorded, or an upgrade only looked at: the copy just made is taken back, so that the
+  // chart is read as before (left there, its higher version would be taken by the automatic updates of the server).
+  const at = { recorded: false };
+  let code = 1;
+  try { code = await installRead(arg, c?.id ?? arg, c?.digest, { ...o, verb, values: v.values }, s, sp, at, io); } finally { if (!at.recorded && (code !== 0 || (o.upgrade && !o.yes))) c?.undo(); }
+  return code;
+}
+
+type InstallOptions = Omit<Parameters<typeof install>[1], "values"> & { verb: "install" | "upgrade"; values: Json };
+/** The install or the upgrade of a chart the server reads; `at.recorded` once the server was asked to record it. `arg`: what the owner typed. */
+async function installRead(arg: string, id: string, copied: string | undefined, o: InstallOptions, s: Server, sp: { space?: string; project?: string }, at: { recorded: boolean }, io: ChartIO): Promise<number> {
+  const { verb } = o, v = { values: o.values }, named = copied ? arg : id;
   let t;
   // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
   try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
+  if (o.agent !== undefined && !Object.hasOwn(t.body.values ?? {}, GUEST_VALUE)) { io.err(`${id}: --agent is for a plugin installed alone; this chart brings its own agents, or gives its plugins to the main one`); return 2; }
   const rel = t.body.release as Json | undefined;
   const where = whereOf(t.body);
   if (rel?.removing) { io.err(`${id} is being uninstalled${where}: finish with \`alta uninstall ${id}${inSpace(sp)} --yes\``); return 1; }
@@ -555,10 +597,10 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
     // not installed. The machine's document says which (its health), never this command.
     const health = await releaseHealth(s, id, t.body);
     if (health === "degraded" || health === "missing" || health === "progressing") { io.err(`${id} ${rel.version} is recorded${where || " here"} (revision ${rel.revision}) but does not work yet (health: ${health})\n${resumeHint(id, sp)}`); return 1; }
-    io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`);
+    io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${named}${inSpace(sp)}\` makes a new revision`);
     return 1;
   }
-  if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${id}${inSpace(sp)}\``); return 1; }
+  if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${named}${inSpace(sp)}\``); return 1; }
   // A pinned release is never upgraded, not even with --yes: it is skipped with its reason.
   if (rel?.pinned) { io.err(`${id} skipped: pinned at ${rel.version}${rel.pinReason ? ` (${rel.pinReason})` : ""}; \`alta chart unpin ${id}\` first`); return 1; }
   // An upgrade keeps the release's values; --values changes some of them.
@@ -571,6 +613,8 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
   if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
   io.out(planLines(t.body.chart, t.body.values, sectionOf(t.body.plan), t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
+  // Which repository its files come from, and who says they wrote it: two repositories may list one id.
+  if (typeof t.body.from === "string" && !([...LOCAL_REPO_FOLDERS, LOCAL_REPO, "ALTA_CHARTS"] as string[]).includes(t.body.from)) io.out(`from: the repository ${t.body.from}, author ${t.body.chart.author}`);
   // A bundle (RFC 0037): its members, each with its state here, then the one consent that sums theirs.
   const members = (Array.isArray(t.body.members) ? t.body.members : []) as Json[];
   if (members.length) {
@@ -581,14 +625,16 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const rewrite = (t.body.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   if (o.upgrade) io.out(changeLines(t.body.changes, rel!, id).join("\n"));
-  const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", id, !!o.replaceEdited);
+  const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", named, !!o.replaceEdited);
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;
   if (!t.body.installable?.ok) return 1;
   const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
-  if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  if (!o.yes) { io.out(`\n${copied && !o.upgrade ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  at.recorded = true;   // no answer: it may be
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  at.recorded = a.status === 200;
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
   // A bundle (RFC 0037): each member recorded with this one yes goes on with its own install on the server; what it
@@ -690,7 +736,7 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const q = questOf(await freshGame(s, { at: 0 }, m.body.quest), m.body.quest);
   // Never archive a record whose undo did not run.
   if (!q && undo.length) { io.err(`the server does not hold the removal plan ${m.body.quest}: nothing undone, the release stays (\`alta status\`)`); return 1; }
-  for (const step of (q?.steps ?? []) as Json[]) if (step.run && !(await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000))) return 1;
+  for (const step of (q?.steps ?? []) as Json[]) if (step.run && (await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000)) !== "done") return 1;
   const f = await s.post("/api/charts/forget", { id, ...sp });
   if (f.status !== 200) { io.err(`${id}: ${why(f.body)}`); return 1; }
   io.out(`release ${id}: uninstalled, its record archived`);

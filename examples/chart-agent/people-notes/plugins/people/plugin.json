@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "people",
+  "version": "1.0.0",
+  "description": "Remembers the people who matter: who they are, how they know each other, what to ask them next time.",
+  "author": { "name": "someone" },
+  "license": "MIT"
+}

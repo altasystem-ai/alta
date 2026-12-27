@@ -1,0 +1,76 @@
+{
+ "sections": {
+  "recap": {
+   "items": [
+    {
+     "text": "The quote went to the printer at 16:40."
+    },
+    {
+     "text": "Call with Maxime: the cover stays blue, a second proof on Friday."
+    },
+    {
+     "text": "Three mails handled, one waits for tomorrow."
+    }
+   ]
+  },
+  "night": {
+   "items": [
+    {
+     "text": "Move the call with the printer to Wednesday?"
+    },
+    {
+     "text": "Keep Friday morning free for the proof?"
+    }
+   ]
+  },
+  "tomorrow": {
+   "items": [
+    {
+     "time": "08:14",
+     "text": "Sunrise",
+     "note": "rain in the afternoon"
+    },
+    {
+     "time": "09:30",
+     "text": "Team meeting"
+    },
+    {
+     "time": "15:00",
+     "text": "Train tickets"
+    }
+   ]
+  },
+  "coach": {
+   "text": "One thing done well is better than three begun."
+  },
+  "scores": {
+   "items": [
+    {
+     "text": "Energy"
+    },
+    {
+     "text": "Mood"
+    },
+    {
+     "text": "Day"
+    },
+    {
+     "text": "Drive"
+    },
+    {
+     "text": "Stress"
+    },
+    {
+     "text": "Meals"
+    }
+   ]
+  },
+  "journal": {
+   "items": [
+    {
+     "text": "What is left of the day"
+    }
+   ]
+  }
+ }
+}

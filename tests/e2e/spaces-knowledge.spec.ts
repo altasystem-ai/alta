@@ -11,7 +11,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
+import { chartAt } from "../helpers/charts";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -31,17 +32,17 @@ test.describe("on the demo machine", () => {
   test("the profile: each block with its state, who proposed and why, the document it comes from, a declined proposal", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
-    await expect(page.locator('a.nav-item[href="#spaces/bakery/knowledge"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('.part-tabs a[href="#spaces/bakery/knowledge"]')).toHaveAttribute("aria-current", "page");
     await expect(block(page, "offer").locator('[data-part="state"]')).toHaveText("Confirmed");
     await expect(block(page, "offer").locator('[data-part="confirmed"]')).toContainText("Sourdough bread and pastries");
     const audience = block(page, "audience");
     await expect(audience.locator('[data-part="state"]')).toHaveText("Proposed");
-    await expect(audience.locator('[data-part="proposed"]')).toContainText("Proposed by team-lead (director)");
+    await expect(audience.locator('[data-part="proposed"]')).toContainText("Proposed by Lead of a workspace (Ada)");
     await expect(audience.locator('[data-part="why"]')).toHaveText("Why: Said in the interview of 13 December.");
     await expect(audience.locator('[data-part="from"] a')).toHaveText("What the owner said about Sundays");
     await expect(audience.getByRole("button", { name: "Confirm" })).toBeEnabled();
     await expect(block(page, "voice").locator('[data-part="state"]')).toHaveText("Empty");
-    await expect(block(page, "voice").locator('[data-part="declined"]')).toContainText("The last proposal of director was declined");
+    await expect(block(page, "voice").locator('[data-part="declined"]')).toContainText("The last proposal of Lead of a workspace was declined");
     await expect(block(page, "positioning").locator('[data-part="ask"]')).toContainText("Asked: What sets the offer apart");
     // The proposal's document opens.
     await audience.locator('[data-part="from"] a').click();
@@ -49,11 +50,25 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".kn-doc-title")).toHaveText("What the owner said about Sundays");
     // In French: the standard's words.
     await open(page, "#spaces/bakery/knowledge");
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(block(page, "audience").locator('[data-part="state"]')).toHaveText("Proposé");
     await expect(block(page, "audience").getByRole("button", { name: "Confirmer" })).toBeVisible();
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
+  });
+
+  test("a file the owner added is saved under its name", async ({ page }) => {
+    await page.route("**/api/spaces/bakery/documents/d-20261213-q8m2rt*", async r => {
+      if (r.request().url().includes("file=1")) return r.fulfill({ contentType: "text/html", body: "<p>prices</p>" });
+      const v = await (await r.fetch()).json();
+      return r.fulfill({ json: { ...v, header: { ...v.header, file: "files/prices of 2026.html" } } });
+    });
+    await open(page, "#spaces/bakery/knowledge/d-20261213-q8m2rt");
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the file" }).click();
+    const file = await saved;
+    expect(file.suggestedFilename()).toBe("prices of 2026.html");
+    expect(readFileSync(await file.path(), "utf8")).toBe("<p>prices</p>");
   });
 
   test("the documents: the route's search by words, the filters, a document open, a gesture refused by the server", async ({ page }) => {
@@ -73,12 +88,12 @@ test.describe("on the demo machine", () => {
     await page.locator('.kn-search select[name="kind"]').selectOption("");
     await page.locator('.kn-search select[name="by"]').selectOption("marketing-machine");
     await expect(rows(page)).toHaveCount(5);
-    await expect(rows(page).first()).toContainText("Written by marketing-machine (marketer)");
+    await expect(rows(page).first()).toContainText("Written by Marketing (Iris)");
     await rows(page).first().locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/knowledge\/d-20261214-k3p9qa$/);
     // The text, rendered as text: its Markdown heading is a heading, nothing else of it is markup.
     await expect(page.locator('.kn-doc-body h3')).toHaveText("Why sourdough keeps longer");
-    await expect(page.locator('[data-part="who"]')).toContainText("Written by marketing-machine (marketer)");
+    await expect(page.locator('[data-part="who"]')).toContainText("Written by Marketing (Iris)");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: a demo keeps nothing.");
     // A block's gesture, refused the same way.
@@ -147,7 +162,7 @@ test.describe("on a machine of its own", () => {
     expect((await api("POST", "/api/spaces", { id: "bakery", title: "Bakery" })).status).toBe(201);
     const { newToken, keepToken } = await import(join(ROOT, "server/alta-mcp/tokens.mjs"));
     for (const [example, at] of [["director", "2026-12-01T00:00:00Z"], ["marketing", "2026-12-01T00:01:00Z"]]) {
-      const id = JSON.parse(readFileSync(join(ROOT, "examples/space", example, "chart.json"), "utf8")).id;
+      const id = chartAt(join(ROOT, "examples/space", example, "chart.json")).id;
       const folder = join(home, "charts", `bakery-${id}`);
       cpSync(join(ROOT, "examples/space", example), folder, { recursive: true });
       const dir = join(home, ".local/state/alta/spaces/bakery/charts", id);
@@ -161,7 +176,11 @@ test.describe("on a machine of its own", () => {
     const said = await tool(tokens.director, "knowledge_write", { kind: "owner.said", title: "The interview of Monday", body: "Sourdough bread and a brunch box on Sunday." });
     await tool(tokens.director, "knowledge_propose", { block: "offer", text: "Sourdough bread and pastries, sold in the shop.", why: "Said in the interview of Monday.", from: [said.id] });
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("a block written and confirmed, a proposal confirmed, a change declined, a lost race in the server's words", async ({ page }) => {
     test.setTimeout(60_000);
@@ -171,7 +190,7 @@ test.describe("on a machine of its own", () => {
     await expect(offer.locator('[data-part="state"]')).toHaveText("Proposed");
     await expect(offer.locator('[data-part="why"]')).toHaveText("Why: Said in the interview of Monday.");
     await expect(offer.locator('[data-part="from"] a')).toHaveText("The interview of Monday");
-    await expect(block(page, "marketing/channels").locator(".kn-tag")).toHaveText("marketing only");
+    await expect(block(page, "marketing/channels").locator(".kn-tag")).toHaveText("Marketing of a space only");
 
     // Written by the owner: confirmed at once.
     await expect(voice.locator('[data-part="state"]')).toHaveText("Empty");
@@ -195,7 +214,7 @@ test.describe("on a machine of its own", () => {
     await expect(offer.locator('[data-part="change"] [data-part="proposed"]')).toContainText("a brunch box on Sunday");
     await offer.getByRole("button", { name: "Decline" }).click();
     await expect(offer.locator('[data-part="state"]')).toHaveText("Confirmed");
-    await expect(offer.locator('[data-part="declined"]')).toContainText("The last proposal of director was declined");
+    await expect(offer.locator('[data-part="declined"]')).toContainText("The last proposal of Director of a space was declined");
 
     // A lost race: the block changes after the page showed it; the page's gesture is refused as the server words it.
     await voice.getByRole("button", { name: "Edit" }).click();
@@ -232,7 +251,7 @@ test.describe("on a machine of its own", () => {
     // The text is shown as text: the tag is words on the page, never an element.
     await expect(page.locator(".kn-doc-body")).toContainText("<script>alert(1)</script>");
     await expect(page.locator(".kn-doc-body script")).toHaveCount(0);
-    await expect(page.locator('[data-part="about"]')).toHaveText("offer");
+    await expect(page.locator('[data-part="about"]')).toHaveText("What is sold");
 
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.locator('[data-part="done"]')).toHaveText("The document is confirmed.");

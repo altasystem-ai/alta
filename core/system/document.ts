@@ -12,9 +12,9 @@ import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MAIN_AGENT, mainHolder, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
 import { phonesProblems, type SystemPhone } from "../phones/phone";
+import { ownerVoiceProblems, type SystemOwnerVoice } from "./owner-voice";
 import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
 import { defaultsProblems, type SystemDefault } from "./defaults";
-import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
@@ -113,7 +113,7 @@ export interface SystemObject extends ObjectState {
   /** `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
-  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
+  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta-chart-extensions-0.2 §9). */
   summary?: Text;
   wanted?: Compared;
   seen?: Compared;
@@ -166,7 +166,7 @@ export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
  * One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
  * modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
  */
-export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; /** Its last run failed: what the program said, one line, as an object's `message`. */ message?: string; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
@@ -193,15 +193,13 @@ export interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
-  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
-  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
 export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
-/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a). */
+/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-extensions-0.2 §4a). */
 export const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const;
 /** One block of a space's profile, as the machine's document says it: its state, never its text. */
 export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
@@ -239,6 +237,8 @@ export interface SystemDocument {
   setup: SystemSetup;
   /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
   phones?: SystemPhone[];
+  /** What this machine knows of the owner's voice (RFC 0082); absent on a machine that does not say. */
+  ownerVoice?: SystemOwnerVoice;
   /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
   defaults: SystemDefault[];
 }
@@ -268,7 +268,7 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
  * no other instance of the space holds.
  */
-type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; channels?: readonly SpaceChannel[]; projects?: readonly { id: string; title: string }[] };
+type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; projects?: readonly { id: string; title: string }[] };
 export function spaceRows(
   spaces: readonly SpaceIn[],
   releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
@@ -277,7 +277,7 @@ export function spaceRows(
   const list: readonly SpaceIn[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title, talk, channels, projects }) => {
+  return ordered.map(({ id, title, talk, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
@@ -293,7 +293,6 @@ export function spaceRows(
     const idle = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => roles[role]?.agent === MAIN_AGENT && !roles[role].through).map(role => ({ chart: r.chart, role })));
     return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}), ...(idle.length ? { idle } : {}),
       ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
-      ...(channels?.length ? { channels: channels.map(c => ({ provider: c.provider, uses: [...c.uses], ...(c.layout ? { layout: c.layout } : {}) })) } : {}),
       // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
       ...(projects?.length ? { projects: projects.map(p => { const of = mine.filter(r => r.project === p.id); return { id: p.id, title: p.title, sync: worstSync(of.map(r => r.sync)), health: worstHealth(of.map(r => r.health)) }; }) } : {}) };
   });
@@ -421,13 +420,13 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
 /** The most objects one todo names. */
 export const TODO_OBJECTS_MAX = 64;
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults", "system.phone"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults", "system.phone", "system.owner-voice"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
+  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones", "ownerVoice"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "meaning", "full"],
@@ -442,14 +441,14 @@ const KEYS = {
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects", "connection"],
+  todo: ["chart", "space", "project", "step", "title", "why", "message", "needs", "objects", "connection"],
   text: ["en", "fr"],
 } as const;
 
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 /** A compared field: true or false, or one short word (`on`, `off`, a version). */
 const COMPARED = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
-const MESSAGE_MAX = 200;
+export const MESSAGE_MAX = 200;
 const OUTSIDE_ID_MAX = 128;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -597,8 +596,6 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           });
         }
       }
-      // How it uses each channel provider (RFC 0031 §3), as the spaces file says it.
-      if (x.channels !== undefined) for (const p of channelsProblems(x.channels, `${at}.channels`)) say("system.space", p.field, p.msg);
       // Its projects (RFC 0029 §8): id, title and axes, never a path.
       if (x.projects !== undefined) {
         if (!Array.isArray(x.projects) || !x.projects.length || x.projects.length > 32) say("system.project", `${at}.projects`, "a list of 1 to 32 projects { id, title, sync, health }, or left out");
@@ -790,6 +787,8 @@ export function systemProblems(doc: unknown): SystemProblem[] {
   for (const p of defaultsProblems(doc.defaults, { instances })) say(p.rule, p.field, p.msg);
   // The phones of the machine's runtime (RFC 0036, section 3d).
   for (const p of phonesProblems((doc as { phones?: unknown }).phones)) say(p.rule as SystemRule, p.field, p.msg);
+  // The owner's voice (RFC 0082, section 3f).
+  for (const p of ownerVoiceProblems((doc as { ownerVoice?: unknown }).ownerVoice)) say(p.rule, p.field, p.msg);
   const connectionIds = new Set(Array.isArray(doc.connections) ? doc.connections.filter(isObj).map(c => c.id) : []);
 
   const steps = new Set<string>();
@@ -802,6 +801,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (!isScope(t.space)) say("system.space", `${at}.space`, "the space of the instance (a space id), or machine");
     else if (t.space !== MACHINE_SCOPE && !spaceIds.has(t.space as string)) say("system.space", `${at}.space`, `${String(t.space)} is not a space of the document`);
     if (t.project !== undefined && (!isProjectId(t.project) || !projectsOf(t.space).has(t.project))) say("system.project", `${at}.project`, `${String(t.project)} is not a project of ${String(t.space)}`);
+    message(t.message, `${at}.message`);
     if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install plan: need-, value-, part-, signin-<id>, project or ready-<n>");
     else {
       const key = `${String(t.space)}/${String(t.chart)}${t.project !== undefined ? `@${String(t.project)}` : ""}/${t.step}`;

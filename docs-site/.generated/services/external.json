@@ -1,23 +1,24 @@
 {
-  "locality": "cloud",
   "external": {
     "services": [
       {
-        "id": "telegram",
-        "name": "Telegram",
+        "id": "github",
+        "name": "GitHub",
         "purpose": {
-          "en": "The agent writes on Telegram.",
-          "fr": "L'agent écrit sur Telegram."
+          "en": "The agent reads the open pull requests.",
+          "fr": "L'agent lit les demandes de fusion ouvertes."
         },
         "hosts": [
-          "api.telegram.org"
+          "github.com",
+          "api.github.com"
         ],
         "phase": [
           "run"
         ],
         "account": "free",
+        "signin": "github",
         "data": [
-          "messages"
+          "identifiers"
         ]
       }
     ]

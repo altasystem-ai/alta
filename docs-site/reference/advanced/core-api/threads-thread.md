@@ -10,7 +10,7 @@ outline: [2,3]
 
 alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): a bounded conversation between two agents of one space, relayed by the engine. This file holds the format and the pure rules every relay follows: `checkThread` (a thread file), `mayTalk` (may a thread open between two agents), `readTurnEnd` (what the last line of a turn says), `nextThread` and `closeThread` (the next state of a thread), `secretProblem` (a text that looks like a secret is never kept). What only the engine knows (the space of a caller, the counts of the day, whether a space is paused, the files a turn wrote) is given by the caller. Pure: no disk, no clock, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
 
@@ -191,7 +191,7 @@ interface ThreadLimits { turns?: number; perDay?: number; timeout?: string }
 
 ### `AgentThreads` <Badge type="info" text="interface" />
 
-What a chart says of an agent's threads (`agents[].threads`, alta-chart-0.1 §9).
+What a chart says of an agent's threads (`agents[].threads`, alta-chart-extensions-0.2 §9).
 
 ```ts
 interface AgentThreads { open?: Peer[]; answer?: Peer[]; tasks?: ThreadTask[]; limits?: ThreadLimits }

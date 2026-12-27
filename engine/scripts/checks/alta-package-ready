@@ -340,9 +340,9 @@ def module_info(repo):
     """(package id, integration-layer files) from chart.json / pyproject / package.json."""
     pid, layer = None, {"scripts/install.sh", "scripts/check.sh", "chart.json", "install.sh"}
     ch = chart_of(repo)
-    if isinstance(ch.get("id"), str):
-        pid = ch["id"]
-    for scripts in (((ch.get("package") or {}).get("scripts") or {}).values()):
+    if isinstance(ch.get("name"), str):
+        pid = ch["name"]
+    for scripts in (((engine_part(ch).get("package") or {}).get("scripts") or {}).values()):
         for k in ("install", "check"):
             if isinstance(scripts, dict) and isinstance(scripts.get(k), str):
                 layer.add(scripts[k])
@@ -559,10 +559,15 @@ def chart_of(repo):
     return c if isinstance(c, dict) else {}
 
 
+def engine_part(c):
+    """What a chart.json says to Alta OS (its extension ai.altasystem.engine)."""
+    return (c.get("extensions") or {}).get("ai.altasystem.engine") or {}
+
+
 def crit_tests(repo):
     f = []
     names = sorted(repo.tree)
-    sts = [s.get("selftest") for s in (((chart_of(repo).get("package") or {}).get("scripts") or {}).values())
+    sts = [s.get("selftest") for s in (((engine_part(chart_of(repo)).get("package") or {}).get("scripts") or {}).values())
            if isinstance(s, dict) and isinstance(s.get("selftest"), str)]
     st = [x for x in sts if x in repo.tree][:1]
     st += [p for p in names if re.search(r"(^|/)(tests?/|selftest)", p) and re.search(

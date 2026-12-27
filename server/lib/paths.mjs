@@ -4,13 +4,11 @@ import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGED, flag, opt } from "./args.mjs";
+import { DEMO, PACKAGED, flag, opt } from "./args.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const HOME = process.env.ALTA_USER_HOME ?? homedir();
 export const MAP = opt("--map", process.env.ALTA_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
-// The game's build (Alta World's page, served under /apps/alta.world/: apps/world/view links to it).
-export const DIST = join(ROOT, "dist");
 // Alta OS's own page (desktop/, `npm run build`): what the server serves at `/`.
 export const DESKTOP_UI = join(ROOT, "desktop", "ui-dist");
 // --ui <dir>: the static files of another interface, served instead of Alta OS's page. Everything else (the
@@ -35,7 +33,8 @@ export const RUNTIME_PROFILE = (opt("--runtime-profile", process.env.ALTA_RUNTIM
 export const runtimeProfileProblem = (p = RUNTIME_PROFILE) =>
   p === null || /^[a-z][a-z0-9-]{0,31}$/.test(p) ? null : `--runtime-profile ${p}: 1 to 32 lower-case letters, digits and dashes, starting with a letter`;
 // ALTA_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
-export const SAVE_DIR = process.env.ALTA_SAVE_DIR ?? join(HOME, ".local/share/alta/world");
+// A demo keeps its own game (save, missions, worlds, journal of runs) in a folder beside: the owner's is never read there.
+export const SAVE_DIR = process.env.ALTA_SAVE_DIR ?? join(HOME, ".local/share/alta", DEMO ? "world-demo" : "world");
 export const SAVE = join(SAVE_DIR, "save.json");
 export const DEMO_MAP = join(ROOT, "content/demo/system-map.demo.json");
 // The game's quests are its own (content/branches.json). Another game file is read only when asked for with

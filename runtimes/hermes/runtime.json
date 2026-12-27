@@ -5,8 +5,8 @@
     "en": "Hermes Agent",
     "fr": "Hermes Agent"
   },
-  "adapter": "0.2.0",
-  "runtime": ">=0.23.6 <0.24.0",
+  "adapter": "0.4.0",
+  "runtime": ">=1.0.8 <1.1.0",
   "chart": "runtime-hermes",
   "hosts": {
     "platforms": [
@@ -28,20 +28,20 @@
     "channel": "native",
     "browser": "native",
     "mcp": "native",
-    "multi-agent": "none",
+    "multi-agent": "assisted",
     "permissions.tools": "assisted",
     "exec.allowlist": "none",
     "mind.choice": "native",
     "mind.local": "native",
     "transcription": "none",
+    "voice": "none",
     "phones": "none",
     "accounts": "none"
   },
   "provides": {
     "mind": [
       "claude",
-      "codex",
-      "local"
+      "codex"
     ],
     "channel": [
       "telegram"
@@ -54,7 +54,8 @@
   "repairs": [
     "service.restart",
     "runtime.recover",
-    "automation.rerun"
+    "automation.rerun",
+    "runtime.link"
   ],
   "tools": {
     "map": {
@@ -74,6 +75,7 @@
       ],
       "web.fetch": "web",
       "agent.spawn": "delegation",
+      "agent.send": "alta",
       "board.list": "kanban",
       "board.read": "kanban",
       "board.create": "kanban",
@@ -101,7 +103,13 @@
       ],
       "todo.use": "todo",
       "owner.ask": "clarify",
-      "skills.read": "skills"
+      "skills.read": "skills",
+      "knowledge.read": "mcp__alta__knowledge_read",
+      "knowledge.search": "mcp__alta__knowledge_search",
+      "knowledge.write": "mcp__alta__knowledge_write",
+      "knowledge.propose": "mcp__alta__knowledge_propose",
+      "thread.open": "mcp__alta__thread_open",
+      "thread.read": "mcp__alta__thread_read"
     },
     "mcp": "mcp__{server}__{tool}"
   },

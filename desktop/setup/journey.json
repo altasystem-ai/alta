@@ -31,7 +31,32 @@
         },
         "asks": [
           {
-            "step": "assistant/need-mind"
+            "step": "assistant/need-mind",
+            "downloads": [
+              {
+                "choice": "claude",
+                "mb": 400
+              },
+              {
+                "choice": "codex",
+                "mb": 150
+              }
+            ],
+            "off": [
+              {
+                "choice": "local",
+                "when": {
+                  "step": "assistant/value-agent",
+                  "is": [
+                    "hermes"
+                  ]
+                },
+                "why": {
+                  "en": "Not with Hermes: it needs an AI with a longer memory than the one this Mac would run.",
+                  "fr": "Pas avec Hermes : il lui faut une IA à la mémoire plus longue que celle que ce Mac ferait tourner."
+                }
+              }
+            ]
           }
         ]
       },
@@ -54,6 +79,19 @@
             "heading": {
               "en": "Where should the memory do its work?",
               "fr": "Où la mémoire doit-elle travailler ?"
+            }
+          },
+          {
+            "step": "team/need-rerank",
+            "when": {
+              "step": "team/need-embeddings",
+              "is": [
+                "openai"
+              ]
+            },
+            "switch": {
+              "on": "voyage-rerank",
+              "off": "memory-order"
             }
           },
           {
@@ -112,7 +150,8 @@
           },
           "steps": [
             "team/value-memory",
-            "team/need-embeddings"
+            "team/need-embeddings",
+            "team/need-rerank"
           ]
         },
         {
@@ -146,7 +185,12 @@
           "fr": "Tout de suite : le mot de passe du Mac, dans une fenêtre macOS."
         },
         "size": 900,
-        "minutes": 10
+        "saves": [
+          {"has": "brew", "size": 550},
+          {"has": "node", "size": 100},
+          {"has": "python3.13", "size": 80}
+        ],
+        "minutes": 4
       },
       {
         "id": "openclaw",
@@ -161,7 +205,7 @@
         },
         "steps": [
           "assistant/part-machine",
-          "assistant/part-mind",
+          "assistant/part-bind-need-mind",
           "assistant/part-main"
         ],
         "when": {
@@ -170,8 +214,34 @@
             "openclaw"
           ]
         },
-        "size": 1200,
-        "minutes": 10
+        "size": 400,
+        "minutes": 3
+      },
+      {
+        "id": "hermes",
+        "icon": "hermes",
+        "title": {
+          "en": "Hermes",
+          "fr": "Hermes"
+        },
+        "why": {
+          "en": "The agent",
+          "fr": "L'agent"
+        },
+        "steps": [
+          "assistant/part-machine",
+          "assistant/part-hermes",
+          "assistant/part-bind-need-mind",
+          "assistant/part-main"
+        ],
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "hermes"
+          ]
+        },
+        "size": 1500,
+        "minutes": 5
       },
       {
         "id": "claude",
@@ -182,7 +252,7 @@
         },
         "steps": [
           "assistant/signin-need-claude",
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -194,7 +264,7 @@
           "en": "The sign-in to Claude, in the browser. Claude Code, the program of Anthropic that makes it, is downloaded first if it is missing (about 400 MB).",
           "fr": "La connexion à Claude, dans le navigateur. Claude Code, le programme d'Anthropic qui la fait, est d'abord téléchargé s'il manque (environ 400 Mo)."
         },
-        "minutes": 2,
+        "minutes": 3,
         "why": {
           "en": "What the agent thinks with",
           "fr": "Ce avec quoi l'agent réfléchit"
@@ -209,7 +279,7 @@
         },
         "steps": [
           "assistant/signin-need-codex",
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -221,7 +291,7 @@
           "en": "The sign-in to ChatGPT, in the browser. Codex, the program of OpenAI that makes it, is downloaded first if it is missing (about 150 MB).",
           "fr": "La connexion à ChatGPT, dans le navigateur. Codex, le programme d'OpenAI qui la fait, est d'abord téléchargé s'il manque (environ 150 Mo)."
         },
-        "minutes": 2,
+        "minutes": 3,
         "why": {
           "en": "What the agent thinks with",
           "fr": "Ce avec quoi l'agent réfléchit"
@@ -239,7 +309,7 @@
           "fr": "Ce avec quoi l'agent réfléchit"
         },
         "steps": [
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -247,8 +317,35 @@
             "local"
           ]
         },
-        "size": 5200,
-        "minutes": 10
+        "minutes": 11,
+        "models": [
+          {"has": "qwen3:14b", "size": 9300, "memory": 32},
+          {"has": "qwen3:8b", "size": 5200, "memory": 16},
+          {"has": "qwen3:4b", "size": 2500}
+        ]
+      },
+      {
+        "id": "packages",
+        "icon": "terminal",
+        "title": {
+          "en": "Ollama, FFmpeg, whisper.cpp, restic",
+          "fr": "Ollama, FFmpeg, whisper.cpp, restic"
+        },
+        "why": {
+          "en": "The tools of the memory, the voice and the backups",
+          "fr": "Les outils de la mémoire, de la voix et des sauvegardes"
+        },
+        "steps": [
+          "team/part-tools"
+        ],
+        "size": 1000,
+        "saves": [
+          {"has": "ollama", "size": 150},
+          {"has": "ffmpeg", "size": 250},
+          {"has": "whisper-cli", "size": 20},
+          {"has": "restic", "size": 30}
+        ],
+        "minutes": 4
       },
       {
         "id": "openai-key",
@@ -303,6 +400,32 @@
         }
       },
       {
+        "id": "voyage-rerank-key",
+        "icon": "cloud",
+        "title": {
+          "en": "Voyage AI",
+          "fr": "Voyage AI"
+        },
+        "steps": [
+          "team/signin-need-voyage"
+        ],
+        "when": {
+          "step": "team/need-rerank",
+          "is": [
+            "voyage-rerank"
+          ]
+        },
+        "asks": {
+          "en": "A Voyage AI key, to create on the Voyage AI site. The next screen has the link.",
+          "fr": "Une clé Voyage AI, à créer sur le site de Voyage AI. L'écran suivant donne le lien."
+        },
+        "minutes": 2,
+        "why": {
+          "en": "Puts the best results of the memory first",
+          "fr": "Met en tête les meilleurs résultats de la mémoire"
+        }
+      },
+      {
         "id": "memory",
         "icon": "memory",
         "title": {
@@ -323,8 +446,11 @@
             "ollama"
           ]
         },
-        "size": 6000,
-        "minutes": 12
+        "size": 800,
+        "saves": [
+          {"has": "qwen3-embedding:0.6b", "size": 640}
+        ],
+        "minutes": 5
       },
       {
         "id": "memory-online",
@@ -372,7 +498,36 @@
           "agents/ready-3",
           "agents/ready-4"
         ],
-        "minutes": 6
+        "minutes": 6,
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      },
+      {
+        "id": "guard",
+        "icon": "shield",
+        "title": {
+          "en": "The guard",
+          "fr": "Le gardien"
+        },
+        "why": {
+          "en": "Checks the agent every 5 minutes, and starts it again when it stops",
+          "fr": "Vérifie l'agent toutes les 5 minutes, et le relance quand il s'arrête"
+        },
+        "steps": [
+          "team/part-rules",
+          "team/part-map"
+        ],
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "hermes"
+          ]
+        },
+        "minutes": 2
       },
       {
         "id": "flows",
@@ -395,8 +550,8 @@
         "id": "voice",
         "icon": "mic",
         "title": {
-          "en": "Voice messages, with whisper.cpp",
-          "fr": "Messages vocaux, avec whisper.cpp"
+          "en": "Transcription of voice messages, with whisper.cpp",
+          "fr": "Transcription des messages vocaux, avec whisper.cpp"
         },
         "why": {
           "en": "Turns speech into text on this Mac, 550 MB",
@@ -409,8 +564,21 @@
         "optional": {
           "on": true
         },
+        "ahead": {
+          "after": "assistant/part-mind",
+          "do": "module.download",
+          "args": {
+            "id": "local-transcription"
+          }
+        },
         "size": 550,
-        "minutes": 4
+        "minutes": 4,
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
       },
       {
         "id": "apps",
@@ -424,11 +592,11 @@
           "fr": "Pour le web et pour les notes"
         },
         "steps": [
-          "assistant/part-machine"
+          "team/part-tools"
         ],
         "optional": {
           "on": true,
-          "answer": "assistant/value-apps"
+          "answer": "team/value-apps"
         },
         "size": 600,
         "minutes": 2
@@ -445,13 +613,81 @@
           "fr": "Accès à distance. Redemande le mot de passe, et un compte"
         },
         "steps": [
-          "assistant/part-machine"
+          "team/part-tools"
         ],
         "optional": {
           "on": false,
-          "answer": "assistant/value-remote"
+          "answer": "team/value-remote"
         },
         "size": 100,
+        "minutes": 1
+      },
+      {
+        "id": "upkeep",
+        "background": true,
+        "icon": "ollama",
+        "title": {
+          "en": "qwen3:8b, with Ollama",
+          "fr": "qwen3:8b, avec Ollama"
+        },
+        "why": {
+          "en": "Sorts and links the memory, on this Mac. Downloaded last, in the background",
+          "fr": "Trie et relie la mémoire, sur ce Mac. Téléchargé en dernier, en arrière-plan"
+        },
+        "steps": [
+          "upkeep/part-upkeep"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "ollama"
+          ]
+        },
+        "ahead": {
+          "after": "team/part-memory",
+          "do": "model.pull",
+          "args": {
+            "model": "qwen3:8b"
+          }
+        },
+        "size": 5200,
+        "saves": [
+          {"has": "qwen3:8b", "size": 5200}
+        ],
+        "minutes": 10,
+        "there": {
+          "title": {
+            "en": "The memory's upkeep",
+            "fr": "L'entretien de la mémoire"
+          },
+          "why": {
+            "en": "Sorts and links the notes in the background, with the AI already on this Mac",
+            "fr": "Trie et relie les notes en arrière-plan, avec l'IA déjà sur ce Mac"
+          }
+        }
+      },
+      {
+        "id": "upkeep-online",
+        "background": true,
+        "icon": "memory",
+        "title": {
+          "en": "The memory's upkeep",
+          "fr": "L'entretien de la mémoire"
+        },
+        "why": {
+          "en": "Sorts and links the notes in the background",
+          "fr": "Trie et relie les notes en arrière-plan"
+        },
+        "steps": [
+          "upkeep/part-upkeep"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "openai",
+            "voyage"
+          ]
+        },
         "minutes": 1
       }
     ],
@@ -468,6 +704,26 @@
         "step": "agents/need-channel",
         "is": "inbox"
       }
+    ],
+    "beats": [
+      {
+        "id": "agents",
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      },
+      {
+        "id": "voice",
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      }
     ]
   },
   "beats": [
@@ -476,11 +732,10 @@
       "kind": "quest",
       "quest": "core.wake",
       "only": [
-        "part:base",
-        "value:apps",
-        "value:remote",
         "value:agent",
+        "part:base",
         "part:machine",
+        "part:hermes",
         "need:mind",
         "part:mind",
         "value:name"
@@ -506,32 +761,46 @@
             "fr": "L'agent"
           },
           "hint": {
-            "en": "The agent that runs on this Mac. OpenClaw is ready, others come soon.",
-            "fr": "L'agent qui tourne sur ce Mac. OpenClaw est prêt, d'autres arrivent bientôt."
+            "en": "The agent that runs on this Mac. Others come soon.",
+            "fr": "L'agent qui tourne sur ce Mac. D'autres arrivent bientôt."
           },
           "choices": {
             "openclaw": {
               "hint": {
-                "en": "Answers messages, uses the apps and files of this Mac, and works day and night.",
-                "fr": "Répond aux messages, se sert des apps et des fichiers de ce Mac, et travaille jour et nuit."
+                "en": "Answers messages, uses the apps and files of this Mac, and works with a team of four helper agents.",
+                "fr": "Répond aux messages, se sert des apps et des fichiers de ce Mac, et travaille avec une équipe de quatre agents."
               }
             },
             "hermes": {
               "label": {
                 "en": "Hermes",
                 "fr": "Hermes"
+              },
+              "hint": {
+                "en": "By Nous Research. Answers in this app and on Telegram, and uses the files of this Mac. The team of helper agents and voice messages do not work with it yet.",
+                "fr": "Par Nous Research. Répond dans cette app et sur Telegram, et se sert des fichiers de ce Mac. L'équipe d'agents et les messages vocaux ne marchent pas encore avec lui."
               }
             }
           }
         },
         "part-machine": {
           "title": {
-            "en": "Install the agent and its tools",
-            "fr": "Installer l'agent et ses outils"
+            "en": "Prepare the agent's place",
+            "fr": "Préparer la place de l'agent"
           },
           "hint": {
-            "en": "The agent, the command line tools and the folders it works in.",
-            "fr": "L'agent, les outils en ligne de commande et les dossiers dans lesquels il travaille."
+            "en": "The folders the agent works in, and a Mac that does not sleep while plugged in.",
+            "fr": "Les dossiers dans lesquels l'agent travaille, et un Mac qui ne se met pas en veille quand il est branché."
+          }
+        },
+        "part-hermes": {
+          "title": {
+            "en": "Install Hermes",
+            "fr": "Installer Hermes"
+          },
+          "hint": {
+            "en": "Hermes and the service that keeps it running.",
+            "fr": "Hermes et le service qui le garde en marche."
           }
         },
         "need-mind": {
@@ -550,8 +819,8 @@
                 "fr": "Claude"
               },
               "hint": {
-                "en": "Works with a Claude account. The sign-in comes next, in the browser.",
-                "fr": "Marche avec un compte Claude. La connexion vient juste après, dans le navigateur."
+                "en": "With a Claude account, through Claude Code. The sign-in comes next, in the browser.",
+                "fr": "Avec un compte Claude, par Claude Code. La connexion vient juste après, dans le navigateur."
               }
             },
             "codex": {
@@ -560,8 +829,8 @@
                 "fr": "ChatGPT"
               },
               "hint": {
-                "en": "With a ChatGPT account.",
-                "fr": "Avec un compte ChatGPT."
+                "en": "With a ChatGPT account, through Codex.",
+                "fr": "Avec un compte ChatGPT, par Codex."
               }
             },
             "local": {
@@ -632,8 +901,8 @@
             "fr": "Donner son nom à l'assistant"
           },
           "hint": {
-            "en": "The name goes into OpenClaw's settings.",
-            "fr": "Le nom va dans les réglages d'OpenClaw."
+            "en": "The name goes into the agent's settings.",
+            "fr": "Le nom va dans les réglages de l'agent."
           }
         }
       }
@@ -643,20 +912,35 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
+        "value:apps",
+        "value:remote",
+        "part:tools",
         "need:embeddings",
+        "need:rerank",
         "need:database",
         "value:memory",
         "part:memory",
         "value:display-name",
         "part:agents",
+        "part:rules",
         "part:map",
         "part:modules"
       ],
       "say": {
-        "en": "A memory on this Mac, the four agents of the team, and the guard that watches over them.",
-        "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
+        "en": "A memory on this Mac, what works beside the agent, and the guard that watches over it all.",
+        "fr": "Une mémoire sur ce Mac, ce qui travaille à côté de l'agent, et le gardien qui veille sur le tout."
       },
       "steps": {
+        "part-tools": {
+          "title": {
+            "en": "Install the tools",
+            "fr": "Installer les outils"
+          },
+          "hint": {
+            "en": "The command line tools the memory and the agent use, and the apps chosen.",
+            "fr": "Les outils en ligne de commande dont se servent la mémoire et l'agent, et les apps choisies."
+          }
+        },
         "value-memory": {
           "title": {
             "en": "Choose its memory",
@@ -713,6 +997,24 @@
               "hint": {
                 "en": "Light for the Mac. Notes are sent to Voyage AI, billed by use.",
                 "fr": "Léger pour le Mac. Les notes sont envoyées à Voyage AI, facturé à l'usage."
+              }
+            }
+          }
+        },
+        "need-rerank": {
+          "title": {
+            "en": "Improve the ranking with Voyage AI",
+            "fr": "Améliorer le classement avec Voyage AI"
+          },
+          "hint": {
+            "en": "The best results come first. Each search and the excerpts to rank are sent to Voyage AI, billed by use. Needs a second key.",
+            "fr": "Les meilleurs résultats passent en tête. Chaque recherche et les extraits à classer sont envoyés à Voyage AI, facturé à l'usage. Demande une deuxième clé."
+          },
+          "choices": {
+            "voyage-rerank": {
+              "label": {
+                "en": "Ranking by Voyage AI",
+                "fr": "classement Voyage AI"
               }
             }
           }
@@ -783,6 +1085,16 @@
           "hint": {
             "en": "Four agents, each with its own workspace.",
             "fr": "Quatre agents, chacun avec son espace de travail."
+          }
+        },
+        "part-rules": {
+          "title": {
+            "en": "The agent's rules",
+            "fr": "Les règles de l'agent"
+          },
+          "hint": {
+            "en": "What the agent reads first: how to use its memory, and what to check before it says something is done.",
+            "fr": "Ce que l'agent lit en premier : comment se servir de sa mémoire, et quoi vérifier avant de dire que c'est fait."
           }
         },
         "part-map": {
@@ -912,8 +1224,8 @@
         "part:connect"
       ],
       "say": {
-        "en": "Last, voice: recordings are transcribed on this Mac.",
-        "fr": "Enfin, la voix : les enregistrements sont transcrits sur ce Mac."
+        "en": "Then voice: recordings are transcribed on this Mac.",
+        "fr": "Ensuite, la voix : les enregistrements sont transcrits sur ce Mac."
       },
       "steps": {
         "part-model": {
@@ -932,11 +1244,36 @@
             "fr": "La transcription sur ce Mac"
           },
           "hint": {
-            "en": "OpenClaw transcribes voice notes with this model.",
-            "fr": "OpenClaw transcrit les messages vocaux avec ce modèle."
+            "en": "The agent transcribes voice notes with this model.",
+            "fr": "L'agent transcrit les messages vocaux avec ce modèle."
           }
         }
       }
+    },
+    {
+      "id": "upkeep",
+      "kind": "quest",
+      "quest": "core.upkeep",
+      "only": [
+        "part:upkeep"
+      ],
+      "say": {
+        "en": "Last, the model that keeps the memory in order, in the background.",
+        "fr": "Enfin, le modèle qui entretient la mémoire, en arrière-plan."
+      },
+      "steps": {
+        "part-upkeep": {
+          "title": {
+            "en": "Keep the memory in order",
+            "fr": "Entretenir la mémoire"
+          },
+          "hint": {
+            "en": "The agent already remembers. This model sorts and links the notes.",
+            "fr": "L'agent se souvient déjà. Ce modèle trie et relie les notes."
+          }
+        }
+      },
+      "host": "local"
     }
   ]
 }

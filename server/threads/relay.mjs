@@ -23,8 +23,8 @@
 // Nothing of a turn is ever logged, put in an event or a run: only in the thread's folder (store.mjs). A thread never
 // moves unless the server holds the capability `ask` and the space is not paused.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { basename, isAbsolute, join, resolve, sep } from "node:path";
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { core } from "../lib/core.mjs";
 import * as S from "./store.mjs";
 
@@ -69,7 +69,7 @@ export function createThreads(deps = {}) {
     const out = [];
     for (const i of instancesOf(space) ?? []) for (const a of i.agents ?? []) {
       out.push({ space, chart: i.chart, agent: a.id, ...(a.role ? { role: a.role } : {}), ...(a.threads ? { threads: a.threads } : {}), ...(typeof a.as === "string" ? { as: a.as } : {}),
-        tools: a.tools ?? [], name: textOf(a.name) ?? { en: a.id, fr: a.id }, runtime: i.runtime ?? null, chartTitle: textOf(i.title) });
+        tools: a.tools ?? [], name: textOf(a.name) ?? { en: a.id, fr: a.id }, runtime: i.runtime ?? null });
     }
     return out;
   }
@@ -184,21 +184,45 @@ export function createThreads(deps = {}) {
     taken.add(n);
     return n;
   };
-  const filesOfDir = d => { try { return readdirSync(d).filter(f => statSync(join(d, f)).isFile()); } catch { return []; } };
+  /** The files of a folder: its own, never what a link there points at. */
+  const filesOfDir = d => { try { return readdirSync(d).filter(f => lstatSync(join(d, f)).isFile()); } catch { return []; } };
   const bytesOf = dir => { let b = 0; const walk = d => { for (const f of (() => { try { return readdirSync(d); } catch { return []; } })()) { const p = join(d, f); const st = statSync(p); if (st.isDirectory()) walk(p); else b += st.size; } }; walk(dir); return b; };
+
+  // An agent writes in its working folder as it likes, a link included; the relay runs with the owner's rights. So what
+  // the relay writes there goes only into folders that are really there, onto no link, and what it takes from there is
+  // only the agent's own files.
+  /** The folder `rel` under `root`, made when absent; a link (or a file) in its place is taken away first. */
+  function ownFolder(root, rel) {
+    let at = root;
+    for (const part of rel.split("/")) {
+      at = join(at, part);
+      let st = null;
+      try { st = lstatSync(at); } catch { /* not there: made below */ }
+      if (st && !st.isDirectory()) rmSync(at, { force: true });
+      if (!st?.isDirectory()) mkdirSync(at, { mode: 0o700 });
+    }
+    return at;
+  }
+  /** Is this folder still the one the relay made, no part of its path turned into a link? */
+  const isOwn = d => { try { return realpathSync(d) === d; } catch { return false; } };
+  /** Copies a file to `to`, in place of what is there; a link there is replaced, never followed. */
+  function put(src, to) {
+    try { rmSync(to, { force: true }); copyFileSync(src, to, constants.COPYFILE_EXCL); } catch { /* a file may be missing */ }
+  }
 
   /** Copies what a side needs into its own working folder: <work>/threads/<id>/ (turns, files, the result folder). */
   function shareWith(t, a) {
     const work = workOf(a);
     if (!work) return null;
-    const here = join(work, "threads", t.id);
+    mkdirSync(work, { recursive: true, mode: 0o700 });
+    const here = ownFolder(realpathSync(work), `threads/${t.id}`);
     const dir = S.threadDir(t.space, t.id, home);
-    mkdirSync(join(here, "turns"), { recursive: true, mode: 0o700 });
+    ownFolder(here, "turns");
     for (const x of t.turns) {
-      try { copyFileSync(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`)); } catch { /* a turn's file may be missing */ }
-      for (const f of x.files ?? []) { mkdirSync(join(here, f, ".."), { recursive: true, mode: 0o700 }); try { copyFileSync(join(dir, f), join(here, f)); } catch { /* a file may be missing */ } }
+      put(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`));
+      for (const f of x.files ?? []) { ownFolder(here, dirname(f)); put(join(dir, f), join(here, f)); }
     }
-    mkdirSync(join(here, "result"), { recursive: true, mode: 0o700 });
+    ownFolder(here, "result");
     return here;
   }
 
@@ -232,7 +256,7 @@ export function createThreads(deps = {}) {
     const receiver = side === "to";
     lines.push("End the answer with one line of JSON:",
       `- nothing, or {"thread":"reply"}: the answer goes to ${writer.name.en}, who answers in the next turn`,
-      `- {"thread":"done","note":"…"}: the thread closes with its result${t.kind === "task" ? (receiver ? (task?.result === "files" ? ", once a new file is in the result folder" : "") : " (only the agent that takes the task says it)") : ""}`);
+      `- {"thread":"done","note":"…"}: the thread closes with its result${t.kind === "task" ? (receiver ? (task?.result === "files" ? ", once a file is in the result folder: every file there is the result" : "") : " (only the agent that takes the task says it)") : ""}`);
     if (receiver) lines.push(`- {"thread":"declined","note":"…"}: this work or question is not for ${me?.name.en ?? t[side].agent}`);
     lines.push(`- {"refused":"why"}: it must not be done`);
     if (retry) lines.push("", `The previous answer was not kept: ${retry}. Answer again.`);
@@ -301,7 +325,7 @@ export function createThreads(deps = {}) {
     const opener = find(t.space, t.from);
     if (byOpener || t.result.state === "stopped" || !opener || !moving() || S.isPaused(t.space, home)) return;
     const here = shareWith(t, opener);
-    if (here) for (const f of t.result.files ?? []) { try { copyFileSync(join(S.threadDir(t.space, t.id, home), f), join(here, f)); } catch { /* a file may be missing */ } }
+    if (here) for (const f of t.result.files ?? []) put(join(S.threadDir(t.space, t.id, home), f), join(here, f));
     const r = await sendTimed(t, opener, closingMessage(t, here));
     if (r.ok && !T.secretProblem(r.reply)) S.writeTurn(t.space, t.id, "close", String(r.reply ?? "").slice(0, T.ENGINE_LIMITS.turnChars), home);
   }
@@ -315,7 +339,6 @@ export function createThreads(deps = {}) {
     if (!a) { await closeWith(id, space, "stopped", `${keyOf(t[side])} is no longer installed in the space`); return false; }
     const here = shareWith(t, a);
     const resultDir = here ? join(here, "result") : null;
-    const before = new Set(resultDir ? filesOfDir(resultDir) : []);
     const task = t.task ? (find(space, t.to)?.threads?.tasks ?? []).find(k => k.name === t.task) : undefined;
     // The agent, or the space, reached its cap of messages for the day: the turn is not sent and the thread stops.
     const held = hold(space, keyOf(a), id);
@@ -342,9 +365,10 @@ export function createThreads(deps = {}) {
       if (charsOf(body) > T.ENGINE_LIMITS.turnChars) issues.push(`${T.ENGINE_LIMITS.turnChars} characters at most`);
       const secret = T.secretProblem(body) ?? T.secretProblem(end.note) ?? T.secretProblem(end.reason);
       if (secret) issues.push(secret);
-      const fresh = resultDir && side === "to" ? filesOfDir(resultDir).filter(f => !before.has(f)) : [];
-      const taken = new Set(filesOfDir(join(S.threadDir(space, id, home), "result")));
-      const names = fresh.map(f => ({ src: join(resultDir, f), name: uniqueName(taken, f) }));
+      // The folder is this thread's alone: a draft shown in an earlier turn, or corrected since, is its result too.
+      const written = resultDir && side === "to" && isOwn(resultDir) ? filesOfDir(resultDir) : [];
+      const taken = new Set();
+      const names = written.map(f => ({ src: join(resultDir, f), name: uniqueName(taken, f) }));
       let res = null;
       if (!issues.length) {
         const at = now().toISOString();
@@ -496,5 +520,5 @@ export function createThreads(deps = {}) {
   /** Resolves once no thread is being moved (tests). */
   async function idle() { while (pending.size) await Promise.allSettled([...pending]); }
 
-  return { open, read, list, get, stop, stopInstance, stopSpace, pause, resume, sweep, idle, drive, TURNED_OFF };
+  return { open, read, list, get, stop, stopInstance, stopSpace, pause, resume, sweep, idle, drive };
 }

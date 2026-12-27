@@ -17,7 +17,8 @@ export const SOURCE_REPO = "https://github.com/altasystem-ai/alta";
 
 /** What is exported: [path in this repository, path in the export]. Every source is under an APACHE_FOLDERS folder. */
 export const FILES = [
-  ["docs/standards/alta-chart-0.1.md", "spec/alta-chart-0.1.md"],
+  ["docs/standards/alta-chart-0.2.md", "spec/alta-chart-0.2.md"],
+  ["docs/standards/alta-chart-extensions-0.2.md", "spec/alta-chart-extensions-0.2.md"],
   ["docs/standards/alta-index-0.1.md", "spec/alta-index-0.1.md"],
   ["docs/standards/alta-attestation-0.1.md", "spec/alta-attestation-0.1.md"],
   ["docs/standards/alta-runtime-0.1.md", "spec/alta-runtime-0.1.md"],
@@ -63,14 +64,13 @@ export function rewriteLinks(text, from, to) {
 
 export const README = `# Agent Charts: the open package format for AI agents
 
-An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
-machine: an agent, a team of agents, a module, a tool, a skill. Its \`chart.json\` says what it is, where it runs, what
-it needs, what the owner chooses, which accounts it connects, what it does step by step, how it is proven, and what
-may be repaired without asking again.
+An **Agent Chart** is a folder that describes an agent, so that any compatible program can install it, run it on time
+and keep it working. Its \`chart.json\` says who the agent is, when it works, what it needs, what to ask the person who
+installs it, and how to tell that it still works. Its skills and its tools are
+[Agent Plugins](https://agent-plugins.org).
 
-A chart is **data**. It names executors, checks and repair kinds from closed lists that live in the runtime's code.
-Nothing in a chart is run as code, there is no templating language, and nothing is written to the machine before the
-owner agrees to a plan.
+A chart is **data**: nothing in it is run as code. What the core does not say goes in \`extensions\`, under the name of
+who reads it.
 
 ## Status
 
@@ -81,7 +81,8 @@ of the project and is announced in the changelog of [Alta OS](${SOURCE_REPO}).
 
 | Path | What it defines |
 |---|---|
-| [spec/alta-chart-0.1.md](spec/alta-chart-0.1.md) | \`alta.chart/0.1\`, the Agent Chart; \`alta.catalog/0.2\` and \`alta.license/0.2\` |
+| [spec/alta-chart-0.2.md](spec/alta-chart-0.2.md) | \`alta.chart/0.2\`, the Agent Chart, in one page |
+| [spec/alta-chart-extensions-0.2.md](spec/alta-chart-extensions-0.2.md) | what Alta OS adds to a chart in its \`extensions\`, and how it installs one; \`alta.catalog/0.2\` and \`alta.license/0.2\` |
 | [spec/alta-index-0.1.md](spec/alta-index-0.1.md) | \`alta.index/0.1\`, a chart repository's index; \`alta.repos/0.1\`, the repositories a machine reads |
 | [spec/alta-attestation-0.1.md](spec/alta-attestation-0.1.md) | \`alta.attestation/0.1\`, who signed which files of a chart, the index signature, the risk level |
 | [spec/alta-runtime-0.1.md](spec/alta-runtime-0.1.md) | \`alta.runtime/0.1\`, the manifest of a runtime adapter: its verbs, capabilities, degradation |
@@ -129,14 +130,14 @@ Redistributors keep this file (Apache License 2.0, section 4(d)).
 `;
 
 /** Every file of the export, [path, contents], in the order they are written. */
-export function exportFiles(root = ROOT) {
+export function exportFiles() {
   const out = [];
-  const apache = readFileSync(join(root, LICENSE_SOURCE), "utf8");
+  const apache = readFileSync(join(ROOT, LICENSE_SOURCE), "utf8");
   for (const [src, dst] of FILES) {
     const folder = APACHE_FOLDERS.find(f => src.startsWith(f));
     if (!folder) throw new Error(`${src} is not under ${APACHE_FOLDERS.join(" or ")} (Apache-2.0)`);
-    if (readFileSync(join(root, folder, "LICENSE"), "utf8") !== apache) throw new Error(`${folder}LICENSE is not the Apache-2.0 text`);
-    const text = readFileSync(join(root, src), "utf8");
+    if (readFileSync(join(ROOT, folder, "LICENSE"), "utf8") !== apache) throw new Error(`${folder}LICENSE is not the Apache-2.0 text`);
+    const text = readFileSync(join(ROOT, src), "utf8");
     out.push([dst, src.endsWith(".md") ? rewriteLinks(text, src, dst) : text]);
   }
   out.push(["LICENSE", apache]);
@@ -146,12 +147,12 @@ export function exportFiles(root = ROOT) {
 }
 
 /** Writes the export to `outDir`, which must be absent, empty, or hold only .git. Returns the paths written. */
-export function exportTo(outDir, root = ROOT) {
+export function exportTo(outDir) {
   if (existsSync(outDir)) {
     const left = readdirSync(outDir).filter(n => n !== ".git");
     if (left.length) throw new Error(`${outDir} is not empty (${left.slice(0, 3).join(", ")}): export into an empty folder`);
   }
-  const files = exportFiles(root);
+  const files = exportFiles();
   for (const [path, text] of files) {
     const file = join(outDir, path);
     mkdirSync(dirname(file), { recursive: true });

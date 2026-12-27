@@ -1,6 +1,6 @@
 # Alta UI: the catalogue
 
-Architecture: `DESIGN.md`. Bound to `alta.chart/0.1`.
+Architecture: `DESIGN.md`. Bound to `alta.chart/0.2`.
 
 Conventions for every entry:
 
@@ -28,7 +28,7 @@ Conventions for every entry:
 | 12 | UnlockTags | `alta-unlock-tags` | what the chart gives: capabilities → skills, `requires` it satisfies for others | yes |
 | 13 | NarratorLine | `alta-narrator-line` | a step's `why`, a sign-in's `why`, generated or overridden quest text | yes |
 | 14 | AchievementToast | `alta-achievement-toast` | a proof that turned `Ready` | yes |
-| 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | after the chart work lands |
+| 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | no, not built |
 | 24 | Setup | `alta-setup` | the `screens` of a guide (alta.onboarding/0.3) | no |
 | 16 | Provider | `alta-provider` | nothing: gives `client`, `lang`, `host`, theme to its descendants | yes |
 
@@ -53,7 +53,7 @@ under 720 CSS px, or when its container is that narrow), `data-sheet="peek" | "h
 **Events.** `alta-rail-size` `{ size, width }` (after every change; the game moves its camera with it),
 `alta-rail-toggle` `{ collapsed }`.
 
-**Props.** `size` attr; `width` attr (px, the `normal` width, default 380, kept between 320 and 560; `wide` =
+**Props.** `size` attr; `width` attr (px, the `normal` width, default 380, kept between 320 and 840; `wide` =
 `min(720px, 50vw)`, `full` = the viewport); `persist` attr (a `localStorage` key for size and width; nothing else is
 stored); `quest` prop (`QuestView`); `eyebrow`, `heading` attrs when used without a quest; `side` attr
 (`end` default, `start`).
@@ -136,7 +136,9 @@ while the release is not Ready (it rewrites revision 1), then the step folds wit
 (`alta template`): the game and the library draw the control.
 
 **Events.** `alta-step-open` `{ step }`, `alta-step-done` `{ step, proof, release? }`, `alta-step-change`
-`{ step, release, answer? }`, `alta-chain-complete` `{ quest }`; everything the inner components emit bubbles through.
+`{ step, release, answer? }`, `alta-chain-complete` `{ quest }`,
+`alta-step-need` `{ step, need, hint? }` (what the current step asks of the person), `alta-require-open` `{ quest }` (the
+link to what must be installed first); everything the inner components emit bubbles through.
 
 **Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
 step the person reopened to read), `answers` prop, `host` prop.
@@ -156,17 +158,18 @@ when the step can be reopened; Up/Down move between heads, Enter opens. A locked
 (`condition.reason.PartFirst`, `condition.reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
 action only if focus was in the chain; the live region says "Step 3 of 6 done: …".
 
-**Game.** The quest step list of the rail (replaces `stepRow` in `client/quests/steps.ts`, used by the guide and
+**Game.** The quest step list of the rail (used by the guide and
 the journal alike). A part is a quest step.
 
 ## 3. PlanCard `alta-plan-card` (MVP)
 
 **Purpose.** Shows what a run would do before anything is written: title, the short list of what is installed or
-changed, cost chips, and the details folded away.
+changed, cost chips, and the details folded away. How to undo it is in the details, except for a removal that has no way
+back (an executor `*.remove`, `*.archive` or `*.disconnect` with `undo: none`): it is said above the action.
 
 **Renders.** `PlanCard` of `core/runs/card.ts` as returned by `POST /api/runs/plan` (a part's `plan` mode):
 `title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
-`already`, `missing`, `ways`. The cost row also shows the part's `resources` against the machine when short.
+`already`, `missing`, `ways`, `todo`. The cost row also shows the part's `resources` against the machine when short.
 
 **States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | off | error`.
 `stale`: a value changed since the plan (the card must be seen again before a yes; with a step's `form`, the plan is
@@ -179,6 +182,10 @@ own words, "This action is turned off on this server. Its owner can turn it on."
 labelled "Why it could not be prepared"), the first line of each problem only (never a stack), cut past 200
 characters, at most five, then "Try again".
 
+`blocked` with a `todo`: what a person does in the service first (a group to create, a right to give). The steps are a
+list, one of them open with its words and a link to the right place; the card plans again every 3 seconds and ticks each
+one by itself, then goes on to the action. A step the service does not tell alone has "Done, next".
+
 **Events.** `alta-plan` `{ planId, executor }`, `alta-plan-error` `{ code }`, `alta-details-toggle` `{ open }`,
 `alta-install-first` `{ executor, args }` *(c)*.
 
@@ -188,7 +195,8 @@ instead of asking for one); `details` attr (`closed` default, `open`); `max-item
 
 **Parts.** `root`, `title`, `rows`, `row`, `row-mark`, `row-name`, `row-what`, `cost`, `chip` (with
 `data-chip="duration | size | resource"`), `details`, `details-toggle`, `body`, `command`, `writes`, `undo`,
-`blocked`, `already`, `missing`, `error`, `problems`, `problem`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
+`blocked`, `already`, `missing`, `error`, `problems`, `problem`, `todo`, `todo-item` (`data-state="done | now | later"`),
+`todo-title`, `todo-text`, `todo-acts`, `todo-link`, `todo-next`, `todo-back`, `todo-look`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
 
 **Accessibility.** `role="group"` labelled by its title; rows are a list; "already there" is said in text, not only
 by a tick; details is a real disclosure (`button[aria-expanded]`); the command is a `<code>` block reachable by
@@ -206,8 +214,10 @@ for", with a list to read and an explicit approval.
 `capabilities`, each agent's `permissions`, `signins` (with `why`), `services`, and `repairs` (through
 `RepairGrants`); on an update, only what `widens()` reports, marked "new".
 
-**States.** `idle | ready | invalid | agreeing | agreed | declined | refused | disabled`. `invalid`: a required
-field or secret is missing (the button says what: "Fill in the field first"); with a `form`, also before any plan
+**States.** `idle | ready | invalid | agreeing | queued | agreed | declined | refused | disabled`. `queued`: another action
+holds what this one changes; it is named, this one starts by itself after it with the same agreement, and can be taken out
+of the queue. `invalid`: a required
+field or secret is missing (the button keeps the name of its action, and says what is missing to a screen reader: "Fill in the field first"); with a `form`, also before any plan
 and while the plan follows the fields, and pressed it shows the form's problems and focuses the first. `refused`: the server said no (409 busy, capability off).
 While its plan is still being read (`disabled`, the run flow `planning`), a `note` (`role="status"`) says so and the
 action is `aria-busy`: never a silent greyed button.
@@ -328,7 +338,7 @@ screen readers (`aria-label` with spaces), with a copy button that confirms in t
 is text, updated each minute. A problem with a pasted code is `role="alert"` and focus returns to the field. The
 kind switcher is a `radiogroup`.
 
-**Game.** A sign-in step of the rail (replaces the live panel of `client/quests/run.ts`). An account connected is a
+**Game.** A sign-in step of the rail. An account connected is a
 key item of the quest.
 
 ## 8. SecretField `alta-secret-field` (MVP)
@@ -357,7 +367,7 @@ Methods: `clear()`, `focus()`. (`takeSecret` is not a method: it is private to `
 anything typed ("This is required", "Too long"). No character count is announced.
 
 **Game.** Inside `SignIn` (kinds `secret`, `link-code`) and inside the plan card of an executor with a secret
-argument (replaces the secret branch of `client/quests/inputs.ts`).
+argument.
 
 ## 9. ChoiceGroup `alta-choice-group` and ResourceGate `alta-resource-gate` (MVP)
 
@@ -386,8 +396,7 @@ attr. `ResourceGate`: `resources` prop, `machine` prop, `as` attr (`sentence` | 
 (recommended), `tick`; gate: `root`, `sentence`, `chip` (`data-key`, `data-short`).
 **Slots.** `choice:<id>` adds content inside one card.
 
-**Accessibility.** `radiogroup` labelled by the question; one tab stop, arrows move, Space or Enter picks (today's
-behaviour in `client/quests/choices.ts`, kept). A greyed card is `aria-disabled="true"`, focusable, described by
+**Accessibility.** `radiogroup` labelled by the question; one tab stop, arrows move, Space or Enter picks. A greyed card is `aria-disabled="true"`, focusable, described by
 its reason; it is never removed and never only lighter in colour: it carries a lock mark and the sentence. The
 recommended one is first in DOM order and says "Recommended" in text.
 
@@ -423,7 +432,7 @@ was left or on submit, not while typing the first character; on submit, focus go
 the status region says how many. `email` uses `type="email"`, `number` uses `inputmode="decimal"`; `path` explains
 the `~/` rule in its hint. No field is cleared on an error.
 
-**Game.** The form of a step that asks before it acts (replaces `client/quests/inputs.ts`), and the "change a
+**Game.** The form of a step that asks before it acts, and the "change a
 value" quest of an installed chart.
 
 ## 11. ConditionBadge `alta-condition` (MVP)
@@ -506,10 +515,10 @@ redraw.
 
 **States.** `hidden | entering | shown | leaving`. `data-kind="proof | quest | chart"`.
 
-**Events.** `alta-toast-shown`, `alta-toast-closed` `{ by: "timer" | "person" }`, `alta-toast-open` (activated).
+**Events.** `alta-toast-shown`, `alta-toast-closed` `{ by: "timer" | "person" }`.
 
 **Props.** `heading` attr, `text` attr, `icon` attr, `duration` attr (ms, default 5000; paused on hover and focus;
-`0` = stays), `queue` (static: `AltaToast.show({…})` shows them one at a time).
+`0` = stays), `queue` (static: `AltaAchievementToast.show({…})` shows them one at a time).
 
 **Parts.** `root`, `icon`, `heading`, `text`, `close`. **Accessibility.** `role="status"`, never `alert`, never
 takes focus; has a close button; does not cover the rail's primary action (it sits at the top of the rail, or at
@@ -519,6 +528,8 @@ the bottom on a sheet); under reduced motion it appears and disappears without m
 `alta-step-done` event.
 
 ## 15. RepairGrants `alta-repair-grants` (after the chart work lands)
+
+Designed, not built: the library has no such element.
 
 **Purpose.** "Repairs I allow": one unticked box per repair the chart declares and that may be granted, with what
 it does; the list of what is already allowed, when, and its last uses; one switch to pause everything.
@@ -592,10 +603,11 @@ changes; `alta-journey-complete` `{ done, total }` once.
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
 from `createJourneyStore`); `shipped` prop (chart ids: the charts the interface itself ships, named in code; their
 consent step is not shown, each step keeps its plan card, and their release is written before the first step started);
-`view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
-stays hidden whatever its value, as the list row already says it).
+`view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain).
+Under the list only the step to do now is played (`density="brief"`: its title, its sentence, its button). A guide
+of one step shows no list and no count: the step, with its hint, is the whole of it.
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
-(a choice, a value) go to the save (POST /api/save); a chart's consent, need or value goes to its release (StepChain,
+(a choice, a value) go to the save (POST /api/save/changes); a chart's consent, need or value goes to its release (StepChain,
 "A chart's step"), then the journey is read again.
 
 **Change.** With `play` (not `panel`), a done row whose answer can change (a chart's need with more than one provider,
@@ -669,7 +681,7 @@ todo of its own, an object whose todo step names it exactly, `todoObject()`: `pa
 **installed** (a broken object without a todo of its own too: its mark and words say it), **available** (the catalog
 minus what is installed),
 and **outside any chart** with the `outside` attribute (a company's console shows it; a game leaves it out). A row: the
-mark of its health (an `alta-condition size="dot"` with the condition marks of alta.chart/0.1 §14; an outlined square
+mark of its health (an `alta-condition size="dot"` with the condition marks of alta-chart-extensions-0.2 §14; an outlined square
 for a chart only available, dashed outside any chart), the name, a grey line (a chart: its kind and summary; an object:
 its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
 Missing", "Not read" once when both axes are `unknown`). The words of a status and of every reason are the standard's
@@ -718,11 +730,11 @@ the close button close it and the focus goes back to the row. Every state is a w
 ### 19b. Connections `alta-connection-list` (provisional)
 
 The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
-or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
+or its accounts. Above the rows, what each direction means (a source: Read, Send; a channel and an account have
 none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
 document's order. A connected row whose health is `missing` (chosen, never signed in) is listed with the available
 ones. A row: its tile, its title and the server's `detail` on one line (whole in its title), its
-directions (solid when `directions.uses` has it, dashed when only `directions.can` does), its state (the health and its
+directions (connected: `directions.uses`, solid; not connected: `directions.can`, dashed), its state (the health and its
 reason in the standard's words, "Not connected" otherwise, and the todo about it when the document has one), who uses
 it (`usedBy`: the one title, or a count), and its one action. The count is a button (`aria-expanded`): it unfolds,
 under the row, who set the connection up (`from`: by hand, at setup, brought by a chart) and the list of those that
@@ -832,21 +844,26 @@ the steps, their states and their proofs come from the server, never from the el
 
 **States.** Host: `loading | start | questions | review | install | done | error`. In `start` and `done` it draws
 nothing: the page shows its own welcome and its own end. `drawer`: `data-screen="question | review | install |
-signin"`; `row`: `data-state="done | now | todo | bad"`.
+signin"`; `row`: `data-state="done | now | ahead | todo | bad"` (`ahead`: it
+downloads before its turn, RFC 0072). A line with a percentage has its own bar (`row-bar`).
 
-**Events.** `alta-setup-change` `{ phase }`; `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
+**Events.** `alta-setup-change` `{ phase }`; `alta-setup-rest` `{ rest }` during the install, once only lines in the
+background are left (`background`): `{ now?, doing?, percent?, minutes?, stopped?, waits }`, the one going, how far it is,
+why it stopped, and whether it waits for the person. The page then opens the app and hides the element, left in the page: the install goes on.
+`alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
 a window of the system, a step that keeps failing): the page may send a notification.
 
 **Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `uses` (what the charts use,
 `setupUses()` of `@altasystem/ui-core`: said on the list before the agreement under "What it uses", each need under
 its need step's title with its provider, connected or connected while adding; a need a question asks has "Change",
 which goes back to that question), `begin()` (from `start` to the first
-question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
+question), `rest` (read only: what the last `alta-setup-rest` said), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
 page's own view in place of the card of what is being made (a chart's `alta-chart-preview`); it is given `answers`
 (by step) and `host` at each draw.
 
 **The agreement.** The Install button agrees to the steps of the charts in `shipped` only. Every plan is still asked
-and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. A step
+and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. An install agreed to
+goes on by itself when the screen is opened again within a day, the app closed in between included. A step
 that fails is tried again by itself after 8 seconds, 30 seconds and 2 minutes, then waits for "Try again".
 
 **Sign-ins.** A sign-in or a key an answer brings comes right after that question, before the next one: its program is
@@ -876,11 +893,11 @@ chart is the first listed, not added, addable chart with a `why`. A card of Disc
 already connected, dashed when connected while adding the chart), else in one grey line why this machine cannot take
 it (`off`, the server's sentence), else what it connects, its size or the service it goes through; a legend under the
 cards says what the chips mean. A card of Added says its state, one of Updates the versions and whether the update
-waits for the next automatic one or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
+waits for the next automatic one, waits for an agreement (it asks for more) or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
 cannot be added. Icons are read with the token (`SystemSource.file`) and shown from a blob.
 
 **States.** Host: `loading | ready | error`, `data-tab`. `card`: `data-soon`, `data-off`; `line`: `data-line="off |
-signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | pinned"`; `mac-word`:
+signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | asks | pinned"`; `mac-word`:
 `data-health`.
 
 **Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
@@ -918,12 +935,15 @@ settings) and its needs (their provider, with "Change"); "Comes with"
 names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
 the guard made, newest first ("Updated by itself" for an upgrade the automatic updates made). "Version" has the
 automatic-updates switch: on unless the release is pinned; while it is on, the server upgrades the chart when the
-catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`).
+catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`, the catalog read first).
+A newer version is a row of its own ("Available"): how it comes, and "Update", which updates now; a version that asks for
+more than the one installed only comes this way. No button while the updates are off. While the server runs the steps of the update (`driven`), the state says so.
 
 **States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
-change | rollback | repair"`.
+change | rollback | repair"`; `row`: `data-update="due | asks | pinned"`.
 
-**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-updates` `{ chart, on }` (the
+**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-update` `{ chart }` (the page shows
+what the new version asks for, `chartUpdatePlan`, then updates, `chartUpdate`), `alta-chart-updates` `{ chart, on }` (the
 page unpins or pins the release, `chartUpdates`), `alta-chart-remove` `{ chart }`. The page plays
 the change (the need's step; for a value, a new revision of the release with the value changed, `valueEditOf` and
 `valuesWith`, then its install quest) and the removal (the chart's remove quest).

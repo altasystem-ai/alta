@@ -1,11 +1,13 @@
-// Executor flow.add { chart, flow }: a flow an installed chart ships (alta-chart-0.1 §9 `flows`, the folder
+// Executor flow.add { chart, flow }: a flow an installed chart ships (alta-chart-extensions-0.2 §9 `flows`, the folder
 // `flows/<flow>/` of the chart) becomes a flow of this machine (alta-flow-0.1 §7), approved as it is.
 //
 //   plan   reads the chart's folder: the flow is valid, it is this chart's; the card lists every file the approval
 //          covers with its sha256, and the events and times the flow starts on
 //   run    copies the folder into the flows of the machine (as `alta-flow add`), then keeps the approval of the
 //          copy's files as they are now (as `alta-flow approve`): the owner's yes on the card is that approval
-//   undo   removes the flow from the machine; its runs stay, each with its own copy
+//   undo   puts back the flow that was there under this id, approved if it was; with none, removes the flow from the
+//          machine. Its runs stay, each with its own copy. Refused when the flow there is no longer the one this run
+//          put (added again since, or changed by hand): that one is not this run's to take away
 //
 // `space`: the instance's; a flow of a space other than default is kept apart, at ~/.local/state/alta/flows/spaces/
 // <space>/<flow>/ under the key `<space>--<flow>`, and hears only the events of its space (RFC 0020 §7).
@@ -14,9 +16,10 @@
 
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { core } from "../lib/core.mjs";
 import { release } from "../lib/charts.mjs";
-import { addFlow, approve, flowKey, libraryDir, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
+import { addFlow, approve, flowDigests, flowKey, keepFlow, libraryDir, putBack, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
 import { argsProblems } from "./args.mjs";
 import { releaseFolder } from "../lib/release-folder.mjs";
 
@@ -76,23 +79,36 @@ export default {
       command: `alta-flow add flows/${a.flow} && alta-flow approve ${keyed(a)}`,
       writes: [`~/.local/state/alta/flows/${where(a)}/ (a copy of the chart's flow)`, "~/.local/state/alta/flows/approvals.json (the approval of its files, by sha256)"],
       reversible: true,
-      undo: { how: "auto", command: `alta-flow remove ${keyed(a)}`, text: t("Removes the flow from this machine. Its runs stay.", "Retire le flow de cette machine. Ses runs restent.") },
+      undo: { how: "auto", command: `alta-flow remove ${keyed(a)}`, text: probe?.there
+        ? t("Puts back the flow that was there before. Its runs stay.", "Remet le flow qui était là avant. Ses runs restent.")
+        : t("Removes the flow from this machine. Its runs stay.", "Retire le flow de cette machine. Ses runs restent.") },
     };
     if (probe?.error) card.blocked = probe.error;
     return card;
   },
   /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
-  async run(a, { log } = {}) {
+  async run(a, { log, card, keep } = {}) {
     const s = shipped(a);
     if (s.error) return { ok: false, error: s.error.en };
+    // The yes covers the files the card listed: one that changed since asks again, with a card of its own.
+    if (card && card.body?.en !== this.plan(a, await this.probe(a)).body.en) return { ok: false, error: `the files of the flow ${a.flow} changed since they were shown: ask again` };
     try {
+      const before = keepFlow(keyed(a));
+      keep?.({ before });
       const added = addFlow(s.dir, { space: a.space });
       approve(added.dir);
+      keep?.({ before, put: flowDigests(keyed(a)) });
       log?.(`${added.replaced ? "replaced" : "added"} ${added.id}`);
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
-  async undo(a) {
-    try { removeFlow(keyed(a)); return { ok: true }; } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
+  /** @param {any} a @param {{ state?: { before?: { dir: string, approved: boolean } | null, put?: Record<string, string> | null } }} [ctx] */
+  async undo(a, { state } = {}) {
+    try {
+      const now = flowDigests(keyed(a));
+      if (state?.put && now && !isDeepStrictEqual(now, state.put)) return { ok: false, error: `the flow ${a.flow} on this machine changed since this run: it stays as it is` };
+      if (state?.before) putBack(keyed(a), state.before); else removeFlow(keyed(a));
+      return { ok: true };
+    } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
 };

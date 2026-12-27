@@ -15,8 +15,8 @@
 //                               `host`: what the server lends every adapter (HOST below: jobs). `profile`: the owner's
 //                               runtime profile (--runtime-profile, alta-runtime §2.3), null for the default install.
 //   machineRuntime()              the runtime of a step outside a chart (alta-runtime §4): the machine's recorded runtime
-//                               (an installed runtime chart, `runtime-<id>`), else the first of the registry that is
-//                               installed (its adapter's `installed()` helper, cached per process), else the first of
+//                               (an installed runtime chart, `runtime-<id>`, else the one the installed system chart
+//                               requires for the values chosen), else the first of the registry that is installed (its adapter's `installed()` helper, cached per process), else the first of
 //                               the registry. No runtime id is written here.
 //   boundRuntime(chartId?, space?) the runtime a chart's release is bound to (`release.runtime.id`), else the machine's.
 //   helpers(id?)                in-process helpers an adapter offers the server beside its verbs (paths it reads, pure
@@ -40,11 +40,15 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { release } from "../lib/charts.mjs";
+import { release, runtimeReadBy, systemRelease } from "../lib/charts.mjs";
+import { releaseChart } from "../lib/release-folder.mjs";
+import { inRound } from "../checks/run.mjs";
 import { jobState, startJob } from "../lib/jobs.mjs";
 import { registryOrder } from "./manifests.mjs";
 import { RUNTIME_PROFILE } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
+
+const RQ = await core("charts/requires.ts");
 
 export { registryOrder };
 
@@ -52,7 +56,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIR = join(ROOT, "runtimes");
 /** The machine a verb acts on (alta-runtime §3, "Targets"): today always this machine. */
 export const LOCAL_TARGET = "local";
-export const MODES = ["validate", "probe", "plan", "apply", "check", "undo"];
 
 const loaded = new Map();
 for (const id of existsSync(DIR) ? readdirSync(DIR).sort() : []) {
@@ -87,17 +90,27 @@ function firstInstalled() {
 /** Forgets what was found installed (after a runtime.install or runtime.update ran). */
 export const forgetInstalled = () => { installedFirst = undefined; };
 
-/** The machine's runtime: the one recorded (an installed runtime chart), else the first installed, else the registry's first. */
+/** The runtime chart the installed system chart requires with the values chosen (`requires.charts`, `when`), or null. */
+function chosenRuntime(all) {
+  const r = systemRelease();
+  const wants = r ? RQ.requiredCharts(releaseChart(r), r.values ?? {}).map(x => x.id) : [];
+  return all.find(id => wants.includes(`runtime-${id}`)) ?? null;
+}
+/** The runtime recorded on this machine: an installed runtime chart, else the choice of its system chart. */
+const recordedRuntime = all => all.find(id => release(`runtime-${id}`)) ?? chosenRuntime(all);
+
 /** The runtime this machine has (recorded or installed), or null: nothing could do an agent step through `send`. */
 export function runtimeOnMachine() {
-  return ordered().find(id => release(`runtime-${id}`)) ?? firstInstalled() ?? null;
+  return recordedRuntime(ordered()) ?? firstInstalled() ?? null;
 }
 
+/** The machine's runtime: the one recorded, else the first installed, else the registry's first. */
 export function machineRuntime() {
   const all = ordered();
-  const recorded = all.find(id => release(`runtime-${id}`));
-  return recorded ?? firstInstalled() ?? all[0] ?? null;
+  return recordedRuntime(all) ?? firstInstalled() ?? all[0] ?? null;
 }
+
+runtimeReadBy(() => adapter(recordedRuntime(ordered()))?.manifest);
 
 const err = (what, path) => Object.assign(new Error(`not JSON: ${what} at ${path || "(top)"}`), { code: "RuntimeNotJson" });
 
@@ -187,9 +200,10 @@ export async function observe(id = machineRuntime(), ctx = {}) {
   const target = ctx?.target ?? LOCAL_TARGET;
   if (target !== LOCAL_TARGET) throw Object.assign(new Error(`the runtime ${id} acts on this machine only (target ${target})`), { code: "RuntimeTarget" });
   if (!id || !answers(id, "observe", "check")) return { ...UNKNOWN_OBSERVE };
-  let out;
-  try { out = await call(id, "observe", {}, "check", ctx); } catch { return { ...UNKNOWN_OBSERVE }; }
-  return closeObserve(out);
+  try {
+    // Several programs of the runtime: read once in a round of the guard, unless it could not tell something.
+    return closeObserve(await inRound(`observe ${id}`, () => call(id, "observe", {}, "check", ctx), o => ["agents", "automations", "skills"].every(k => Array.isArray(o?.[k]))));
+  } catch { return { ...UNKNOWN_OBSERVE }; }
 }
 
 /** Where a runtime keeps its state (alta-runtime §2.3): { home, profile? }, absolute; null when it does not say. */

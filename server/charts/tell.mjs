@@ -64,6 +64,12 @@ const KIND_WORDS = {
   "service.restart": t("restarted", "redémarré"),
   "model.pull": t("model downloaded again", "modèle téléchargé à nouveau"),
   "runtime.recover": t("runtime started again", "moteur relancé"),
+  "runtime.link": t("Alta linked to the runtime again", "Alta relié de nouveau au runtime"),
+  "runtime.rollback": t("back to the last version that worked", "revenu à la dernière version qui marchait"),
+  "runtime.settings": t("last settings that worked put back", "derniers réglages qui marchaient remis"),
+  "disk.clean": t("space freed", "place libérée"),
+  "automations.follow": t("new text given", "nouveau texte donné"),
+  "instructions.restore": t("rules put back", "règles remises"),
   "signin.refresh": t("sign-in renewed", "connexion renouvelée"),
   "channel.reconnect": t("channel reconnected", "canal rebranché"),
   "automation.rerun": t("automation run again", "automatisation relancée"),
@@ -142,11 +148,15 @@ export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
   const name = words.chart && words.proof(l.proof) ? t(`${words.chart.en} · ${what.en}`, `${words.chart.fr} · ${what.fr}`) : what;
   const done = (KIND_WORDS[l.kind] ?? words.repair(l.repair) ?? t("repaired", "réparé"));
   const at = clock(l.at, zone);
+  if (l.reason === "outdated" && l.result === "ran") return t(`${name.en}: update started at ${at}, checking.`, `${name.fr} : mise à jour lancée à ${at}, vérification en cours.`);
+  if (l.reason === "outdated" && l.result === "failed") return t(`${name.en}: the update failed at ${at}.`, `${name.fr} : la mise à jour a échoué à ${at}.`);
+  if (l.reason === "outdated" && l.result === "fixed") return t(`${name.en}: up to date since ${at}.`, `${name.fr} : à jour depuis ${at}.`);
+  if (l.outdated === true && l.result === "asked") return t(`${name.en}: an update asks for one more permission and waits for an agreement in Alta.`, `${name.fr} : une mise à jour demande une autorisation de plus et attend un accord dans Alta.`);
   if (l.result === "ran") return t(`${name.en}: ${done.en} at ${at}, checking.`, `${name.fr} : ${done.fr} à ${at}, vérification en cours.`);
   if (l.result === "failed") return t(`${name.en}: the repair (${done.en}) failed at ${at}.`, `${name.fr} : la réparation (${done.fr}) a échoué à ${at}.`);
   if (l.result === "fixed") return t(`${name.en}: ${done.en} at ${at}, works again.`, `${name.fr} : ${done.fr} à ${at}, fonctionne à nouveau.`);
-  if (l.result === "gave-up") return t(`${name.en} still fails after the repairs tried: automatic repair stopped for it at ${at}. A person must look.`,
-    `${name.fr} échoue encore après les réparations essayées : la réparation automatique s'est arrêtée à ${at}. Une personne doit regarder.`);
+  if (l.result === "gave-up") return t(`${name.en} still fails after the repairs tried (${at}). It is tried again every 6 hours; a person should look.`,
+    `${name.fr} échoue encore après les réparations essayées (${at}). Un nouvel essai a lieu toutes les 6 heures ; une personne devrait regarder.`);
   if (l.result === "paused") return t(`Automatic repairs paused at ${at}: too many runs on this machine in 24 hours (${name.en}). They resume from Alta or with "alta repairs resume".`,
     `Réparations automatiques en pause à ${at} : trop d'essais sur cette machine en 24 heures (${name.fr}). Elles reprennent depuis Alta ou avec « alta repairs resume ».`);
   if (l.result === "asked" && l.reason === "flapping") return t(`${name.en} failed again and again in 24 hours: automatic repair stopped for it at ${at}. A person must look.`,
@@ -245,7 +255,7 @@ export async function tellRound({ now = Date.now(), guard = {}, send = channelSe
     const inc = guard?.proofs?.[SP.guardKey(l.space, l.chart, l.proof)]?.incident;
     const key = l.result === "paused" ? `pause@${l.at}` : `${SP.guardKey(l.space, l.chart, l.proof)}@${inc?.openedAt ?? ms(l.at)}:${kind}`;
     if (st.sent[key] || st.pending.some(p => p.key === key)) continue;
-    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind } });
+    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind, outdated: l.outdated } });
   }
   const stillPending = [];
   for (const p of st.pending) {

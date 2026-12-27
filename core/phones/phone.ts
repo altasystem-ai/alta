@@ -41,13 +41,16 @@ export const ADB_LINKS_FORMAT = "alta.phone-links/0.1";
 
 /**
  * The name a file takes on the phone: the run's id (so two runs never write the same file), then the file's own name
- * with only letters, digits, dots, dashes and underscores; null when the file is not a video or a picture.
+ * with only letters, digits, dots, dashes and underscores (its end, when it is long); null when the file is not a video
+ * or a picture. `n`: the number a second file of the same name takes before its extension (`clip-2.mp4`).
  */
-export function phoneFileName(run: string, name: string): string | null {
+export function phoneFileName(run: string, name: string, n = 1): string | null {
   const base = String(name ?? "").split(/[\\/]/).pop() ?? "";
   if (!PHONE_FILE_EXT.test(base)) return null;
-  const safe = `${run}-${base}`.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+/, "").slice(-120);
-  return PHONE_FILE_EXT.test(safe) ? safe : null;
+  const clean = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, "_");
+  const head = `${clean(run).replace(/^[._-]+/, "")}-`, dot = base.lastIndexOf(".");
+  const tail = `${n > 1 ? `-${n}` : ""}${base.slice(dot)}`;
+  return `${head}${clean(base.slice(0, dot)).slice(-Math.max(1, 120 - head.length - tail.length))}${tail}`;
 }
 
 /** The links of `alta.phone-links/0.1`: `{ format, phones: { <node>: { serial, at } } }`, or a problem. */
@@ -119,7 +122,7 @@ export interface PhoneLease {
   run: string;
   /** The step's instance (`post`, `post@first`). */
   step: string;
-  /** The run's folder: the lease holds while its run says the instance runs. */
+  /** Where the engine keeps the run's `run.json` (out of its agents' reach): the lease holds while it says the instance runs. */
   dir: string;
   /** The run's journal of the phone (`logs/<instance>.r<round>.phone.jsonl`), absolute. */
   journal: string;

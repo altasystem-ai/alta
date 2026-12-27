@@ -1,14 +1,16 @@
-"""alta_chart: the engine reads Agent Charts (docs/standards/alta-chart-0.1.md), Alta's one format for what is installed.
+"""alta_chart: the engine reads Agent Charts (docs/standards/alta-chart-0.2.md), Alta's one format for what is installed.
 
 A chart is a folder with chart.json. Alta's own charts are in the Alta OS repo: <root>/modules/<id>/ (modules and the
 packages they use), <root>/agents/ (the team chart core-agents: the four core agents, their files under agents/<id>/)
-and <root>/engine/ (alta-os, the six parts). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
+and <root>/engine/ (alta-os, the seven parts of the system). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
 standard library only), and gives its callers the shapes they work with:
 
   load(folder)              the chart of a folder, or None (no chart.json); ChartError when it is not valid JSON
   charts(modules_dir)       {id: (folder, chart)} of the module and package charts of a modules folder, by id
-  index(modules_dir)        {"workflows": {id: {...}}, "packages": {id: {...}}}: what can be installed with --with,
-                            each module with its summary, version, required modules and packages, status
+  index(modules_dir, chosen=None)  {"workflows": {id: {...}}, "packages": {id: {...}}}: what can be installed with
+                            --with, each module with its summary, version, required modules and packages, status;
+                            `chosen(id)` gives the values the owner chose for a chart ({} without it)
+  required(chart, values)   [ids] of the charts it requires for these values (requires.charts, section 7 and its `when`)
   module(folder)            one module or package as the engine's module contract (modules/INTERFACE.md): id, kind
                             ("workflow" or "package"), version, description, install scripts, params (from the chart's
                             values), hooks, platforms (from its support and scripts), and the rest of package.module
@@ -30,17 +32,125 @@ the runtimes are read by lib/alta_runtime.py.
 Value ids are written with dashes in a chart (`journal-folder`); the engine's params keep their underscore names
 (`journal_folder`): the two are the same name.
 """
+import glob
 import json
 import os
 import re
 
 CHART = "chart.json"
-SCHEMA = "alta.chart/0.1"
+SCHEMA = "alta.chart/0.2"
 RUNTIMES = "runtimes"
 
 
 class ChartError(ValueError):
-    """A chart.json that is not valid JSON or not alta.chart/0.1."""
+    """A chart.json that is not valid JSON or not alta.chart/0.2."""
+
+
+def _both(t):
+    if isinstance(t, str):
+        return {"en": t, "fr": t}
+    en = t.get("en") or next(iter(t.values()), "")
+    return {**t, "en": en, "fr": t.get("fr") or en}
+
+
+def _when(o):
+    w = o.get("when")
+    if not isinstance(w, dict) or not w:
+        return {}
+    k, v = next(iter(w.items()))
+    return {"when": {"value": k, "is": v if isinstance(v, list) else [v]}}
+
+
+def _agents(c, own):
+    import alta_runtime
+    name, needs = c["name"], c.get("needs") or {}
+    out = []
+    for aid, a in ({name: c["agent"]} if c.get("agent") else c.get("agents") or {}).items():
+        more = dict((own.get("agents") or {}).get(aid) or {})
+        named = lambda n: "need:" + ("mind" + n[5:] if n.split("-")[0] == "model" else n)
+        channel = None if a.get("channel") is False else a.get("channel") or ("channel" if "channel" in needs else None)
+        deny, said = a.get("deny") or [], a.get("instructions")
+        allow = ["fs.read"] + (["channel.send"] if channel else []) + (a.get("tools") or []) + (more.pop("tools", None) or [])
+        allow = [t for t in dict.fromkeys(allow) if t not in deny]
+        row = {"id": aid, "name": _both(a["displayName"]) if a.get("displayName") else _both(c.get("displayName") or name) if c.get("agent") else _both(aid),
+               "summary": _both(a.get("description") or c.get("description") or ""),
+               "files": [{"as": "AGENTS.md", "from": [said] if isinstance(said, str) else said or []}] + (more.pop("files", None) or []),
+               "model": named(a.get("model") or "model"),
+               "permissions": {"tools": {"allow": allow, "deny": list(dict.fromkeys([t for t in alta_runtime.TOOL_IDS if t not in allow] + deny))}}}
+        if "exec" in more:
+            row["permissions"]["exec"] = more.pop("exec")
+        if channel:
+            row["channel"] = named(channel)
+            row["permissions"]["channels"] = [named(channel)]
+        out.append({**row, **more})
+    return out
+
+
+def _automations(c, own, first):
+    name, more, out = c["name"], own.get("automations") or {}, []
+    for k, a in (c.get("automations") or {}).items():
+        s, p = a["schedule"], a["prompt"]
+        out.append({"key": k if k == name or k.startswith(name + "-") else name + "-" + k, "title": _both(a.get("title") or k),
+                    "agent": a.get("agent") or first or "main",
+                    "schedule": {"cron": s["cron"], "tz": s.get("timezone") or "owner"} if "cron" in s else s,
+                    "message": {"text": p} if isinstance(p, str) else p["file"], "spends": "model", **_when(a), **(more.get(k) or {})})
+    return out + [{"key": k, **a} for k, a in more.items() if k not in (c.get("automations") or {})]
+
+
+def _values(c, own):
+    out = {}
+    for k, q in (c.get("questions") or {}).items():
+        more = dict((own.get("values") or {}).get(k) or {})
+        soon, extra = more.pop("soon", None) or {}, more.pop("choices", None) or {}
+        v = {"kind": q["type"], "label": _both(q["ask"])}
+        if q.get("hint"):
+            v["hint"] = _both(q["hint"])
+        if q.get("choices"):
+            rows = []
+            for i, x in q["choices"].items():
+                full = isinstance(x, dict) and "label" in x
+                rows.append({"id": i, "label": _both(x["label"] if full else x), **({"hint": _both(x["hint"])} if full and x.get("hint") else {}),
+                             **({"recommended": True} if q.get("default") == i else {}), **(extra.get(i) or {})})
+            v["choices"] = rows + [{"id": i, "label": _both(x), "soon": True} for i, x in soon.items()]
+        if "default" in q:
+            v["default"] = q["default"]
+        if q.get("optional"):
+            v["required"] = False
+        out[k] = {**v, **_when(q), **more}
+    return out
+
+
+def expand(c, folder=None):
+    """What the engine's scripts read of a chart, from what its author wrote (alta.chart/0.2): core/charts/short.ts is the whole
+    of it, for the server; tests/chart-python.test.ts checks that both say the same of every chart of the repository."""
+    ext = c.get("extensions") or {}
+    own = ext.get("ai.altasystem.engine") or {}
+    agents = _agents(c, own)
+    needs = {}
+    for k, n in (c.get("needs") or {}).items():
+        n = {"tier" if x == "strength" else x: _both(y) if x == "why" else y for x, y in n.items()}
+        needs["mind" + k[5:] if k.split("-")[0] == "model" else k] = dict(n)
+    for k, n in (own.get("needs") or {}).items():
+        k = "mind" + k[5:] if k.split("-")[0] == "model" else k
+        needs[k] = {**(needs.get(k) or {}), **n}
+        if str(n.get("apart")).split("-")[0] == "model":
+            needs[k]["apart"] = "mind" + n["apart"][5:]
+    for a in agents:
+        needs.setdefault(a["model"][5:], {})
+    named = c.get("plugins") or {}
+    plugins = {p: {**{k: v for k, v in (named.get(p) or {}).items() if k != "when"}, **_when(named.get(p) or {}), **((own.get("plugins") or {}).get(p) or {})}
+               for p in sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(os.path.join(folder, "plugins", "*", "plugin.json")))} if folder else named
+    systems = c.get("platforms", ["macos", "linux"])
+    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "skill" if plugins and not c.get("automations") and not own.get("package") and not own.get("parts") else "module",
+           "title": _both(c.get("displayName") or c["name"]), "summary": _both(c.get("description") or ""), "author": (c.get("author") or {}).get("name") or "unknown",
+           "origin": "community", "support": {"platforms": [{"os": o} for o in systems], "hosted": "ok" if "linux" in systems else "no"}}
+    out.update(ext.get("ai.altasystem.store") or {})
+    out.update(ext.get("ai.altasystem.output") or {})
+    out.update({k: v for k, v in own.items() if k not in ("proofs", "repairs", "parts", "steps")})
+    if c.get("repository"):
+        out["repository"] = c["repository"]
+    out.update({"agents": agents, "automations": _automations(c, own, agents[0]["id"] if agents else None), "values": _values(c, own), "needs": needs, "plugins": plugins})
+    return {k: v for k, v in out.items() if v not in ({}, [])}
 
 
 def load(folder):
@@ -52,9 +162,12 @@ def load(folder):
             c = json.load(f)
     except (OSError, ValueError) as e:
         raise ChartError(f"{p}: {e}")
-    if not isinstance(c, dict) or c.get("schema") != SCHEMA or not isinstance(c.get("id"), str):
+    if not isinstance(c, dict) or c.get("schema") != SCHEMA or not isinstance(c.get("name"), str):
         raise ChartError(f"{p}: not an {SCHEMA} chart")
-    return c
+    try:
+        return expand(c, folder)
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        raise ChartError(f"{p}: not a chart alta lint accepts ({type(e).__name__}: {e})")
 
 
 def charts(modules_dir):
@@ -151,6 +264,18 @@ def _hook(h):
     return {keys.get(k, k): v for k, v in h.items() if k != "$comment"}
 
 
+def plugin_skills(folder, c):
+    """[names] of the skills of the chart's plugins (alta-chart §10b): the folders of plugins/<plugin>/skills/ that hold a
+    SKILL.md, under the name the chart gives them (`names.skills`), else their own."""
+    out = []
+    for pid, d in (c.get("plugins") or {}).items():
+        at = os.path.join(folder, "plugins", pid, "skills")
+        names = ((d or {}).get("names") or {}).get("skills") or {}
+        out += [names.get(s, s) for s in (sorted(os.listdir(at)) if os.path.isdir(at) else [])
+                if os.path.isfile(os.path.join(at, s, "SKILL.md"))]
+    return out
+
+
 def module(folder):
     """One module or package chart as the engine's module contract; None when the folder has no chart."""
     c = load(folder)
@@ -161,7 +286,7 @@ def module(folder):
     first = next(iter(scripts.values()), {}) if scripts else {}
     install = {k: v for k, v in (("script", first.get("install")), ("check", first.get("check")),
                                 ("check_args", first.get("checkArgs")), ("selftest", first.get("selftest"))) if v}
-    skills = [s.get("slug") for s in c.get("skills") or [] if isinstance(s, dict) and s.get("slug")]
+    skills = [s.get("slug") for s in c.get("skills") or [] if isinstance(s, dict) and s.get("slug")] + plugin_skills(folder, c)
     if skills:
         install["skills"] = skills
     params = {}
@@ -205,21 +330,52 @@ def module(folder):
             row = d["platforms"].setdefault(o, {})
             if not row.get("install"):
                 row["instructions"] = CHART_PROJECT_INSTALL
+    # A module of the engine's own (memory-upkeep): its part is a part of alta-step.
+    elif c.get("kind") == "module" and not c.get("package"):
+        for o in d["platforms"]["os"]:
+            row = d["platforms"].setdefault(o, {})
+            if not row.get("install"):
+                row["instructions"] = CHART_ENGINE_INSTALL
     rr = requires_runtime(c)
     if rr:
         d["requires_runtime"] = rr
     pk = c.get("package") or {}
     if pk.get("type") == "skill":   # a skill of the runtime's registry: the bound runtime installs it, never a script
         d["skill"] = {k: pk[k] for k in ("ref", "version", "sha256") if k in pk}
-    # What the chart needs of the network (docs/standards/alta-chart-0.1.md §8): passed through, never enforced here.
+    # What the chart needs of the network (docs/standards/alta-chart-extensions-0.2.md §8): passed through, never enforced here.
     for k in ("locality", "external"):
         if k in c:
             d[k] = c[k]
     return d
 
 
-def index(modules_dir):
-    """What --with may install: {"schema": 1, "workflows": {...}, "packages": {...}}, from the charts of modules/."""
+def required(c, values=None):
+    """[ids] of the modules a chart requires for the values chosen (core/charts/requires.ts says the same): an entry with
+    a `when` counts only while that value has one of its answers, the value's default when nothing was chosen; a value
+    not asked with the other answers (its own `when`) has none. `values` is named by the value ids or by the engine's
+    param names. alta-os and the optional entries are left out."""
+    chosen = {str(k).replace("_", "-"): v for k, v in (values or {}).items()}
+
+    def answer(vid):
+        v = (c.get("values") or {}).get(vid) or {}
+        if not holds(v.get("when")):
+            return None
+        if vid in chosen:
+            return chosen[vid]
+        if "default" in v:
+            return v["default"]
+        return next((x.get("id") for x in v.get("choices") or [] if x.get("recommended")), None)
+
+    def holds(w):
+        return not w or answer(w.get("value")) in (w.get("is") or [])
+
+    return [r["id"] for r in (c.get("requires") or {}).get("charts") or []
+            if r.get("id") != "alta-os" and not r.get("optional") and holds(r.get("when"))]
+
+
+def index(modules_dir, chosen=None):
+    """What --with may install: {"schema": 1, "workflows": {...}, "packages": {...}}, from the charts of modules/.
+    `chosen`: a function giving the values the owner chose for a chart id, for the charts it then requires."""
     wfs, pkgs = {}, {}
     for cid, (folder, c) in charts(modules_dir).items():
         m = _module_block(c)
@@ -231,9 +387,11 @@ def index(modules_dir):
                 pkgs[cid]["type"] = "skill"
                 pkgs[cid]["ref"] = c["package"].get("ref")
             continue
-        if is_project_chart(c):   # installed per project by the owner's server, never by --with
+        # Never by --with: a project's (the owner's server installs it per project), or one with no script (memory-upkeep: its
+        # part is a part of the engine).
+        if is_project_chart(c) or not c.get("package"):
             continue
-        reqs = [r["id"] for r in (c.get("requires") or {}).get("charts") or [] if r.get("id") != "alta-os" and not r.get("optional")]
+        reqs = required(c, chosen(cid) if chosen else None)
         wfs[cid] = {"summary": _en(c.get("summary")), "version": c.get("version"), "requires": reqs,
                     "packages": sorted((m.get("packages") or {}).keys()), "apps": [], "agents": [],
                     "status": c.get("status") or "ready", "path": os.path.basename(folder)}
@@ -244,6 +402,7 @@ TEAM = "core-agents"
 CHART_AGENT_INSTALL = "Rendered into the runtime by the chart's own parts (agent.create): no install script."
 CHART_PROJECT_INSTALL = ("Installed into one project's folder by the owner's server (alta install <id> --space <id> --project <id>, "
                          "executor project.kit): no install script.")
+CHART_ENGINE_INSTALL = "Installed by the engine itself, as one of its parts (alta-step apply, executor setup.alta-apply): no install script."
 
 
 def is_project_chart(c):
@@ -344,7 +503,7 @@ def agent(agents_dir, aid):
         if k in eng:
             d[k] = eng.pop(k)
     d["watch"] = a.get("watch") or {}
-    d["link"] = {"files": list(a.get("files") or [])}
+    d["link"] = {"files": [os.path.basename(f["from"][0]) if isinstance(f, dict) else f for f in a.get("files") or []]}
     d["instance"] = {"paths": list(a.get("instance") or [])}
     hooks = eng.pop("hooks", None)
     d.update(eng)

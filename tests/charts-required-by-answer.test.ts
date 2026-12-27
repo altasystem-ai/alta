@@ -1,7 +1,7 @@
 // A chart required for one answer only (alta-chart §7, `requires.charts[].when`): the briefs sent to a reMarkable
 // bring its connector, those sent to an iPad the iPad's. On 2026-12-21, Brief connected the reMarkable by itself and
 // the Sources page listed none.
-import { readdirSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChart, type Chart } from "../core/charts/chart";
@@ -13,9 +13,10 @@ import { connectionRows, type ConnRelease } from "../core/system/connections";
 import { answeredRequires, chartGuideOf, setupUses } from "../packages/ui-core/src/flows/charts";
 import { nextOf, questionsOf, rowsOf } from "../packages/ui-core/src/flows/screens";
 import type { JourneyView } from "../packages/ui-core/src/flows/journey";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json")) as Chart;
 const brief = chart("briefing"), tablet = chart("remarkable"), ipad = chart("ipad");
 const charts = { remarkable: tablet, ipad };
 
@@ -26,7 +27,7 @@ describe("requires.charts[].when", () => {
   });
 
   it("the plan asks for that chart right after the answer, before any part", () => {
-    const steps = (v: string, installed = {}) => installPlan(brief, { values: { "delivery-target": v }, installed: { "alta-os": "0.9.4", "local-voice": "0.1.4", ...installed } }).install.steps.map(s => s.id);
+    const steps = (v: string, installed = {}) => installPlan(brief, { values: { "delivery-target": v }, installed: { "alta-os": "0.13.0", "local-voice": "0.1.5", ...installed } }).install.steps.map(s => s.id);
     const a = steps("ipad");
     expect(a.filter(x => x.startsWith("requires-"))).toEqual(["requires-ipad"]);
     expect(a.indexOf("requires-ipad")).toBe(a.indexOf("value-delivery-target") + 1);
@@ -36,7 +37,7 @@ describe("requires.charts[].when", () => {
   });
 
   it("lint: a value of the chart, with its answers", () => {
-    const w = (when: unknown) => checkChart({ ...brief, requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
+    const w = (when: unknown) => checkChart({ ...JSON.parse(JSON.stringify(brief)), requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
     expect(w({ value: "delivery-target", is: ["ipad"] })).toEqual([]);
     expect(w({ value: "delivery-target", is: ["paper"] })).toEqual(["chart.when requires.charts[0].when"]);
     expect(w({ value: "nothing", is: ["ipad"] })).toEqual(["chart.when requires.charts[0].when"]);
@@ -78,7 +79,7 @@ describe("the drawer that adds the chart", () => {
   const view = { steps: quests.flatMap((q, i) => q.steps.map(s => ({ beat: ids[i], step: s.id, kind: s.id.startsWith("signin-") ? "signin" : "value", state: "todo", def: s }))) } as unknown as JourneyView;
   const with_ = (target: string) => ({ "briefing/value-delivery-target": target });
 
-  it("knows both before the answer is given", () => expect(answeredRequires(catalog, "briefing").map(r => r.id)).toEqual(["remarkable", "ipad"]));
+  it("knows both before the answer is given", () => expect(answeredRequires(catalog, "briefing").map(r => r.id)).toEqual(["remarkable", "ipad", "local-voice", "email"]));
   it("installs the source of the answer only, and connects the tablet once", () => {
     const rows = (target: string) => rowsOf(guide.screens, view, with_(target)).flatMap(r => r.row.steps);
     expect(rows("remarkable")).toContain("remarkable/part-install");
@@ -94,4 +95,32 @@ describe("the drawer that adds the chart", () => {
   });
   it("what it uses says the answer that asks for it", () =>
     expect(setupUses(catalog[0], catalog).find(u => u.key === "chart:ipad")?.when).toEqual({ step: "briefing/value-delivery-target", is: ["ipad"] }));
+});
+
+// A chart an answer brings may require another one: it comes with that answer too, never with the others.
+describe("the drawer, for an answer whose chart requires another (the briefs by email, through Google)", () => {
+  const email = chart("email"), google = chart("google");
+  const all: Record<string, Chart> = { remarkable: tablet, ipad, google, email, briefing: brief };
+  const catalog = Object.values(all).map(c => ({ id: c.id, title: c.title, ...listingOf(c, undefined, {}, { charts: all }), values: c.values, signins: Object.entries(c.signins ?? {}).map(([id, s]) => ({ id, use: s.use, ...(s.when ? { when: s.when } : {}) })) })) as never[];
+  const asked = answeredRequires(catalog, "briefing"), ids = [...asked.map(r => r.id).filter(id => all[id]), "briefing"];
+  const quests = ids.map(id => ({ uid: `core.${id}.install`, steps: installPlan(all[id], { installed: { "alta-os": "0.9.4" } }).install.steps }));
+  const guide = chartGuideOf({ game: { branches: [{ quests }] } }, ids, catalog) as { screens: Parameters<typeof rowsOf>[0] };
+  const view = { steps: quests.flatMap((q, i) => q.steps.map(s => ({ beat: ids[i], step: s.id, kind: s.id.startsWith("signin-") ? "signin" : "value", state: "todo", def: s }))) } as unknown as JourneyView;
+  const with_ = (t: string) => ({ "briefing/value-delivery-target": t });
+  const rows = (t: string) => rowsOf(guide.screens, view, with_(t)).flatMap(r => r.row.steps);
+  const asks = (t: string) => questionsOf(guide.screens, view, undefined, with_(t)).flatMap(q => q.asks.map(a => a.ask.step));
+
+  it("Google comes with the email, before it", () => expect(asked.filter(r => ["google", "email"].includes(r.id))).toEqual([
+    { id: "google", when: { value: "delivery-target", is: ["email"] } }, { id: "email", when: { value: "delivery-target", is: ["email"] } }]));
+  it("by email: Google connected once, with the permission to send, the module, and the address asked", () => {
+    expect(rows("email")).toEqual(expect.arrayContaining(["google/part-install", "email/part-install", "email/signin-send", "briefing/part-install"]));
+    expect(rows("email")).not.toContain("google/signin-google");
+    expect(asks("email")).toContain("email/value-address");
+  });
+  it("on a tablet: neither Google nor an address", () => {
+    for (const t of ["remarkable", "ipad"]) {
+      expect(rows(t).filter(s => /^(google|email)\//.test(s))).toEqual([]);
+      expect(asks(t).filter(s => /^(google|email)\//.test(s))).toEqual([]);
+    }
+  });
 });

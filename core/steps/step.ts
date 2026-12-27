@@ -33,8 +33,8 @@ export interface Choice {
   id: string; label: Text;
   /** Shown only there. */
   host?: HostCond;
-  /** Shown there but cannot be picked, with the reason said to the owner. */
-  off?: { host: HostCond; why: Text };
+  /** Shown there but cannot be picked, with the reason said to the owner. With no `host` (a generated step only), everywhere. */
+  off?: { host?: HostCond; why: Text };
   /**
    * What it needs of the machine (core/platform/resources.ts): greyed where the server measured less, with the reason
    * that names what is missing. A resource not measured is never refused. `off` comes first when both hold.
@@ -309,7 +309,7 @@ function inputFits(i: Input, spec: ParamSpec): boolean {
   const pk = paramKind(spec), vs = paramValues(spec);
   if (pk === "secret" || i.kind === "secret") return pk === "secret" && i.kind === "secret";
   if (vs) return i.kind === "choice" && !!i.choices?.length && i.choices.every(c => vs.includes(c.id));
-  return pk === i.kind || (pk === "text" && (i.kind === "choice" || i.kind === "email" || i.kind === "path"));
+  return pk === i.kind || (pk === "text" && (i.kind === "choice" || i.kind === "email" || i.kind === "path" || i.kind === "time"));
 }
 
 function defaultFits(i: Input): boolean {

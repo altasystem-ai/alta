@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { launchServer, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
+import { launchServer, pastFirstDocument, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 
 const FIXTURE = join(ROOT, "examples", "charts-repo", "charts", "night-reading");
@@ -40,8 +40,9 @@ beforeAll(async () => {
   home = env.ALTA_USER_HOME;
   cpSync(FIXTURE, join(env.ALTA_CHARTS, "night-reading"), { recursive: true });
   srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
-}, 20000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+  await pastFirstDocument(home);
+}, 30000);
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });   // a program the server started may still be writing there
 
 describe("GET /api/system", () => {
   it("refuses a request without the token", async () => {
@@ -80,17 +81,16 @@ describe("GET /api/system", () => {
     expect(r.body.secret).toBeUndefined();
     expect(r.body.target).toBe("m-test01");
     expect(JSON.parse(readFileSync(docPath(), "utf8")).secret).toBeUndefined();
-    // The fresh write the server queued behind it (a second later) would put a valid document back over the next one:
-    // wait until the document stays the same for two seconds, so that no write is still on its way.
-    const at = () => { try { return JSON.parse(readFileSync(docPath(), "utf8")).at; } catch { return undefined; } };
-    for (let last = at(), same = 0, i = 0; same < 20 && i < 150; i++) {
-      await new Promise(res => setTimeout(res, 100));
-      const now = at();
-      same = now === last ? same + 1 : 0;
-      last = now;
+    // The fresh write the server queued behind it lands when its reads end, seconds later on a busy machine, and puts a
+    // valid document back over the unreadable one: only an answer read while the file is still unreadable counts.
+    const unreadable = "{ not json";
+    for (let i = 0; ; i++) {
+      writeFileSync(docPath(), unreadable);
+      const { body } = await get();
+      if (readFileSync(docPath(), "utf8") !== unreadable && i < 20) continue;
+      expect(body.reason).toBe("NoDocument");
+      break;
     }
-    writeFileSync(docPath(), "{ not json");
-    expect((await get()).body.reason).toBe("NoDocument");
   });
 
   it("an install writes the document again at once; an uninstall too", async () => {
@@ -129,7 +129,7 @@ describe("GET /api/system", () => {
 describe("GET /api/system in demo", () => {
   let demo: Running;
   beforeAll(async () => { demo = await startServer(); }, 20000);
-  afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
+  afterAll(async () => { await demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
 
   it("serves the demo document, checked, as fresh, and reads nothing of the home", async () => {
     // A home with no machine name and a document of its own: neither is read in demo.

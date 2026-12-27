@@ -110,14 +110,6 @@ interface RuntimeAccount {
 }
 ```
 
-### `RuntimeAccounts` <Badge type="info" text="type" />
-
-The adapter's answer to `accounts`: the logins of each provider, by Alta's provider id, in the runtime's order.
-
-```ts
-type RuntimeAccounts = Record<string, readonly RuntimeAccount[]>;
-```
-
 ### `AccountsFile` <Badge type="info" text="interface" />
 
 The machine's accounts file: the owner's order of each provider's accounts.

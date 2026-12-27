@@ -8,7 +8,7 @@ description: "Rendre partageable un chart personnel : le dire dans chart.json, l
 
 À la fin de cette page, un chart dit `"privacy": "shareable"`, `alta lint` a vérifié qu'il n'y reste rien de personnel, et `alta package --public` a écrit son archive.
 
-Chaque agent commence par n'appartenir qu'à son auteur. `alta chart new` écrit `"privacy": "personal"` dans le `chart.json` d'un agent, et un chart sans ce champ est personnel aussi. Un chart personnel reste dans un dépôt privé, ses horaires sont masqués quand ils sont exportés, et il n'est jamais empaqueté pour un dépôt public.
+Chaque agent commence par n'appartenir qu'à son auteur. Un chart qui n'en dit rien est personnel. Un chart personnel reste dans un dépôt privé, ses horaires sont masqués quand ils sont exportés, et il n'est jamais empaqueté pour un dépôt public.
 
 <Prereqs time="10 minutes">
 
@@ -20,10 +20,12 @@ Chaque agent commence par n'appartenir qu'à son auteur. `alta chart new` écrit
 
 <Step title="Dire qu'il est partageable" id="shareable">
 
-Dans `chart.json`, à côté de `origin`, remplacer `personal` :
+Ce qu'une bibliothèque lit d'un chart va dans son extension, `ai.altasystem.store`. L'ajouter à `chart.json` :
 
 ```json [chart.json]
-"privacy": "shareable"
+"extensions": {
+  "ai.altasystem.store": { "privacy": "shareable" }
+}
 ```
 
 Les charts d'agent, d'équipe, de module, de paquet et de skill peuvent le dire. Sur une autre sorte, `alta lint` signale <ErrorRef id="chart.privacy" />.
@@ -70,7 +72,7 @@ Chaque problème nomme le fichier et le champ, jamais le texte trouvé. Quand il
 alta package my-agent --public
 ```
 
-La commande vérifie le chart, écrit `my-agent.alta.tar` et affiche le sha256 de l'archive et l'empreinte de l'arbre, le `source.sha256` qu'un chart publié épingle.
+La commande vérifie le chart, écrit `my-agent.alta.tar` et affiche le sha256 de l'archive et l'empreinte de l'arbre, celle à laquelle une version publiée est épinglée.
 
 Sur un chart personnel, `--public` n'écrit rien, affiche `not packaged: this chart is personal` avec ce qu'il faut changer, et sort avec le code 1. Sans `--public`, `alta package` empaquette n'importe quel chart, pour un usage personnel.
 

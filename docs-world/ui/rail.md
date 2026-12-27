@@ -14,7 +14,7 @@ runs: each step draws its own plan card, agreement, progress and proof.
 
 | Size | What it does |
 |---|---|
-| normal | a column on the side, 380 px by default; its edge drags from 320 to 560 px, or moves with the arrow keys |
+| normal | a column on the side, 380 px by default; its edge drags from 320 to 840 px, or moves with the arrow keys |
 | wide | a wider column |
 | full | over the page, as a modal dialog: the focus stays inside, Escape returns to the size before |
 | folded | a 56 px tab; the rest of the panel is inert |

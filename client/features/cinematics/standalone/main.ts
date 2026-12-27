@@ -108,6 +108,5 @@ addEventListener("drop", async e => { e.preventDefault(); const f = e.dataTransf
   // Only a same-origin path: the player never reaches another host.
   if (src && /^\/[^/]/.test(src)) { try { load(await (await fetch(src)).json(), src); } catch { load(null, src); } }
   fill();
-  (window as any).__player = { worlds: worlds.map(w => w.id), get world() { return current.id; } };
   if (q.has("autoplay")) play(q.get("scene") ?? current.cin.trailer ?? Object.keys(current.cin.scenes)[0]);
 })();

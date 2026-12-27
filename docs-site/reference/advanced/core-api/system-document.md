@@ -281,7 +281,7 @@ interface SystemObject extends ObjectState {
   /** `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
-  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
+  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta-chart-extensions-0.2 §9). */
   summary?: Text;
   wanted?: Compared;
   seen?: Compared;
@@ -348,7 +348,7 @@ One thing left to do (section 6). `objects`: the ids of the release's objects th
 modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
 
 ```ts
-interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; /** Its last run failed: what the program said, one line, as an object's `message`. */ message?: string; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 ```
 
 ### `SystemProject` <Badge type="info" text="interface" />
@@ -389,8 +389,6 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
-  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
-  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -406,7 +404,7 @@ const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
 
 ### `MEANING_PROVIDERS` <Badge type="info" text="const" />
 
-The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a).
+The providers a space's search by meaning may use (the embeddings providers, alta-chart-extensions-0.2 §4a).
 
 ```ts
 const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const
@@ -462,6 +460,8 @@ interface SystemDocument {
   setup: SystemSetup;
   /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
   phones?: SystemPhone[];
+  /** What this machine knows of the owner's voice (RFC 0082); absent on a machine that does not say. */
+  ownerVoice?: SystemOwnerVoice;
   /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
   defaults: SystemDefault[];
 }
@@ -675,6 +675,12 @@ type SystemRule = (typeof SYSTEM_RULES)[number];
 
 ```ts
 const formatSystemProblem = (p: SystemProblem) => …
+```
+
+### `MESSAGE_MAX` <Badge type="info" text="const" />
+
+```ts
+const MESSAGE_MAX = 200
 ```
 
 ### `systemProblems` <Badge type="info" text="function" />

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const env = sandboxEnv();
 const HOME = env.ALTA_USER_HOME;
@@ -27,7 +28,7 @@ const setTarget = (line: string | null) => {
 };
 
 const CHART = {
-  schema: "alta.chart/0.1", id: "morning-brief", version: "1.2.0", kind: "agent",
+  schema: "alta.chart/engine", id: "morning-brief", version: "1.2.0", kind: "agent",
   title: { en: "Morning brief", fr: "Point du matin" }, summary: { en: "A brief.", fr: "Un point." },
   author: "someone", license: "MIT", price: "free", origin: "community",
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],
@@ -46,9 +47,7 @@ const CHART = {
 
 function install() {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
-  mkdirSync(join(folder, "skills/summarize"), { recursive: true });
-  writeFileSync(join(folder, "skills/summarize/SKILL.md"), "---\nname: Summarize notes\ndescription: Summarizes.\n---\n# Summarize\n");
+  writeShape(folder, CHART);
   const d = join(HOME, ".local/state/alta/charts/morning-brief");
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "morning-brief", version: "1.2.0", revision: 3, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, render: {}, bindings: { mind: "claude" }, pinned: true, pinReason: "keep" }));
@@ -112,8 +111,8 @@ describe("the server's alta.system/1 document", () => {
     const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o]));
     // No alive proof names them: never healthy without a proof (until `observe` says they are there).
     expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
-    // A skill with no title: the name its SKILL.md writes.
-    expect(by["skill/summarize"]).toMatchObject({ title: { en: "Summarize notes", fr: "Summarize notes" }, sync: "unknown", health: "unknown", reason: "NotObserved" });
+    // A skill with no title: its name.
+    expect(by["skill/summarize"]).toMatchObject({ title: { en: "summarize", fr: "summarize" }, sync: "unknown", health: "unknown", reason: "NotObserved" });
     // A summary is an agent's, from its chart; the other objects have none.
     expect(by["skill/summarize"].summary).toBeUndefined();
     expect(by["automation/daily"].summary).toBeUndefined();
@@ -208,7 +207,8 @@ describe("the server's alta.system/1 document", () => {
     const { r, by } = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Failed", reason: "ApplyFailed", since: at, detail: "a line of the program" } });
     expect(r.health).toBe("degraded");
     expect(by["proof/part/schedule"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
-    expect(by["proof/part/schedule"].message).toBeUndefined();
+    // Why its run failed goes with it (alta-chart §14, `detail`), on one line.
+    expect(by["proof/part/schedule"].message).toBe("a line of the program");
     expect(by["automation/nightly"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
     // A Ready part is not listed, and what it created keeps the health of its proofs.
     expect(by["proof/part/agent"]).toBeUndefined();
@@ -237,6 +237,14 @@ describe("the server's alta.system/1 document", () => {
     expect(conn).toMatchObject({ sync: "synced", health: "degraded", reason: "ProofFails" });
   });
 
+  it("the main agent's object carries the name chosen at the install", () => {
+    const sys = { id: "base-os", kind: "system", title: { en: "Base", fr: "Base" }, main: { name: "$name" }, values: { name: { kind: "text", label: { en: "Its name", fr: "Son nom" } } } };
+    const doc = D.buildDocument({ target: TARGET, at, guard: { proofs: {} }, round: [],
+      releases: [{ record: { chart: "base-os", version: "1.0.0", revision: 1, conditions: {}, values: { name: "Nova" } }, chart: sys, raw: sys, chosen: { name: "Nova" } }] });
+    expect(checkSystem(doc)).toEqual([]);
+    expect(doc.releases[0].objects.find((o: any) => o.kind === "agent")).toMatchObject({ title: { en: "Nova", fr: "Nova" } });
+  });
+
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
     // Nothing bound, no catalog given: every provider of the table available, nothing used; the setup not started.
@@ -249,7 +257,7 @@ describe("the server's alta.system/1 document", () => {
 });
 
 describe("the catalog's agents (GET /api/charts)", () => {
-  const chartAt = (p: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", p, "chart.json"), "utf8"));
+  const at = (p: string) => chartAt(join(import.meta.dirname, "..", p, "chart.json"));
   let R: any;
   beforeAll(async () => { R = await import("../server/lib/releases.mjs" as any); });
 
@@ -260,8 +268,10 @@ describe("the catalog's agents (GET /api/charts)", () => {
     expect(R.catalogAgents({ ...CHART, agents: undefined })).toEqual([]);
   });
 
-  it("a system chart's main agent: a fixed word for a name given by a value, never the value", () => {
-    expect(R.catalogAgents(chartAt("engine"))).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+  it("a system chart's main agent: the name chosen at the install, a fixed word before it is chosen", () => {
+    expect(R.catalogAgents(at("engine"))).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    expect(R.catalogAgents(at("engine"), { name: " Nova " })).toEqual([{ id: "main", name: { en: "Nova", fr: "Nova" } }]);
+    expect(R.catalogAgents(at("engine"), { name: "" })).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
     expect(R.catalogAgents({ kind: "system", main: { name: { en: "Ada", fr: "Ada" } } })).toEqual([{ id: "main", name: { en: "Ada", fr: "Ada" } }]);
   });
 

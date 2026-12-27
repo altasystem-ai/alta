@@ -1,5 +1,6 @@
 // The dashboards agents made (alta-dashboard-0.1, RFC 0043): two files side by side, `<name>.html` and `<name>.json`,
-// in the folder `dashboards/` of an agent's working folder or of a project's folder. This file lists the dashboards of
+// in the folder `dashboards/` of an agent's working folder, of a project's folder, or of a chart instance's own folder
+// (where the scripts of its flows write). This file lists the dashboards of
 // a space and reads one page; it writes nothing and runs nothing. A file is read only when it is a regular file of
 // that folder, reached through no link, within the size limits, and its manifest passes `checkDashboard`.
 //
@@ -60,9 +61,10 @@ function namesOf(dir) {
  *   agentsOf: (space: string) => { name: string, chart: string, agent: string, title: unknown }[],
  *   workOf: (name: string) => string | null | undefined,
  *   projectsOf: (space: string) => { id: string, title: string, path: string }[],
+ *   instanceOf?: (space: string, chart: string) => string | null | undefined,
  * }} deps
  */
-export function createDashboards({ secret, agentsOf, workOf, projectsOf }) {
+export function createDashboards({ secret, agentsOf, workOf, projectsOf, instanceOf = () => null }) {
   const keyOf = (space, id) => createHmac("sha256", secret).update(`dashboard\n${space}\n${id}`).digest("base64url");
   const frameOf = (space, id) => `/dashboards/${space}/${id}/${keyOf(space, id)}`;
 
@@ -71,6 +73,10 @@ export function createDashboards({ secret, agentsOf, workOf, projectsOf }) {
     if ("project" in at) {
       const p = projectsOf(space).find(x => x.id === at.project);
       return p ? { dir: folderOf(p.path), project: { id: p.id, title: p.title } } : null;
+    }
+    if ("instance" in at) {
+      // An instance counts when the chart has an agent in the space: the folder of a chart that is not there is not read.
+      return agentsOf(space).some(x => x.chart === at.instance) ? { dir: folderOf(instanceOf(space, at.instance)), instance: at.instance } : null;
     }
     const a = agentsOf(space).find(x => x.chart === at.chart && x.agent === at.agent);
     return a ? { dir: folderOf(workOf(a.name)), agent: { chart: a.chart, agent: a.agent, title: a.title } } : null;
@@ -88,12 +94,14 @@ export function createDashboards({ secret, agentsOf, workOf, projectsOf }) {
         if (!e) continue;
         const id = D.dashboardId({ ...place, name });
         // In a project's folder the manifest says who made it; it counts only when that is an agent of the space.
-        const said = where === "project" && e.manifest.agent ? agents.find(a => `${a.chart}/${a.agent}` === e.manifest.agent) : null;
+        // In an instance's folder likewise, and only an agent of that chart.
+        const said = where !== "agent" && e.manifest.agent ? agents.find(a => `${a.chart}/${a.agent}` === e.manifest.agent && (where === "project" || a.chart === place.instance)) : null;
         const agent = at.agent ?? (said ? { chart: said.chart, agent: said.agent, title: said.title } : undefined);
         out.push({ id, space, title: e.manifest.title, ...(agent ? { agent } : {}), ...(at.project ? { project: at.project } : {}), updatedAt: e.at, bytes: e.bytes, frame: frameOf(space, id) });
       }
     };
     for (const a of agents) add({ chart: a.chart, agent: a.agent }, "agent");
+    for (const chart of [...new Set(agents.map(a => a.chart))]) add({ instance: chart }, "instance");
     for (const p of projectsOf(space)) add({ project: p.id }, "project");
     out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : a.id < b.id ? -1 : 1));
     return { dashboards: out };

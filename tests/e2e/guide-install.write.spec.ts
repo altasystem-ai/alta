@@ -20,7 +20,7 @@ async function shot(page: Page, name: string) {
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
     ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json", ".fake-openclaw-permissions.json", ".fake-openclaw-secrets.json", ".local/state/alta/paired.json"]) rmSync(join(HOME, f), { force: true });
 }
 
@@ -99,10 +99,10 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   const machine = now(page, "part-machine");
   await expect(machine).toBeVisible({ timeout: 20_000 });
   const mcard = machine.locator("alta-plan-card");
-  await expect(mcard.locator('[data-part="row"]')).toHaveCount(5, { timeout: 15_000 });
-  await expect(mcard.locator('[data-part="row"]').first()).toContainText("Command line tools");
+  await expect(mcard.locator('[data-part="row"]')).toHaveCount(3, { timeout: 15_000 });
+  await expect(mcard.locator('[data-part="row"]').first()).toContainText("OpenClaw");
   // How long it takes is on the card itself (its brief line, beside the action).
-  await expect(mcard).toContainText("5 to 15 min");
+  await expect(mcard).toContainText("1 to 5 min");
   // The part's verb.
   await expect(machine.locator('alta-agreement [data-part="action"]')).toHaveText("Install");
   await shot(page, "guide-1-machine-card");
@@ -142,15 +142,17 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   await expect(name).toBeVisible({ timeout: 20_000 });
   await answer(page, "value-name", "Nova", "guide-4-name-card");
   await doIt(page, "part-main");
-  // The narrator is its name from now on. The name went to OpenClaw's config (not IDENTITY.md, which the fakes do not
-  // make), and the identity check sees it there.
+  // The narrator is its name from now on. The name went to OpenClaw's config and to IDENTITY.md, made by the
+  // run before OpenClaw's first turn, and the identity check sees it there.
   await expect(page.locator("#gWho")).toHaveText("Nova");
-  expect(existsSync(join(HOME, ".openclaw/workspace/IDENTITY.md"))).toBe(false);
+  expect(readFileSync(join(HOME, ".openclaw/workspace/IDENTITY.md"), "utf8")).toContain("- **Name:** Nova");
   await shot(page, "guide-5-named");
   await next(page);
 
   // The home: one card per part, in the engine's order.
   await expect.poll(() => page.evaluate(() => (window as any).__world.rail), { timeout: 20_000 }).toBe("core.settle");
+  // Its tools, once it answers: the packages, and the apps their defaults keep (no question).
+  await doIt(page, "part-tools");
   // Where the search of its memory works: on the machine, recommended when it has the room.
   const search = now(page, "need-embeddings");
   await expect(search).toBeVisible({ timeout: 20_000 });
@@ -197,8 +199,6 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   // Tried again: the failure leaves the narrator's bubble.
   await expect(page.locator("#gSay")).not.toHaveAttribute("data-full", failLine ?? "");
   await shot(page, "guide-6-agents-card");
-  const again = agents.locator('alta-agreement [data-part="action"]');
-  if (await again.isVisible().catch(() => false)) await again.click();
   await proven(page, "part-agents", 40_000);
   await doIt(page, "part-map");
   await doIt(page, "part-modules");
@@ -211,7 +211,7 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
 
   // What ran: the engine part by part, in order (the main agent is named by its own executor, not a part); the owner's short name went in the answers file, never in argv.
   const steps = readCalls().slice(before).filter(c => c.bin === "alta-step" && c.argv[1] === "apply").map(c => c.argv[0]);
-  expect(steps).toEqual(["machine", "mind", "memory", "agents", "agents", "map", "modules"]);
+  expect(steps).toEqual(["machine", "mind", "tools", "memory", "agents", "agents", "map", "modules"]);
   const agentsCall = readCalls().slice(before).find(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply")!;
   expect(agentsCall.argv).not.toContain("ada");
   expect(readCalls().slice(before).some(c => c.bin === "openclaw" && c.argv.join(" ") === "agents set-identity --agent main --name Nova --json")).toBe(true);

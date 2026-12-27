@@ -17,8 +17,11 @@ try { res = JSON.parse(raw.slice(i)); } catch (e) { throw new Error('operator-ac
 const now = Date.now();
 const seen = {};
 for (const [k, t] of Object.entries(st.seen || {})) if (now - t < DEDUPE_MS) seen[k] = t;
+// No pulse has run yet (it runs once an hour: up to an hour after an install): nothing to read, not a failure. A pulse
+// that stops running is the task-board dispatcher's to see (PULSE_STALE).
+if (!Array.isArray(res.anomalies)) return {fire: false, state: {seen, at: now, pulse_ts: null, last: 'NO-PULSE-YET'}};
 const fresh = [];
-for (const a of (res.anomalies || [])) {
+for (const a of res.anomalies) {
   if (!a.new) continue;
   const name = String(a.anomaly || '');
   if (name.startsWith('operator-run-missing') || a.target === JOB) continue;
@@ -28,7 +31,7 @@ for (const a of (res.anomalies || [])) {
   fresh.push(a);
 }
 const base = {seen, at: now, pulse_ts: res.ts || null,
-              last: (fresh.length ? 'FIRE ' + fresh.length : 'QUIET ' + (res.anomalies || []).length).slice(0, 100)};
+              last: (fresh.length ? 'FIRE ' + fresh.length : 'QUIET ' + res.anomalies.length).slice(0, 100)};
 if (!fresh.length) return {fire: false, state: base};
 const lines = fresh.slice(0, 10).map(a => 'ANOMALY ' + (a.kind || 'unknown') + ' | ' + String(a.target || '-').slice(0, 120)
   + ' | runbook=' + (a.runbook || 'none') + ' | raw=' + String(a.anomaly || '').slice(0, 160));

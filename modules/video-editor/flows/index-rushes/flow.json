@@ -2,7 +2,7 @@
   "$comment": "Several times a day, the new video files of the rushes folder (the block rushes names it) are indexed: ffprobe, the shots, the words with their times (local transcription when it is installed). A script does all of it; the agent only copies the folder's path from the block and records one document per new rush. The rushes folder is only read.",
   "schema": "alta.flow/0.1",
   "id": "index-rushes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Index the rushes", "fr": "Indexer les rushes" },
   "summary": {
     "en": "Finds the new video files of the rushes folder, reads their duration, size and shots, transcribes their words on this machine, and records each one as a document of the workspace.",

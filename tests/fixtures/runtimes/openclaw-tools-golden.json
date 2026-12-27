@@ -1,5 +1,5 @@
 {
- "$comment": "The tools OpenClaw received for each agent of each chart of the repository before the Alta tools (alta-runtime §6), and mobile_ui beside nodes since RFC 0036 (devices.use gives both): nativeLists on the openclaw manifest must give exactly these.",
+ "$comment": "The tools OpenClaw received for each agent of each chart of the repository before the Alta tools (alta-runtime §6), and mobile_ui beside nodes since RFC 0036 (devices.use gives both): nativeLists on the openclaw manifest must give exactly these, without `message` for an agent of a chart that needs no channel (alta.chart/0.2: a channel gives it).",
  "charts": {
   "agents/chart.json": {
    "agents[0]": {
@@ -148,20 +148,6 @@
     ]
    }
   },
-  "docs-site/.generated/chart-quickstart/chart.json": {
-   "agents[0]": {
-    "allow": [
-     "read",
-     "message"
-    ],
-    "deny": [
-     "write",
-     "edit",
-     "exec",
-     "browser"
-    ]
-   }
-  },
   "examples/chart-agent/morning-brief/chart.json": {
    "agents[0]": {
     "allow": [
@@ -180,8 +166,7 @@
    "agents[0]": {
     "allow": [
      "read",
-     "write",
-     "message"
+     "write"
     ],
     "deny": [
      "browser",
@@ -207,8 +192,7 @@
     "allow": [
      "read",
      "write",
-     "sessions_send",
-     "message"
+     "sessions_send"
     ],
     "deny": [
      "exec",
@@ -220,8 +204,7 @@
   "examples/charts-repo/checkouts/sky-notes/chart.json": {
    "agents[0]": {
     "allow": [
-     "read",
-     "message"
+     "read"
     ],
     "deny": [
      "write",
@@ -234,8 +217,7 @@
   "examples/charts-repo/checkouts/tea-timer/chart.json": {
    "agents[0]": {
     "allow": [
-     "read",
-     "message"
+     "read"
     ],
     "deny": [
      "write",
@@ -248,8 +230,7 @@
   "registry/charts/note-keeper/chart.json": {
    "agents[0]": {
     "allow": [
-     "read",
-     "message"
+     "read"
     ],
     "deny": [
      "write",
@@ -262,8 +243,7 @@
   "runtimes/conformance/clock/chart.json": {
    "agents[0]": {
     "allow": [
-     "read",
-     "message"
+     "read"
     ],
     "deny": [
      "write",
@@ -303,22 +283,7 @@
   "runtimes/conformance/hello/chart.json": {
    "agents[0]": {
     "allow": [
-     "read",
-     "message"
-    ],
-    "deny": [
-     "write",
-     "edit",
-     "exec",
-     "browser"
-    ]
-   }
-  },
-  "tests/fixtures/charts/pinned-brief/chart.json": {
-   "agents[0]": {
-    "allow": [
-     "message",
-     "gbrain__recall"
+     "read"
     ],
     "deny": [
      "write",
@@ -332,8 +297,7 @@
    "agents[0]": {
     "allow": [
      "read",
-     "write",
-     "message"
+     "write"
     ],
     "deny": [
      "browser",

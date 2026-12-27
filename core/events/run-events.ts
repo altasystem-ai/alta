@@ -79,8 +79,9 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
   if (ENDED.includes(after.state) && after.state !== before?.state) {
     const took = ms(after.startedAt, after.endedAt);
     const common = { ...base, version: after.flow.version, engine: after.engine, ms: took };
+    // A run taken up again may fail again: each failure has its own id, by when it came.
     if (after.state === "done") say("done", "flow.run.done", after.endedAt, common);
-    else if (after.state === "failed") say("failed", "flow.run.failed", after.endedAt, { ...common, error: after.error?.slice(0, 300) });
+    else if (after.state === "failed") say(`failed.${Date.parse(after.endedAt ?? "") || 0}`, "flow.run.failed", after.endedAt, { ...common, error: after.error?.slice(0, 300) });
     else say("cancelled", "flow.run.cancelled", after.endedAt, common);
   }
   return out;

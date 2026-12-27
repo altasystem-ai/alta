@@ -33,7 +33,8 @@ Envelope: {v:1, id, type, tv (type version), source, ts (UTC), parent, data}. da
 capped, known secret formats replaced by [REDACTED]. Event data is never executed and never put into a card, a wake
 text or a prompt: routes carry the event id only, and readers use `show`, which prints the data as quoted JSON.
 Journal: ~/.local/share/events/journal-YYYY-MM.jsonl, append-only (records `event` and `route`); a witness file
-(.witness.json: size + sha256 per journal file) lets `check` prove that no earlier byte was rewritten.
+(.witness.json: size + sha256 per journal file) lets `check` prove that no earlier byte was rewritten. A rewrite seen
+when an event is added stays in the witness (`rewritten`: when it was seen), so `check` goes on saying it.
 Routes (three targets only): `card` (openclaw workboard create, assignee main), `wake` (openclaw system event,
 fixed text naming only the event id), `report` (one line in report.log: time, id, type, enum value; no event text).
 States: journaled (no live route), delivered, failed (route command failed; replayable), pending (no route record).
@@ -96,6 +97,7 @@ SECRET_RES = [re.compile(p) for p in (
     r"[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}", r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]*")]
 SECRET_KV_RE = re.compile(
     r"(?i)\b(password|passwd|pwd|token|api[_-]?key|secret|bearer)(\s*[:=]\s*|(?<=earer)\s+)([^\s\"',;]{6,})")
+SECRET_KEY_RE = re.compile(r"(?i)^(.*[_-])?(password|passwd|pwd|token|api[_-]?key|secret|bearer)$|[a-z](Token|Secret|Password|ApiKey)$")
 CARD_RE = re.compile(r"\b(?:[0-9][ -]?){14,18}[0-9]\b")
 
 
@@ -339,7 +341,14 @@ def redact(v, n):
             return m.group(1) + m.group(2) + "[REDACTED]"
         return SECRET_KV_RE.sub(kv, v)
     if isinstance(v, dict):
-        return {k: redact(x, n) for k, x in v.items()}
+        out = {}
+        for k, x in v.items():
+            if isinstance(x, str) and len(x) >= 6 and SECRET_KEY_RE.search(k):   # {"token": "…"}: the name says it
+                n[0] += 1
+                out[k] = "[REDACTED]"
+            else:
+                out[k] = redact(x, n)
+        return out
     if isinstance(v, list):
         return [redact(x, n) for x in v]
     return v
@@ -427,10 +436,20 @@ def read_witness():
         return {}
 
 
-def update_witness(p):
+def differs(p, seen):
+    """How the journal file p differs from its witness entry, or None."""
+    b, size = os.path.basename(p), seen.get("size")
+    if not isinstance(size, int) or os.path.getsize(p) < size:
+        return f"{b} is shorter than its witness: truncated or rewritten"
+    if sha_prefix(p, size) != seen.get("sha256"):
+        return f"{b}: first {size} bytes differ from the witness: the journal was rewritten"
+    return None
+
+
+def update_witness(p, rewritten=None):
     w = read_witness()
     size = os.path.getsize(p)
-    w[os.path.basename(p)] = {"size": size, "sha256": sha_prefix(p, size)}
+    w[os.path.basename(p)] = {"size": size, "sha256": sha_prefix(p, size), **({"rewritten": rewritten} if rewritten else {})}
     tmp = witness_path() + f".tmp-{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
@@ -440,21 +459,31 @@ def update_witness(p):
 
 
 def append(rec):
-    """Append one record (O_APPEND, fsync) and refresh the witness. Called under locked()."""
+    """Append one record (O_APPEND, fsync) and refresh the witness. Called under locked(). A write cut short (disk full,
+    power lost) leaves a broken line: this record is refused, and the next one starts on a line of its own."""
     d = journal_dir()
     os.makedirs(d, mode=0o700, exist_ok=True)
     p = os.path.join(d, "journal-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m") + ".jsonl")
-    line = json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n"
-    fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    seen = read_witness().get(os.path.basename(p)) or {}
+    rewritten = seen.get("rewritten") or (now_utc() if seen and (not os.path.exists(p) or differs(p, seen)) else None)
+    line = (json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+    fd = os.open(p, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
     try:
-        os.write(fd, line.encode())
+        size = os.fstat(fd).st_size
+        if size and os.pread(fd, 1, size - 1) != b"\n":
+            line = b"\n" + line
+        done = os.write(fd, line)
         os.fsync(fd)
+    except OSError as e:
+        raise Fail(f"the journal could not be written: {e.strerror}")
     finally:
         os.close(fd)
-    update_witness(p)
+    if done != len(line):
+        raise Fail("the journal could not be written: no space left")
+    update_witness(p, rewritten)
 
 
-def read_journal(strict=False):
+def read_journal():
     """Fold the journal. Returns (events {id: envelope}, last route record {id: rec}, order [ids], errors)."""
     events, last, order, errs = {}, {}, [], []
     for p in journal_files():
@@ -481,8 +510,6 @@ def read_journal(strict=False):
                         raise ValueError(f"unknown rec {kind!r}")
                 except Exception as e:
                     errs.append(f"{os.path.basename(p)}:{n}: {e}")
-    if strict and errs:
-        raise Fail("journal unreadable: " + errs[0])
     return events, last, order, errs
 
 
@@ -625,7 +652,7 @@ def cmd_emit(a):
     if a.parent and not EVENT_ID_RE.match(a.parent):
         raise Fail("--parent must be an event id")
     with locked():
-        events, _, _, _ = read_journal(strict=True)
+        events, _, _, _ = read_journal()   # a broken line is for `check` to say: it stops no new event
         if a.parent:
             d = depth_of(a.parent, events)
             if d > MAX_DEPTH:
@@ -679,7 +706,7 @@ def cmd_replay(a):
         print(f"OK replay dry-run {len(todo)}")
         return
     with locked():
-        events, last, order, _ = read_journal(strict=True)
+        events, last, order, _ = read_journal()
         if a.id:
             if a.id not in events:
                 raise Fail(f"unknown event {a.id}")
@@ -733,11 +760,11 @@ def check_journal():
         if b not in w:
             problems.append(f"{b} has no witness entry (written outside alta-event?)")
             continue
-        size, want = w[b].get("size"), w[b].get("sha256")
-        if not isinstance(size, int) or os.path.getsize(p) < size:
-            problems.append(f"{b} is shorter than its witness: truncated or rewritten")
-        elif sha_prefix(p, size) != want:
-            problems.append(f"{b}: first {size} bytes differ from the witness: the journal was rewritten")
+        if w[b].get("rewritten"):
+            problems.append(f"{b}: earlier bytes were rewritten or removed (seen on {w[b]['rewritten']})")
+        problem = differs(p, w[b])
+        if problem:
+            problems.append(problem)
     for b in sorted(set(w) - seen):
         problems.append(f"{b} is in the witness but missing: a journal file was removed")
     return problems, events, last

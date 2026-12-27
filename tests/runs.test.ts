@@ -4,8 +4,8 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { EXECUTORS as CORE_EXECUTORS } from "../core/runs/executors";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { EXECUTORS as CORE_EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { PKG_PHASES } from "../core/runs/phases";
 import { calls, runServer, sandboxEnv, startServer, type Running } from "./helpers/server";
 
@@ -63,7 +63,7 @@ describe("run engine", () => {
     const u = engine({ host: { ...mac, os: "windows" } });
     await expect(u.plan("agent.message", { agent: "main", text: "x" })).rejects.toMatchObject({ status: 409, body: { error: "unsupported", reason: "os" } });
     await expect(engine({ host: { os: "linux", arch: "x64", mode: "hosted", has: [] } }).plan("setup.brew", {})).rejects.toMatchObject({ status: 409, body: { reason: "os" } });
-    await expect(engine().plan("channel.reconnect", {})).rejects.toMatchObject({ status: 404, body: { error: "not in this version", executor: "channel.reconnect" } });
+    await expect(engine({ execDir: join(__dirname, "fixtures", "nowhere") }).plan("channel.reconnect", { channel: "telegram" })).rejects.toMatchObject({ status: 404, body: { error: "not in this version", executor: "channel.reconnect" } });
     await expect(engine().plan("agent.message", { agent: "Boss!", text: "" })).rejects.toMatchObject({ status: 400, body: { problems: ["agent: an agent's runtime name, 64 characters at most", "text needed"] } });
     expect(calls(home).length).toBe(before); // nothing ran, nothing probed a program
   });
@@ -209,7 +209,7 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("0"); // no probe ran
     await e.plan("runtime.config-set", { path: "talk.provider", value: "ok" });
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("1");
-    await expect(e.plan("channel.reconnect", {})).rejects.toMatchObject({ status: 500, body: { error: "executor without validate, plan or run" } });
+    await expect(e.plan("channel.reconnect", { channel: "telegram" })).rejects.toMatchObject({ status: 500, body: { error: "executor without validate, plan or run" } });
   });
   it("secrets: never in args nor in a plan; the agreement takes none for an executor without a secret argument", async () => {
     const e = fx();
@@ -255,7 +255,19 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     expect(clash("project:atelier/site", "space:atelier")).toBe(true);
     expect(clash("space:atel", "project:atelier/site")).toBe(false);
     expect(clash("project:atelier/site", "project:atelier/blog")).toBe(false);
-    expect(CORE_EXECUTORS.filter(x => x.lock).map(x => [x.id, x.lock])).toEqual([["project.run", "project"]]);
+    // One part of the machine, or one thing of its own: only what the run changes.
+    expect(targetsOf({ lock: "runtime" }, { space: "atelier" })).toEqual(["runtime", "space:atelier"]);
+    expect(targetsOf({ lock: { only: "tool" } }, {}, { tool: "claude" })).toEqual(["tool:claude"]);
+    expect(targetsOf({ lock: { only: "voice" } }, {}, {})).toEqual(["voice"]);
+    expect([clash("machine", "runtime"), clash("programs", "machine"), clash("runtime", "programs"), clash("machine", "tool:claude")]).toEqual([true, true, false, false]);
+    expect(targetsOf({ lock: "all" }, {})).toEqual(["all"]);
+    expect([clash("all", "tool:claude"), clash("runtime", "all")]).toEqual([true, true]);
+    const lockOf = (id: string) => CORE_EXECUTORS.find(x => x.id === id)?.lock;
+    expect(["channel.connect", "agent.create", "pkg.install", "project.run", "setup.fresh-start"].map(lockOf)).toEqual(["runtime", "runtime", "programs", "project", "all"]);
+    expect(lockOf("signin.cli")).toEqual({ only: "tool" });
+    // An action that writes nothing holds nothing: it starts during an install (RFC 0051).
+    expect(targetsOf({ lock: "none" }, {})).toEqual([]);
+    expect(executorTableProblems(CORE_EXECUTORS.map(x => (x.id === "app.open" ? { ...x, writes: true } : x))).join()).toMatch(/app\.open: lock "none" is for an action that writes nothing/);
   });
 
   it("the teams of two projects work at once; the machine's actions go on beside them; the same project waits", async () => {
@@ -282,12 +294,73 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     const k = await kit(e, "blog");
     expect(k.state).toBe("running");
     await expect(ask(e, "blog")).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "project:atelier/blog" } });
-    // The kit holds the machine: another action of the machine waits.
-    await expect(e.direct("mac.open-pane", { pane: "speech" })).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "machine" } });
+    // The kit holds the machine: an action on the runtime waits, one that writes nothing does not.
+    const p = await e.plan("channel.connect", { channel: "telegram" });
+    await expect(e.run(p.planId, { agree: true })).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "runtime", executor: "project.kit" } });
+    expect((await e.direct("mac.open-pane", { pane: "speech" })).state).toBe("ok");
     e.cancel(k.id);
     await new Promise(ok => setTimeout(ok, 50));
-    expect((await e.direct("mac.open-pane", { pane: "speech" })).state).toBe("ok");
+    // Its turn come, the same plan and the same yes start it.
+    expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok");
     e.cancel(a.id);
+  });
+
+  const small = (more = {}) => createEngine({ caps: { ...allCaps, projects: true }, host, execDir: join(__dirname, "fixtures", "exec"), journal: join(dir, "runs.jsonl"), openedFile: join(dir, "opened.txt"), unreadMs: 400, ...more });
+  const connect = async (e: any, channel: string, o = {}) => e.run((await e.plan("channel.connect", { channel })).planId, { agree: true, ...o });
+  const said = (e: any, id: string, msg: string) => vi.waitFor(() => expect(e.get(id).log.map((l: any) => l.msg)).toContain(msg));
+
+  it("a wait for a person holds nothing: another channel is connected and a kit installed meanwhile", async () => {
+    const e = small();
+    const scan = await connect(e, "whatsapp");
+    await said(e, scan.id, "waiting for the scan");
+    expect((await connect(e, "telegram", { wait: true })).state).toBe("ok");
+    const k = await kit(e, "site");
+    expect([k.state, e.get(scan.id).state]).toEqual(["running", "running"]);
+    e.cancel(k.id); e.cancel(scan.id);
+  });
+
+  it("two actions on the runtime: the second is told the title of the first, then starts with the same yes", async () => {
+    const e = small();
+    const first = await connect(e, "telegram");
+    const p = await e.plan("channel.connect", { channel: "discord" });
+    await expect(e.run(p.planId, { agree: true })).rejects.toMatchObject({ status: 409, body: { run: first.id, title: { en: "Connect telegram", fr: "Connecter telegram" } } });
+    await vi.waitFor(() => expect(e.get(first.id).state).toBe("ok"));
+    expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok");
+  });
+
+  it("a sign-in no page reads any more gives way to the same one; one a page shows keeps its place", async () => {
+    const e = small();
+    const signin = async (tool = "claude") => e.run((await e.plan("signin.cli", { tool, flow: "link-code" })).planId, { agree: true });
+    const shown = await signin(), page = setInterval(() => e.get(shown.id), 50);
+    // The sign-in of another tool goes on beside it.
+    const other = await signin("codex");
+    expect(other.state).toBe("running");
+    await expect(signin()).rejects.toMatchObject({ status: 409, body: { error: "a run is already going", run: shown.id } });
+    clearInterval(page);
+    // The page was closed: nobody can finish it, so it is stopped and the new one runs; two at once never both pass.
+    const both = await Promise.allSettled([signin(), signin()]);
+    expect(both.map(r => r.status).sort()).toContain("fulfilled");
+    expect(e.get(shown.id)).toMatchObject({ state: "cancelled" });
+    for (const r of [other, ...both.flatMap(b => (b.status === "fulfilled" ? [(b as any).value] : []))]) e.cancel(r.id);
+  });
+
+  it("a run left waiting for a person by a closed page stops by itself; one a page shows goes on", async () => {
+    const e = small({ abandonMs: 300 });
+    const scan = await connect(e, "whatsapp");
+    await said(e, scan.id, "waiting for the scan");
+    for (let i = 0; i < 12; i++) { await new Promise(ok => setTimeout(ok, 50)); expect(e.get(scan.id).state).toBe("running"); }
+    await new Promise(ok => setTimeout(ok, 700));
+    expect(e.get(scan.id).state).toBe("cancelled");
+  });
+
+  it("a run that goes on is not forgotten, however many ended after it", async () => {
+    const e = fx();
+    const a = await ask(e, "site");
+    for (let i = 0; i < 55; i++) await e.direct("mac.open-pane", { pane: "microphone" });
+    expect(e.get(a.id)).toMatchObject({ state: "running" });
+    e.cancel(a.id);
+    await new Promise(ok => setTimeout(ok, 50));
+    expect(e.get(a.id).state).toBe("cancelled");
   });
 
   it("a card follows the run of the same executor on the same targets only", async () => {
@@ -316,7 +389,7 @@ describe("a plan on a busy machine", () => {
 
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
-    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "skills.mjs", "apps.mjs", "update.mjs", "knowledge.mjs", "threads.mjs", "activity.mjs", "sessions.mjs", "dashboards.mjs"]);
+    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "skills.mjs", "agents.mjs", "apps.mjs", "update.mjs", "knowledge.mjs", "threads.mjs", "activity.mjs", "sessions.mjs", "dashboards.mjs", "automations.mjs", "memory.mjs"]);
   });
 });
 

@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// A fake `operator-act` for the tests: `operator-act disk-clean --json` logs the call and removes nothing.
+// FAKE_OPERATOR_ACT_FAIL=disk-clean: it fails (exit 3). Any other command is refused.
+import { fails, logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("operator-act", argv);
+if (argv.join(" ") !== "disk-clean --json") { process.stderr.write("usage: operator-act disk-clean --json\n"); process.exit(2); }
+if (fails("operator-act", "disk-clean")) process.exit(3);
+process.stdout.write(JSON.stringify({ ok: true, freed: 0 }) + "\n");

@@ -1,11 +1,12 @@
 // Operator · disk cleanup: condition trigger (module agent-operator). One exec of operator-act per hour; the script
 // itself decides when to act (inside disk.window, once a night) and deletes only the safe class, each path passed by
-// the Guardian veto. {{home}} is rendered at install (triggers do no ~ expansion).
+// the Guardian veto. A trigger is stopped after 30 s and a cleanup takes minutes: the exec starts it in the background,
+// and a later hour reads what it said, once (state.run). {{home}} is rendered at install (triggers do no ~ expansion).
 // Fires (one model turn) only when the night's proposal holds items not asked in the last 7 days, or once a day when
 // the run failed. No model call on a quiet night: the deletions are a ledger line (operator/actions.jsonl).
 const ASK_AGAIN_MS = 7 * 86400e3;
 const st = trigger.state || {};
-const r = await exec({command: "{{home}}/.local/bin/operator-act disk-clean --nightly --json"});
+const r = await exec({command: "{{home}}/.local/bin/operator-act disk-clean --nightly --background --json"});
 const raw = typeof r === 'string' ? r : String((r && (r.aggregated ?? r.stdout)) ?? JSON.stringify(r));
 const i = raw.indexOf('{');
 let res;
@@ -14,8 +15,9 @@ const now = Date.now();
 const day = new Date(now).toISOString().slice(0, 10);
 const asked = {};
 for (const [k, t] of Object.entries(st.asked || {})) if (now - t < ASK_AGAIN_MS) asked[k] = t;
-const base = {asked, at: now, failDay: st.failDay || null, last: String(res.marker || '?') + ' ' + String(res.text || '').slice(0, 90)};
-if (res.marker === 'SKIP') return {fire: false, state: base};
+const base = {asked, at: now, failDay: st.failDay || null, run: st.run || null, last: String(res.marker || '?') + ' ' + String(res.text || '').slice(0, 90)};
+if (res.marker === 'SKIP' || (res.run && res.run === st.run)) return {fire: false, state: base};
+base.run = res.run || null;
 if (res.marker === 'FAIL' || res.marker === 'ESCALATE') {
   if (st.failDay === day) return {fire: false, state: base};
   return {fire: true, state: Object.assign(base, {failDay: day}),

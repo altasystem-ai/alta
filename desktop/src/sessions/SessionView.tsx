@@ -5,7 +5,7 @@
 // while a turn runs. A turn that runs can be stopped. On its right, the panel of what the session makes (SessionPanel.tsx),
 // which can be folded. Nothing here computes a state: the session's state, its items
 // and what it asks are the server's.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fullDate, sessionParts, stepsStatus, writtenPaths, type SessionItem, type SessionPart, type SessionsSource } from "@altasystem/ui-core";
 import { sessionsHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
@@ -16,7 +16,8 @@ import { sessionsChanged } from "./source";
 import { SessionPanel, panelFolded, foldPanel } from "./SessionPanel";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick } from "./parts";
-import { t, timeWords } from "./strings";
+import { failedWords, t, timeWords } from "./strings";
+import { Working } from "./Working";
 
 type Step = Extract<SessionItem, { kind: "step" }>;
 
@@ -62,7 +63,21 @@ export function Steps({ lang, steps }: { lang: Lang; steps: Step[] }) {
   );
 }
 
-export function SessionView({ lang, source, id }: { lang: Lang; source: SessionsSource; id: string }) {
+/** A long text of the asking side (an automation's instruction with its frame) shows its first lines; the rest on request. */
+const LONG_WORDS = 600;
+export function OwnerWords({ lang, text }: { lang: Lang; text: string }) {
+  const [all, setAll] = useState(false);
+  if (text.length <= LONG_WORDS) return <p className="session-bubble">{text}</p>;
+  return (
+    <p className="session-bubble" data-long={all ? "open" : "folded"}>
+      {all ? text : `${text.slice(0, LONG_WORDS).trimEnd()}…`}{" "}
+      <button type="button" className="session-head-act" data-part="words-more" aria-expanded={all} onClick={() => setAll(!all)}>{t(lang, all ? "words.less" : "words.more")}</button>
+    </p>
+  );
+}
+
+/** `made`: a page that opens the conversation for a purpose gives its way back, and what stands beside it (`aside`); the steps of the agent are left out: what they make is beside. */
+export function SessionView({ lang, source, id, made: within }: { lang: Lang; source: SessionsSource; id: string; made?: { back: ReactNode; title: string; aside: ReactNode } }) {
   const { live, missing, error, lost, sent, turns, busy, refused, send: sendText, answer, stop, setMode } = useSession(source, id, lang);
   const [text, setText] = useState("");
   const [folded, setFolded] = useState(panelFolded);
@@ -83,16 +98,18 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
   const atEnd = useRef(true);
   useLayoutEffect(() => { const el = talk.current; if (el && atEnd.current) el.scrollTop = el.scrollHeight; });
 
-  const back = <a className="session-back" href={sessionsHash({ view: "list", ...(live ? { space: live.session.space } : {}) })}><Icon name="back" size={12} /> {t(lang, "back")}</a>;
+  const back = within?.back ?? <a className="session-back" href={sessionsHash({ view: "list", ...(live ? { space: live.session.space } : {}) })}><Icon name="back" size={12} /> {t(lang, "back")}</a>;
   if (!live) {
     return (
       <main className="main session" id="sessions" data-view="session">
-        <header className="session-head">{back}</header>
-        <div className="session-talk">
-          {missing ? <p className="notice" role="alert" data-part="missing">{t(lang, "one.missing")}</p>
-            : error !== undefined ? <p className="notice" role="alert">{t(lang, "one.failed", { error: refusedWords(error, lang) })}</p>
-            : <p className="lead" aria-busy="true">{t(lang, "one.loading")}</p>}
-        </div>
+        <section className="session-main">
+          <header className="session-head">{back}</header>
+          <div className="session-talk">
+            {missing ? <p className="notice" role="alert" data-part="missing">{t(lang, "one.missing")}</p>
+              : error !== undefined ? <p className="notice" role="alert">{t(lang, "one.failed", { error: refusedWords(error, lang) })}</p>
+              : <p className="lead" aria-busy="true">{t(lang, "one.loading")}</p>}
+          </div>
+        </section>
       </main>
     );
   }
@@ -103,10 +120,11 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
     const words = text;
     if (!words.trim() || busy === "send") return;
     setText(""); atEnd.current = true;
-    if (!(await sendText(words))) setText(words);
+    // Refused: the words come back, before what was typed meanwhile.
+    if (!(await sendText(words))) setText(t => (t.trim() ? `${words}\n\n${t}` : words));
   };
   // The panel of what the session makes: there when it has a plan, a folder under git, or files it wrote.
-  const made = !!live.plan?.length || !!s.git || writtenPaths(live.items).length > 0;
+  const made = !within && (!!live.plan?.length || !!s.git || writtenPaths(live.items).length > 0);
   const mode = live.modes?.available.find(m => m.id === live.modes!.current);
   return (
     <main className="main session" id="sessions" data-view="session" data-session={s.id} data-state={s.state}>
@@ -114,7 +132,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
         <header className="session-head">
           {back}
           {made && folded && <button type="button" className="session-fold" data-part="panel-show" aria-expanded="false" onClick={() => fold(false)}><Icon name="panel" /> {t(lang, "panel.show")}</button>}
-          {naming === undefined ? <h1 className="session-title">{s.title || t(lang, "untitled")}</h1> : (
+          {naming === undefined ? <h1 className="session-title">{within?.title ?? (s.title || t(lang, "untitled"))}</h1> : (
             <form className="session-rename" data-part="rename" onSubmit={e => { e.preventDefault(); void rename(); }}>
               <input className="session-rename-field" autoFocus maxLength={200} aria-label={t(lang, "rename.field")} value={naming} onChange={e => setNaming(e.target.value)}
                 onKeyDown={e => { if (e.key === "Escape") setNaming(undefined); }} />
@@ -128,16 +146,16 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
             <span className="session-agent"><Avatar name={name} size={20} /><span>{name}</span></span>
             {s.project && <span className="session-fact"><Icon name="folder" />{s.project.title}</span>}
             {s.git && <span className="session-fact session-mono" title={t(lang, "one.branch", { branch: s.git.branch })}><Icon name="branch" />{s.git.branch}</span>}
-            {naming === undefined && <button type="button" className="session-head-act" data-part="rename-open" onClick={() => setNaming(s.title)}>{t(lang, "rename")}</button>}
-            <button type="button" className="session-head-act" data-part="close" title={t(lang, "close.title")} onClick={() => void closeIt(s.space)}>{t(lang, "close")}</button>
+            {!within && naming === undefined && <button type="button" className="session-head-act" data-part="rename-open" onClick={() => setNaming(s.title)}>{t(lang, "rename")}</button>}
+            {!within && <button type="button" className="session-head-act" data-part="close" title={t(lang, "close.title")} onClick={() => void closeIt(s.space)}>{t(lang, "close")}</button>}
           </p>
         </header>
         <div className="session-talk" ref={talk} role="log" aria-label={t(lang, "one.talk")} aria-live="polite"
           onScroll={e => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>
           <div className="session-column">
-            {turnsOf(sessionParts(live.items)).map(turn => turn.by === "owner" ? (
+            {turnsOf(sessionParts(within ? live.items.filter(i => i.kind !== "step") : live.items)).map(turn => turn.by === "owner" ? (
               <div key={turn.part.item.id} className="session-owner" data-item={turn.part.item.id}>
-                <p className="session-bubble">{turn.part.item.text}</p>
+                <OwnerWords lang={lang} text={turn.part.item.text} />
                 <time dateTime={turn.part.item.at} title={fullDate(turn.part.item.at, lang)}>{timeWords(new Date(turn.part.item.at), lang)}</time>
               </div>
             ) : (
@@ -149,6 +167,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
                 </div>
               </div>
             ))}
+            {running && <Working lang={lang} items={live.items} name={name} />}
             {live.ask && <AskCard lang={lang} ask={live.ask} name={name} busy={busy === "answer"} onAnswer={o => void answer(live.ask!, o)} />}
             {sent.map((words, i) => (
               <div key={i} className="session-owner" data-part="sent">
@@ -156,7 +175,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
                 <span>{running ? t(lang, "queued") : t(lang, "sending")}</span>
               </div>
             ))}
-            {live.error && <p className="session-refused" role="alert" data-part="turn-error">{t(lang, "turn.error", { error: live.error })}</p>}
+            {live.failed && <p className="session-refused" role="alert" data-part="turn-error">{failedWords(live.failed, lang)}</p>}
           </div>
         </div>
         <div className="session-foot">
@@ -185,6 +204,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
         </div>
       </section>
       {made && !folded && <SessionPanel lang={lang} source={source} live={live} turns={turns} onFold={() => fold(true)} />}
+      {within?.aside}
     </main>
   );
 }

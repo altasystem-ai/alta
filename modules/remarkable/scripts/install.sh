@@ -7,7 +7,7 @@
 #           over with "data_dir" = ${ALTA_DATA_COLLECTION:-~/alta_system/data_collection}/remarkable added, mode 600.
 #           The old file is kept. Neither there: a first config is written (folder "home" = the tablet's top folder,
 #           rmapi's path when found), mode 600. An existing new config is never touched.
-#   skills  skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#   skills  plugins/remarkable/skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 #   package NOTE when ~/.local/bin/rm-deliver is not linked into the module remarkable-tools.
 # --dry-run prints the actions and writes nothing. Exit 0 = installed (or nothing to do), 1 = something failed,
@@ -91,7 +91,7 @@ elif [[ ! -d $SKILLDIR ]]; then
   print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent here yet): skills not installed"
 else
   for s in $SKILLS; do
-    src=$ROOT/skills/$s dst=$SKILLDIR/$s
+    src=$ROOT/plugins/remarkable/skills/$s dst=$SKILLDIR/$s
     if [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"; continue; fi
     if [[ -e $dst ]]; then print "ARCHIVE skill $s to $ARCH/skills/, then COPY"; run mkdir -p $ARCH/skills; run mv $dst $ARCH/skills/$s.$(date +%H%M%S)
     else print "COPY skill $s"; fi

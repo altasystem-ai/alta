@@ -1,6 +1,6 @@
 # Studio
 
-The team chart of the standard (docs/standards/alta-chart-0.1.md §21): a writer and an editor who work on your drafts.
+The team chart of the standard (docs/standards/alta-chart-extensions-0.2.md §21): a writer and an editor who work on your drafts.
 
 The chart also ships a flow, `flows/review-draft/`: it starts when a draft is ready (the chart's event
 `chart.studio.draft.ready`), the editor writes notes, a person approves them, and the last step says

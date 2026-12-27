@@ -39,6 +39,7 @@ for a in $FI_QUEUE $FI_SERVER $FI_WORKER; do
 done
 fi_queue_ok && ok "queue answers on 127.0.0.1:$FI_QUEUE_PORT" || soft "queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"
 fi_server_ok && ok "Inngest answers on 127.0.0.1:$FI_PORT" || soft "Inngest does not answer on 127.0.0.1:$FI_PORT ($FI_LOGS/alta-flows-inngest.log)"
+n=$(fi_stops); (( n > 0 )) && warn "$(fi_stops_why $n)"
 fi_worker_ok && ok "worker answers on 127.0.0.1:$FI_WORKER_PORT" || soft "worker does not answer on 127.0.0.1:$FI_WORKER_PORT ($FI_LOGS/alta-flows-worker.log)"
 print END
 (( fails == 0 ))

@@ -1,0 +1,73 @@
+#!/bin/bash
+# alta-voice-key: the API key of an online voice (RFC 0058), kept in a file of its own.
+#
+#   alta-voice-key set elevenlabs      reads the key on standard input (one line, 20 to 200 letters, digits and the
+#                                      signs . _ ~ + / = -, no space) and keeps it in
+#                                      ${XDG_CONFIG_HOME:-~/.config}/alta/voice/elevenlabs.key, mode 600 (folder 700),
+#                                      the file replaced atomically
+#   alta-voice-key status elevenlabs   exit 0 when a key is there, 1 when not; prints nothing
+#   alta-voice-key live elevenlabs     asks ElevenLabs whether it accepts the key (its list of models, nothing billed):
+#                                      prints "accepted", exit 0; exit 1 when it refuses it, or when none is set; 3 when
+#                                      it was not reached. A key limited to some permissions is accepted: ElevenLabs
+#                                      answers 401 "missing_permissions" to it, not "invalid_api_key"
+#
+# The sign-in tool `elevenlabs` runs it (core/runs/signin.ts, flow `secret`: the key typed in the page reaches this
+# program's standard input only). The key is never an argument, never in the environment of a child, never printed or
+# logged: `status` only says whether one is there, `live` hands it to curl on its standard input.
+# Exit: 0 done, 1 refused (not a key, or no key set), 2 usage, 3 the file cannot be written, or not reached.
+set -u
+umask 077
+
+usage() { echo "usage: alta-voice-key set|status|live elevenlabs" >&2; exit 2; }
+[ $# -eq 2 ] || usage
+cmd=$1 provider=$2
+case $cmd in set|status|live) ;; *) usage ;; esac
+case $provider in elevenlabs) ;; *) usage ;; esac
+
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/alta/voice"
+file="$dir/$provider.key"
+key_re='^[A-Za-z0-9._~+/=-]{20,200}$'
+
+if [ "$cmd" = status ]; then
+  [ -r "$file" ] && grep -Eq "$key_re" "$file" </dev/null 2>/dev/null
+  exit $?
+fi
+
+if [ "$cmd" = live ]; then
+  "$0" status "$provider" || { echo "no $provider key is set" >&2; exit 1; }
+  IFS= read -r key <"$file"
+  # The answer's body, then its status on the last line.
+  answer=$(printf 'header = "xi-api-key: %s"\n' "$key" | curl -q -sS -w '\n%{http_code}' --max-time 20 -K - https://api.elevenlabs.io/v1/models 2>/dev/null)
+  key=
+  code=${answer##*$'\n'}
+  case $code in
+    200|429) echo accepted; exit 0 ;;
+    401|403)
+      case $answer in *missing_permissions*) echo accepted; exit 0 ;; esac
+      echo "$provider refuses this key" >&2; exit 1 ;;
+    *) echo "$provider was not reached, or did not say" >&2; exit 3 ;;
+  esac
+fi
+
+# set: one line on standard input
+key=
+IFS= read -r key || [ -n "$key" ] || { echo "Error: no key on standard input" >&2; exit 1; }
+key=${key%$'\r'}
+key=${key#"${key%%[![:space:]]*}"}
+key=${key%"${key##*[![:space:]]}"}
+rest=$(cat)
+rest=${rest//[[:space:]]/}
+[ -z "$rest" ] || { key=; rest=; echo "Error: this does not look like a key (one line only)" >&2; exit 1; }
+if ! [[ $key =~ $key_re ]]; then
+  key=
+  echo "Error: this does not look like a key (20 to 200 letters, digits and signs, no space)" >&2
+  exit 1
+fi
+mkdir -p "$dir" 2>/dev/null && chmod 700 "$dir" || { key=; echo "alta-voice-key: cannot create $dir" >&2; exit 3; }
+tmp="$file.tmp-$$"
+trap 'rm -f "$tmp"' EXIT
+printf '%s\n' "$key" >"$tmp" 2>/dev/null || { key=; echo "alta-voice-key: $file cannot be written" >&2; exit 3; }
+key=
+chmod 600 "$tmp" 2>/dev/null && mv -f "$tmp" "$file" 2>/dev/null || { echo "alta-voice-key: $file cannot be written" >&2; exit 3; }
+trap - EXIT
+echo "The $provider key is kept on this machine."

@@ -72,7 +72,7 @@ alta telemetry [on|off|status] [--json]
 alta telemetry status
 ```
 
-<p class="alta-api-caption is-note">Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.</p>
+<p class="alta-api-caption is-note">Reads or writes the choice kept on this machine; nothing is sent.</p>
 
 <p class="alta-api-caption">Turn it off</p>
 
@@ -80,7 +80,7 @@ alta telemetry status
 alta telemetry off
 ```
 
-<p class="alta-api-caption is-note">Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.</p>
+<p class="alta-api-caption is-note">Reads or writes the choice kept on this machine; nothing is sent.</p>
 
 </template>
 </ToolTabs>

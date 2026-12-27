@@ -8,7 +8,7 @@ description: "Read the video editor example field by field: where it works, its 
 
 # Build a business agent
 
-By the end of this page, you have read a complete business agent chart, the video editor, and checked it with `alta lint`. A person drops rushes in a folder and gets a cut teaser back. Every part of it is a field of the standard, so your own agent can be written the same way.
+By the end of this page, you have read a complete business agent chart, the video editor, and checked it with `alta lint`. A person drops rushes in a folder and gets a cut teaser back. Everything in it is a field of the format, so your own agent can be written the same way.
 
 <Callout type="soon">
 
@@ -31,7 +31,7 @@ This agent works on a Mac with Apple silicon, macOS 14 or later, and on Linux. O
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
@@ -41,9 +41,9 @@ This agent works on a Mac with Apple silicon, macOS 14 or later, and on Linux. O
 
 <Step title="Declare the agent and its automation" id="agent">
 
-`agents` declares the agent itself: its name, the files of its folder (`agents/editor/`), its mind (a need the owner binds) and the tools it may and may not use. `automations` declares what wakes it up: here, every 15 minutes, a message from a file of the chart.
+`agents` declares the agent itself: its name, the files of its instructions (in `agents/editor/`) and the tools it may use. It thinks with the model the owner chose. `automations` declares what wakes it up: here, every 15 minutes, a prompt from a file of the chart.
 
-Nothing is created yet: these are declarations the parts use.
+The engine works out the rest: the step that creates the agent, the one that turns the automation on, how each is undone, and the checks that prove they hold.
 
 <template #code>
 
@@ -60,20 +60,20 @@ Nothing is created yet: these are declarations the parts use.
 </template>
 </Step>
 
-<Step title="Give each part an undo and a proof" id="parts">
+<Step title="Say what to watch, and what only Alta OS knows" id="parts">
 
-`parts` lists the steps of the plan, each an executor of the [closed list](/reference/standards/executors): create the agent, then turn on the automation. Each part says how it is undone (`archive` moves the agent to the archive; nothing is deleted) and the read-only checks that prove it holds.
+`checks` says what the chart watches once it is installed: here, that the automation did run, at most one hour late. See [Proofs](/charts/concepts/proofs).
 
-`proofs` says when the chart is installed, ready and still alive. See [Proofs](/charts/concepts/proofs).
+What only Alta OS knows goes in its extension, `ai.altasystem.engine`: here, the `role` of the agent, which an app may show.
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/agents -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/proofs -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/checks -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
@@ -99,7 +99,7 @@ It is data: nothing in it is run, and it never changes what the chart does on th
 
 <Step title="Check it" id="verify">
 
-Run the check from the repository folder. It checks the folder's files, the parts against the closed list, the proofs, and each extension against the checks of the app that reads it.
+Run the check from the repository folder. It checks the files of the folder, every field, what the engine works out, and each extension against the checks of the program that reads it.
 
 The first line starts with `ok`, and the last one counts no error and no warning. A chart that fails prints `FAIL`, then one line per problem with its rule and how to fix it: [Errors](/reference/errors#standard-chart).
 
@@ -111,7 +111,7 @@ alta lint examples/chart-agent/teaser-editor
 
 ```text [Output]
 ok   examples/chart-agent/teaser-editor (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
+     runs on: openclaw, hermes (without fs.read, fs.write)
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -122,7 +122,7 @@ ok   examples/chart-agent/teaser-editor (chart)
 
 <TryIt cmd="alta template examples/chart-agent/teaser-editor">
 
-It prints the plan an owner reads before installing: the runtime, the need and its sign-in, the value `rushes`, three parts and how each is undone, and the proofs. Nothing is installed.
+It prints the plan an owner reads before installing: the runtime, the model and its sign-in, the question `rushes`, each step and how it is undone, and the proofs. Nothing is installed.
 
 </TryIt>
 
@@ -133,9 +133,9 @@ It prints the plan an owner reads before installing: the runtime, the need and i
 | Write a chart like this one and check it with `alta lint` | Selling a chart: no payment exists for charts |
 | Read its plan with `alta template` | A paid version in the store: every chart there is free |
 | Package it with `alta package`, and [share it](/charts/guides/share) | A paid version in a community repository: its index refuses it |
-| [Publish it](/marketplace/publish) with `"price": "free"` | |
+| [Publish it](/marketplace/publish) as a free chart | |
 
-To publish a chart today, write `"price": "free"`. The field takes `free` or `paid` and never an amount: an amount belongs to a catalog. What an owner is shown about where a chart comes from: [Badges](/marketplace/badges).
+To publish a chart today, leave `price` out of `ai.altasystem.store`: it is free. The field takes `free` or `paid` and never an amount: an amount belongs to a catalog. What an owner is shown about where a chart comes from: [Badges](/marketplace/badges).
 
 ## Pitfalls
 
@@ -143,11 +143,10 @@ To publish a chart today, write `"price": "free"`. The field takes `free` or `pa
 |---|---|
 | A proof that reads a result the machine shows | A proof that trusts what the agent says it did |
 | `support` that says `limited`, with a note, where a path differs | A chart that claims every system and fails on one |
-| A proof for every part that writes | A part without proof: refused (<ErrorRef id="chart.part-proof" />) |
 | The price as `free` or `paid` | An amount in the chart (<ErrorRef id="chart.price" />) |
 
 <NextSteps :items="[
   { title: 'Declare repairs', text: 'An alive proof, and what may be fixed without asking.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Publish a chart', text: 'List a free chart in a charts repository.', link: '/marketplace/publish', kind: 'guide' },
-  { title: 'Agent Chart', text: 'Every field, the parts and the proofs.', link: '/reference/standards/chart', kind: 'reference' },
+  { title: 'Agent Chart', text: 'Every field, on one page.', link: '/reference/standards/chart', kind: 'reference' },
 ]" />

@@ -46,8 +46,8 @@ describe("the connections of the demo machine", () => {
     expect(codex.action).toMatchObject({ do: "signin", use: "signin.cli", args: { tool: "codex" } });
     expect(codex.signins).toBeUndefined();
   });
-  it("the directions its kind shows, in their order, used or only possible; an account has none", () => {
-    expect(connectionById(data, "provider/telegram")!.directions).toEqual([{ dir: "talk", used: true }, { dir: "read", used: false }]);
+  it("the directions its kind shows, in their order, used or only possible; a channel and an account have none", () => {
+    expect(connectionById(data, "provider/telegram")!.directions).toEqual([]);
     expect(connectionById(data, "chart/ipad")!.directions).toEqual([{ dir: "send", used: false }]);
     expect(connectionById(data, "provider/claude")!.directions).toEqual([]);
   });
@@ -57,7 +57,7 @@ describe("the connections of the demo machine", () => {
     expect(connectionById(data, "provider/gemini")!.from).toEqual({ by: "chart", chart: "core-agents", title: { en: "The core agents", fr: "Les agents du cœur" } });
   });
   it("who uses it: each instance with its chart's title, its space's outside the machine and the default space", () => {
-    expect(connectionById(data, "provider/claude")!.usedBy.map(u => u.title)).toEqual([{ en: "Alta OS", fr: "Alta OS" }, { en: "Briefs", fr: "Points du jour" }]);
+    expect(connectionById(data, "provider/claude")!.usedBy.map(u => u.title)).toEqual([{ en: "Alta OS", fr: "Alta OS" }]);
     const doc = { ...DEMO_SYSTEM, spaces: [...DEMO_SYSTEM.spaces.filter(s => s.id !== "bakery"), { ...DEMO_SYSTEM.spaces.find(s => s.id === "bakery")!, title: "The bakery" }] };
     expect(userOf("bakery/briefing@site", doc, new Map([["briefing", "Briefs"]]))).toEqual({ ref: "bakery/briefing@site", chart: "briefing", space: "bakery", project: "site", title: "Briefs", spaceTitle: "The bakery" });
     expect(userOf("default/core-agents", doc, new Map())).toEqual({ ref: "default/core-agents", chart: "core-agents", space: "default", title: "core-agents" });
@@ -99,7 +99,7 @@ describe("words", () => {
   it("every group, direction, origin and action has words in both languages", () => {
     const keys = [
       ...CONNECTION_KINDS.map(k => `connection.label.${k}`), "connection.group.connected", "connection.group.available",
-      "connection.dir.talk", "connection.dir.read", "connection.dir.send", "connection.from.owner", "connection.from.setup", "connection.from.chart",
+      "connection.dir.read", "connection.dir.send", "connection.from.owner", "connection.from.setup", "connection.from.chart",
       "connection.action.step", "connection.action.open", "connection.action.add", "connection.soon", "connection.notConnected",
     ];
     for (const k of keys) { expect(en, k).toHaveProperty([k]); expect(fr, k).toHaveProperty([k]); }

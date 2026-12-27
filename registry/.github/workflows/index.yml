@@ -60,6 +60,7 @@ jobs:
           # shellcheck disable=SC2086
           "$RUNNER_TEMP/alta/node_modules/.bin/alta" repo index . --checkouts checkouts --commit "$GITHUB_SHA" \
             --archives "$ARCHIVES_URL" --out site/index.json $PREVIOUS
+          node tools/keep-archives.mjs site --archives "$ARCHIVES_URL"
       - name: Sign the index (the key goes to a private temporary file, removed after)
         env:
           SIGNING_KEY: ${{ secrets.CHARTS_INDEX_SIGNING_KEY }}

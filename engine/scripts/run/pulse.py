@@ -743,6 +743,25 @@ def dedup(anoms, now_s, hours, life=None):
     return new
 
 
+def untold(woken, alert_line):
+    """True when what was new reached nobody: main's card could not be made and no alert went out, or the alert that
+    was due failed. The next pulse then tells it again instead of keeping it quiet for the dedup window."""
+    told = (alert_line or "").startswith("ALERT")
+    return not told and ((woken or "").startswith("card-failed") or (alert_line or "").startswith("FAIL"))
+
+
+def forget(anoms, life=None):
+    """Take anomalies out of the dedup record: the next pulse reports them as new."""
+    p = os.path.join(life or LIFE, "seen.json")
+    try:
+        seen = json.load(open(p))
+    except (OSError, ValueError):
+        return
+    for a in anoms:
+        seen.pop(dedup_key(a), None)
+    write_atomic(p, json.dumps(seen))
+
+
 def write_atomic(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
@@ -774,6 +793,8 @@ def once():
         if alert_line:
             print(alert_line)
             rec["escalation"] = dict(rec["escalation"], alerted=alert_line.split(" ", 1)[0])
+        if untold(woken, alert_line):
+            forget(rec["new_anomalies"])
         rec["exit"] = 0
     except Exception as e:  # the pulse must record its own failure for the watchdog
         traceback.print_exc()
@@ -2121,6 +2142,9 @@ def selftest():
            ("main", "over-budget", True))
     esc_ok, anom = apply_budget({"target": "operator", "job": "g1"}, bud(runs(2)), DEFAULTS)
     expect("under budget keeps operator", (esc_ok["target"], anom, esc_ok["budget"]["count"]), ("operator", None, 2))
+    expect("untold", [untold("card-failed(exit 1)", None), untold("card c1", "FAIL x"), untold("card-failed(exit 1)", "SKIP x"),
+                      untold("card-failed(exit 1)", "ALERT x"), untold("card c1", None), untold(None, None),
+                      untold("card c1 already open", "SKIP x")], [True, True, True, False, False, False, False])
     expect("over budget dedup on name", dedup_key("operator-over-budget(13/12)"), "operator-over-budget")
     expect("wake main over budget", wake_main(["operator-over-budget(13/12)"], esc_over, fake, nob), "card c-1")
     expect("wake over budget title", calls[-1][3], "Operator over budget (13/12 in 24 h): take over its incidents")
@@ -2151,6 +2175,9 @@ def selftest():
         expect("dedup measured value change", dedup(["ram-low(11%)", "automation-failing(B)"], 10**9 + 3600, 6, td),
                ["automation-failing(B)"])
         expect("dedup after window", dedup(["ram-low(10%)"], 10**9 + 7 * 3600, 6, td), ["ram-low(10%)"])
+        forget(["ram-low(9%)"], td)
+        expect("dedup forgotten after a failure", dedup(["ram-low(9%)", "automation-failing(A)"], 10**9 + 7 * 3600 + 60, 9, td),
+               ["ram-low(9%)"])
     with tempfile.TemporaryDirectory() as td:
         pl = os.path.join(td, "p.plist")
         import io, contextlib

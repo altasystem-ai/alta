@@ -5,7 +5,7 @@
 # MANIFEST.yaml entry, or a labels/tags list or "[private]" marker on the job) keep every structural field but
 # their free text is replaced by "[private: <agent id>, sha256 <12 hex>]" plus `refs` (lib/automation_privacy.py,
 # plan 2026-11-27 engine flip §5). Private agents are read from ALTA_AGENTS_ROOT, else the owner's core
-# agents/<id>/ (form B chart.json, a pointer with source.git to a private agent repo, form A core-agent folders) and
+# agents/<id>/ (form B chart.json, a pointer with the repository of a private agent repo, form A core-agent folders) and
 # ~/alta_system/agents (lib/automation_privacy.agent_configs); no agent source at all = exit 2, never a plain-text export.
 # Read-only on the Gateway (list only). Removes JSON files of automations that no longer exist.
 # Usage: scripts/sync/export-automations.sh [--check|--selftest]
@@ -19,7 +19,7 @@ case ${1:-} in -h|--help) sed -n 2,14p "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
 if [[ ${1:-} == --selftest ]]; then
   T=$(mktemp -d "${TMPDIR:-/tmp}/export-autos-selftest.XXXXXX"); trap 'rm -rf "$T"' EXIT
   mkdir -p "$T/agents/x-priv" "$T/agents/x-open" "$T/repo/automations" "$T/repo/skills/demo-skill"
-  print '{"schema": "alta.chart/0.1", "id": "x-priv", "kind": "agent", "agents": [{"id": "priv-agent"}]}' > "$T/agents/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "x-priv", "agents": {"priv-agent": {"instructions": "AGENTS.md"}}}' > "$T/agents/x-priv/chart.json"
   print 'not an agent repo (no chart.json): open-agent is not private' > "$T/agents/x-open/README.md"
   : > "$T/repo/skills/demo-skill/SKILL.md"
   print 'external_automations:\n  - {id: 00000000-0000-4000-8000-00000000000d, name: "manifest-labelled job", private: true}' > "$T/repo/MANIFEST.yaml"
@@ -40,6 +40,12 @@ jobs = [
   {"id": "00000000-0000-4000-8000-00000000000d", "name": "manifest-labelled job", "agentId": "main", "enabled": True,
    "schedule": {"kind": "cron", "expr": "0 10 * * *"}, "delivery": {"mode": "none"},
    "payload": {"kind": "agentTurn", "message": secret}},
+  {"id": "00000000-0000-4000-8000-00000000000e", "name": "private command", "agentId": "priv-agent", "enabled": True,
+   "schedule": {"kind": "cron", "expr": "0 11 * * *"}, "delivery": {"mode": "none"},
+   "payload": {"kind": "command", "argv": ["~/.local/bin/demo-tool", secret], "timeoutSeconds": 60}},
+  {"id": "00000000-0000-4000-8000-00000000000f", "name": "private event", "agentId": "priv-agent", "enabled": True,
+   "schedule": {"kind": "cron", "expr": "0 12 * * *"}, "delivery": {"mode": "none"},
+   "payload": {"kind": "systemEvent", "text": secret}},
 ]
 json.dump({"jobs": jobs, "hasMore": False}, open(p, "w"))
 PY
@@ -52,17 +58,19 @@ PY
 import json, os, re, sys
 d, secret = sys.argv[1], sys.argv[2]
 L = lambda i: json.load(open(os.path.join(d, f"00000000-0000-4000-8000-00000000000{i}.json")))
-a, b, c, dd = L("a"), L("b"), L("c"), L("d")
+a, b, c, dd, cmd, ev = L("a"), L("b"), L("c"), L("d"), L("e"), L("f")
 M = re.compile(r"^\[private: priv-agent, sha256 [0-9a-f]{12}\]$")
 errs = []
 if not M.match(a["payload"]["message"]) or not M.match(a["description"]): errs.append("private agent job not redacted")
 if not re.match(r"^\[private: open-agent, sha256 [0-9a-f]{12}\]$", b["payload"]["message"]): errs.append("labelled job not redacted")
 if not re.match(r"^\[private: main, sha256 [0-9a-f]{12}\]$", dd["payload"]["message"]): errs.append("MANIFEST-labelled job not redacted")
-for j in (a, b, dd):
+for j in (a, b, dd, cmd, ev):
     if secret in json.dumps(j) or "breathing" in json.dumps(j): errs.append(f"{j['name']}: plain text left")
     if j.get("private") is not True: errs.append(f"{j['name']}: no private flag")
     for k in ("id", "name", "agentId", "schedule", "enabled", "delivery"):
         if k not in j: errs.append(f"{j['name']}: structural field {k} dropped")
+if cmd["payload"].get("kind") != "command" or cmd["payload"].get("timeoutSeconds") != 60 \
+        or "~/.local/bin/demo-tool" not in cmd.get("refs", []): errs.append(f"command job: {cmd}")
 if a.get("refs") != ["skills/demo-skill/SKILL.md", "~/.local/bin/demo-tool"]: errs.append(f"refs wrong: {a.get('refs')}")
 if "state" in a: errs.append("runtime state kept")
 if c["payload"]["message"] != "Open message: run ~/.local/bin/demo-tool." or c["description"] != "public text" \
@@ -79,7 +87,7 @@ PY
   # Engine install: no ALTA_AGENTS_ROOT, no ~/alta_system/agents; the agent configs are the owner core's agents/<id>/:
   # a pointer chart to a private agent repo (source.git) makes that agent private; form A folders are counted
   mkdir -p "$T/home" "$T/repo/agents/x-priv" "$T/repo/agents/operator"
-  print '{"schema": "alta.chart/0.1", "id": "priv-agent", "kind": "agent", "source": {"git": "https://gitlab.com/grp-os/priv"}}' > "$T/repo/agents/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "priv-agent", "repository": "https://gitlab.com/grp-os/priv", "extensions": {"ai.altasystem.engine": {"kind": "agent"}}}' > "$T/repo/agents/x-priv/chart.json"
   print '{"schema": 1, "agent": "operator"}' > "$T/repo/agents/operator/hooks.json"
   print 'owner = "grp"\ngroup = "grp-os"' > "$T/system.toml"
   rm -rf "$T/repo/automations"; mkdir -p "$T/repo/automations"
@@ -90,11 +98,14 @@ PY
     || ko "Engine install: export did not read the core's agents/<id>/"
   # A custom agent repo whose chart says "privacy": "shareable": its agent's jobs are exported as they are
   mkdir -p "$T/agents-share/x-priv"; rm -rf "$T/repo/automations"; mkdir -p "$T/repo/automations"
-  print '{"schema": "alta.chart/0.1", "id": "x-priv", "kind": "agent", "privacy": "shareable", "agents": [{"id": "priv-agent"}]}' > "$T/agents-share/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "x-priv", "agents": {"priv-agent": {"instructions": "AGENTS.md"}}, "extensions": {"ai.altasystem.store": {"privacy": "shareable"}}}' > "$T/agents-share/x-priv/chart.json"
   ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/agents-share" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1
   /usr/bin/python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); sys.exit(0 if j["payload"]["message"] == sys.argv[2] and "private" not in j else 1)' \
     "$T/repo/automations/00000000-0000-4000-8000-00000000000a.json" "$SECRET" 2>/dev/null \
     && ok "shareable agent chart: its job is exported as it is" || ko "shareable agent chart: job still redacted"
+  mkdir -p "$T/agents-broken/x-priv"; print '{"kind": "agent", ' > "$T/agents-broken/x-priv/chart.json"
+  ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/agents-broken" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1 \
+    && ko "export ran with an agent chart it could not read (would leak)" || ok "an agent chart that cannot be read: export refuses (exit $?)"
   mkdir -p "$T/empty"
   ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/empty" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1 \
     && ko "export ran with no agent chart (would leak)" || ok "no agent chart: export refuses (exit $?)"
@@ -118,7 +129,8 @@ import alta_owner, automation_privacy as ap
 raw = open(src).read(); raw = raw[raw.index("{"):]           # skip any banner before the JSON
 d = json.loads(raw); jobs = d["jobs"]
 if d.get("hasMore"): sys.exit("FAIL listing is paginated (hasMore); extend the exporter")
-priv, n_agents = ap.private_agents()
+try: priv, n_agents = ap.private_agents()
+except ValueError as e: print(f"FAIL {e}, refusing a plain-text export", file=sys.stderr); sys.exit(2)
 if not n_agents:
     print(f"FAIL no agent config under {ap.agents_sources()}: cannot tell private agents, refusing a plain-text export "
           "(set ALTA_AGENTS_ROOT)", file=sys.stderr); sys.exit(2)

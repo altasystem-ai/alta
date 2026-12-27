@@ -20,7 +20,7 @@ export const engineStopped = run => run.state === "failed" && /^the engine stopp
   && !Object.values(run.steps ?? {}).some(x => x.state === "failed");
 
 /**
- * Takes up again the runs of `served` flows that Inngest lost. `graceMs`: how long a start may take before a run with
+ * Takes up again the runs of the `served` flows (their keys) that Inngest lost. `graceMs`: how long a start may take before a run with
  * no Inngest run at all counts as lost, and how long an answer may wait before it is told again. Returns what it did,
  * one line per run.
  * @param {{ served?: string[], graceMs?: number, now?: number, runsOf?: typeof inngestRunsOf, send?: typeof sendEvent }} [opts]
@@ -28,7 +28,7 @@ export const engineStopped = run => run.state === "failed" && /^the engine stopp
 export async function healRuns({ served, graceMs = 3 * 60_000, now = Date.now(), runsOf = inngestRunsOf, send = sendEvent } = {}) {
   const said = [];
   for (const run of listRuns()) {
-    if (run.engine !== "inngest" || !served.includes(run.flow.id)) continue;
+    if (run.engine !== "inngest" || !served.includes(flowKey(run.flow.id, run.space))) continue;
     const stoppedOnly = engineStopped(run);
     if (ENDED.includes(run.state) && !stoppedOnly) continue;
     const ref = loadEngineRef(run.id);

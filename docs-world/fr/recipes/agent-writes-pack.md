@@ -10,7 +10,7 @@ Tu veux qu'un agent IA écrive un pack de quêtes pour toi, et qu'il vérifie so
 
 ## Solution
 
-Donne à ton client MCP le serveur auteur de `alta`. Dans un dossier de projet, `.mcp.json` (Claude Code, et les clients qui lisent le même format) :
+Donne à ton client MCP le serveur auteur de `alta` ([installé depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : le paquet npm ne le contient pas). Dans un dossier de projet, `.mcp.json` (Claude Code, et les clients qui lisent le même format) :
 
 <!-- example: examples/recipes/mcp/mcp.json -->
 ```json [.mcp.json]
@@ -32,7 +32,7 @@ Puis demande, par exemple : *« Fais un pack de quêtes dans my-pack avec une qu
 ## Variantes
 
 - **Un dossier plus étroit.** `--root ./my-pack` garde l'agent dans un seul pack.
-- **Avant que `alta` soit dans ton chemin.** Utilise `"command": "node"` et `"args": ["<chemin de alta-os>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
+- **Avant que `alta` soit dans ton chemin.** Utilise `"command": "node"` et `"args": ["<chemin de alta>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
 - **Puis vérifie toi-même.** `alta lint my-pack` et `alta world dev my-pack` marchent sur ce que l'agent a écrit, comme sur tout pack.
 
 <NextSteps :items="[

@@ -9,7 +9,7 @@ import { startServer, type Running } from "./helpers/server";
 const H = { "X-Alta-Token": "test-token" };
 let demo: Running;
 beforeAll(async () => { demo = await startServer([], { ALTA_CHARTS: "" }); }, 20000);
-afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
+afterAll(async () => { await demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
 
 describe("the demo system document and the demo catalogue", () => {
   it("names only charts of the demo catalogue", async () => {

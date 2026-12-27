@@ -35,7 +35,9 @@ describe("the manifest", () => {
     expect(dashboardId({ project: "site", name: "visits" })).toBe("p~site~visits");
     expect(placeOf("a~team-lead~director~orders-week")).toEqual({ chart: "team-lead", agent: "director", name: "orders-week" });
     expect(placeOf("p~site~visits")).toEqual({ project: "site", name: "visits" });
-    for (const bad of ["", "orders", "p~site", "p~site~../x", "p~..~x", "a~x~y", "p~site~Orders", "p~site~a/b", "p~site~a%2fb", "x~site~a", "p~site~a~b", 3, null]) expect(placeOf(bad), String(bad)).toBeNull();
+    expect(dashboardId({ instance: "memory-wiki", name: "memory" })).toBe("c~memory-wiki~memory");
+    expect(placeOf("c~memory-wiki~memory")).toEqual({ instance: "memory-wiki", name: "memory" });
+    for (const bad of ["c~x", "c~x~y~z", "c~../x~y", "", "orders", "p~site", "p~site~../x", "p~..~x", "a~x~y", "p~site~Orders", "p~site~a/b", "p~site~a%2fb", "x~site~a", "p~site~a~b", 3, null]) expect(placeOf(bad), String(bad)).toBeNull();
   });
 
   it("the policy closes the page: a sandbox with scripts only, no source by default, no form, no base", () => {
@@ -102,6 +104,25 @@ describe("the store, over temporary folders", () => {
     expect(JSON.stringify(rows)).not.toContain(root);
     expect(store.list("elsewhere")).toEqual({ dashboards: [] });
     expect(store.list("../x")).toEqual({ dashboards: [] });
+  });
+
+  it("lists the dashboards of a chart instance's own folder, for a chart that has an agent in the space; the agent named is one of that chart", async () => {
+    const inst = join(root, "instances"), marketing = join(inst, "marketing"), gone = join(inst, "gone");
+    put(marketing, "search", manifest({ title: "Search", agent: "marketing/marketer", updatedAt: "2026-12-22T09:00:00Z" }));
+    put(marketing, "other", manifest({ title: "Other", agent: "team-lead/director", updatedAt: "2026-12-22T08:00:00Z" }));
+    put(gone, "left", manifest());
+    const { createDashboards } = await import("../server/dashboards/store.mjs" as string);
+    const st = createDashboards({ secret: "s", agentsOf: () => [{ name: "marketing--marketer", chart: "marketing", agent: "marketer", title: "Iris" }, { name: "team-lead--director", chart: "team-lead", agent: "director", title: "Ada" }],
+      workOf: () => null, projectsOf: () => [], instanceOf: (_s: string, chart: string) => join(inst, chart) });
+    const rows = st.list("bakery").dashboards;
+    expect(rows.map((r: any) => [r.id, r.agent?.agent])).toEqual([["c~marketing~search", "marketer"], ["c~marketing~other", undefined]]);
+    expect(JSON.stringify(rows)).not.toContain(root);
+    const key = rows[0].frame.split("/").pop();
+    expect(String(st.page("bakery", "c~marketing~search", key))).toBe(PAGE);
+    // a chart with no agent in the space: its folder is not read, whatever key is given
+    expect(st.page("bakery", "c~gone~left", st.frameOf("bakery", "c~gone~left").split("/").pop())).toBeNull();
+    // without the folder of instances, nothing of an instance is listed
+    expect(createDashboards({ secret: "s", agentsOf: () => [{ name: "m", chart: "marketing", agent: "marketer", title: "Iris" }], workOf: () => null, projectsOf: () => [] }).list("bakery")).toEqual({ dashboards: [] });
   });
 
   it("lists 48 dashboards of a folder at most", async () => {

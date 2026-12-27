@@ -214,19 +214,18 @@ if [ "${1:-}" = check ]; then   # read-only; paths relative to this script's rep
     if [ -s "$b/$f" ]; then echo "OK $f"; else echo "FAIL $f missing or empty"; rc=1; fi
   done
   if out=$(/usr/bin/env python3 -I -c 'import json,sys
-c=json.load(open(sys.argv[1]))
-assert c.get("id")=="core-agents", "team chart id"
-a=[x for x in c.get("agents") or [] if x.get("id")=="reviewer"]
+sys.path.insert(0, sys.argv[3])
+import alta_chart
+a=alta_chart.agent(sys.argv[1], "reviewer")
 assert a, "no agent reviewer in the team chart"
-a=a[0]
-assert (a.get("name") or {}).get("en")=="Reviewer (core)", "name"
-t=(a.get("permissions") or {}).get("tools") or {}
+assert a["display_name"]=="Reviewer (core)", "name"
+t=a["tools"]
 assert not {"write","edit","apply_patch"} & set(t.get("allow") or []), "write/edit/apply_patch must not be allowed"
 assert {"write","edit","apply_patch"} <= set(t.get("deny") or []), "write/edit/apply_patch must be denied"
 e=json.load(open(sys.argv[2]))
 assert e.get("mode")=="allowlist", "exec mode"
 assert any(isinstance(x,dict) and str(x.get("pattern","")).endswith("/reviewer-act") for x in e.get("allow") or []), "reviewer-act not on the exec allowlist"
-print(len(e.get("allow") or []))' "$AGENTS/chart.json" "$AGENTS/reviewer/exec-approvals.json" 2>&1); then
+print(len(e.get("allow") or []))' "$AGENTS" "$AGENTS/reviewer/exec-approvals.json" "$ENGINE/lib" 2>&1); then
     echo "OK agents/chart.json reviewer and its exec approvals parse ($out exec allowlist entries)"
   else echo "FAIL agents/chart.json reviewer: $(print -r -- "$out" | tail -1)"; rc=1; fi
   if ! command -v node >/dev/null 2>&1; then echo "WARN node not found: merge argPattern test not run"

@@ -125,8 +125,8 @@ def behind(path, commit, upstream):
 # ---------------------------------------------------------------- requirements
 
 def requirements(repo):
-    """(dependent, repo name, want) from an agent chart's `source` (chart.json of kind agent: the repo of its git URL,
-    want = source.ref, else source.commit; a placeholder source is not a requirement) and MANIFEST `source` /
+    """(dependent, repo name, want) from an agent chart's `repository` (chart.json of kind agent in the engine extension: the repo
+    of its address, want = the extension's `ref`) and MANIFEST `source` /
     `upstream`."""
     reqs = []
     roots = []
@@ -150,11 +150,12 @@ def requirements(repo):
             except (OSError, ValueError) as e:
                 reqs.append((f"agent:{d}", None, f"unreadable chart.json: {e}"))
                 continue
-            if t.get("kind") != "agent":
+            own = (t.get("extensions") or {}).get("ai.altasystem.engine") or {}
+            if own.get("kind") != "agent":
                 continue
-            req = chart_requirement(t.get("source"))
+            req = chart_requirement(t.get("repository"), own.get("ref"))
             if req:
-                reqs.append((f"agent:{t.get('id', d)}", req[0], req[1]))
+                reqs.append((f"agent:{t.get('name', d)}", req[0], req[1]))
     for name, mod in (manifest_modules(repo) or {}).items():
         for key in ("source", "upstream"):
             m = REQ_RE.match(str((mod or {}).get(key) or ""))
@@ -163,13 +164,10 @@ def requirements(repo):
     return reqs
 
 
-def chart_requirement(src):
-    """(repo name, want) of a chart's source {git, ref?, commit?}, or None (no source, a placeholder, no version)."""
-    if not isinstance(src, dict) or not isinstance(src.get("git"), str):
-        return None
-    m = re.match(r"^https://([^/@\s]+)/(.+?)(?:\.git)?/?$", src["git"])
-    want = src.get("ref") or src.get("commit")
-    if not m or m.group(1).endswith(".invalid") or not isinstance(want, str) or not want.strip("0"):
+def chart_requirement(git, want):
+    """(repo name, want) of a chart's repository and the version it asks for, or None (no repository, no version)."""
+    m = re.match(r"^https://([^/@\s]+)/(.+?)(?:\.git)?/?$", git) if isinstance(git, str) else None
+    if not m or not isinstance(want, str) or not want:
         return None
     r = REQ_RE.match(f"{m.group(2)}@{want}")
     return (r.group(1), r.group(2)) if r else None

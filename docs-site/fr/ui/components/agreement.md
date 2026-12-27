@@ -19,6 +19,7 @@ La liste fermée que prend `data-state` sur l'élément.
 - <span id="state-ready"></span>`ready`
 - <span id="state-invalid"></span>`invalid`
 - <span id="state-agreeing"></span>`agreeing`
+- <span id="state-queued"></span>`queued`
 - <span id="state-agreed"></span>`agreed`
 - <span id="state-declined"></span>`declined`
 - <span id="state-refused"></span>`refused`
@@ -51,7 +52,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 ## Emplacements
 
-Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+Des enfants avec `data-slot="…"` remplacent ou complètent ces endroits.
 
 `before-action` · `legal`
 

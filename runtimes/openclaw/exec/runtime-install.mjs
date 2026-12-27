@@ -6,8 +6,8 @@
 //   install   nothing to do when detect says present, in range and healthy (an existing machine moves to runtimes with
 //             no step run). Otherwise the engine installs OpenClaw, its own steps only, through the executor
 //             setup.alta-apply (server/exec/setup-alta.mjs): its cleaned report, no secret; its progress as the two
-//             phases of runtime.install (core/runs/phases.ts): `program` (R5, R6), then `service` (R9).
-//               alta-step machine apply --json --steps R5,R6        (R5 the OpenClaw app, macOS only; R6 its command line)
+//             phases of runtime.install (core/runs/phases.ts): `program` (R6), then `service` (R9).
+//               alta-step machine apply --json --steps R6           (its command line; the app is the part tools')
 //               alta-step mind apply --json --steps R9              (then, only if the Gateway still does not answer:
 //                                                                     the Gateway service; it needs no mind)
 //             The onboarding (R7: `openclaw onboard --install-daemon`, which needs the bound mind and, for Claude or
@@ -24,7 +24,7 @@ import { core } from "../../../server/lib/core.mjs";
 import { oc, program, say } from "../lib/oc.mjs";
 
 const SV = await core("charts/semver.ts");
-export const STEPS = "R5,R6";
+export const STEPS = "R6";
 export const GATEWAY_STEPS = "R9";
 const VERSION = /(\d{4}\.\d{1,2}\.\d{1,3}(?:-[0-9A-Za-z.-]+)?)/;
 const apply = () => setupAlta.byId["setup.alta-apply"];
@@ -64,7 +64,7 @@ export const make = (manifest, update) => {
         summary: `${update ? "Update" : "Install"} OpenClaw`,
         title: update ? say("Bring OpenClaw up to date", "Mettre OpenClaw à jour") : say("Install OpenClaw", "Installer OpenClaw"),
         command: ["alta-step", "machine", "apply", "--json", "--steps", STEPS].join(" ") + (d.present && d.inRange && !d.healthy ? `\nalta-step mind apply --json --steps ${GATEWAY_STEPS}` : ""),
-        writes: [say("OpenClaw: the app and its command line", "OpenClaw : l'app et sa ligne de commande"),
+        writes: [say("OpenClaw and its command line", "OpenClaw et sa ligne de commande"),
           ...(d.present && d.inRange && !d.healthy ? [say("OpenClaw's Gateway service", "le service Gateway d'OpenClaw")] : [])],
         undo: { how: "command", command: "engine/uninstall.sh", text: say("Alta's own uninstaller removes what the install added; the game never deletes anything.", "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien.") },
       };

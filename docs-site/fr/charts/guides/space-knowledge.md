@@ -22,9 +22,9 @@ Un **espace** garde ce que savent ensemble les charts qui y sont installés : un
 
 <Step title="Déclarer les blocs" id="blocks">
 
-Dans `chart.json`, lister sous `knowledge.blocks` les blocs que les agents du chart peuvent proposer. Un bloc de `scope: "space"` est partagé par tous les charts de l'espace ; un bloc de `scope: "chart"` n'appartient qu'à ce chart.
+Seul Alta OS a des espaces : tout cela va donc dans l'extension du moteur, avec `"requires": ["ai.altasystem.engine"]` à la racine de `chart.json`, et `knowledge` dans `extensions["ai.altasystem.engine"]`. Lister sous `knowledge.blocks` les blocs que les agents du chart peuvent proposer. Un bloc de `scope: "space"` est partagé par tous les charts de l'espace ; un bloc de `scope: "chart"` n'appartient qu'à ce chart.
 
-```json [chart.json : knowledge]
+```json [chart.json : extensions → ai.altasystem.engine → knowledge]
 "knowledge": {
   "blocks": [
     { "id": "offer", "scope": "space", "title": { "en": "What is sold", "fr": "Ce qui est vendu" },
@@ -46,7 +46,7 @@ Deux charts d'un espace peuvent déclarer le même bloc d'espace. Leurs `max` do
 
 Un chart qui ne fait que lire un bloc d'espace le liste dans `reads`. Il n'en recopie pas le titre.
 
-```json [chart.json : knowledge]
+```json [chart.json : extensions → ai.altasystem.engine → knowledge]
 "knowledge": {
   "reads": ["offer", "voice"],
   "blocks": [{ "id": "channels", "scope": "chart", "title": { "en": "Where it posts", "fr": "Où il publie" } }]
@@ -61,7 +61,7 @@ Quand aucun chart de l'espace ne déclare un bloc lu ici, le consentement le dit
 
 `knowledge.writes` liste les sortes de documents qu'écrivent les agents du chart. Sur la machine, une sorte porte l'id du chart : la sorte `campaign-plan` du chart `marketing` est `marketing.campaign-plan`. `fresh` dit au bout de combien de temps un document de cette sorte est ancien, de `1d` à `365d`.
 
-```json [chart.json : knowledge]
+```json [chart.json : extensions → ai.altasystem.engine → knowledge]
 "writes": [{ "kind": "campaign-plan", "fresh": "30d", "title": { "en": "Campaign plan", "fr": "Plan de campagne" } }]
 ```
 
@@ -71,10 +71,12 @@ Un document est un fichier Markdown avec un court en-tête. Un document écrit p
 
 <Step title="Autoriser les outils" id="tools">
 
-Un agent atteint ce que sait son espace par quatre outils Alta : `knowledge.read`, `knowledge.search`, `knowledge.write` et `knowledge.propose`. Les ajouter à la liste `allow` des permissions de l'agent, à côté des outils qu'il a déjà :
+Un agent atteint ce que sait son espace par quatre outils Alta : `knowledge.read`, `knowledge.search`, `knowledge.write` et `knowledge.propose`. Les donner dans la même extension, par l'id de l'agent ; ils s'ajoutent aux outils du format court :
 
-```json [chart.json : agents]
-"permissions": { "tools": { "allow": ["knowledge.read", "knowledge.search", "knowledge.write", "knowledge.propose"] } }
+```json [chart.json : extensions → ai.altasystem.engine → agents]
+"agents": {
+  "editor": { "tools": ["knowledge.read", "knowledge.search", "knowledge.write", "knowledge.propose"] }
+}
 ```
 
 `knowledge.propose` demande un bloc dans `blocks`, `knowledge.write` une sorte dans `writes`, et chacun des quatre une déclaration `knowledge` : <ErrorRef id="chart.knowledge-tool" />. Écrire les noms tels qu'ils sont ici : un nom comme `mcp.alta.knowledge_read` est refusé (<ErrorRef id="chart.tool" />).

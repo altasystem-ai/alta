@@ -1,0 +1,130 @@
+#!/usr/bin/env -S /usr/bin/python3 -I
+"""email-deliver: the email backend of the `deliver` contract, version 1 (DELIVER.md of the module ipad): a PDF sent as an
+attachment from the owner's own Google account to the one address the owner chose.
+
+Usage:
+  email-deliver put <pdf> <folder> <title>
+  email-deliver pull <folder> <title> <outdir>
+  email-deliver check
+  email-deliver --help
+
+put    Send <pdf> as `<title>.pdf`, with <title> as the subject, to the address of the chart's value `address`
+       (`alta-hook param email address`). No argument names an address: a caller cannot send anywhere else. <folder> is
+       ignored (a mail has none). A title already sent to that address is not sent again, nor one that may have left
+       (Gmail did not answer in time). Prints `email/<title>` or `UPLOADFAIL <reason>`: exists, bad-title, no-file,
+       not-a-pdf, too-big, no-address, no-backend (alta-google is not there), not-allowed (Google is not connected, or
+       sending is not allowed: alta-google connect --send), unanswered, send-failed.
+pull   Always `NONE`: nothing written on a mail's attachment comes back.
+check  Read-only: alta-google present, an address chosen. Never prints the address. Exit 0 (WARN only).
+Exit 0 on every marker; 2 on a usage error (no marker printed).
+
+Sent titles: ~/.local/share/email/sent.jsonl (mode 600; the address as a short hash). Env, for the tests: ALTA_GOOGLE,
+ALTA_HOOK (the programs called), ALTA_EMAIL_STATE (the folder of sent.jsonl). Python 3.9, standard library only."""
+import fcntl, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+
+HOME = os.path.expanduser("~")
+STATE = os.environ.get("ALTA_EMAIL_STATE") or os.path.join(HOME, ".local/share/email")
+TITLE_RE = re.compile(r"^[^/\n\r\t\x00]{1,120}$")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}")
+MAX_BYTES = 17 * 1024 * 1024                   # Gmail takes 25 MB once encoded
+
+
+def warn(msg):
+    print(f"WARN {msg}", file=sys.stderr, flush=True)
+
+
+def program(env, name):
+    given = os.environ.get(env) or os.path.join(HOME, ".local/bin", name)
+    return given if os.access(given, os.X_OK) else shutil.which(name)
+
+
+def address():
+    """The address the owner chose, or "" (none, or no engine to ask)."""
+    hook = program("ALTA_HOOK", "alta-hook")
+    if not hook:
+        return ""
+    try:
+        r = subprocess.run([hook, "param", "email", "address"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    a = r.stdout.strip()
+    return a if r.returncode == 0 and EMAIL_RE.fullmatch(a) else ""
+
+
+def put(pdf, title):
+    if not TITLE_RE.match(title) or title != title.strip() or title.startswith("."):
+        return "UPLOADFAIL bad-title"
+    if not os.path.isfile(pdf):
+        return "UPLOADFAIL no-file"
+    with open(pdf, "rb") as f:
+        if f.read(5) != b"%PDF-":
+            return "UPLOADFAIL not-a-pdf"
+    if os.path.getsize(pdf) > MAX_BYTES:
+        return "UPLOADFAIL too-big"
+    google = program("ALTA_GOOGLE", "alta-google")
+    if not google:
+        return "UPLOADFAIL no-backend"
+    to = address()
+    if not to:
+        return "UPLOADFAIL no-address"
+    key = {"to": hashlib.sha256(to.lower().encode()).hexdigest()[:16], "title": title}
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    # The ledger is held while the mail goes: two runs at once never send the same title twice.
+    with os.fdopen(os.open(os.path.join(STATE, "sent.jsonl"), os.O_RDWR | os.O_CREAT, 0o600), "r+", encoding="utf-8") as led:
+        fcntl.flock(led, fcntl.LOCK_EX)
+        for line in led:
+            try:
+                x = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(x, dict) and all(x.get(k) == v for k, v in key.items()):
+                return "UPLOADFAIL exists"
+        code, err = send(google, to, title, pdf)
+        if code in (0, 5):
+            led.seek(0, os.SEEK_END)
+            led.write(json.dumps({"at": int(time.time()), **key, "result": "sent" if code == 0 else "unanswered"}) + "\n")
+    if code == 0:
+        return f"email/{title}"
+    warn(err.replace(to, "•••")[-300:] or f"alta-google exit {code}")
+    return "UPLOADFAIL " + {3: "not-allowed", 4: "not-allowed", 5: "unanswered"}.get(code, "send-failed")
+
+
+def send(google, to, title, pdf):
+    """-> (alta-google's exit code, its words). The attachment is named by the title."""
+    with tempfile.TemporaryDirectory(prefix="email-deliver-") as tmp:
+        named = os.path.join(tmp, title + ".pdf")
+        shutil.copyfile(pdf, named)
+        try:
+            r = subprocess.run([google, "send", "--to", to, "--subject", title, "--attach", named],
+                               input=title, capture_output=True, text=True, timeout=240)
+        except subprocess.TimeoutExpired:
+            return 5, "alta-google did not answer in time: the mail may have left"
+        except OSError as e:
+            return 1, str(e.strerror)
+    return r.returncode, r.stderr.strip()
+
+
+def check():
+    print("OK alta-google" if program("ALTA_GOOGLE", "alta-google") else "WARN alta-google missing (module google)")
+    print("OK an address is chosen" if address() else "WARN no address chosen (the chart's value address)")
+    return 0
+
+
+def main(argv):
+    if argv in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if argv == ["check"]:
+        return check()
+    if len(argv) == 4 and argv[0] == "put":
+        print(put(argv[1], argv[3]), flush=True)
+        return 0
+    if len(argv) == 4 and argv[0] == "pull":
+        print("NONE", flush=True)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

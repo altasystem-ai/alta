@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { checkEvent, checkEventData, EVENT_NAMES, EVENTS, eventMatches, isEventName } from "../core/events/events";
 import { checkFlow } from "../core/flows/flow";
 import { fromEvent, fromEvents, parseAnswer, settle, startRun, begin } from "../core/flows/run";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const CLI = join(__dirname, "../server/events/cli.mjs");
 const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVENT_KEY", "INNGEST_BASE_URL", "INNGEST_DEV"];
@@ -135,6 +136,19 @@ describe("what a run says as it moves", () => {
     expect(emit("custom.test.one", {}).kept).toBe(false);
     expect(existsSync(join(home, "flows/events"))).toBe(false);
   });
+
+  it("a run taken up again that fails again says so again", async () => {
+    const { startRun, begin, settle, retryRun } = await import("../core/flows/run");
+    const { runEvents } = await import("../core/events/run-events");
+    const flow = { schema: "alta.flow/0.1", id: "fails", version: "0.1.0", title: { en: "F" }, inputs: {}, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] } as any;
+    const at = (h: number) => `2026-12-25T0${h}:00:00.000Z`;
+    const fail = (from: any, h: number) => { const b = begin(flow, from, "a", at(h)); return runEvents(flow, b, settle(flow, b, "a", { ok: false, error: "x" }, at(h))).find(e => e.name === "flow.run.failed")!.id; };
+    const b = begin(flow, startRun(flow, "20261225-fails1", {}, at(0)), "a", at(0));
+    const failed = settle(flow, b, "a", { ok: false, error: "x" }, at(1));
+    const first = runEvents(flow, b, failed).find(e => e.name === "flow.run.failed")!.id;
+    expect(runEvents(flow, b, failed).find(e => e.name === "flow.run.failed")!.id).toBe(first);   // the same move, the same id
+    expect(fail(retryRun(flow, failed), 2)).not.toBe(first);
+  });
 });
 
 describe("the send to Inngest", () => {
@@ -149,6 +163,7 @@ describe("the send to Inngest", () => {
       req.on("data", c => (body += c));
       req.on("end", () => {
         if (!up) { res.writeHead(503); return res.end("down"); }
+        if (JSON.parse(body).name === "alta/custom.not.taken") { res.writeHead(400); return res.end("not of its form"); }
         got.push({ url: req.url, ...JSON.parse(body) });
         res.writeHead(200, { "content-type": "application/json" }); res.end('{"ids":["01X"],"status":200}');
       });
@@ -170,6 +185,13 @@ describe("the send to Inngest", () => {
       expect(got[1].data).toEqual({ audio: "a1", chars: 120, lang: "fr", source: "voice" });
       expect(typeof got[1].ts).toBe("number");
       expect(readdirSync(join(home, "flows/events/outbox"))).toEqual([]);
+      // One Inngest refuses by itself waits aside: those said after it still go.
+      emit("custom.not.taken", {}, { source: "voice" });
+      await flush();
+      emit("custom.taken", {}, { source: "voice" });
+      for (let i = 0; i < 50 && got.length < 3; i++) { await flush(); await new Promise(r => setTimeout(r, 20)); }
+      expect(got.slice(2).map(g => g.name)).toEqual(["alta/custom.taken"]);
+      expect(readdirSync(join(home, "flows/events/outbox"))).toHaveLength(1);
     } finally { server.close(); }
   });
 
@@ -341,13 +363,13 @@ describe("a flow that starts on an event (on)", () => {
 });
 
 const chart = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   events: [{ name: "order.paid", title: { en: "An order was paid", fr: "Une commande a été payée" }, needs: ["order"], may: ["total", "file"] }],
   ...more,
 });
 
-describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
+describe("events a chart declares (alta-chart-extensions-0.2 §9, events)", () => {
 
   it("the chart lists names and facts: checked by the chart's rules, never code", async () => {
     const { chartProblems } = await import("../core/charts/chart");
@@ -368,7 +390,7 @@ describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
     expect(check("chart.shop-team.order.paid", { order: "o-12", card: "4242" }, declared)[0]).toMatch(/data\.card: not a fact of chart\.shop-team\.order\.paid/);
     expect(check("chart.shop-team.order.lost", { order: "o-12" }, declared)[0]).toMatch(/no chart installed on this machine declares this event/);
     // the example chart declares its own
-    const studio = JSON.parse(readFileSync(join(__dirname, "../examples/chart-team/studio/chart.json"), "utf8"));
+    const studio = chartAt(join(__dirname, "../examples/chart-team/studio/chart.json"));
     expect(Object.keys(declaredBy(studio))).toEqual(["chart.studio.draft.ready", "chart.studio.review.done"]);
   });
 
@@ -383,7 +405,7 @@ describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
     // the chart is installed: its release names its folder
     const folder = join(home, "charts/shop-team");
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    writeShape(folder, chart());
     mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
     const said = cli("emit", "chart.shop-team.order.paid", "order=o-12", "total=30", "--source", "shop-team", "--json");
@@ -410,7 +432,7 @@ describe("saying an event from code: the route and the SDK", () => {
     const home = env.ALTA_USER_HOME;
     const folder = join(home, "charts/shop-team");
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    writeShape(folder, chart());
     mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
     const s = await launchServer([], { env, home });
@@ -497,7 +519,7 @@ describe("a step says an event when it is done (emits)", () => {
     // the chart that declares the event is installed on this machine
     const cf = join(MACHINE, "charts/shop-team");
     mkdirSync(cf, { recursive: true });
-    writeFileSync(join(cf, "chart.json"), JSON.stringify(chart()));
+    writeShape(cf, chart());
     mkdirSync(join(MACHINE, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(MACHINE, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder: cf }));
     const emits = [{ event: "chart.shop-team.order.paid", data: { order: { from: "topic" }, total: 30 } }, { event: "chart.shop-team.order.lost" }, { event: "custom.small.done", data: { kind: "draft" } }];
@@ -530,6 +552,14 @@ describe("how a flow's starts are paced, and a start at a time (on: quiet, limit
   const home = mkdtempSync(join(tmpdir(), "alta-ev-pace-"));
   const check = (on: unknown) => checkFlow(smallFlow(home, { on: [on] }).flow, { files: ["briefs/draft.md"] }).join("\n");
   const ev = { event: "custom.shop.order", inputs: { topic: { from: "order" } } };
+  it("a schedule that never comes is refused: a field out of its range, a name that is none, a zone that is not", async () => {
+    const { checkFlow } = await import("../core/flows/flow");
+    const of = (schedule: string, tz?: string) => checkFlow({ schema: "alta.flow/0.1", id: "sched", version: "0.1.0", title: { en: "F" }, inputs: {}, on: [{ schedule, ...(tz ? { tz } : {}) }], steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] });
+    for (const ok of ["0 8 * * 1-5", "*/15 0-6 1,15 JAN-MAR MON,fri", "0 0 * * 7"]) expect(of(ok, "Europe/Paris"), ok).toEqual([]);
+    for (const bad of ["99 99 99 99 99", "foo bar * * *", "0 8 * * MOON", "0 24 * * *", "0 JAN * * *"]) expect(of(bad).join(), bad).toMatch(/flow\.on-schedule/);
+    expect(of("0 8 * * *", "Europe/Pariss").join()).toMatch(/flow\.on-schedule/);
+  });
+
   it("the validator: what goes together, and the ranges the engines hold", async () => {
     for (const ok of [
       { ...ev, quiet: "30m" }, { ...ev, quiet: "7d", key: "customer" }, { ...ev, limit: { runs: 10, per: "1h" } },

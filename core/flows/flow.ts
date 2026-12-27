@@ -8,6 +8,7 @@
 import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
+import { cronNumbers, parseCron, zoneOk } from "../automations/cron";
 import { BLOCK_KEY } from "../knowledge/profile";
 import { ANDROID_PACKAGE, ITEM_KEY, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE, type FlowPhone } from "../phones/phone";
 import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
@@ -127,6 +128,9 @@ export interface FlowStep {
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };
+  /** A join (no `each`, after steps that run per item): an item whose steps failed for good is left out, and the step
+   *  goes on with the others; at least one is needed. Without it, one item that fails holds the join back. */
+  partial?: true;
   /** Names of what the step reads: inputs, or what an earlier step writes. */
   reads?: string[];
   /** Names of what the step writes; each name is written by one step only. */
@@ -229,10 +233,13 @@ export const MAX_ROUNDS = 10;
 export const DEFAULT_ROUNDS = 3;
 export const MAX_STEPS = 64;
 export const MAX_RETRIES = 5;
+/** The longest `timeout` and `retry.wait` of a step: 24d (a timer of the engines holds no more). */
+export const MAX_STEP_MS = 24 * 24 * 3600_000;
 export const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const;
 export const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/;
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
+/** The name of a secret: an environment variable. */
+export const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
 /** The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret. */
 export const ENGINE_SECRET_PREFIXES = ["ALTA_", "INNGEST_"] as const;
 export const engineSecret = (name: string): boolean => ENGINE_SECRET_PREFIXES.some(p => name.startsWith(p));
@@ -248,7 +255,7 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires", "phone"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "partial", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires", "phone"]);
 /** The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`. */
 export const MAX_PICK = 50;
 
@@ -258,6 +265,8 @@ export function durationMs(d: unknown): number | null {
   if (!m) return null;
   return Number(m[1]) * ({ s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const)[m[2] as "s" | "m" | "h" | "d"];
 }
+/** A duration a step's timer can hold (`timeout`, `retry.wait`). */
+const stepDuration = (d: unknown) => { const ms = durationMs(d); return ms !== null && ms <= MAX_STEP_MS; };
 
 const isText = (t: unknown): t is FlowText =>
   !!t && typeof t === "object" && !Array.isArray(t) && typeof (t as FlowText).en === "string" && (t as FlowText).en.trim().length > 0
@@ -470,8 +479,8 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     const timed = t.schedule !== undefined;
     if (timed) {
       if (t.event !== undefined) { p.push(`${at}: an event or a schedule, not both (flow.on)`); continue; }
-      if (typeof t.schedule !== "string" || !CRON.test(t.schedule)) p.push(`${at}: schedule is five cron fields, minute hour day month weekday: 0 8 * * 1-5 (flow.on-schedule)`);
-      if (t.tz !== undefined && (typeof t.tz !== "string" || !TIME_ZONE.test(t.tz))) p.push(`${at}: tz is a time zone name: Europe/Paris (flow.on-schedule)`);
+      if (typeof t.schedule !== "string" || !CRON.test(t.schedule) || !parseCron(cronNumbers(t.schedule))) p.push(`${at}: schedule is five cron fields, minute hour day month weekday, each in its range: 0 8 * * 1-5 (flow.on-schedule)`);
+      if (t.tz !== undefined && (typeof t.tz !== "string" || !TIME_ZONE.test(t.tz) || !zoneOk(t.tz))) p.push(`${at}: tz is a time zone name: Europe/Paris (flow.on-schedule)`);
       for (const k of ["when", "batch", "quiet", "limit", "key"] as const) if (t[k] !== undefined) p.push(`${at}: ${k} is for a start on an event (flow.on-schedule)`);
     } else {
       if (t.tz !== undefined) p.push(`${at}: tz is for a schedule (flow.on-schedule)`);
@@ -616,8 +625,8 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (s.retry !== undefined) {
       const r = s.retry;
       if (s.by === "human") p.push(`${at}: retry is for an agent or script step (flow.retry)`);
-      else if (!r || !Number.isInteger(r.times) || r.times < 0 || r.times > MAX_RETRIES || (r.wait !== undefined && durationMs(r.wait) === null) || Object.keys(r).some(k => k !== "times" && k !== "wait"))
-        p.push(`${at}: retry is { times: 0 to ${MAX_RETRIES}, wait?: 30m } (flow.retry)`);
+      else if (!r || !Number.isInteger(r.times) || r.times < 0 || r.times > MAX_RETRIES || (r.wait !== undefined && !stepDuration(r.wait)) || Object.keys(r).some(k => k !== "times" && k !== "wait"))
+        p.push(`${at}: retry is { times: 0 to ${MAX_RETRIES}, wait?: 30m }, the wait 24d at most (flow.retry)`);
     }
     if (s.by === "human") {
       if (!(STEP_ASKS as readonly string[]).includes(s.ask as string)) p.push(`${at}: a human step says what it asks: ${STEP_ASKS.join(", ")} (flow.ask)`);
@@ -672,6 +681,8 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       else if (lw.each) p.push(`${at}: each names the list ${s.each}, written once per ${lw.each}: a list is written once (flow.each)`);
       else if (lw.by === "human") p.push(`${at}: each names the list ${s.each}, written by a person: a list is written by an agent or a script (flow.each)`);
     }
+    if (s.partial !== undefined && (s.partial !== true || s.each !== undefined || !(strings(s.after) && s.after.some(a => steps.find(x => x.id === a)?.each !== undefined))))
+      p.push(`${at}: partial is true, on a step with no each that comes right after a step that has one (flow.partial)`);
     if (s.when !== undefined) {
       if (!s.when || !inputIds.has(s.when.input) || !["given", "absent"].includes(s.when.is)) p.push(`${at}: when is { input: <input id>, is: given | absent } (flow.when)`);
       else if (inputs![s.when.input].required !== false) p.push(`${at}: when names an input that is required, so always given (flow.when)`);
@@ -705,7 +716,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       p.push(`${at}: needs lists runtime capabilities: ${RUNTIME_CAPABILITIES.join(", ")} (flow.needs)`);
     if (s.tools !== undefined && (!strings(s.tools) || s.tools.some(t => !isAltaTool(t)))) p.push(`${at}: tools lists Alta tools (alta-runtime §6) (flow.tools)`);
     if (s.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(s.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
-    if (s.timeout !== undefined && durationMs(s.timeout) === null) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d (flow.timeout)`);
+    if (s.timeout !== undefined && !stepDuration(s.timeout)) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d, 24d at most (flow.timeout)`);
     p.push(...phoneProblems(flow, s, steps, anc));
     if (s.requires !== undefined) {
       if (s.by !== "agent") p.push(`${at}: requires is for an agent step (flow.requires)`);

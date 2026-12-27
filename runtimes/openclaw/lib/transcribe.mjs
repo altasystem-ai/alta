@@ -44,8 +44,8 @@ export function cloudProviders(list, explicit = null) {
 }
 
 /** OpenClaw's audio entries, read: explicitAudio of `config get tools.media.models` (null when unset or unreadable). */
-export async function readExplicitAudio(run = oc) {
-  const r = await run(argv.models, { timeout: 30000 });
+export async function readExplicitAudio() {
+  const r = await oc(argv.models, { timeout: 30000 });
   if (!r.ok) return null;
   try { return explicitAudio(JSON.parse(r.out.slice(r.out.indexOf("[")))); } catch { return null; }
 }
@@ -85,4 +85,4 @@ export const transcribeLeaves = cloud => ({
 });
 
 /** The helper the server calls (server/exec/voice-hear.mjs). */
-export const transcriber = { argv, command: transcribeCommand, providers: transcribeProviders, transcribe, leaves: transcribeLeaves, cloudProviders };
+export const transcriber = { argv, command: transcribeCommand, providers: transcribeProviders, transcribe, leaves: transcribeLeaves };

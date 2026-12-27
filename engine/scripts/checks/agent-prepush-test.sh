@@ -28,7 +28,7 @@ make_repo() {
   local r="$T/agents/$1" own="${3:-${1%%-*}}"
   mkdir -p "$r/hooks"
   git -C "$r" init -q -b main
-  (( $2 )) && print -r -- "{\"schema\": \"alta.chart/0.1\", \"id\": \"$1\", \"kind\": \"agent\", \"author\": \"$own\", \"agents\": [{\"id\": \"${1#*-}\", \"domain\": \"${1#*-}\"}]}" > "$r/chart.json"
+  (( $2 )) && print -r -- "{\"schema\": \"alta.chart/0.2\", \"name\": \"$1\", \"author\": {\"name\": \"$own\"}, \"agents\": {\"${1#*-}\": {\"instructions\": \"AGENTS.md\"}}, \"extensions\": {\"ai.altasystem.engine\": {\"agents\": {\"${1#*-}\": {\"domain\": \"${1#*-}\"}}}}}" > "$r/chart.json"
   (( $2 )) || print -r -- "a repo without a chart" > "$r/README.md"
   print -r -- '#!/bin/zsh' "exec \"$GUARD\" --pre-push \"\$@\"" > "$r/hooks/pre-push"; chmod +x "$r/hooks/pre-push"
   git -C "$r" config core.hooksPath hooks
@@ -159,13 +159,13 @@ pers=$(make_repo example-personal 1)
 print -r -- 'Project zebracorn notes.' > "$pers/NOTES.md"; git -C "$pers" add -A && git -C "$pers" -c user.name=test -c user.email=test@example.invalid commit -qm notes
 kwtree pass "$pers" "privacy absent (personal): the private keyword list is not applied"
 share=$(make_repo example-share 1)
-/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["privacy"]="shareable"; json.dump(c, open(p,"w"))' "$share/chart.json"
+/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["extensions"]["ai.altasystem.store"]={"privacy":"shareable"}; json.dump(c, open(p,"w"))' "$share/chart.json"
 print -r -- 'Project zebracorn notes.' > "$share/NOTES.md"; git -C "$share" add -A && git -C "$share" -c user.name=test -c user.email=test@example.invalid commit -qm notes
 kwtree block "$share" "privacy shareable: the private keyword list applies (the word is never printed)"
-/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["privacy"]="personal"; json.dump(c, open(p,"w"))' "$share/chart.json"
+/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["extensions"]["ai.altasystem.store"]={"privacy":"personal"}; json.dump(c, open(p,"w"))' "$share/chart.json"
 git -C "$share" add -A && git -C "$share" -c user.name=test -c user.email=test@example.invalid commit -qm personal
 kwtree pass "$share" "privacy personal: the private keyword list is not applied"
-/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["privacy"]="shareable"; json.dump(c, open(p,"w"))' "$rem/chart.json"
+/usr/bin/python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["extensions"]["ai.altasystem.store"]={"privacy":"shareable"}; json.dump(c, open(p,"w"))' "$rem/chart.json"
 git -C "$rem" add -A && git -C "$rem" -c user.name=test -c user.email=test@example.invalid commit -qm shareable
 git -C "$rem" remote remove origin 2>/dev/null; git -C "$rem" remote add origin "https://gitlab.com/example-os/remote.git"
 out=$(PATH="$T/bin:$PATH" ALTA_AGENTS_ROOT="$T/agents" OPENCLAW_CONFIG="$T/openclaw.json" zsh "$CHECK" example-remote 2>&1)

@@ -51,6 +51,8 @@ export class AltaJourney extends AltaElement {
   /** The charts the interface itself ships: their consent step is not shown, each step keeps its own card. Set before `onboarding`, in code. */
   get shipped(): readonly string[] | undefined { return this._shipped; }
   set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
+  /** The steps whose account the person already kept (`accountsKept`): not asked about again. Set before `onboarding`, in code. */
+  kept?: readonly string[];
   /** The journey's store (a page may give its own, or read it). */
   get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
   set journey(s: Store<JourneyS, JourneyE> | undefined) { this.drop(); this._journey = s; this.own = false; if (this.connected) this.attach(); }
@@ -70,7 +72,7 @@ export class AltaJourney extends AltaElement {
   private attach() {
     if (!this._journey && this._onboarding !== undefined) {
       const client = this.clientOf;
-      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, confirm: true }); this.own = true; }
+      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, confirm: true, kept: this.kept }); this.own = true; }
     }
     this.offJourney?.();
     this.offJourney = this._journey?.subscribe(() => this.requestRender());
@@ -106,7 +108,8 @@ export class AltaJourney extends AltaElement {
 
     const header = this.node("header", "div", "header");
     const title = this.node("title", "div", "title");
-    this.text(title, this.getAttribute("heading") ?? this.t("journey.label"));
+    const heading = this.getAttribute("heading");
+    this.text(title, heading ?? "");
     const progress = this.node("progress", "div", "progress");
     const ptext = this.node("progress-text", "span", "progress-text");
     const bar = this.node("progress-bar", "span", "progress-bar", { "aria-hidden": "true" });
@@ -118,7 +121,12 @@ export class AltaJourney extends AltaElement {
       fill.style.width = `${view.total ? Math.round((view.done / view.total) * 100) : 0}%`;
     }
     this.kids(progress, view ? [ptext, bar] : []);
-    this.kids(header, [title, view ? progress : null]);
+    const hide = this.hasAttribute("hide-skipped");
+    const shown = (view?.steps ?? []).filter(x => !(hide && x.state === "skipped"));
+    // One step, played here: the chain under it is the step itself. A list of one and "0 of 1" say nothing more.
+    const alone = shown.length === 1 && !!view?.current && this.hasAttribute("play") && !this.hasAttribute("panel");
+    const counted = !!view && shown.length !== 1;
+    this.kids(header, [heading ? title : null, counted ? progress : null]);
 
     let note: HTMLElement | null = null, retry: HTMLButtonElement | null = null;
     if (state === "loading" && !view) { note = this.node("loading", "p", "loading", { role: "status" }); this.text(note, this.t("journey.loading")); }
@@ -131,9 +139,8 @@ export class AltaJourney extends AltaElement {
 
     const list = this.node("list", "ol", "list");
     this.attr(list, "aria-label", this.t("journey.label"));
-    const hide = this.hasAttribute("hide-skipped");
     const keep = new Set<string>();
-    const rows = (view?.steps ?? []).filter(x => !(hide && x.state === "skipped")).map(x => this.row(x, lang, keep));
+    const rows = alone ? [] : shown.map(x => this.row(x, lang, keep));
     this.forget("j:", keep);
     this.kids(list, rows);
 
@@ -164,17 +171,19 @@ export class AltaJourney extends AltaElement {
     const ch = this.changing && view?.steps.some(x => x.beat === this.changing!.beat && x.step === this.changing!.step && x.state === "done") ? this.changing : undefined;
     if (this.hasAttribute("play") && view && (cur || ch)) {
       const c = this.chain();
-      // line="plain" goes to the chain; inside the journey its line stays hidden (the list row already says it).
+      // line="plain" goes to the chain.
       const line = this.getAttribute("line");
       if (line !== null) c.setAttribute("line", line); else c.removeAttribute("line");
+      // The step to do now only: its title, its sentence and its button (the list above has the others). A done answer
+      // reopened is a row of the whole chain. Alone, with no row to say its hint, the step says it. The panel sets its own density.
+      if (!this.hasAttribute("panel")) this.attr(c, "density", ch ? null : "brief");
       c.answers = { ...(s?.save?.answers ?? {}) };
       const at = ch ?? { beat: cur!.beat, quest: cur!.quest };
-      // In the panel the header names the journey: the step's own title is right under it.
-      c.show({ id: at.quest, title: ch || this.hasAttribute("panel") ? undefined : cur!.title }, journeyChainSteps(view, at.beat, lang));
+      c.show({ id: at.quest }, journeyChainSteps(view, at.beat, lang).map(x => (alone && !x.why && x.hint && x.kind !== "consent" ? { ...x, why: x.hint } : x)));
       if (ch && !ch.opened) { ch.opened = true; queueMicrotask(() => c.change(ch.step)); }
       play = this.hasAttribute("panel") ? this.panel(c) : c;
     }
-    this.root([header, note, retry, list, done, play, status]);
+    this.root([heading || counted ? header : null, note, retry, alone ? null : list, done, play, status]);
   }
 
   /** The panel on demand that plays the chain (made once, with the chain inside). */
@@ -225,13 +234,15 @@ export class AltaJourney extends AltaElement {
     // Done before the person did anything here (its proof passed at the first read): already in place, taken as it is.
     this.text(word, x.off && x.state !== "skipped" ? this.t("journey.state.off") : x.already ? this.t("journey.state.already") : this.t(`journey.state.${x.state}` as StringKey));
     let hint: HTMLElement | null = null;
-    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, failing, or its hint (a chart's
-    // consent: its first paragraph; the whole of what it asks for is under the list, in the chain).
+    // Locked: what comes first. Turned off: who can turn it on. Now: what is short, or its hint (a chart's consent: its
+    // first paragraph). The step played under the list does not say it again.
     const after = x.after?.length ? this.t("journey.after", { list: x.after.map(a => textOf(a, lang)).join(", ") }) : this.t("journey.later");
     const note = x.state === "locked" ? after
       : x.off && x.state !== "skipped" ? this.t("journey.off")
-      : x.state === "current" && (x.short || x.failing || x.hint) ? (x.short ? textOf(x.short, lang) : x.failing ? this.t("journey.failing") : x.kind === "consent" ? textOf(x.hint, lang).split("\n\n")[0] : textOf(x.hint, lang))
-      : "";
+      : x.state !== "current" ? ""
+      : x.short ? textOf(x.short, lang)
+      : !x.hint ? ""
+      : x.kind === "consent" ? textOf(x.hint, lang).split("\n\n")[0]! : textOf(x.hint, lang);
     if (note) {
       hint = this.node(k("note"), "span", "step-note");
       this.text(hint, note);

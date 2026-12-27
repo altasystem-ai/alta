@@ -1,4 +1,4 @@
-// The tab Activity of a space and the cap of messages in System › Machine, in Alta OS's own page, on the demo server:
+// The tab Activity of a space and the cap of messages in Settings › This Mac, in Alta OS's own page, on the demo server:
 // one day of the example space (its words, the messages against the caps, each agent of the team with its work and
 // threads, the runs and decisions of its chart, the latest events with their catalog's titles), another day empty,
 // and the cap shown but not writable in the demo.
@@ -45,7 +45,7 @@ test("in French, addressing nobody", async ({ page }) => {
   await expect(page.locator('tr[data-agent="marketing-machine/marketer"]')).toContainText("reçus : 1 · faits : 1");
 });
 
-test("the cap in System › Machine: read from the server, a write refused by the demo server in its words", async ({ page }) => {
+test("the cap in Settings › This Mac: read from the server, a write refused by the demo server in its words", async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(demo("system/machine"));
   const cap = page.locator('[data-part="activity-cap"]');
@@ -56,4 +56,16 @@ test("the cap in System › Machine: read from the server, a write refused by th
   await cap.locator('[data-part="save"]').click();
   await expect(cap.locator('[data-part="refused"]')).toContainText("turned off");
   expect(errors).toEqual([]);
+});
+
+test("a cap that cannot be read says so, and is read again on a press", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/activity/cap", r => (down ? r.fulfill({ status: 500, json: { error: "server error" } }) : r.fallback()));
+  await page.goto(demo("system/machine"));
+  const cap = page.locator('[data-part="activity-cap"]');
+  await expect(cap.locator('[data-part="failed"]')).toHaveText("The cap could not be read: server error.");
+  down = false;
+  await cap.getByRole("button", { name: "Try again" }).click();
+  await expect(cap.locator('[data-part="perAgent"]')).toHaveValue("200");
+  await expect(cap.locator('[data-part="failed"]')).toHaveCount(0);
 });

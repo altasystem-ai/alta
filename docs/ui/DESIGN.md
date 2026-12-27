@@ -1,7 +1,8 @@
 # Alta UI: the component library of the chart standard
 
-Status: design, being built. Catalogue: `COMPONENTS.md`.
-Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the game's right-side quest rail.
+Status: built, version 0.x, not published. Catalogue: `COMPONENTS.md`. Designed here and not built: `@altasystem/ui-react`,
+the command `alta ui` with its `registry.json` and `custom-elements.json` (§4.6), and `alta-repair-grants` with
+`flows/repairs.ts`. Bound to `alta.chart/0.2` (`docs/standards/alta-chart-0.2.md`). First consumer: the game's right-side quest rail.
 
 ## 0. In one page
 
@@ -10,14 +11,16 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
 | Packages | `@altasystem/ui-core` (headless: pure state machines + `AltaClient`), `@altasystem/ui` (Custom Elements + CSS), later `@altasystem/ui-react` (generated wrappers). Scope `@altasystem`, like the existing `@altasystem/sdk` (not `@alta/…`: one scope on npm). |
 | Where | `packages/ui-core/`, `packages/ui/`, next to `packages/sdk/`. `core/` does not move: both packages import it by path and bundle it, exactly as `packages/sdk/build.mjs` does today. |
 | Rendering | Custom Elements, **light DOM**, no framework, no runtime dependency. Styling contract = `data-part` + `data-state` attributes + CSS custom properties. One exception: `<alta-secret-field>` keeps its `<input>` in a **closed shadow root**, styled through `::part()`. |
-| Theming | One token file (`--aui-*`), two shipped themes (`galaxy`, `alta`), all library CSS inside `@layer aui` so any utility class or plain CSS wins without `!important`. Tailwind v4 theme file + v3 preset. Unstyled mode = do not import the CSS. `alta ui add <component>` copies the view source, never the logic or the secret primitive. |
+| Theming | One token file (`--aui-*`), two shipped themes (`galaxy`, `alta`), all library CSS inside `@layer aui` so any utility class or plain CSS wins without `!important`. Tailwind v4 theme file + v3 preset. Unstyled mode = do not import the CSS. `alta ui add <component>` (not built) copies the view source, never the logic or the secret primitive. |
 | Motion | One spec, tokens only, driven by `data-state` changes in CSS. Logic never waits for an animation. `prefers-reduced-motion` and `data-motion="off"` remove movement. |
 | Words | English and French built in ("tu" by default, addressing nobody with `register: "impersonal"`), neutral words (`words: "neutral"` outside the game), every string overridable by key. |
 | Secrets | `SecretField` enforces AGENTS.md §2 by construction: no value getter, no event carries the value, the value is handed only to `AltaClient` through a module-private channel, cleared at once. |
 | Transport | `AltaClient` over the existing routes (`/api/runs/*`, `/api/game`, `/api/save`, later `/api/charts/*`), same token header, injectable `fetch`, a `FakeAltaClient` for tests and the docs' live examples. |
-| Version | `0.1.x` of both packages = `alta.chart/0.1`. A contract test fails when a closed list of `core/` and a component's state list differ. |
+| Version | `0.x` of both packages, always the same version = `alta.chart/0.2`. A contract test fails when a closed list of `core/` and a component's state list differ. |
 
 ## 1. What was checked in the code
+
+The repository as it was before the library was written: the flows of `client/quests/` named here have since moved to it.
 
 - The client is vanilla TypeScript + Vite, no framework (`client/main.ts`, `client/app/dom.ts` `el()`), a full-viewport
   canvas (`canvas#world`) and DOM overlays (`#guide`, `#panel` in `client/index.html`).
@@ -32,19 +35,22 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
   cancel|undo`, `GET /api/runs/waiting`, `POST /api/runs/waiting/show`, `GET /api/runs/:id`, `GET /api/game`,
   `GET|POST /api/save`, `GET /api/world`. Token in the header `X-Alta-Token` (`client/app/api.ts`, kept in
   `sessionStorage["alta.token"]`), exact Host and Origin (`server/http.mjs`). Run states: `running | ok | failed |
-  cancelled`. Secrets travel only in the body of `/api/runs/run` (`secrets`) and `/api/runs/input` (`code`).
+  cancelled`. Secrets travel only in the body of `/api/runs/run` and `/api/runs/secrets/check` (`secrets`) and `/api/runs/input`
+  (`code`).
 - CSP of the server: `script-src 'self'; style-src 'self' 'unsafe-inline'`. No remote script, no `eval`: the library
   ships plain ES modules and CSS files, no CSS-in-JS runtime, no constructed code.
 - CSS today: variables on `:root` (`--bg`, `--panel`, `--ink`, `--accent`, `--ok`, `--warn`, `--bad`, `--q-radius`,
-  `--q-edge`, `--q-glow`…, `client/styles/base.css`), re-dressed by each universe's `skin.css` (`universes/claw`,
+  `--q-glow`…, `client/styles/base.css`), re-dressed by each universe's `skin.css` (`universes/claw`,
   `ember`, `space`). The docs site has its own tokens named `--alta-*` (`docs-site/.vitepress/theme/tokens.css`):
   the library must not use that prefix.
 - Motion today: `.bar i { transition: width .6s }`, `tickDraw .24s`, a 260 ms pause after a choice,
   `reducedMotion()` in `client/fx.ts`. The motion spec keeps these values.
-- Packages: no npm workspaces. `packages/sdk` is built by a script with Vite's library mode, `core/` bundled in.
+- Packages: `packages/sdk` is built by a script with Vite's library mode, `core/` bundled in.
 - Tests: vitest (node, no DOM library installed), Playwright with two servers on 8799/8798.
 
 ## 2. Packages
+
+The layout as designed; `ls packages/ui-core/src/flows packages/ui/src/elements` shows the files there are now.
 
 ```
 packages/
@@ -70,7 +76,7 @@ packages/
       elements/<name>.ts        one file per element (view only: reads a machine, writes DOM)
       base.ts                   AltaElement: props, render scheduling, parts, classes, strings, events
       manifest.ts               one entry per component: tag, attributes, states, events, parts, files
-      register.ts               customElements.define for all (or one by one: `@altasystem/ui/signin`)
+      register.ts               customElements.define for all (one by one: `define`, exported by the package)
     styles/
       tokens.css                the token names and their neutral defaults
       base.css                  structure and states, `@layer aui`, only tokens
@@ -96,16 +102,14 @@ packages/
 | `core/platform/platform.ts` | choice, signin | `Host`, `OS`, `Need` |
 | `core/quests/standard.ts` | chain, choice | `QuestView`, `StepView`, `Choice`, `choicesFor`, the step status helpers |
 | `core/runs/executors.ts` | run | `executorInfo` (types only: `secret.via`, `progress`, `job`, `undo`) |
-| `core/charts/*` (arrives with the chart work) | values, conditions, repairs, chain | `Value`, `Condition`, `CONDITION_STATES`, `REASONS`, `toCondition`, `REPAIR_KINDS`, `chartToQuests`, `widens` |
+| `core/charts/*` | values, conditions, repairs, chain | `Value`, `Condition`, `CONDITION_STATES`, `REASONS`, `toCondition`, `REPAIR_KINDS`, `chartToQuests`, `widens` |
 
-Until `core/charts/` is on `main`, `ui-core/src/model.ts` declares the few shapes the machines read
-(`ConditionView { state, reason?, since, detail? }`, `ValueSpec`, `RepairView`, `GrantView`) as structural types
-written from the spec. At the merge they become re-exports of the core types, and the contract test (section 9)
-proves the lists are the same.
+`ui-core/src/model.ts` re-exports the core's conditions and reasons. It declares the other chart shapes the machines read
+(`ValueSpec`, `RepairView`, …) as structural types written from the spec.
 
 ### 2.2 What moves out of `client/` into `ui-core` (logic only)
 
-| Today | Becomes |
+| Before | Became |
 |---|---|
 | `client/quests/run.ts`: `StepRun`, `Plan`, `RunView`, `Flow`, the phase changes (`plan`, `agree`, poll, `after`, `error`, install-first, undo, job, Terminal window, `secretsComing`, `proofLate`) | `flows/run.ts`: `runMachine` |
 | `client/quests/run.ts` lines ~520–610: the sign-in live panel key and its phases | `flows/signin.ts`: `signinMachine` |
@@ -114,8 +118,7 @@ proves the lists are the same.
 | `client/quests/steps.ts`, `card.ts`: which step is current / folded / next, the seal and the status mark | `flows/chain.ts` |
 | `client/app/api.ts`: `call` with the token | `client.ts`: `AltaClient` (the game keeps `api.ts` for its other calls and builds the client from the same token) |
 
-The DOM code of those files is rewritten as elements in `packages/ui`. The old files are deleted only when the rail
-replaces the card (the last step of the work), so `main` is never without a working quest card.
+The DOM code of those files was rewritten as elements in `packages/ui`, and the old files are deleted.
 
 ### 2.3 The machine runtime
 
@@ -141,15 +144,15 @@ interface Store<S, E> { get(): S; send(e: E): void; subscribe(fn: (s: S) => void
 - `packages/ui-core/build.mjs` and `packages/ui/build.mjs`, copies of the SDK's script: Vite library mode, ES
   modules, `core/` bundled, `tsc` for declarations. `ui` keeps `@altasystem/ui-core` external (peer dependency) so
   a page never loads two copies of the machines. CSS files are copied as they are (no preprocessor).
-- `sideEffects`: `ui-core` false. `ui`: only `register.js`, `*.css` and the per-element entries.
+- `sideEffects`: `ui-core` false. `ui`: only `register.js` and `*.css`.
 - The game does not use the built packages: `client/` imports `packages/ui/src` by path, as it imports `core/`.
   One source, one type check (`npx tsc --noEmit` at the root covers the packages; add them to `tsconfig.json`
   `include`).
-- Size budget, checked in the build: `ui-core` ≤ 25 KB gzip, `ui` (all elements) ≤ 35 KB gzip, each theme ≤ 6 KB.
+- Size: no budget is checked. The build prints each file's size, gzipped too.
 
 ### 2.5 Versioning with the chart standard
 
-- `@altasystem/ui-core` exports `CHART_SCHEMA = "alta.chart/0.1"`. Package `0.MINOR.x` follows the standard's
+- `@altasystem/ui-core` exports `CHART_SCHEMA = "alta.chart/0.2"`. Package `0.MINOR.x` follows the standard's
   `0.MINOR`. A new chart field that needs a new state, part or component is a minor of both.
 - Closed lists are never retyped by hand in a component: they are imported (`SIGNIN_FLOWS`, `INPUT_KINDS`,
   `CONDITION_STATES`, `REPAIR_KINDS`). Where a component adds presentation states of its own, `manifest.ts`
@@ -273,7 +276,7 @@ only: values are copied into `themes/alta.css` with the source file and date in 
 3. **Classes per part**, for utility-first projects that do not want selectors: a `classes` property (or
    `configure({ classes })` for the whole page). The classes are added to the part's node on every render.
    ```js
-   configure({ classes: { "plan-card": { root: "border border-black bg-white", action: "bg-black text-white px-4 py-2" } } })
+   configure({ classes: { "plan-card": { root: "border border-black bg-white" }, agreement: { action: "bg-black text-white px-4 py-2" } } })
    ```
 4. **Own the markup.** `alta ui add plan-card` copies the element's view file and its CSS into the project
    (section 4.6). The copy imports its machine from `@altasystem/ui-core`: the developer changes how it looks and
@@ -305,6 +308,8 @@ Slots (named children) sit between 2 and 4: replace the footer, the empty state 
   cannot exist without its Tailwind name.
 
 ### 4.6 `alta ui add` (the shadcn way)
+
+Not built: `alta` has no `ui` command, and neither `registry.json` nor `custom-elements.json` is generated.
 
 ```
 alta ui list                         the components, with what each one needs
@@ -381,8 +386,7 @@ Tested: Playwright with `reducedMotion: "reduce"` asserts computed `animation-na
 - Target size 24 × 24 px at least, 44 px on touch. Text can be zoomed to 200 % and the rail reflows (at 320 CSS px
   it becomes the sheet).
 - `forced-colors: active`: marks use `currentColor` and borders, no background-only meaning.
-- Checked by: `@axe-core/playwright` on every harness page (dev dependency, the only new one), plus keyboard
-  walk-through tests per component.
+- Checked by the ARIA and keyboard assertions of the component tests (`tests/ui/`). No automatic audit (axe) runs.
 
 ### 6.2 Languages
 
@@ -420,10 +424,10 @@ code of `link-code`, a secret argument of an executor (`telegram_token`, `key`�
 | Not remembered | `autocomplete="off"` (and `new-password` is not used: nothing should be offered or saved), `autocapitalize="off"`, `autocorrect="off"`, `spellcheck="false"`, no `name`, no `id` reachable from the page, `data-1p-ignore`, `data-lpignore`, `data-form-type="other"`; never inside a `<form>` with an action (`form-action 'none'` is also the server's CSP) |
 | Never prefilled | there is no `value` attribute or property setter; `prefill()` is never called for kind `secret` (as today) |
 | Not readable by the page | closed shadow root; the element has **no `value` getter**; `input`/`change` events are stopped at the boundary and re-emitted as `alta-secret-change` with `{ filled: boolean, lengthOk: boolean }` only |
-| Reaches only the owner's server | the value leaves through one module-private function (`takeSecret`, a `WeakMap` in `ui-core/secret.ts`, not exported from the package). Only `AltaClient.agree()` and `AltaClient.sendInput()` call it. They accept **elements**, not strings: `client.agree(planId, { secretsFrom: { token: fieldEl } })` |
-| Only in a body, once | the client puts it in the JSON body of `POST /api/runs/run` (`secrets`) or `/api/runs/input` (`code`); never in a URL, a header, a plan (`/api/runs/plan` with `secrets` is refused by the server and never built by the client) |
+| Reaches only the owner's server | the value leaves through one module-private function (`takeSecret`, a `WeakMap` in `ui-core/secret.ts`, not exported from the package). Only `AltaClient.agree()` and `AltaClient.sendInput()` call it; `AltaClient.checkSecrets()` reads through its twin `copySecret`, which leaves the field filled. They accept **elements**, not strings: `client.agree(planId, { secretsFrom: { token: fieldEl } })` |
+| Only in a body, once | the client puts it in the JSON body of `POST /api/runs/run` (`secrets`), `/api/runs/secrets/check` (`secrets`, asked to the service before the agreement) or `/api/runs/input` (`code`); never in a URL, a header, a plan (`/api/runs/plan` with `secrets` is refused by the server and never built by the client) |
 | Only same origin, only safe transport | the client refuses to send a secret unless the request's origin is the page's own and the page is `https:` or loopback (`localhost`, `127.0.0.1`, `[::1]`); error `secret-origin`, nothing sent |
-| Cleared after submit | taken and cleared in the same tick, before the request is awaited; also cleared on `disconnectedCallback`, on cancel, on `pagehide`, and after 10 minutes untouched |
+| Cleared after submit | a check leaves it for the agreement; the agreement and a code are taken and cleared in the same tick, before the request is awaited; also cleared on `disconnectedCallback`, on cancel, on `pagehide`, and after 10 minutes untouched |
 | Never logged, saved or echoed | the machines' states and events have no field that can hold it (types: the secret never enters a reducer); errors thrown by the client are built from the status and the server's `error` word, never from the request; the component never renders the value or its length; nothing is written to `localStorage`, `sessionStorage`, the save or the URL |
 | Not pasted elsewhere | `copy` and `cut` are prevented on the field; drag is disabled |
 | An older server | answer 400 "secrets are not in this version" → state `unavailable`, the field is cleared, the tool's own login is offered (today's `secretsComing`) |
@@ -458,22 +462,23 @@ interface AltaClient {
   executors(): Promise<ExecutorRow[]>                                        GET  /api/runs
   plan(t: { quest; step; values } | { executor; args }): Promise<Plan>       POST /api/runs/plan
   agree(planId, o: { executor; way?; secretsFrom? }): Promise<RunView>       POST /api/runs/run       { planId, agree: true, executor, secrets?, way? }
+  checkSecrets(t, secretsFrom): Promise<Record<string, SecretChecked>>       POST /api/runs/secrets/check { executor, args, secrets }: nothing changes, the fields stay filled
   direct(t): Promise<RunView>                                                POST /api/runs/direct
   run(id): Promise<RunView>                                                  GET  /api/runs/:id       (polled: 1 s while running, 3 s while a job or a window goes, paused when the tab is hidden)
   sendInput(id, o: { codeFrom: SecretFieldHandle }): Promise<…>              POST /api/runs/input
   cancel(id), undo(id)                                                       POST /api/runs/cancel | undo
   waiting(), showWaiting()                                                   GET  /api/runs/waiting, POST /api/runs/waiting/show
-  game(fresh?), save(), storeSave(save), world()                             GET  /api/game, GET|POST /api/save, GET /api/world
-  // with the chart work (server/routes/charts.mjs); the names are fixed at the merge
-  charts(), release(id), setGrant(chart, repair, on), pauseRepairs(on), repairsLedger(chart?)
+  game(fresh?), save(), changeSave(changes), world()                         GET  /api/game, GET /api/save, POST /api/save/changes, GET /api/world
+  // charts (server/routes/charts.mjs): chartConsent, chartAnswer, chartChangePlan, chartChange, chartInstall, chartUpdatePlan,
+  // chartUpdate, chartHistory, chartRemove, … (packages/ui-core/src/client.ts lists them all)
 }
 ```
 
 - The header is `X-Alta-Token`, `Content-Type: application/json`, as `client/app/api.ts` does. In a hosted world
   the gateway signs the session and no token is needed: `token` is optional.
 - Errors are one class, `AltaError { status, code, problems? }`, where `code` is the server's `error` word. The
-  machines map known codes to states (`409` busy → `blocked`, `404 not in this version` → `unavailable`,
-  `403 token` → `signed-out`), never to raw text.
+  machines map known codes to states (`409` a run is already going → `queued`, `404 not in this version` →
+  `unavailable`, `403 turned off` → `off`), never to raw text.
 - One client per page is normal; elements find it through `<alta-provider>` or `configure({ client })`.
 - `@altasystem/ui-core/testing`: `createFakeClient(scenario)` answers from a script (`plan → run running 0 % →
   40 % → ok → proof pass`, a link-code sign-in, a failure with FAIL lines, a job lost at restart, a greyed machine).
@@ -489,7 +494,7 @@ interface AltaClient {
 | Contract | vitest | manifest ↔ core closed lists ↔ strings (en, fr) ↔ CSS states ↔ Tailwind variants ↔ registry |
 | Secrets | vitest + Playwright | section 7 |
 | Contrast | vitest | token pairs of both themes |
-| Components | Playwright, project `ui`, harness page served by Vite on its own port (`ALTA_UI_PORT`, default 8796; not 8799/8798, which other worktrees share) | each component × each state: DOM anatomy, `data-state`, ARIA, keyboard, events; axe |
+| Components | Playwright, project `ui`, harness page served by Vite on its own port (`ALTA_UI_PORT`, default 8796; not 8799/8798, which other worktrees share) | each component × each state: DOM anatomy, `data-state`, ARIA, keyboard, events |
 | Visual | Playwright `toHaveScreenshot` | component × state × theme (`galaxy`, `alta` light) × motion (on, reduced), at 1× on Chrome; baselines in `tests/ui/__shots__/` |
 | Game | the existing e2e specs, updated | the rail plays the guide, a sign-in, a choice, an install with the fakes; phone viewport = sheet |
 | Docs | `npm run docs:build`, `tests/docs-site.test.ts`, `docs-snippets.test.ts` | every copy-paste snippet of the UI section is compiled and mounted in the harness |

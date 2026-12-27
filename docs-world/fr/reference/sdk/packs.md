@@ -20,7 +20,7 @@ Depuis `@altasystem/sdk/world` : l'importer enregistre les formats du jeu auprè
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/world/packs.txt -->
 ```text [Sortie]

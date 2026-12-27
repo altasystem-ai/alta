@@ -17,12 +17,14 @@ Rules for a real store (docs/CONNECTORS.md, "Paid connectors"):
     For notes, prefer DRM-free EPUB/PDF and official store APIs.
   - Prefer an official API. Browser automation of a checkout often breaks the store's terms of service.
   - Credentials: read from Keychain/env/SecretRef by NAME from cfg (e.g. api_key_env), never in the config.
+  - purchase() raises NotBought when it is sure nothing was paid. Any other error (a timeout after the order) counts in
+    the monthly cap, because the money may be gone.
   - purchase() re-quotes the live price and refuses if above max_price. The core also checks the quoted
     price, the monthly cap and logs everything; buy itself must be gated by human approval.
 """
 import os
 
-from library_fetch.channels.base import BaseChannel, cand, score
+from library_fetch.channels.base import BaseChannel, NotBought, cand, score
 
 CATALOGUE = [  # (1) replace with the store's search API
     {"sku": "demo-001", "title": "Demo Systems Thinking Primer", "author": "A. Example", "price": 7.5, "currency": "EUR"},
@@ -69,9 +71,9 @@ class Channel(BaseChannel):
         sku = candidate["id"].split(":", 1)[1]
         amount, cur = self.quote(sku)
         if cur != max_price["currency"] or amount > max_price["amount"]:
-            raise RuntimeError(f"live price {amount} {cur} above cap {max_price['amount']} {max_price['currency']}: not bought")
+            raise NotBought(f"live price {amount} {cur} above cap {max_price['amount']} {max_price['currency']}: not bought")
         if not self.mock():  # (3) replace with: create order, pay, download the file
-            raise RuntimeError("real purchase not implemented in the skeleton")
+            raise NotBought("real purchase not implemented in the skeleton")
         os.makedirs(dest, exist_ok=True)
         path = os.path.join(dest, f"{sku}.txt")
         with open(path, "w", encoding="utf-8") as f:

@@ -20,6 +20,7 @@
 //           own proof fails then), as the `embeddings` check reads the local embeddings model
 
 import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 import { bin } from "../../../server/lib/bins.mjs";
 import { localModel } from "../../../server/lib/local-model.mjs";
 import { signinProgram } from "../../../server/lib/signin-program.mjs";
@@ -29,7 +30,7 @@ export const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "omlx", "vllm", "s
 let memo = { at: 0, p: null };
 let last = null;
 export const RETRY = { tries: 3, pauseMs: 2000 };
-const once = openclaw => run(openclaw, ["models", "status", "--json"], 20000).then(r => {
+const once = openclaw => ask(openclaw, ["models", "status", "--json"], 20000).then(r => {
   try { const j = r.ok ? JSON.parse(r.out) : null; return j && typeof j === "object" ? j : null; } catch { return null; }
 });
 async function tried(openclaw) {
@@ -86,7 +87,7 @@ export async function antigravitySignedIn() {
 
 /** Does OpenClaw have its plugin acpx (the one that runs `agy acp`): true, false, null (no answer). */
 export async function acpxPlugin(openclaw) {
-  const r = await run(openclaw, ["plugins", "list", "--json"], 20000);
+  const r = await ask(openclaw, ["plugins", "list", "--json"], 20000);
   if (!r.ok) return null;
   try {
     const list = JSON.parse(r.out)?.plugins;

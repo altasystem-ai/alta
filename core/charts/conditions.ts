@@ -1,5 +1,5 @@
 /**
- * Conditions of Agent Charts (docs/standards/alta-chart-0.1.md §14): one vocabulary for a part, a sign-in, a proof and
+ * Conditions of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §14): one vocabulary for a part, a sign-in, a proof and
  * a release, whatever reported it (the engine's `alta.step/1` status, a run, a job, a check). The page reads this one
  * shape. Each reason has English and French words in content/copy/<lang>/conditions.json (`condition.reason.<Reason>`).
  * Pure functions, no I/O.
@@ -12,7 +12,7 @@ export type ConditionState = (typeof CONDITION_STATES)[number];
 export const CONDITION_REASONS = [
   "OsNotListed", "ArchNotListed", "HostedNo", "NeedsMissing", "ResourcesShort", "RequiresMissing", "PartFirst", "SigninFirst",
   "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost", "ProofFails",
-  "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "Soon", "NeedUnmet",
+  "RepairGaveUp", "RepairFlapping", "RepairsPaused", "UpdateAsks", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "Soon", "NotAlone", "NotOffered", "NeedUnmet",
   "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded", "Unreadable",
   // A space (RFC 0020): a role another instance must hold, a role already held, a shared server no instance declares.
   "RoleMissing", "RoleTaken", "ConnectionMissing",
@@ -80,19 +80,6 @@ export function worst(list: readonly (Condition | undefined)[], since = new Date
   return cond("Unknown", undefined, since);
 }
 
-/** Problems of a condition read from a file (a release record): state and reason in the closed lists. */
-export function conditionProblems(at: string, c: unknown): string[] {
-  const p: string[] = [];
-  if (!c || typeof c !== "object") return [`${at}: a condition is an object`];
-  const x = c as Record<string, unknown>;
-  if (!(CONDITION_STATES as readonly unknown[]).includes(x.state)) p.push(`${at}.state: one of ${CONDITION_STATES.join(", ")}`);
-  if (x.reason !== undefined && !(CONDITION_REASONS as readonly unknown[]).includes(x.reason)) p.push(`${at}.reason: ${String(x.reason)} is not a known reason`);
-  if (typeof x.since !== "string" || Number.isNaN(Date.parse(x.since))) p.push(`${at}.since: an ISO date`);
-  return p;
-}
-
-/** The copy key of a state or a reason, for the page (content/copy/<lang>/conditions.json). */
-export const conditionKey = (c: Pick<Condition, "state" | "reason">) => (c.reason ? `condition.reason.${c.reason}` : `condition.state.${c.state}`);
 
 // ---------------------------------------------------------------- a release record's `conditions` (§14)
 
@@ -105,8 +92,11 @@ export const conditionKey = (c: Pick<Condition, "state" | "reason">) => (c.reaso
 export const PART_CONDITION_KEY = /^part-[a-z][a-z0-9-]{0,63}$/;
 export const partConditionKey = (part: string) => `part-${part}`;
 
-/** A part's condition after a change: `since` stays while the state and the reason are the same. */
-export function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string): Condition {
+/**
+ * A part's condition after a change: `since` stays while the state and the reason are the same. `detail`: why its run
+ * failed, as the run said it (scrubbed); kept with a failed run only.
+ */
+export function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string, detail?: string): Condition {
   const same = previous?.state === state && previous?.reason === reason && typeof previous?.since === "string" && !Number.isNaN(Date.parse(previous.since));
-  return cond(state, reason, same ? (previous!.since as string) : now);
+  return cond(state, reason, same ? (previous!.since as string) : now, state === "Failed" ? detail : undefined);
 }

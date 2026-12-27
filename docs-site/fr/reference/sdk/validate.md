@@ -18,7 +18,7 @@ Vérifier un document en mémoire : sa sorte est lue dans son champ `schema`, et
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/validate.txt -->
 ```text [Sortie]
@@ -30,7 +30,7 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 ### `validate` {#validate}
 
 ```ts
-function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc)): Result
+function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc) ?? (shortOf(doc) ? "chart" : undefined)): Result
 ```
 
 Validates a document: its kind (detected unless given), its problems explained (field, rule, guide).

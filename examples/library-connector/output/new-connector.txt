@@ -1,0 +1,3 @@
+NEW /home/dev/connector-dev/channels/wolne_lektury.py (from template local_folder, mode 600)
+OK next: edit it (guide: docs/CONNECTORS.md), then `library-fetch contract /home/dev/connector-dev/channels/wolne_lektury.py`, add wolne_lektury to `enabled:` in /home/dev/connector-dev/config.yaml, then `library-fetch contract /home/dev/connector-dev/channels/wolne_lektury.py --live --query "<known title>" --fetch`
+END

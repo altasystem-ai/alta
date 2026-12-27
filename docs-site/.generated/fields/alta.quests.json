@@ -297,16 +297,22 @@
       "need",
       "runtime",
       "flow",
+      "flow-secret",
       "mcp",
       "transcription",
       "browser",
       "alert",
       "all",
       "embeddings",
+      "memory",
+      "rerank",
       "database",
       "alta-mcp",
       "project",
       "project-kit",
+      "instructions",
+      "disk",
+      "automations",
       "entity",
       "world",
       "mission",
@@ -328,10 +334,12 @@
       "openai",
       "voyage",
       "gemini",
+      "elevenlabs",
       "antigravity",
       "postgres",
       "wacli",
       "rmapi",
+      "plaud",
       "practice"
      ],
      "when": "when `type` is `signin`"
@@ -367,9 +375,9 @@
      "depth": 1,
      "type": "string | enum",
      "required": false,
-     "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
-     "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`; matches `^[a-z][a-z0-9_]{0,30}$`",
-     "when": "when `type` is `bin` or `permission` or `database`",
+     "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`).",
+     "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`; matches `^[A-Z][A-Z0-9_]{1,63}$`; matches `^[a-z][a-z0-9_]{0,30}$`",
+     "when": "when `type` is `bin` or `permission` or `flow-secret` or `database`",
      "values": [
       "microphone",
       "speech",
@@ -392,10 +400,12 @@
      "values": [
       "machine",
       "mind",
+      "tools",
       "memory",
       "agents",
       "map",
-      "modules"
+      "modules",
+      "upkeep"
      ]
     },
     {
@@ -408,10 +418,12 @@
      "values": [
       "configured",
       "paired",
-      "default"
+      "default",
+      "current",
+      "allowed"
      ],
      "default": "configured",
-     "when": "when `type` is `channel`"
+     "when": "when `type` is `channel` or `automations`"
     },
     {
      "name": "check.service",
@@ -436,7 +448,8 @@
       "gmail",
       "calendar",
       "search_console",
-      "analytics"
+      "analytics",
+      "gmail_send"
      ],
      "when": "when `type` is `account`"
     },
@@ -460,6 +473,16 @@
      "when": "when `type` is `backup`"
     },
     {
+     "name": "check.minFreeGb",
+     "anchor": "step-check-minfreegb",
+     "depth": 1,
+     "type": "number",
+     "required": true,
+     "description": "`disk` only: how many gigabytes must be free on the disk of the owner's home folder (more than 0, 1000 at most).",
+     "bounds": "more than 0 to 1000",
+     "when": "when `type` is `disk`"
+    },
+    {
      "name": "check.mode",
      "anchor": "step-check-mode",
      "depth": 1,
@@ -478,7 +501,7 @@
      "depth": 1,
      "type": "object",
      "required": false,
-     "description": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
+     "description": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings`, `rerank` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
      "when": "when `type` is `part`"
     },
     {
@@ -506,6 +529,15 @@
      "type": "string",
      "required": false,
      "description": "How the part's memory must be indexed: a word (`ollama`, `openai` or `voyage`), or `need:<id>` in a chart (the provider the need is bound to).",
+     "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "check.inputs.rerank",
+     "anchor": "step-check-inputs-rerank",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Who must rank what the part's memory finds: a word (`none` or `voyage`), or `need:<id>` in a chart (the provider the need is bound to).",
      "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
     },
     {
@@ -548,21 +580,51 @@
      "when": "when `type` is `chart`"
     },
     {
+     "name": "check.adding",
+     "anchor": "step-check-adding",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true`: the answers kept while the chart is being added count too (`chart`). Set by the engine on the steps of an install not agreed to yet, never by an author.",
+     "when": "when `type` is `chart`"
+    },
+    {
      "name": "check.provider",
      "anchor": "step-check-provider",
      "depth": 1,
      "type": "enum",
      "required": false,
-     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`).",
+     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`).",
      "values": [
       "ollama",
       "openai",
       "voyage",
+      "memory-order",
+      "voyage-rerank",
       "postgres-own",
       "postgres-existing",
       "telegram"
      ],
-     "when": "when `type` is `embeddings` or `database` or `alert`"
+     "when": "when `type` is `embeddings` or `rerank` or `memory` or `database` or `alert`"
+    },
+    {
+     "name": "check.space",
+     "anchor": "step-check-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space whose flows use the secret (`flow-secret`), set by the engine on the steps of an instance outside `default`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `type` is `flow-secret`"
+    },
+    {
+     "name": "check.upkeep",
+     "anchor": "step-check-upkeep",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "`true`: the model of the memory's upkeep must be there too (`memory`).",
+     "when": "when `type` is `memory`"
     },
     {
      "name": "check.feature",
@@ -831,6 +893,7 @@
      "values": [
       "agent.message",
       "workflow.install",
+      "module.download",
       "workflow.remove",
       "automation.enable",
       "automation.disable",
@@ -863,6 +926,9 @@
       "channel.connect",
       "channel.pair-approve",
       "channel.group",
+      "channel.topics",
+      "channel.rooms",
+      "channel.read",
       "alert.connect",
       "transcription.connect",
       "browser.signin",
@@ -875,11 +941,14 @@
       "tablet.pair",
       "voice.hear",
       "voice.make",
+      "owner-voice.learn",
+      "owner-voice.forget",
       "voice.say",
       "memory.import",
       "agent.create",
       "agent.archive",
       "flow.add",
+      "flow.secret",
       "flow.remove",
       "mcp.add",
       "mcp.remove",
@@ -892,6 +961,12 @@
       "signin.refresh",
       "channel.reconnect",
       "runtime.recover",
+      "instructions.restore",
+      "runtime.link",
+      "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
+      "automations.follow",
       "runtime.install",
       "runtime.update",
       "runtime.read"
@@ -1159,6 +1234,7 @@
       "choice",
       "email",
       "path",
+      "time",
       "number",
       "boolean",
       "secret"

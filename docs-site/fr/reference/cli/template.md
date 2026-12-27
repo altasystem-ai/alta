@@ -91,18 +91,15 @@ risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.
   - It needs a sign-in (Claude).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
   - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
-requires:
-  alta-os
 sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
+  agent-my-agent       agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
 proofs:
   model
   agent my-agent
@@ -127,7 +124,6 @@ Asked by My Agent: 1 agent: My Agent; 1 sign-in. Each change shows its own card 
 Risk: medium. The reasons are below.
 - It installs programs on this machine.
 - It needs a sign-in (Claude).
-- An agent may reach the network where it chooses (channel.send).
 - It talks to online services while it runs (Claude).
 
 Needs online services to work.
@@ -154,18 +150,15 @@ risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.
   - It needs a sign-in (Claude).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
   - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
-requires:
-  alta-os
 sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
+  agent-my-agent       agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
 proofs:
   model
   agent my-agent
@@ -254,8 +247,8 @@ alta template my-agent --json
       "fr": "Ce que ça demande"
     },
     "text": {
-      "en": "Asked by My Agent: 1 agent: My Agent; 1 sign-in. Each change shows its own card before it runs.\n\n- Thinking with the Claude subscription, a strong model · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
-      "fr": "Demandé par « My Agent » : 1 agent : My Agent ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- Réflexion avec l'abonnement Claude, un modèle fort · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
+      "en": "Asked by My Agent: 1 agent: My Agent; 1 sign-in. Each change shows its own card before it runs.\n\n- Thinking with the Claude subscription, a strong model · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
+      "fr": "Demandé par « My Agent » : 1 agent : My Agent ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- Réflexion avec l'abonnement Claude, un modèle fort · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
     },
     "risk": {
       "level": "medium",
@@ -271,12 +264,6 @@ alta template my-agent --json
           "level": "medium",
           "en": "It needs a sign-in (Claude).",
           "fr": "Il demande une connexion (Claude)."
-        },
-        {
-          "rule": "risk.net-tool",
-          "level": "medium",
-          "en": "An agent may reach the network where it chooses (channel.send).",
-          "fr": "Un agent peut aller sur le réseau où il veut (channel.send)."
         },
         {
           "rule": "risk.run-service",

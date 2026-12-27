@@ -1,5 +1,5 @@
 // The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned
-// git source of a community chart (docs/standards/alta-chart-0.1.md §16). Pure: the signatures themselves are checked
+// git source of a community chart (docs/standards/alta-chart-extensions-0.2.md §16). Pure: the signatures themselves are checked
 // by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the
 // refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.
 
@@ -10,12 +10,11 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-/** Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. */
-/** The folders of this repository a machine installs charts from (each holds chart folders, or is one), before the
- *  folders of ALTA_CHARTS (":"-separated). The server and `alta repo list` read the same list. `announced` holds the
+/** The folders of this repository a machine installs charts from (each holds chart folders, or is one). The server and `alta repo list` read the same list. `announced` holds the
  *  charts that are soon: listed with their card, never installed. */
 export const LOCAL_REPO_FOLDERS = ["modules", "agents", "engine", "announced"] as const;
 
+/** Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. */
 export interface ChartSource { git: string; ref?: string; commit: string; sha256: string }
 
 export interface CatalogEntry {
@@ -89,7 +88,37 @@ export function checkLicense(l: unknown, chart?: { id: string; version: string }
   return p;
 }
 
-// ---------------------------------------------------------------- release history (docs/standards/alta-chart-0.1.md §14)
+// ---------------------------------------------------------------- which folder a chart is read from (§16)
+
+/**
+ * One folder of this machine that holds a chart. `by`: `developer` (a folder the owner named: the copy of `alta
+ * install <folder>`, or ALTA_CHARTS), `shipped` (carried by Alta OS), `alta` (pulled, listed under an official
+ * publisher in an index signed with Alta's key, its files the ones that index lists), `other` (any other pulled chart).
+ * `off`: why this pulled copy is not installed (its repository withdrew or blocked the version, or it says it is Alta's).
+ */
+export interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean; off?: string }
+
+/**
+ * The folder a chart id is read from, among those that hold it (in the order they were found). The developer's folder
+ * first; then Alta's own chart, the higher version of the one Alta OS carries and the one its registry signed (the
+ * carried one at the same version; one only announced gives way to any). An id of Alta's (`altaId`) is never read from
+ * another author's repository. `fixed`: the chart comes with Alta OS and only with it: nothing replaces it.
+ * `repos`: the repositories the chart is installed from here: another author's chart is then read from these only, so
+ * that a repository added later never takes over its updates.
+ */
+export function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false, repos = [] as readonly string[] } = {}): ChartPlace | undefined {
+  const shipped = places.find(p => p.by === "shipped");
+  if (fixed && shipped) return shipped;
+  const mine = places.find(p => p.by === "developer");
+  if (mine) return mine;
+  const signed = places.filter(p => p.by === "alta").reduce<ChartPlace | undefined>((a, b) => (a && compareVersions(a.version, b.version) >= 0 ? a : b), undefined);
+  if (shipped && signed) return shipped.soon || compareVersions(signed.version, shipped.version) > 0 ? signed : shipped;
+  if (shipped || signed || altaId) return shipped ?? signed;
+  const others = places.filter(p => p.by === "other" && (!repos.length || repos.includes(p.from)));
+  return others.find(p => !p.off) ?? others[0];
+}
+
+// ---------------------------------------------------------------- release history (docs/standards/alta-chart-extensions-0.2.md §14)
 
 /** Why a revision of a release was made: `change` binds a need to another provider after the release is Ready. */
 export const RELEASE_REASONS = ["install", "upgrade", "rollback", "change"] as const;

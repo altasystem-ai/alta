@@ -1,4 +1,4 @@
-// Where the tab Activity and the cap of System › Machine read: the owner's server (its token, as the session keeps it
+// Where the tab Activity and the cap of Settings › This Mac read: the owner's server (its token, as the session keeps it
 // for this tab), or, beside the demo's SpacesSource, the UI library's demo over the same file the demo server reads.
 import { activitySource, type ActivitySource, type SpacesSource } from "@altasystem/ui-core";
 import { activityDemo } from "@altasystem/ui-core/testing";

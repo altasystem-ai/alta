@@ -29,7 +29,7 @@ Une étape que la machine peut faire est faite par le jeu, pas par le joueur : i
 
 ## Trois sortes d'étapes
 
-Chaque étape d'une quête est l'une de trois choses. **Le jeu le fait** : installer un programme, changer un réglage, brancher un canal. L'étape montre **Fais-le**. **Tu choisis** : une préférence que seul le joueur a, comme l'heure d'un brief du matin ; le choix nourrit une étape suivante. **C'est à toi** : parler, accepter une fenêtre du système, prendre ton téléphone, créer un compte sur un autre site. Seules celles-là gardent un bouton « J'ai fait », et seulement quand rien sur la machine ne peut le montrer.
+Chaque étape d'une quête est l'une de trois choses. **Le jeu le fait** : installer un programme, changer un réglage, brancher un canal. L'étape montre sa carte de plan, avec un bouton qui nomme l'action. **Tu choisis** : une préférence que seul le joueur a, comme l'heure d'un brief du matin ; le choix nourrit une étape suivante. **C'est à toi** : parler, accepter une fenêtre du système, prendre ton téléphone, créer un compte sur un autre site. Seules celles-là gardent un bouton « J'ai fait », et seulement quand rien sur la machine ne peut le montrer.
 
 Prends « Brancher Telegram ». Créer le bot se passe dans Telegram : cette étape est au joueur. Coller le jeton du bot, brancher le canal et accepter le téléphone sont au jeu : l'étape demande le jeton dans un champ mot de passe, la carte dit qu'elle va lancer `openclaw channels add`, et une fois que le joueur accepte, le jeu le lance puis vérifie que le canal a un compte.
 
@@ -48,7 +48,7 @@ Un jeton, une clé ou un code à usage unique est tapé par le joueur dans la ca
 - Demande les secrets avec un champ `secret` ; n'en écris jamais dans un fichier.
 
 <NextSteps :items="[
-  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, une vérification et le oui du joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, ses champs et une vérification.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Exécuteurs', text: 'La liste fermée de ce qu’une étape peut lancer.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors', kind: 'reference' },
   { title: 'Types de vérification', text: 'Ce que le protocole prouve sur la machine ; le jeu ajoute les siens.', link: 'https://docs.altasystem.ai/fr/reference/standards/checks', kind: 'reference' },
 ]" />

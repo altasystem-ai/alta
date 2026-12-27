@@ -15,6 +15,7 @@ import branches from "../content/branches.json";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { calls, FAKES, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const { verdict } = await import("../server/checks/model.mjs" as any);
 const { script } = await import("../server/exec/terminal.mjs" as any);
@@ -44,13 +45,13 @@ describe("the standard: signin, model, seen, run.args", () => {
       step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "mistral" } } }),
     ]));
     expect(p).toEqual([
-      "pack.q/a: signin check needs tool claude, codex, gh, openai, voyage, gemini, antigravity, postgres, wacli, rmapi, practice (or mind claude or codex), one of them",
+      "pack.q/a: signin check needs tool claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice (or mind claude or codex), one of them",
       "pack.q/b: model check needs mind claude, codex, gemini, antigravity, local",
       "pack.q/c: seen check needs a scene key",
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",
       "pack.q/e: run.args of llm.signin: mind is required",
       "pack.q/f: run.args of runtime.bind: unknown argument force",
-      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, gemini, antigravity, local, telegram, slack, discord",
+      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord",
     ]);
     expect(runArgsProblems("agent.message", { anything: 1 })).toEqual([]);
   });
@@ -72,7 +73,7 @@ describe("the standard: signin, model, seen, run.args", () => {
     const own = Object.fromEntries(wake.steps.map((s: any) => [s.id, s]));
     expect(own.film.check).toEqual({ type: "seen", key: "trailer" });
     expect(wake.from).toMatchObject({ chart: "alta-os", needs: ["mind"] });
-    const os = JSON.parse(readFileSync(join(__dirname, "..", "engine", "chart.json"), "utf8"));
+    const os = chartAt(join(__dirname, "..", "engine", "chart.json"));
     const steps = (mind: string) => Object.fromEntries(chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps.map((s: any) => [s.id, s]));
     const claude = steps("claude"), codex = steps("codex");
     expect(claude["signin-need-claude"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "claude", flow: "link-code" } }, check: { type: "signin", tool: "claude" } });

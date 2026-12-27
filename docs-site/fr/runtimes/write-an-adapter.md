@@ -30,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-À regarder : la première ligne, avec les quatre fichiers écrits. Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé. La dernière ligne nomme un fichier du registre : ne pas le modifier à la main, la dernière étape l'écrit.
+À regarder : la première ligne, avec les quatre fichiers écrits. Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé. La dernière ligne nomme la commande qui ajoute l'adaptateur au registre : c'est la dernière étape de ce guide.
 
 </Step>
 
@@ -53,7 +53,7 @@ Enfin, les outils et les dossiers. Les permissions d'un chart nomment des [outil
 | `tools.always` | Les outils internes que le runtime donne à chaque agent sans pouvoir les retirer. |
 | `tools.mcp` | Comment il nomme un outil MCP, avec `{server}` et `{tool}`. |
 | `bin` | Le dossier où le runtime installe des programmes, s'il en a un à lui. |
-| `home` | Où le runtime garde son état (`~/.mon-runtime`). |
+| `home` | Où le runtime garde son état (`~/.my-runtime`). |
 | `profile` | Comment il garde une deuxième installation nommée, s'il sait le faire ([où vit le runtime](/fr/runtimes/reference#home)). |
 
 Construire chaque chemin de cet état avec `runtimeHome` (`runtimes/lib/home.mjs`), jamais avec le nom du dossier.
@@ -123,7 +123,7 @@ Le `adapter.mjs` du squelette répond à `describe` et `detect` ; tous les autre
 - `runtime.install` et `runtime.update` tournent comme des jobs. Si l'installation prend plus de quelques secondes, répondre à `apply` par `{ ok: true, job }`.
 - `automation.set` nomme l'agent et la clé de l'automatisation : l'adaptateur garde sa propre table de ces deux-là vers la tâche du runtime.
 
-Avec le bac à sable actif, `alta runtime test` charge aussi le code de l'adaptateur : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Le lancer avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
+Avec le bac à sable actif, `alta runtime test` charge aussi le code de l'adaptateur : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Le lancer avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/adapter.test.mjs`.
 
 Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il vérifie aussi que deux instances d'un même espace restent séparées.
 
@@ -138,6 +138,14 @@ Cette étape est facultative. Sans elle, le propriétaire installe toujours des 
 Une session est une conversation avec un agent que le propriétaire suit en direct. Le contrat est ACP, l'[Agent Client Protocol](https://agentclientprotocol.com) : si le runtime a un programme qui parle ACP sur l'entrée et la sortie standard, les sept verbes de session sont l'argv de ce programme et les noms de ses sessions. `runtimes/lib/acp.mjs` est le client : `connect({ program, args, onUpdate, onAsk })` lance le programme avec un argv constant et donne `request` et `notify` ; `initializeParams` dit que le client ne lit aucun fichier et n'ouvre aucun terminal pour l'agent.
 
 Répondre à `session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel` et `session.close`, les sept. Passer chaque mise à jour d'ACP à `ctx.update` sans la changer, et chaque demande de permission à `ctx.ask` ; quand personne ne peut être interrogé, répondre `{ outcome: "cancelled" }`, jamais un oui. La [référence](/fr/runtimes/reference#verbes-de-session) liste l'entrée et la sortie de chaque verbe ; `runtimes/openclaw/lib/sessions.mjs` est un exemple complet.
+
+</Step>
+
+<Step title="Donner ses automatisations au propriétaire" id="automations">
+
+Cette étape est facultative. Sans elle, les automatisations d'un chart tournent toujours sur le runtime, et aucune page ne les liste.
+
+Une automatisation est ce qu'un agent fait seul, à une heure que le runtime garde. Répondre à `automation.list`, `automation.runs`, `automation.write` et `automation.remove`, les quatre, par-dessus le planificateur du runtime. Nommer chaque automatisation par la clé que `observe` lui donne, donner son étiquette de propriétaire quand un chart l'a faite, et refuser d'écrire ou de supprimer une telle automatisation (`code: "ChartOwned"`), sauf si l'entrée porte le même `owner`. Traduire l'horaire du runtime en `when` : cinq champs cron, un intervalle ou une heure unique ; laisser `when` absent pour ce que l'horloge ne démarre pas. Construire chaque argv à partir de constantes et de valeurs vérifiées, jamais une chaîne de shell. La [référence](/fr/runtimes/reference#verbes-d-automatisation) liste l'entrée et la sortie de chaque verbe ; `runtimes/openclaw/lib/automations.mjs` est un exemple complet.
 
 </Step>
 

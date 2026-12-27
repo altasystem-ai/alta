@@ -4,7 +4,7 @@
 // tab only and taken out of the address bar. Without a token (vite dev, the built page opened alone) the page plays
 // the demo: nothing talks to a server. Everything else (reading the journey, proving a step, keeping answers) is the
 // library's: <alta-journey> over `journeyClient`.
-import { createAltaClient, providerSigninSteps, type AltaClient } from "@altasystem/ui-core";
+import { createAltaClient, providerSigninSteps, type AltaClient, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
 import { planUid } from "@alta/core/charts/plan-uid";
 import file from "../../setup/journey.json";
 
@@ -14,7 +14,7 @@ export const JOURNEY: unknown = file;
  * The charts Alta OS ships and its Setup installs: installing the app is the agreement to them, so the Setup does not
  * open on the list of what each asks for. A chart installed from System keeps that list (chartGuide, installGuide).
  */
-export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
+export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-agents", "local-transcription", "memory-upkeep"];
 
 /**
  * The guide of one chart's install (System's "See the plan"): one beat over its generated install quest, which the
@@ -53,41 +53,59 @@ export function stepGuide(game: unknown, chart: string, step: string, space?: st
   return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: named, ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
 }
 /**
- * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),
- * as the served game shows them (`charts`: the releases), in the order they must be installed.
+ * The charts agreed to whose install did not end, as the machine's document says it (alta.system/1 §6: a todo on a part
+ * that is not there). The agreement writes the release, so a page closed right after it leaves a chart with a release and
+ * nothing of it on the machine.
  */
-export function missingRequires(game: unknown, chart: string): string[] {
+export const leftToInstall = (doc: Pick<SystemDocument, "todo"> | null, space = "default"): ReadonlySet<string> =>
+  new Set((doc?.todo ?? []).filter(t => /^part-/.test(t.step) && t.why === "ObjectMissing" && ["machine", "default", space].includes(t.space)).map(t => t.chart));
+/**
+ * The charts a chart's install asks for first and that are not installed (its `requires-<id>` steps, alta-chart §15): no
+ * release in the served game (`charts`), or one of `left` (leftToInstall). In the order they must be installed.
+ */
+export function missingRequires(game: unknown, chart: string, space?: string, left: ReadonlySet<string> = new Set()): string[] {
   const g = game as { charts?: Record<string, string>; game?: { branches?: { quests?: (ServedQuest & { steps?: { id?: string; check?: { type?: string; id?: string } }[] })[] }[] } };
   const quests = (g?.game?.branches ?? []).flatMap(b => b.quests ?? []);
   const out: string[] = [];
-  const visit = (id: string, depth: number) => {
-    const q = quests.find(x => x.uid === `core.${id}.install`);
+  const visit = (id: string, depth: number, uid = planUid(id)) => {
+    const q = quests.find(x => x.uid === uid);
     for (const st of q?.steps ?? []) {
       const req = st.check?.type === "chart" && /^requires-/.test(String(st.id)) ? st.check.id : undefined;
-      if (!req || g.charts?.[req] || out.includes(req) || depth > 4) continue;
+      if (!req || (g.charts?.[req] && !left.has(req)) || out.includes(req) || depth > 4) continue;
       visit(req, depth + 1);
       out.push(req);
     }
   };
-  visit(chart, 0);
+  visit(chart, 0, planUid(chart, space));
   return out;
 }
 
 /** The same, read on the machine now: the quests of what is missing are served once asked for. */
-export async function requiresFirst(client: Pick<AltaClient, "game">, chart: string): Promise<string[]> {
+export async function requiresFirst(client: Pick<AltaClient, "game">, source: Pick<SystemSource, "system">, chart: string, space?: string): Promise<string[]> {
+  const left = leftToInstall(await source.system().catch(() => null), space);
   let first: string[] = [];
   for (let i = 0; i < 4; i++) {
-    const next = missingRequires(await client.game(false, [...first, chart]), chart);
+    const next = missingRequires(await client.game(false, [...first, installKey(chart, space)]), chart, space, left);
     if (next.join() === first.join()) break;
     first = next;
   }
   return first;
 }
 
+const installBeat = (id: string, space?: string) => ({ id, kind: "quest", quest: planUid(id, space) });
 /** A chart's install with the charts it requires first: one beat per chart, the required ones before it. */
-export const installGuide = (chart: string, first: readonly string[] = []): unknown => ({
-  schema: "alta.onboarding/0.3", beats: [...first, chart].map(id => ({ id, kind: "quest", quest: `core.${id}.install` })),
+export const installGuide = (chart: string, first: readonly string[] = [], space?: string): unknown => ({
+  schema: "alta.onboarding/0.3", beats: [...first.map(id => installBeat(id)), installBeat(chart, space)],
 });
+
+/**
+ * A part of a chart done again (its todo's Resume), after the charts the chart asks for that are not installed: an add
+ * left on the way has the chart, not yet the connector its part needs (Briefs without the reMarkable's tools).
+ */
+export const resumeGuide = (step: unknown, first: readonly string[] = []): unknown => {
+  const g = step as { schema: string; beats: unknown[] };
+  return { ...g, beats: [...first.map(id => installBeat(id)), ...g.beats] };
+};
 
 const KEY = "alta-os.token";
 

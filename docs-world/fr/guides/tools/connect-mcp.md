@@ -12,7 +12,7 @@ Tu donnes à ton agent les outils d'un auteur : il crée du contenu depuis un sq
 
 <Prereqs time="5 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : le serveur auteur en fait partie, pas du paquet npm.
 - Claude Code, Claude Desktop, Cursor, ou tout client qui parle MCP.
 
 </Prereqs>

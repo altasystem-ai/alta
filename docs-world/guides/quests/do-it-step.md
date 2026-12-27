@@ -8,7 +8,7 @@ description: "A step the game does for the player, after they agree: it asks wha
 
 # Make a step that does it
 
-You write a step with a **Do it** button: the game asks the player what it needs, shows what will run, runs it once they agree, and checks on its own that it worked. "I did it" stays only on what the player alone can do.
+You write a step the game does itself: it asks the player what it needs, shows what will run, runs it once they agree, and checks on its own that it worked. "I did it" stays only on what the player alone can do.
 
 <Prereqs time="15 minutes">
 
@@ -21,7 +21,7 @@ You write a step with a **Do it** button: the game asks the player what it needs
 
 <Step title="Ask for what the step needs" id="inputs">
 
-`inputs` is the form of the plan card. Each input has an `id`, a `kind` (text, choice, email, path, number, boolean, secret) and a label in each language. `saves` keeps the answer, so a later step can prefill it with `from`.
+`inputs` is the form of the plan card. Each input has an `id`, a `kind` (text, choice, email, path, time, number, boolean, secret) and a label in each language. `saves` keeps the answer, so a later step can prefill it with `from`.
 
 The game checks every value twice, in the page and on the player's own server, with the same rules as `alta lint`.
 
@@ -143,7 +143,7 @@ alta lint my-pack
 
 <TryIt cmd="alta world dev my-pack">
 
-Open the address it prints, then the quest **Talk from your phone**: each step that does it shows **Do it**. In the demo, the card shows what would run; nothing runs on your machine.
+Open the address it prints, then the quest **Talk from your phone**: press **Do it in the quest panel**, and each step the game does shows its plan card. It says what would run; nothing runs on your machine.
 
 </TryIt>
 

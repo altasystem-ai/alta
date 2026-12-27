@@ -10,7 +10,7 @@ import neutralGuide from "../../content/onboarding.json";
 import { ROLE_COLOR, S } from "../app/state";
 import { $, button, sleep, toast } from "../app/dom";
 import { L, T, agentName, daemonName, ownerName } from "../app/i18n";
-import { poll, questOf, recompute } from "../app/engine";
+import { questOf, recompute } from "../app/engine";
 import { markSeen, persist } from "../app/save";
 import { bus } from "../app/bus";
 import * as fx from "../fx";
@@ -205,10 +205,9 @@ export function renderGuide() {
   if (!b) { endGuide(played().at(-1)); return; }
   if (catchUp(b)) return;
   narrator();
-  const box = $("gQuest"), btns = $("gBtns");
+  const btns = $("gBtns");
   const hadFocus = $("guide").contains(document.activeElement) && document.activeElement !== document.body;
-  box.replaceChildren(); btns.replaceChildren();
-  box.className = "";
+  btns.replaceChildren();
   $("gOffline").hidden = !S.offline; $("gOffline").textContent = T("ui.offline");
   let canGo = true, later = false, focusKey = b.id;
   // The quest is drawn in the quest panel (client/quests/rail.ts); the card keeps the narrator and the buttons.
@@ -245,7 +244,6 @@ export function renderGuide() {
     if (now) focusKey = `${b.id}/${now.step.id}`;
     else if (done) focusKey = `${b.id}/done`;
   }
-  box.hidden = !box.childNodes.length;
   if (later) btns.append(button(T("onb.later"), "btn linkBtn", () => guideAdvance()));
   // One primary action per view: Continue exists only when it can be pressed (a line to read on, a quest finished);
   // while a step is to do, the step's own button is the primary one.
@@ -279,7 +277,7 @@ export async function guideNext() {
         const proof = v?.steps.find(s => s.step.id === stop.tick)?.step.check;
         if (proof?.type === "seen" && !isSceneKey(String(proof.key))) markSeen(String(proof.key));
         else { const save = S.save; save.ticked ??= {}; save.ticked[`${b.quest}/${stop.tick}`] = true; persist(); }
-        recompute(); fx.stepDone($("gQuest").querySelector(`[data-step="${stop.tick}"] .st`));
+        recompute();
       }
       gStop++;
       gAdvancing = true;

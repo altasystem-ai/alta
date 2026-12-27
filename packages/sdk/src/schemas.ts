@@ -10,7 +10,7 @@
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
 import { OS_EXTENSION_DEFS } from "./os-extension-schema";
-import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS, BROWSER_SITE } from "../../../core/steps/checks";
+import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, AUTOMATIONS_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, RERANK_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS, BROWSER_SITE } from "../../../core/steps/checks";
 import { CHOICE_ICON, STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
@@ -18,13 +18,16 @@ import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
 import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
-import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
+import { CHART_DEFS } from "./chart-schema";
+import { SHORT_DEFS, SHORT_ROOT } from "./short-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
+import { PLUGIN_LEFT } from "../../../core/plugins/plugin";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
 import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
+import { OWNER_VOICE_STATES } from "../../../core/system/owner-voice";
 import { ANDROID_PACKAGE, ITEM_KEY, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE } from "../../../core/phones/phone";
 import { ACTIVITY_SCHEMA, MAX_CAP as ACTIVITY_MAX_CAP, MAX_RECENT as ACTIVITY_MAX_RECENT } from "../../../core/activity/activity";
 import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
@@ -34,20 +37,21 @@ import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHE
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
 import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, TITLE_MAX } from "../../../core/knowledge/document";
 import { SEAL } from "../../../core/knowledge/seal";
-import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
+import { MAX_REQUIRED_BLOCKS, SECRET, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
   SYSTEM_FORMAT, KNOWLEDGE_SEARCH, MEANING_PROVIDERS, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { CONTEXT_AGENT, CONTEXT_FILE_MAX, CONTEXT_INSTRUCTIONS_MAX, MAX_CONTEXT_AGENTS, MAX_CONTEXT_FILES, MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { DASHBOARD_SCHEMA, DASHBOARD_TITLE_MAX } from "../../../core/dashboards/dashboard";
-import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
+import { BRAIN_SOURCE, MAX_MEMORY_FOLLOWED, MAX_MEMORY_KINDS, MAX_MEMORY_QUESTIONS, MEMORY_SCHEMA, MEMORY_TEXT_MAX, MEMORY_TITLE_MAX } from "../../../core/memory/memory";
+import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, CONNECTION_WAITS, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
 import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
 import { ACCOUNT_ID, ACCOUNT_STATES, MAX_ACCOUNTS, USAGE_WINDOWS, WHO_MAX } from "../../../core/system/accounts";
 import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
-import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
+import { CONNECTION_KINDS, DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
-import { MAX_CHANNELS, RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
+import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
 export type Schema = { [k: string]: unknown };
 
@@ -121,12 +125,17 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
           when(isType("account"), { required: ["service"], properties: { service: { enum: Object.keys(ACCOUNT_SCOPES) }, scope: { enum: [...new Set(Object.values(ACCOUNT_SCOPES).flat())] } } }),
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
+          when(isType("automations"), { required: ["state"], properties: { state: { enum: [...AUTOMATIONS_STATES] } } }),
+          when(isType("disk"), { required: ["minFreeGb"], properties: { minFreeGb: { type: "number", exclusiveMinimum: 0, maximum: 1000 } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
-          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), undone: str({ pattern: "^undo-[a-z0-9][a-z0-9-]{0,63}$" }) },
+          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), undone: str({ pattern: "^undo-[a-z0-9][a-z0-9-]{0,63}$" }), adding: { const: true } },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
+          when(isType("flow-secret"), { required: ["name"], properties: { name: str({ pattern: SECRET.source }), space: str({ pattern: SPACE_ID.source }) } }),
+          when(isType("rerank"), { required: ["provider"], properties: { provider: { enum: [...RERANK_PROVIDERS] } } }),
+          when(isType("memory"), { properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] }, upkeep: { const: true } } }),
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
           when(isType("browser"), { required: ["site"], properties: { site: { type: "string", pattern: BROWSER_SITE.source } } }),
@@ -250,7 +259,11 @@ const INDEX: Schema = obj({
           id: str({ minLength: 1 }), name: str({ minLength: 1 }), hosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" })),
           phase: arr({ enum: ["install", "run"] }, { minItems: 1 }), required: { type: "boolean" }, account: { enum: ["none", "free", "paid"] },
         }, ["id", "name", "hosts", "phase", "required", "account"])),
-        capabilities: arr(str()), risk: { enum: ["low", "medium", "high"] },
+        plugin: obj({
+          skills: arr(str({ minLength: 1 })), servers: arr(str({ minLength: 1 })),
+          left: arr(obj({ what: { enum: [...PLUGIN_LEFT] }, name: str(), msg: TEXT2() }, ["what", "name", "msg"])),
+        }, ["skills", "servers", "left"]),
+        capabilities: arr(str()), risk: { enum: ["low", "medium", "high", "critical"] },
         support: obj({ platforms: { type: "array" } }, ["platforms"]), resources: {}, requires: {},
         audit: obj({ status: { enum: ["pass", "review", "warn", "malicious", "pending", "error"] }, at: str({ pattern: DAY_ISO }), by: str() }, ["status"]),
         attestations: arr(obj({ type: { enum: ["publish", "review", "provenance"] }, url: HTTPS(), keyid: str() }, ["type", "url"])),
@@ -283,6 +296,7 @@ const RUNTIME: Schema = obj({
   local: { type: "boolean", description: "True: it runs on the machine and needs no online service of its own." },
   capabilities: obj(Object.fromEntries(RUNTIME_CAPABILITIES.map(c => [c, { enum: [...CAP_LEVELS], description: `How it offers ${c}: native, assisted or none.` }])), [...RUNTIME_CAPABILITIES], { additionalProperties: false, description: "Every capability of the closed list, with its level." }),
   provides: obj(Object.fromEntries(PROVIDE_KINDS.map(k => [k, arr(str(), { description: `The providers of a ${k} it can use.` })])), [], { additionalProperties: false, description: "The providers of the needs it can use." }),
+  places: arr(str(), { description: "The channels where it gives each agent a place of its own: a topic, a group or a channel." }),
   repairs: arr({ enum: [...REPAIR_KIND_IDS] }, { description: "The repair kinds it carries out." }),
   tools: obj({
     map: { type: "object", propertyNames: { anyOf: [{ enum: [...TOOL_IDS] }, { pattern: MCP_TOOL.source }] }, additionalProperties: { anyOf: [str({ pattern: UNIT.source }), arr(str({ pattern: UNIT.source }), { minItems: 1 })] }, description: "Each Alta tool it gives (alta-runtime §6), with its own unit or units; a tool left out: the runtime has none." },
@@ -313,11 +327,6 @@ const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}(?
 const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
-// How a space uses a channel provider (RFC 0031 §3): in the spaces file and, as it says it, in the machine's document.
-const CHANNEL_USES = (): Schema => arr(obj({
-  provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), uses: { ...arr({ enum: [...KIND_DIRECTIONS.channel] }), minItems: 1, maxItems: KIND_DIRECTIONS.channel.length, uniqueItems: true },
-  layout: { enum: [...CHANNEL_LAYOUTS] },
-}, ["provider", "uses"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_CHANNELS });
 const SYSTEM: Schema = obj({
   format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] }, alert: obj({ status: { enum: [...ALERT_STATUSES] }, provider: str({ pattern: ALERT_PROVIDER_ID.source }) }, ["status"], { additionalProperties: false }),
   spaces: arr(obj({
@@ -341,7 +350,6 @@ const SYSTEM: Schema = obj({
       id: str({ pattern: TALK_ID.source }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
       provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] },
     }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
-    channels: CHANNEL_USES(),
     // Its projects (RFC 0029 §8): id, title and the axes of its instances; never a path.
     projects: arr(obj({
       id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: PROJECT_TITLE_MAX }),
@@ -378,7 +386,7 @@ const SYSTEM: Schema = obj({
   }, ["chart", "space", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
-    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, message: str({ pattern: "^[^\\r\\n]*\\S[^\\r\\n]*$", maxLength: 200 }), needs: { enum: [...TODO_NEEDS] },
     objects: { ...arr(str({ pattern: SYS_OBJECT_ID })), minItems: 1, maxItems: TODO_OBJECTS_MAX, uniqueItems: true },
     connection: str({ pattern: CONNECTION_ID.source }),
   }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
@@ -388,7 +396,7 @@ const SYSTEM: Schema = obj({
     id: str({ pattern: CONNECTION_ID.source }), kind: { enum: [...CONNECTION_KINDS] }, provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), chart: str({ pattern: CHART_ID }),
     title: SYS_TEXT(),
     directions: obj({ can: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true }, uses: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true } }, ["can", "uses"], { additionalProperties: false }),
-    status: { enum: [...CONNECTION_STATUSES] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
+    status: { enum: [...CONNECTION_STATUSES] }, waits: { enum: [...CONNECTION_WAITS] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
     from: str({ pattern: `^(?:${CONNECTION_FROM.join("|")}|${CHART_ID.replace(/^\^|\$$/g, "")})$` }),
     usedBy: { ...arr(str({ pattern: INSTANCE_REF.source })), uniqueItems: true },
     space: str({ pattern: SPACE_ID_PATTERN }),
@@ -399,16 +407,19 @@ const SYSTEM: Schema = obj({
       at: str({ pattern: SYS_DATE }), expires: str({ pattern: SYS_DATE }), readAt: str({ pattern: SYS_DATE }),
       renew: obj({ use: { enum: [...SIGNIN_USES] }, args: { type: "object" } }, ["use", "args"], { additionalProperties: false }),
     }, ["id", "title", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_SIGNINS },
-    // Its accounts (RFC 0039 §1): the runtime's logins, in their order of use; never a secret.
+    // Its accounts (RFC 0039 §1): the runtime's logins, in their order of use (none: it keeps this AI's logins and holds
+    // none yet); never a secret.
     accounts: { ...arr(obj({
       id: str({ pattern: ACCOUNT_ID.source }), who: str({ pattern: "\\S", maxLength: WHO_MAX }), plan: str({ pattern: "\\S", maxLength: 40 }),
       state: { enum: [...ACCOUNT_STATES] }, until: str({ pattern: SYS_DATE }),
       usage: { ...arr(obj({ window: { enum: [...USAGE_WINDOWS] }, used: { type: "number", minimum: 0, maximum: 1 }, resets: str({ pattern: SYS_DATE }) }, ["window", "used"], { additionalProperties: false })), minItems: 1 },
-    }, ["id", "who", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_ACCOUNTS },
+    }, ["id", "who", "state"], { additionalProperties: false })), maxItems: MAX_ACCOUNTS },
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
-  setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
+  setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 }, behind: { const: true } }, ["done", "steps", "left"], { additionalProperties: false }),
   // The phones of the machine's runtime (RFC 0036): never an address.
+  // What the machine knows of the owner's voice (RFC 0082): counts, never the voiceprint.
+  ownerVoice: obj({ state: { enum: [...OWNER_VOICE_STATES] }, takes: { type: "integer", minimum: 0 }, seconds: { type: "number", minimum: 0 }, recordings: { type: "integer", minimum: 0 }, at: str() }, ["state", "takes", "seconds", "recordings"]),
   phones: { ...arr(obj({ id: str({ maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 64 }), model: str({ maxLength: 64 }), connected: { type: "boolean" }, accessibility: { type: "boolean" }, files: { const: true }, lastSeen: str({ pattern: SYS_DATE }) }, ["id", "name", "connected", "accessibility"], { additionalProperties: false })) },
   // The machine's default of each kind of account (RFC 0031 §6): a provider of the row's kind, the instances listed once
   // and naming releases of the document, are `checkSystem`'s.
@@ -430,7 +441,6 @@ const SPACES: Schema = obj({
     bindings: { type: "object", propertyNames: { enum: [...NEED_KINDS] }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
     talk: arr(obj({ id: str({ pattern: TALK_ID.source }), title: SPACES_TITLE(), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] } }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
     // How the space uses each channel provider (RFC 0031 §3): written by the server only.
-    channels: CHANNEL_USES(),
     sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
     // Its projects (RFC 0029 §2): written by the server only; the path absolute, real, inside the home.
     projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }),
@@ -490,7 +500,7 @@ const FLOW: Schema = obj({
     pick: obj({ min: { type: "integer", minimum: 0, maximum: FLOW_MAX_PICK }, max: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK } }, [], { additionalProperties: false }),
     agreeable: { const: true }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
-    reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
+    partial: { const: true }, reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
     requires: FLOW_REQUIRES(),
@@ -587,6 +597,28 @@ const DOCUMENT_HEADER: Schema = obj({
 }, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
   when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
 ] });
+// The state of the memory a chart keeps in GBrain (alta.memory/0.2, docs/standards/alta-memory-0.2.md); `checkMemory`
+// is the reference (an id used twice).
+const MEMORY_LINE = (maxLength: number) => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength });
+const MEMORY_TEXT = () => str({ maxLength: MEMORY_TEXT_MAX });
+const MEMORY_COUNT = (): Schema => ({ type: "integer", minimum: 0 });
+const CLOSED = { additionalProperties: false };
+const MEMORY: Schema = obj({
+  schema: { const: MEMORY_SCHEMA },
+  at: str({ format: "date-time" }),
+  source: str({ pattern: BRAIN_SOURCE.source }),
+  counts: obj({
+    sources: MEMORY_COUNT(), read: MEMORY_COUNT(),
+    kinds: arr({ type: "array", prefixItems: [MEMORY_LINE(40), MEMORY_COUNT()], minItems: 2, maxItems: 2 }, { maxItems: MAX_MEMORY_KINDS }),
+  }, ["sources", "read", "kinds"], CLOSED),
+  stopped: { const: true },
+  followed: arr(obj({
+    id: MEMORY_LINE(200), title: MEMORY_LINE(MEMORY_TITLE_MAX), on: { type: "boolean" }, looked: str({ format: "date-time" }), arrived: str({ format: "date-time" }),
+    taken: MEMORY_COUNT(), waiting: MEMORY_COUNT(), problem: MEMORY_TEXT(),
+  }, ["id", "title", "on", "taken", "waiting"], CLOSED), { maxItems: MAX_MEMORY_FOLLOWED }),
+  questions: arr(obj({ statement: MEMORY_TEXT(), why: MEMORY_TEXT() }, ["statement"], CLOSED), { maxItems: MAX_MEMORY_QUESTIONS }),
+}, ["schema", "at", "counts"], CLOSED);
+
 // The manifest of a dashboard an agent made (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md);
 // `checkDashboard` is the reference.
 const DASHBOARD_LINE = () => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength: DASHBOARD_TITLE_MAX });
@@ -664,7 +696,7 @@ export function document(id: string, title: string, root: Schema, defs: Record<s
 /** The schemas, by file name (written to docs/standards/schemas/<name>.schema.json): the protocol's, then those an app
  *  registered (`registerSchemas`). */
 export const SCHEMAS: Record<string, Schema> = {
-  "alta.chart": document("alta.chart", "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)", CHART_ROOT, CHART_DEFS),
+  "alta.chart": document("alta.chart", "alta.chart/0.2: an Agent Chart (chart.json of a chart folder)", SHORT_ROOT, { ...CHART_DEFS, ...SHORT_DEFS }),
   "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts a reader offers", CATALOG, {}),
   "alta.license": document("alta.license", "alta.license/0.2: the right of use of a paid chart", LICENSE, {}),
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),
@@ -676,6 +708,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
   "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
   "alta.dashboard": document("alta.dashboard", "alta.dashboard/0.1: the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page <name>.html)", DASHBOARD, {}),
+  "alta.memory": document("alta.memory", "alta.memory/0.2: the state of the memory a chart keeps in GBrain (memory/state.json, in the folder of its instance)", MEMORY, {}),
   "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
@@ -806,11 +839,13 @@ export function validateSchema(schema: Schema, value: unknown): string[] {
       const o = v as Record<string, unknown>;
       for (const k of (s.required as string[] | undefined) ?? []) if (!(k in o)) errs.push(`${path ? `${path}.${k}` : k}: required`);
       if (typeof s.minProperties === "number" && Object.keys(o).length < s.minProperties) errs.push(`${at}: at least ${s.minProperties} properties`);
-      const props = (s.properties as Record<string, Schema> | undefined) ?? {};
+      const props = (s.properties as Record<string, Schema> | undefined) ?? {}, byPattern = Object.entries((s.patternProperties as Record<string, Schema> | undefined) ?? {});
+      const kept = (k: string) => byPattern.filter(([r]) => re(r).test(k)).map(([, x]) => x);
       for (const [k, x] of Object.entries(o)) {
         const p = path ? `${path}.${k}` : k;
         if (s.propertyNames) { const e: string[] = []; walk(s.propertyNames as Schema, k, p, e); if (e.length) errs.push(`${p}: name not allowed`); }
         if (props[k]) walk(props[k], x, p, errs);
+        else if (kept(k).length) for (const x1 of kept(k)) walk(x1, x, p, errs);
         else if (s.additionalProperties === false) errs.push(`${p}: not allowed`);
         else if (s.additionalProperties && typeof s.additionalProperties === "object") walk(s.additionalProperties as Schema, x, p, errs);
       }

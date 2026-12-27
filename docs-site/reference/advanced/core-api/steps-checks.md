@@ -45,6 +45,14 @@ runtime sends the messages no conversation asked for, automations and alerts, to
 const CHANNEL_STATES = ["configured", "paired", "default"] as const
 ```
 
+### `AUTOMATIONS_STATES` <Badge type="info" text="const" />
+
+What an `automations` check reads (RFC 0078).
+
+```ts
+const AUTOMATIONS_STATES = ["current", "allowed"] as const
+```
+
 ### `UNDO_STEP` <Badge type="info" text="const" />
 
 The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it.
@@ -66,16 +74,16 @@ const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/
 The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS).
 
 ```ts
-const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const
+const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const
 ```
 
 ### `PART_INPUTS` <Badge type="info" text="const" />
 
 The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
---model`, `--channel`, `--embeddings` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+--model`, `--channel`, `--embeddings`, `--rerank` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
 
 ```ts
-const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const
+const PART_INPUTS = ["model", "channel", "embeddings", "rerank", "database"] as const
 ```
 
 ### `BROWSER_SITE` <Badge type="info" text="const" />
@@ -108,6 +116,14 @@ The providers an `embeddings` check names: the providers of the need kind `embed
 
 ```ts
 const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const
+```
+
+### `RERANK_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0066, tested equal).
+
+```ts
+const RERANK_PROVIDERS = ["memory-order", "voyage-rerank"] as const
 ```
 
 ### `DATABASE_PROVIDERS` <Badge type="info" text="const" />
@@ -165,8 +181,13 @@ Result of one check, as the server returns it. Never carries a value read from t
 ```ts
 interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
-  /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
-  reason?: "not-installed";
+  /**
+   * Why it fails, as a word: "not-installed", the program is missing (a renderer says it to the owner in their
+   * language); "outdated", what is there works and waits for the version Alta ships: an update, not a breakdown
+   * (the guard's incident, alta-chart §13); "stopped", a channel that is set up and signed in, and that does not run
+   * (its sign-in still holds: nobody signs in again for it).
+   */
+  reason?: "not-installed" | "outdated" | "stopped";
   /** Until when a session is kept, as the check read it (the check `browser`, RFC 0038 §2): an ISO date, never a value of the session. */
   expires?: string;
   /**

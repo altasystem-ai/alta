@@ -65,6 +65,8 @@ test("run header and step: the facts, the item tabs, the answer form", async ({ 
   await open(page, "view=run&step=text-review&item=de");
   const header = page.locator("alta-run-header");
   await expect(header).toHaveAttribute("data-run-state", "running");
+  // The facts, a "·" between two of them, none at an end.
+  expect((await header.locator('[data-part="facts"]').innerText()).trim()).not.toMatch(/^·|·$|· *·/);
   // The local engine has no page of its own: no link to it, nothing said about it in the step.
   await expect(header.locator('[data-part="open-engine"]')).toHaveCount(0);
   expect(await header.evaluate(h => (h as unknown as { dashboard?: string }).dashboard)).toBeUndefined();

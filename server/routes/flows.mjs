@@ -42,12 +42,14 @@ import { queueSoon } from "../decisions/build.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
 import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
-import { approve, flowKey, keyOf, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
+import { approve, flowKey, heldAnswers, keyOf, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlowJson, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
 import { onBlockChange } from "../knowledge/store.mjs";
 
+/** A run's summary, with the answers its engine has not taken yet. */
+const summaryOf = run => runSummary(run, heldAnswers(run));
 export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
 export const MAX_UPLOAD = 8 * 1024 ** 3;
 // A flow's key: its id, or `<space>--<id>` for the flow of an instance of a space other than default (RFC 0020 §7).
@@ -117,14 +119,9 @@ export function safeFile(root, rel, { prefixes } = {}) {
   } catch { return null; }
 }
 
-const flowCopies = new Map();
-/** The flow a run started with (its own copy, which never changes). */
+/** The flow a run goes by (its own copy: another one only after `retry --flow`), or null. */
 function runFlowOf(id) {
-  if (flowCopies.has(id)) return flowCopies.get(id);
-  let flow = null;
-  try { flow = JSON.parse(readFileSync(join(runDir(id), "flow", "flow.json"), "utf8")); } catch { /* no copy of the flow in the run: null */ }
-  if (flow) flowCopies.set(id, flow);
-  return flow;
+  try { return runFlowJson(id); } catch { return null; }
 }
 
 /** A flow of the machine with what the page needs: its problems and the files to approve. */
@@ -148,8 +145,8 @@ async function engines() {
 async function index() {
   const runs = listRuns();
   const flows = listLibrary().map(flowInfo).filter(Boolean)
-    .map(f => flowSummary({ flow: f.flow, problems: f.problems, unapproved: f.unapproved, key: f.id, space: f.space, runs: runs.filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === f.id) }));
-  return { flows, engines: await engines(), asking: askingRows(runs.map(run => ({ run, flow: runFlowOf(run.id) })), { countOf: (run, key) => pickItemsOf(runFlowOf(run.id), run, key, runDir(run.id))?.length }), can: { write: !!CAPS.flows } };
+    .map(f => flowSummary({ flow: f.flow, problems: f.problems, unapproved: f.unapproved, key: f.id, space: f.space, heldOf: heldAnswers, runs: runs.filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === f.id) }));
+  return { flows, engines: await engines(), asking: askingRows(runs.map(run => ({ run, flow: runFlowOf(run.id) })), { countOf: (run, key) => pickItemsOf(runFlowOf(run.id), run, key, runDir(run.id))?.length, heldOf: heldAnswers }), can: { write: !!CAPS.flows } };
 }
 
 function flowDetail(id) {
@@ -160,8 +157,8 @@ function flowDetail(id) {
   const runs = listRuns().filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === id);
   return {
     flow: entry.flow, files: entry.files, problems: entry.problems, warnings: F.flowWarnings(entry.flow, { files: entry.files }), unapproved: entry.unapproved,
-    secrets: flowSecrets(entry.flow), secretsPlace: secretsPlace(),
-    summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs, key: id, space: keyOf(id).space }),
+    secrets: flowSecrets(entry.flow, keyOf(id).space), secretsPlace: secretsPlace(keyOf(id).space),
+    summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs, key: id, space: keyOf(id).space, heldOf: heldAnswers }),
   };
 }
 
@@ -183,7 +180,7 @@ async function runDetail(id) {
   const dir = runDir(id);
   const files = ["work", "inputs"].flatMap(p => existsSync(join(dir, p)) && !lstatSync(join(dir, p)).isSymbolicLink() ? listFiles(join(dir, p)).map(f => `${p}/${f}`) : []);
   const dashboard = await dashboardOf(run);
-  return { run, flow, summary: runSummary(run), files, ...(dashboard ? { dashboard } : {}) };
+  return { run, flow, summary: summaryOf(run), files, ...(dashboard ? { dashboard } : {}) };
 }
 
 /**
@@ -245,11 +242,11 @@ async function start(req, res, id) {
       if (real) given.push(real); else p.push(`${name}: ${f} is not a file sent to this server (PUT /api/flows/uploads/<name>)`);
     }
   }
-  // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets.env).
-  const secrets = flowSecrets(flow);
-  if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
-  // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
   const space = flowSpace(flow, dir);   // the space of the instance that added the flow (RFC 0020 §7)
+  // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets file).
+  const secrets = flowSecrets(flow, space);
+  if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow, space), place: secretsPlace(space) });
+  // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
   const waits = flowWaitLines(flow, { space });
   if (waits.length) return send(res, 409, { error: "waits for blocks", reason: "BlocksWaiting", lines: waits, problems: waits.map(l => l.en) });
   const engineId = body.engine ?? await defaultEngine();
@@ -274,7 +271,7 @@ async function start(req, res, id) {
     catch (e) { return bad(res, String(e.message).split("\n")); }
   }
   forget(given);
-  return send(res, 201, { run: runSummary(loadRun(run.id) ?? run) });
+  return send(res, 201, { run: summaryOf(loadRun(run.id) ?? run) });
 }
 
 /**
@@ -297,18 +294,18 @@ export async function answerStep(id, key, a, by) {
     if (problem) return { status: 400, body: { error: "bad input", problems: [problem] } };
     let next;
     if ((run.engine ?? "local") === "inngest") {
-      await keepAnswer({ flow, run, key, dir: runDir(id), answer });
+      keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
       noteAnswer({ run: id, key, ask: step.ask, answer, by });
       try { await sendEvent("alta/flow.answer", { run: id, key }); }
-      catch (e) { return { status: 502, body: { error: "Inngest did not take the answer; it is kept and taken at its next turn", reason: String(e.message).slice(0, 300) } }; }
+      catch { /* Inngest is stopped: the answer is kept, taken at its next turn, and the summary says so (`held`) */ }
       next = loadRun(id);
     } else {
       try { next = await local().answer(id, key, answer); } catch (e) { return { status: 409, body: { error: String(e.message) } }; }
       noteAnswer({ run: id, key, ask: step.ask, answer, by });
     }
     queueSoon();
-    return { status: 200, body: { run: runSummary(next) } };
+    return { status: 200, body: { run: summaryOf(next) } };
   } catch (e) { return { status: 500, body: { error: String(e?.message ?? e).slice(0, 300) } }; }
 }
 
@@ -344,7 +341,7 @@ async function cancel(res, id) {
   if (!run) return notFound(res, `run ${id}`);
   if (["done", "failed", "cancelled"].includes(run.state)) return send(res, 409, { error: `the run is ${run.state}` });
   if (run.engine === "inngest") { try { await sendEvent("alta/flow.cancel", { run: id }); } catch { /* Inngest not reachable: the run is cancelled here all the same */ } }
-  return send(res, 200, { run: runSummary(local().cancel(id)) });
+  return send(res, 200, { run: summaryOf(local().cancel(id)) });
 }
 
 async function retry(res, id) {
@@ -356,14 +353,17 @@ async function retry(res, id) {
     writeRetry(id);
     try { await sendEvent("alta/flow.answer", { run: id, key: "_retry" }); }
     catch (e) { return send(res, 502, { error: "Inngest did not take the run up again; it is kept and taken at its next turn", reason: String(e.message).slice(0, 300) }); }
-    return send(res, 200, { run: runSummary(run) });
+    return send(res, 200, { run: summaryOf(run) });
   }
   const next = local().retry(id);
   if (run.engine === "inngest") {
-    try { await sendEvent("alta/flow.start", { run: id, flow: next.flow.id }); }
+    try {
+      const ids = await sendEvent("alta/flow.start", { run: id, flow: flowKey(next.flow.id, next.space) });
+      if (ids?.[0]) saveEngineRef(id, { engine: "inngest", event: ids[0] });
+    }
     catch (e) { return send(res, 502, { error: "Inngest did not take the run up again", reason: String(e.message).slice(0, 300) }); }
   }
-  return send(res, 200, { run: runSummary(next) });
+  return send(res, 200, { run: summaryOf(next) });
 }
 
 async function approveFlow(req, res, id) {
@@ -411,7 +411,7 @@ export default [
   { method: "GET", path: "/api/flows/runs", handler: async (req, res, url) => {
     const flow = url.searchParams.get("flow");
     if (flow !== null && !okId(res, flow)) return;
-    const all = DEMO ? Object.values(demo().runs).map(d => d.summary) : listRuns().map(runSummary);
+    const all = DEMO ? Object.values(demo().runs).map(d => d.summary) : listRuns().map(summaryOf);
     // `flow`: a flow's key, `<space>--<id>` for a flow of a space other than default (FlowSummary.key).
     return send(res, 200, { runs: newestFirst(all.filter(r => flow === null || flowKey(r.flow.id, r.space) === flow)) });
   } },

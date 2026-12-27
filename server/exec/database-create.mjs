@@ -1,4 +1,4 @@
-// Executor database.create { name, database, feature? } (docs/standards/alta-chart-0.1.md §4a, RFC 0015): the chart's
+// Executor database.create { name, database, feature? } (docs/standards/alta-chart-extensions-0.2.md §4a, RFC 0015): the chart's
 // own database, in the Postgres the owner's need `database` is bound to. What the memory part does for `gbrain`, an
 // author's chart does for its own data.
 //

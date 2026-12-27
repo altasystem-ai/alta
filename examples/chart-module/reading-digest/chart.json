@@ -1,0 +1,137 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "reading-digest",
+  "version": "0.1.0",
+  "displayName": {
+    "en": "Reading digest",
+    "fr": "Sélection de lecture"
+  },
+  "description": {
+    "en": "Three things worth reading, every evening.",
+    "fr": "Trois choses à lire, chaque soir."
+  },
+  "author": {
+    "name": "Example"
+  },
+  "license": "MIT",
+  "needs": {
+    "model": {}
+  },
+  "questions": {
+    "at": {
+      "ask": {
+        "en": "At what time",
+        "fr": "À quelle heure"
+      },
+      "type": "time",
+      "default": "18:00"
+    }
+  },
+  "automations": {
+    "reading-digest": {
+      "title": {
+        "en": "Reading digest",
+        "fr": "Sélection de lecture"
+      },
+      "schedule": {
+        "daily": "$at"
+      },
+      "prompt": {
+        "file": "automations/reading-digest.message.md"
+      }
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine",
+    "ai.altasystem.output"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "external": {
+        "services": [
+          {
+            "id": "news-sites",
+            "name": "News sites",
+            "phase": [
+              "run"
+            ],
+            "hosts": [
+              "example.com"
+            ],
+            "account": "none",
+            "data": [
+              "none"
+            ],
+            "purpose": {
+              "en": "What the digest is made of is read there.",
+              "fr": "C'est là que la sélection est lue."
+            }
+          }
+        ]
+      },
+      "automations": {
+        "reading-digest": {
+          "edition": "daily"
+        }
+      },
+      "locality": "cloud"
+    },
+    "ai.altasystem.output": {
+      "output": {
+        "renderings": [
+          "message",
+          "page"
+        ],
+        "page": {
+          "size": "A5",
+          "maxPages": 2,
+          "theme": "digest.css"
+        },
+        "sections": {
+          "reads": {
+            "type": "list",
+            "title": {
+              "en": "Worth reading",
+              "fr": "À lire"
+            },
+            "ask": "Things worth reading today. text: the title of the piece; note: in one sentence, why, and where it is.",
+            "max": 6
+          },
+          "idea": {
+            "type": "callout",
+            "title": {
+              "en": "The idea of the day",
+              "fr": "L'idée du jour"
+            },
+            "ask": "The one idea to keep from what was read.",
+            "maxChars": 300
+          }
+        },
+        "editions": {
+          "daily": {
+            "title": {
+              "en": "Reading digest",
+              "fr": "Sélection de lecture"
+            },
+            "sections": [
+              "reads",
+              "idea"
+            ],
+            "required": [
+              "reads"
+            ],
+            "renderings": [
+              "message"
+            ]
+          }
+        },
+        "cut": [
+          "reads"
+        ]
+      },
+      "personalize": {
+        "about": "personalize/about.md"
+      }
+    }
+  }
+}

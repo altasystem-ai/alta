@@ -9,13 +9,6 @@
 //                                                         201 { space }     capability install: a channel group (RFC
 //                                                                           0020 §8); 409 TalkExists, TalkFull,
 //                                                                           TalkUnsupported
-//   POST /api/spaces/<space>/channels/<provider>  { uses, layout? }
-//                                                         200 { space }     capability install: how the space uses a
-//                                                                           channel provider (RFC 0031 §3): talk, read
-//                                                                           or both, and its layout (per-person,
-//                                                                           per-agent) when the provider offers
-//                                                                           several; `uses: []` takes it out; 400 with
-//                                                                           the file's problems (spaces.channels)
 //   POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only: the instances to remove first
 //                                                                           (members, then the lead), the space's own
 //                                                                           steps, the plan's digest
@@ -58,7 +51,7 @@ import { join } from "node:path";
 import { ROOT } from "../lib/paths.mjs";
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
-import { projectContext, projectFolder, setProjectContext, addProject, addSpace, addTalk, setChannel, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
+import { projectContext, projectFolder, setProjectContext, addProject, addSpace, addTalk, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
@@ -116,6 +109,10 @@ async function agentsOf(space) {
   try { return (await import("../sessions/index.mjs")).sessions.agents(space).map(a => `${a.chart}/${a.agent}`); } catch { return undefined; }
 }
 
+/** The automations of a project carry its title and its context in their text: they are given the new ones. Not waited
+ *  for, and one that fails keeps the old text until it is changed. */
+const refreshAutomations = p => { void import("../automations/index.mjs").then(m => m.automations.refreshProject(p.space, p.project)).catch(() => {}); };
+
 /** After the spaces file changed: the machine's document again (its `spaces`). */
 const changed = () => { refreshSystem(undefined, { cached: true }); refreshSoon(); };
 
@@ -123,7 +120,6 @@ export default [
   { method: "POST", path: "/api/spaces", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = addSpace({ id: b?.id, title: b?.title }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameSpace(p.space, b?.title); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/talk", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addTalk(p.space, { id: b?.id, title: b?.title, provider: b?.provider, for: b?.for }, { several: keepsSeveral }); changed(); return r; }, 201) },
-  { method: "POST", path: "/api/spaces/:space/channels/:provider", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = setChannel(p.space, p.provider, { uses: b?.uses, ...(b?.layout !== undefined ? { layout: b.layout } : {}) }); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
   { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
   { method: "GET", path: "/api/spaces/:space/projects", handler: (req, res, url, p) => (DEMO
@@ -135,7 +131,9 @@ export default [
     : reply(res, async () => projectContext(p.space, p.project))) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/context", cap: "install", handler: (req, res, url, p) => reply(res, async () => {
     const b = await readBody(req, 64 * 1024);
-    return setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
+    const r = setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
+    refreshAutomations(p);
+    return r;
   }) },
   { method: "GET", path: "/api/spaces/:space/projects/:project/files", handler: (req, res, url, p) => {
     const dir = url.searchParams.get("dir") ?? "";
@@ -143,7 +141,7 @@ export default [
       ? demoRead(res, p, (d, id) => ({ dir, entries: d.folders?.[id]?.[dir] ?? [] }))
       : reply(res, async () => projectFolder(p.space, p.project, dir));
   } },
-  { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); changed(); return r; }) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); refreshAutomations(p); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return projectRemovePlan(p.space, p.project); }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = removeProject(p.space, p.project, b?.digest); changed(); return r; }) },
 ];

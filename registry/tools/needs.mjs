@@ -75,6 +75,7 @@ var NEED_KINDS = [
 	"channel",
 	"browser",
 	"embeddings",
+	"rerank",
 	"database",
 	"speech",
 	"transcription"
@@ -100,6 +101,7 @@ var NEED_FEATURES = {
 		"headful"
 	],
 	embeddings: [],
+	rerank: [],
 	database: ["vector"],
 	speech: [],
 	transcription: []
@@ -117,7 +119,9 @@ var NEED_KEYS = [
 	"default",
 	"reuse",
 	"optional",
-	"sites"
+	"apart",
+	"sites",
+	"from"
 ];
 /**
 * How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
@@ -150,8 +154,8 @@ var TIER_WORDS = {
 	}
 };
 /**
-* The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
-* they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+* The connections of a machine (RFC 0031): each one is a channel (where the owner writes to the agents
+* and they answer), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
 * (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
 * (what runs on it: a local model, a database, a local browser or service). Closed lists.
 */
@@ -161,22 +165,18 @@ var CONNECTION_KINDS = [
 	"account",
 	"machine"
 ];
-/** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
-var DIRECTIONS = [
-	"read",
-	"talk",
-	"send"
-];
-/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none. */
+/** What a source is used for: `read` (the agents read from it), `send` (they put files there). */
+var DIRECTIONS = ["read", "send"];
+/** The directions a connection of each kind may have: a source reads or receives. A channel, an account and a part of the machine have none: on a channel the agents read the messages sent to them and answer them, always. */
 var KIND_DIRECTIONS = {
-	channel: ["read", "talk"],
+	channel: [],
 	source: ["read", "send"],
 	account: [],
 	machine: []
 };
 /**
 * The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
-* page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+* page; every other one (a mind, a voice, a transcription, embeddings, the ranking, a browser, a database) with the accounts. Where
 * one provider's connection is listed is `providerConnection`.
 */
 var NEED_CONNECTION = {
@@ -184,12 +184,11 @@ var NEED_CONNECTION = {
 	channel: "channel",
 	browser: "account",
 	embeddings: "account",
+	rerank: "account",
 	database: "account",
 	speech: "account",
 	transcription: "account"
 };
-/** How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each. */
-var CHANNEL_LAYOUTS = ["per-person", "per-agent"];
 /** A browser need lists at most this many sites (one sign-in step each). */
 var MAX_SITES = 8;
 /** The sentence the consent screen shows when a need has no `why`. */
@@ -210,6 +209,10 @@ var NEED_WHY = {
 		en: "It needs a way to index its memory for search.",
 		fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche."
 	},
+	rerank: {
+		en: "It needs to know who ranks what its search finds.",
+		fr: "Il a besoin de savoir qui classe ce que sa recherche trouve."
+	},
 	database: {
 		en: "It needs a database to keep its data.",
 		fr: "Il a besoin d'une base de données pour garder ses données."
@@ -229,6 +232,7 @@ var NEED_DATA = {
 	channel: "messages",
 	browser: "browsing",
 	embeddings: "files",
+	rerank: "files",
 	database: "files",
 	speech: "prompts",
 	transcription: "audio"
@@ -256,8 +260,8 @@ var PROVIDERS = [
 		models: ["anthropic"],
 		tiers: {
 			light: "anthropic/claude-haiku-5-5",
-			mid: "anthropic/claude-sonnet-5-5",
-			strong: "anthropic/claude-opus-5-5",
+			mid: "anthropic/claude-sonnet-5-6",
+			strong: "anthropic/claude-opus-5-6",
 			strongest: "anthropic/claude-fable-5-2"
 		},
 		service: {
@@ -519,9 +523,7 @@ var PROVIDERS = [
 			args: { channel: "telegram" }
 		}],
 		phrase: t("on Telegram", "sur Telegram"),
-		alert: "telegram-bot",
-		directions: ["talk", "read"],
-		layouts: ["per-person", "per-agent"]
+		alert: "telegram-bot"
 	},
 	{
 		id: "whatsapp",
@@ -561,7 +563,7 @@ var PROVIDERS = [
 			args: { channel: "whatsapp" }
 		}],
 		phrase: t("on WhatsApp", "sur WhatsApp"),
-		directions: ["talk", "read"]
+		ownNumber: true
 	},
 	{
 		id: "slack",
@@ -589,31 +591,19 @@ var PROVIDERS = [
 				type: "channel",
 				id: "slack"
 			},
-			why: t("Connect the Slack app: its bot token and its app-level token.", "Connecter l'app Slack : son jeton de bot et son jeton d'app.")
-		}, {
-			id: "need-slack-pair",
-			use: "channel.pair-approve",
-			args: { channel: "slack" },
-			proof: {
-				type: "channel",
-				id: "slack",
-				state: "paired"
-			},
-			why: t("Enter the code the app sent in Slack.", "Saisir le code envoyé par l'app dans Slack."),
-			requires: ["signin:need-slack"]
+			why: t("Connect the Slack app: its two tokens, and who talks with the agents.", "Connecter l'app Slack : ses deux jetons, et qui parle avec les agents.")
 		}],
 		proof: {
 			type: "channel",
-			id: "slack",
-			state: "paired"
+			id: "slack"
 		},
+		names: true,
 		repairs: [{
-			id: "need-slack-pair",
-			kind: "channel.pair",
+			id: "need-slack-reconnect",
+			kind: "channel.reconnect",
 			args: { channel: "slack" }
 		}],
-		phrase: t("on Slack", "sur Slack"),
-		directions: ["talk", "read"]
+		phrase: t("on Slack", "sur Slack")
 	},
 	{
 		id: "discord",
@@ -664,12 +654,15 @@ var PROVIDERS = [
 			state: "paired"
 		},
 		repairs: [{
+			id: "need-discord-reconnect",
+			kind: "channel.reconnect",
+			args: { channel: "discord" }
+		}, {
 			id: "need-discord-pair",
 			kind: "channel.pair",
 			args: { channel: "discord" }
 		}],
-		phrase: t("on Discord", "sur Discord"),
-		directions: ["talk", "read"]
+		phrase: t("on Discord", "sur Discord")
 	},
 	{
 		id: "inbox",
@@ -842,6 +835,63 @@ var PROVIDERS = [
 		phrase: t("with Voyage AI", "avec Voyage AI")
 	},
 	{
+		id: "memory-order",
+		kind: "rerank",
+		label: t("The memory's own order", "L'ordre de la mémoire"),
+		features: [],
+		local: true,
+		none: true,
+		word: "none",
+		beside: {
+			kind: "embeddings",
+			providers: ["ollama", "openai"]
+		},
+		signins: [],
+		repairs: [],
+		phrase: t("by the memory itself", "par la mémoire elle-même")
+	},
+	{
+		id: "voyage-rerank",
+		kind: "rerank",
+		label: t("Voyage AI ranking", "Classement Voyage AI"),
+		features: [],
+		local: false,
+		word: "voyage",
+		beside: {
+			kind: "embeddings",
+			providers: ["openai", "voyage"]
+		},
+		service: {
+			name: "Voyage AI",
+			hosts: ["api.voyageai.com"],
+			account: "paid",
+			homepage: "https://www.voyageai.com"
+		},
+		signins: [{
+			id: "need-voyage",
+			use: "signin.cli",
+			args: {
+				tool: "voyage",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "voyage"
+			},
+			why: t("Connect the Voyage AI API key.", "Connecter la clé de l'API Voyage AI.")
+		}],
+		proof: {
+			type: "rerank",
+			provider: "voyage-rerank"
+		},
+		repairs: [{
+			id: "need-voyage-again",
+			kind: "signin.again",
+			args: { signin: "need-voyage" }
+		}],
+		phrase: t("by Voyage AI", "par Voyage AI")
+	},
+	{
 		id: "postgres-own",
 		kind: "database",
 		label: t("A dedicated Postgres", "Un Postgres dédié"),
@@ -951,6 +1001,43 @@ var PROVIDERS = [
 		phrase: t("with the OpenAI API", "avec l'API OpenAI")
 	},
 	{
+		id: "elevenlabs-speech",
+		kind: "speech",
+		label: t("ElevenLabs voice", "Voix ElevenLabs"),
+		features: [],
+		local: false,
+		word: "elevenlabs",
+		service: {
+			name: "ElevenLabs",
+			hosts: ["api.elevenlabs.io"],
+			account: "paid",
+			homepage: "https://elevenlabs.io"
+		},
+		signins: [{
+			id: "need-elevenlabs-speech",
+			use: "signin.cli",
+			args: {
+				tool: "elevenlabs",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "elevenlabs"
+			},
+			why: t("Connect the ElevenLabs API key.", "Connecter la clé de l'API ElevenLabs.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "elevenlabs"
+		},
+		repairs: [{
+			id: "need-elevenlabs-speech-again",
+			kind: "signin.again",
+			args: { signin: "need-elevenlabs-speech" }
+		}],
+		phrase: t("with the ElevenLabs API", "avec l'API ElevenLabs")
+	},
+	{
 		id: "whisper",
 		kind: "transcription",
 		label: t("Whisper, on this machine", "Whisper, sur cette machine"),
@@ -1006,17 +1093,25 @@ var PROVIDERS = [
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
-/** A channel whose person is paired by a code (`channel.pair-approve`): the runtime knows who to write to first. */
-var pairs = (p) => p.signins.some((s) => s.use === "channel.pair-approve");
+/** A channel whose owner is known: paired by a code (`channel.pair-approve`), the linked number itself (`ownNumber`), or chosen when it is connected (`names`). */
+var reaches = (p) => p.ownNumber === true || p.names === true || p.signins.some((s) => s.use === "channel.pair-approve");
 /**
 * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
 * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
-* `primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
-* sends the messages no conversation asked for (automations, alerts) to that person there.
+* `primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+* sends the messages no conversation asked for (automations, alerts) to them there.
 */
-var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && pairs(p));
-/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired. */
+var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && reaches(p));
+/**
+* Does the machine's runtime propose this provider (`carried`: its manifest's `provides`, alta-runtime §2)? A provider
+* that never goes through the runtime (the local inbox, a memory's search, a database) is always there.
+*/
+var runtimeCarries = (p, carried) => {
+	const of = carried?.[p.kind];
+	return !of || of.includes(p.id) || !(p.kind === "browser" || bindsRuntime(p, true));
+};
+/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 var RUNTIME_BOUND_MINDS = PROVIDERS.filter((p) => bindsRuntime(p)).map((p) => p.id);
 var RUNTIME_BOUND_CHANNELS = PROVIDERS.filter((p) => p.kind === "channel" && bindsRuntime(p, true)).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);
@@ -1034,15 +1129,11 @@ var providerConnection = (id) => {
 	const p = provider(id);
 	return !p ? void 0 : p.kind === "channel" ? "channel" : p.local ? "machine" : "account";
 };
-/** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
-var providerDirections = (id) => {
-	const p = provider(id);
-	return !p || p.kind !== "channel" ? [] : p.directions ?? ["talk"];
-};
 /**
 * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
 * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
-* machine: the runtime resolves it) or that is not a mind.
+* machine: the runtime resolves it) or that is not a mind. For the `strong` tier the machine's own setting comes first
+* (`machineModelFirst`).
 */
 function tierModel(providerId, need = {}) {
 	if (typeof need.model === "string" && need.model) return need.model;
@@ -1051,6 +1142,17 @@ function tierModel(providerId, need = {}) {
 	const tier = MIND_TIERS.includes(need.tier) ? need.tier : DEFAULT_TIER;
 	return p.tiers[tier];
 }
+/**
+* Does the model the machine is set on win over `tierModel`: the need pins none and asks for the default tier, `strong`,
+* which is the one a runtime is set on. The runtime's default model is then the agent's when it is one of the same
+* provider (`RenderInput.modelDefault`, alta-runtime §3).
+*/
+var machineModelFirst = (need = {}) => !(typeof need.model === "string" && need.model) && (!MIND_TIERS.includes(need.tier) || need.tier === "strong");
+/** Are two model references (`provider/model`) of the same mind provider. */
+var sameMind = (a, b) => {
+	const p = mindOfModel(a)?.id;
+	return p !== void 0 && p === mindOfModel(b)?.id;
+};
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 /** The kind of a need: its `kind`, else its id (`mind`), else the prefix of its id (`mind-deep`). */
 function needKindOf(id, decl) {
@@ -1063,12 +1165,17 @@ function inferredKind(id) {
 	const pre = id.split("-")[0];
 	return id.includes("-") && NEED_KINDS.includes(pre) ? pre : void 0;
 }
-/** The needs of a chart, kinds known and defaults filled (a need of unknown kind is left out: lint reports it). */
+/** The provider of a kind an answer of the chart names: its id, or the engine's word for it (`local`, `openai`). */
+var choiceProvider = (kind, id) => providersOf(kind).find((p) => p.id === id) ?? providersOf(kind).find((p) => p.word === id && p.word !== "none");
+/**
+* The needs of a chart the engine binds, kinds known and defaults filled (a need of unknown kind is left out: lint
+* reports it; so is one a value of the chart asks, `from`: its answer binds it, asked.ts).
+*/
 function needsOf(c) {
 	const out = {};
 	for (const [id, d] of Object.entries(isObj(c?.needs) ? c.needs : {})) {
 		const kind = needKindOf(id, d);
-		if (!kind || d !== true && !isObj(d)) continue;
+		if (!kind || d !== true && !isObj(d) || isObj(d) && d.from !== void 0) continue;
 		const n = d === true ? {} : d;
 		out[id] = {
 			...n,
@@ -1163,7 +1270,8 @@ function candidates(n, enabled = []) {
 /**
 * The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-* `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+* `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1), `rerank`
+* (none or voyage, RFC 0066) and
 * `database` (own or existing, RFC 0015).
 */
 function ownerFromAnswers(a) {
@@ -1178,6 +1286,8 @@ function ownerFromAnswers(a) {
 	if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
 	const em = providersOf("embeddings").find((p) => p.word === a?.embeddings);
 	if (em) out.embeddings = em.id;
+	const rk = providersOf("rerank").find((p) => p.word === a?.rerank);
+	if (rk) out.rerank = rk.id;
 	const db = providersOf("database").find((p) => p.word === a?.database);
 	if (db) out.database = db.id;
 	for (const k of ["speech", "transcription"]) {
@@ -1197,6 +1307,7 @@ function ownerAnswer(kind, providerId) {
 	if (kind === "mind") return { model: p.word };
 	if (kind === "channel") return p.word !== "none" || p.local ? { channel: p.word } : void 0;
 	if (kind === "embeddings") return { embeddings: p.word };
+	if (kind === "rerank") return { rerank: p.word };
 	if (kind === "database") return { database: p.word };
 	if (kind === "browser") return { browser: p.id };
 	if (kind === "speech") return { speech: p.word };
@@ -1210,10 +1321,12 @@ var NEED_WHAT = {
 	channel: t("a channel", "un canal"),
 	browser: t("a browser", "un navigateur"),
 	embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
+	rerank: t("a way to rank what the memory finds", "un moyen de classer ce que la mémoire trouve"),
 	database: t("a database", "une base de données"),
 	speech: t("a voice", "une voix"),
 	transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte")
 };
+var notCarriedReason = (n) => t(`Asks for ${NEED_WHAT[n.kind].en} the agent of this machine does not have.`, `Demande ${NEED_WHAT[n.kind].fr} que l'agent de cette machine n'a pas.`);
 function unmetReason(n, host, localOnly) {
 	const what = NEED_WHAT[n.kind];
 	const base = candidates(n);
@@ -1228,28 +1341,55 @@ function unmetReason(n, host, localOnly) {
 	if (short.length) return t(`Asks for ${what.en} this machine is too small for (${[...new Set(short)].join(", ")}).`, `Demande ${what.fr} trop grand pour cette machine (${[...new Set(short)].join(", ")}).`);
 	return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
+/** Why an optional need kept apart from another one is left out until its provider is picked. */
+var apartReason = (n) => t(`Not used until a provider other than the one of ${n.apart} is chosen.`, `Non utilisé tant qu'un autre fournisseur que celui de ${n.apart} n'est pas choisi.`);
 /** Why an optional need is left out when none of its candidates is connected: it asks for no connection by itself. */
 function notConnectedReason(n) {
 	const what = NEED_WHAT[n.kind];
 	const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
 	return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
+/** Does this provider work with those the chart goes with (`beside`)? Yes while that kind has no provider yet. */
+var worksBeside = (p, going) => {
+	const other = p.beside && going[p.beside.kind];
+	return !other || p.beside.providers.includes(other);
+};
+/** Why a provider is not offered here: it works with other providers of the kind it goes beside. */
+var besideReason = (p) => {
+	const names = (p.beside?.providers ?? []).map((id) => provider(id).label);
+	return t(`Goes with ${listOf(names.map((x) => x.en), "en")}.`, `Va avec ${listOf(names.map((x) => x.fr), "fr")}.`);
+};
+/** The kinds whose providers follow another kind's (`beside`): bound after it, and again when it changes. */
+var followers = (kind) => NEED_KINDS.filter((k) => providersOf(k).some((p) => p.beside && (kind === void 0 || p.beside.kind === kind)));
 /** Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first. */
-function fitting(n, host, localOnly = false, enabled = []) {
+function fitting(n, host, localOnly = false, enabled = [], going = {}) {
 	const order = (p) => {
 		const i = (n.prefer ?? []).indexOf(p.id);
 		return i < 0 ? 100 + PROVIDERS.indexOf(p) : i;
 	};
-	return candidates(n, enabled).filter((p) => !p.optIn || enabled.includes(p.id)).filter((p) => !(localOnly && (!p.local || sitesOf(n).length > 0))).filter((p) => !host || hostCarries(p, host)).sort((a, b) => order(a) - order(b));
+	return candidates(n, enabled).filter((p) => !p.optIn || enabled.includes(p.id)).filter((p) => !(localOnly && (!p.local || sitesOf(n).length > 0))).filter((p) => worksBeside(p, going)).filter((p) => !host || hostCarries(p, host)).sort((a, b) => order(a) - order(b));
+}
+/**
+* The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
+* installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
+* and its own proof says what is wrong. Never another provider in its place without a question.
+*/
+function hostHolding(host, answered) {
+	const held = Object.values(answered ?? {}).flatMap((p) => typeof p === "string" ? provider(p)?.found ?? [] : []);
+	if (!host || !held.length) return host;
+	return {
+		...host,
+		found: [.../* @__PURE__ */ new Set([...host.found ?? [], ...held])]
+	};
 }
 /**
 * The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
 * greyed with what is missing (RFC 0018); nothing ever binds them.
 */
-function tooBig(n, host, localOnly = false, enabled = []) {
+function tooBig(n, host, localOnly = false, enabled = [], going = {}) {
 	if (!host) return [];
-	const fit = new Set(fitting(n, host, localOnly, enabled).map((p) => p.id));
-	return fitting(n, void 0, localOnly, enabled).filter((p) => !fit.has(p.id) && hostCarries({
+	const fit = new Set(fitting(n, host, localOnly, enabled, going).map((p) => p.id));
+	return fitting(n, void 0, localOnly, enabled, going).filter((p) => !fit.has(p.id) && hostCarries({
 		...p,
 		resources: void 0
 	}, host));
@@ -1265,7 +1405,8 @@ function hostCarries(p, host) {
 }
 /**
 * Binds every need of a chart (pure). The first rule that applies:
-* 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
+* 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry and
+*    its runtime proposes (`carried`)
 *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
 * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
 * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
@@ -1275,7 +1416,8 @@ function hostCarries(p, host) {
 * by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
 * those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
 * is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
-* then like any pick. `none`, picked: left out (rule 0).
+* then like any pick. `none`, picked: left out (rule 0). A kind whose providers work beside another kind's (`beside`:
+* the ranking, beside the embeddings) is bound after it: only the providers that go with it are candidates.
 */
 function bind(chart, setup = {}, machine) {
 	const out = {};
@@ -1289,10 +1431,25 @@ function bind(chart, setup = {}, machine) {
 	const ready = (p) => connected.has(p.id) || !p.signins.length || p.signins.every((s) => tools.has(toolOf(s)));
 	const enabled = [...setup.enabled ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)];
 	const all = Object.values(needsOf(chart));
-	for (const n of [...all.filter((x) => !x.optional), ...all.filter((x) => x.optional)]) {
-		const fit = fitting(n, machine, !!setup.localOnly, enabled);
+	const after = followers(), last = (x) => after.includes(x.kind);
+	const going = () => ({
+		...setup.owner,
+		...Object.fromEntries(Object.values(out).filter((b) => b.provider && b.status !== "skip" && b.status !== "unmet").reverse().map((b) => [b.kind, b.provider]))
+	});
+	const order = [
+		...all.filter((x) => !x.optional && !last(x)),
+		...all.filter((x) => x.optional && !last(x)),
+		...all.filter(last)
+	];
+	for (const n of [...order.filter((x) => x.apart === void 0), ...order.filter((x) => x.apart !== void 0)]) {
+		const beside = last(n) ? going() : {};
+		const far = n.apart !== void 0 ? out[n.apart] : void 0;
+		const away = far?.provider && far.status !== "skip" && far.status !== "unmet" ? far.provider : void 0;
+		const here = fitting(n, machine, !!setup.localOnly, enabled, beside).filter((p) => p.id !== away);
+		const fit = here.filter((p) => runtimeCarries(p, setup.carried));
+		const no = n.kind === "mind" ? here.filter((p) => !fit.includes(p)).map((p) => p.id) : [];
 		const ids = fit.map((p) => p.id);
-		const big = tooBig(n, machine, !!setup.localOnly, enabled).map((p) => p.id);
+		const big = tooBig(n, machine, !!setup.localOnly, enabled, beside).map((p) => p.id);
 		const facts = Object.fromEntries(fit.flatMap((p) => (p.found ?? []).flatMap((w) => {
 			const f = machine?.facts?.[w];
 			return f ? [[p.id, f]] : [];
@@ -1302,6 +1459,7 @@ function bind(chart, setup = {}, machine) {
 			kind: n.kind,
 			candidates: ids,
 			...big.length ? { tooBig: big } : {},
+			...no.length ? { notCarried: no } : {},
 			...Object.keys(facts).length ? { facts } : {},
 			optional: n.optional,
 			...n.kind === "browser" ? { sites: sitesOf(n) } : {},
@@ -1313,15 +1471,6 @@ function bind(chart, setup = {}, machine) {
 			status: ready(p) ? "bound" : "connect",
 			rule
 		});
-		if (!fit.length) {
-			out[n.id] = {
-				...base,
-				status: n.optional ? "skip" : "unmet",
-				rule: 2,
-				reason: unmetReason(n, machine, !!setup.localOnly)
-			};
-			continue;
-		}
 		const pick = setup.picked?.[n.id];
 		if (n.optional && pick === "none") {
 			out[n.id] = {
@@ -1332,9 +1481,27 @@ function bind(chart, setup = {}, machine) {
 			};
 			continue;
 		}
+		if (!fit.length) {
+			out[n.id] = {
+				...base,
+				status: n.optional ? "skip" : "unmet",
+				rule: 2,
+				reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly)
+			};
+			continue;
+		}
 		const picked = fit.find((p) => p.id === pick);
 		if (picked) {
 			out[n.id] = decided(picked, 0);
+			continue;
+		}
+		if (n.optional && n.apart !== void 0 && fit.length) {
+			out[n.id] = {
+				...base,
+				status: "skip",
+				rule: 2,
+				reason: apartReason(n)
+			};
 			continue;
 		}
 		const joined = new Set(Object.values(out).filter((b) => b.status === "bound" || b.status === "connect").map((b) => b.provider));
@@ -1387,6 +1554,27 @@ function bind(chart, setup = {}, machine) {
 	}
 	return Object.fromEntries(all.map((n) => [n.id, out[n.id]]));
 }
+/**
+* The providers of the needs that follow `need` (their kind works `beside` its own), once it goes with another one:
+* need id → provider. An owner's own choice stays when it still can; one that was the only possible (the ranking of a
+* memory indexed with Voyage AI) was nobody's choice, so the chart's rules bind it again.
+*/
+function followingBindings(chart, setup, need, providerId, machine) {
+	const needs = needsOf(chart), kinds = followers(needs[need]?.kind), mine = Object.keys(needs).filter((id) => kinds.includes(needs[id].kind));
+	if (!mine.length) return {};
+	const now = bind(chart, setup, machine), chosen = mine.filter((id) => now[id].candidates.length > 1);
+	const picked = Object.fromEntries(Object.entries({
+		...setup.picked,
+		[need]: providerId
+	}).filter(([id]) => !mine.includes(id) || chosen.includes(id)));
+	const owner = Object.fromEntries(Object.entries(setup.owner ?? {}).filter(([k]) => !kinds.includes(k) || mine.every((id) => needs[id].kind !== k || chosen.includes(id))));
+	const next = bind(chart, {
+		...setup,
+		owner,
+		picked
+	}, machine);
+	return Object.fromEntries(mine.filter((id) => next[id].provider && next[id].status !== "skip" && next[id].status !== "unmet").map((id) => [id, next[id].provider]));
+}
 /** Can the owner pick `p` for this need: one of its candidates, or `none` for an optional need (left unticked). */
 var canPick = (b, p) => b.candidates.includes(p) || b.optional && p === "none";
 /** The provider each need goes with (bound, to connect, or preselected), as the `chosen` map keys "need:<id>". */
@@ -1406,6 +1594,7 @@ function bindingWords(b) {
 		return sites.length ? t(`Browsing with ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `Navigation avec ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`Browsing with ${ph.en}`, `Navigation avec ${ph.fr}`);
 	}
 	if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
+	if (b.kind === "rerank") return t(`Search results ranked ${ph.en}`, `Résultats de recherche classés ${ph.fr}`);
 	if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
 	if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
 	if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
@@ -1513,7 +1702,7 @@ function siteSignins(b) {
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */
 function needService(needId, p, optional = false) {
 	if (p.local || !p.service) return void 0;
-	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : p.kind === "embeddings" ? t(`It indexes its memory ${p.phrase.en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${p.phrase.fr} : le texte de ses pages part chez ${p.service.name}.`) : p.kind === "speech" ? t(`It reads its texts aloud ${p.phrase.en}: the text goes to ${p.service.name}.`, `Il lit ses textes à voix haute ${p.phrase.fr} : le texte part chez ${p.service.name}.`) : p.kind === "transcription" ? t(`It turns voice notes into text ${p.phrase.en}: the recording goes to ${p.service.name}.`, `Il transforme les messages vocaux en texte ${p.phrase.fr} : l'enregistrement part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
+	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : p.kind === "embeddings" ? t(`It indexes its memory ${p.phrase.en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${p.phrase.fr} : le texte de ses pages part chez ${p.service.name}.`) : p.kind === "rerank" ? t(`What its memory finds is ranked ${p.phrase.en}: each search and the excerpts to rank go to ${p.service.name}.`, `Ce que sa mémoire trouve est classé ${p.phrase.fr} : chaque recherche et les extraits à classer partent chez ${p.service.name}.`) : p.kind === "speech" ? t(`It reads its texts aloud ${p.phrase.en}: the text goes to ${p.service.name}.`, `Il lit ses textes à voix haute ${p.phrase.fr} : le texte part chez ${p.service.name}.`) : p.kind === "transcription" ? t(`It turns voice notes into text ${p.phrase.en}: the recording goes to ${p.service.name}.`, `Il transforme les messages vocaux en texte ${p.phrase.fr} : l'enregistrement part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
 	return {
 		id: `need-${needId}`,
 		name: p.service.name,
@@ -1527,4 +1716,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CHANNEL_LAYOUTS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerDirections, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, besideReason, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, choiceProvider, factsWords, fitting, followingBindings, hostCarries, hostHolding, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, runtimeCarries, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg, worksBeside };

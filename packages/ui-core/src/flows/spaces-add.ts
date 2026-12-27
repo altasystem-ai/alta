@@ -4,7 +4,7 @@
 // (`POST /api/charts/answer { id, space, need, talk }`, before the release is Ready).
 //
 // The page computes nothing of the machine's state: why a chart cannot be added is the catalog's (`blocked`, `installed`,
-// `removing`, `installable`, `off`), the role it brings is the chart's (`roles`, alta-chart-0.1 §3b), the groups of a
+// `removing`, `installable`, `off`), the role it brings is the chart's (`roles`, alta-chart-extensions-0.2 §3b), the groups of a
 // space are the machine's document's (`spaces[].talk`, alta-system-1 §3a). `addRows` only arranges them.
 import type { SystemDocument } from "../../../../core/system/document";
 import type { Talk } from "../../../../core/spaces/spaces";
@@ -140,7 +140,7 @@ export interface TalkPick { chart: string; need: string; talk: string; provider:
 
 /**
  * The client of the setup for one space: every request about an instance names the space (`space` of
- * `/api/charts/consent`, `/answer`, `/drive`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/pin`, `/unpin`, and
+ * `/api/charts/consent`, `/answer`, `/drive`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/update/plan`, `/update`, `/pin`, `/unpin`, and
  * `?space=` of `/history`); the rest goes through as it is. A chart of the machine scope is found there whatever space
  * is named (alta-spaces-0.1 §7). `talk`: the groups picked, each sent once its need is bound to the group's provider
  * (`POST /api/charts/answer { id, space, need, talk }`) after the consent wrote the release; `said` hears the answer.
@@ -166,8 +166,8 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
   };
   return {
     ...base,
-    async chartConsent(id) {
-      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space });
+    async chartConsent(id, how) {
+      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space, ...(how?.adding ? { adding: true } : {}) });
       consented.add(id);
       // A need already bound with no question (the catalog's provider) goes to its group now.
       for (const p of o.talk?.() ?? []) if (p.chart === id && !bound.has(`${id}/${p.need}`)) bound.set(`${id}/${p.need}`, p.provider);
@@ -179,14 +179,21 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
       if ("need" in a) { bound.set(`${a.id}/${a.need}`, a.provider); consented.add(a.id); await sendTalk(a.id); }
       return r;
     },
-    chartDrive: id => call("POST", "/api/charts/drive", { id, space }),
+    chartDrive: (id, rewrite) => call("POST", "/api/charts/drive", { id, space, ...(rewrite?.length ? { rewrite } : {}) }),
     chartChangePlan: a => call("POST", "/api/charts/change/plan", { ...a, space }),
     chartChange: a => call("POST", "/api/charts/change", { ...a, space }),
     chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&${where}`),
+    chartRemovePlan: id => call("POST", "/api/charts/remove/plan", { id, space }),
     chartRemove: id => call("POST", "/api/charts/remove", { id, space }),
     chartForget: id => call("POST", "/api/charts/forget", { id, space }),
     chartInstall: a => call("POST", "/api/charts/install", { ...a, space }),
+    chartUpdatePlan: id => call("POST", "/api/charts/update/plan", { id, space }),
+    chartUpdate: a => call("POST", "/api/charts/update", { ...a, space }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id, space } : { id, reason, space }),
+    chartPreferences: id => call("GET", `/api/charts/preferences?id=${encodeURIComponent(id)}&${where}`),
+    chartPreferencesSave: a => call("POST", "/api/charts/preferences", { ...a, space }),
+    chartPreferencesBack: id => call("POST", "/api/charts/preferences", { id, space, before: true }),
+    chartPersonalize: id => call("POST", "/api/charts/personalize", { id, space }),
   };
 }
 

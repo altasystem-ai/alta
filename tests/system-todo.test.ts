@@ -94,6 +94,12 @@ describe("the differences", () => {
 });
 
 describe("the unfinished install", () => {
+  it("a step whose run failed carries what the program said; one that waits, or fails without a word, carries nothing", () => {
+    const of = (c: object) => releaseTodos(rel({ record: { values: { city: "Paris" }, bindings: {}, conditions: { "part-agent": { since: T0, ...c } } } })).find(x => x.step === "part-agent");
+    expect(of({ state: "Failed", reason: "ApplyFailed", detail: "telegram: no Telegram group" })).toMatchObject({ why: "ApplyFailed", message: "telegram: no Telegram group" });
+    expect(of({ state: "Failed", reason: "ApplyFailed" })).not.toHaveProperty("message");
+    expect(of({ state: "NeedsInput", reason: "AnswerMissing", detail: "x" })).not.toHaveProperty("message");
+  });
   it("the record's part conditions: what waits for the owner or failed; not what runs, is ready or is busy; no other key is read", () => {
     const conditions = {
       "need-mind": { state: "NeedsInput", since: T0 },
@@ -134,7 +140,7 @@ describe("one todo per chart and step, with the step's words", () => {
     expect(stepTitle(r, "need-channel").en).toBe("How it sends its messages");
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
-    expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief: proven", fr: "Point du matin : prouvé" });
+    expect(stepTitle(r, "ready-1")).toEqual({ en: "Check Morning brief", fr: "Vérifier Point du matin" });
   });
   it("an automation's step without a title of its own: the automation's title the chart declares, then its key", () => {
     const r = rel({});
@@ -167,7 +173,7 @@ describe("a missing object the guard puts back by itself (RFC 0004 lot 4e)", () 
     expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state: on, tried: [oid("automation/tidy")] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
   });
   it("the switch off, paused, the policy ask, the circuit breaker: a todo", () => {
-    for (const state of [{ ...on, capOn: false }, { ...on, paused: true }, { ...on, policy: "ask" as const }, { ...on, recentRuns: 10 }])
+    for (const state of [{ ...on, capOn: false }, { ...on, paused: true }, { ...on, policy: "ask" as const }, { ...on, recentRuns: 20 }])
       expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state, tried: [] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
   });
   it("not safe: an automation that spends model calls (money), an agent (its executor is not a repair): a todo", () => {

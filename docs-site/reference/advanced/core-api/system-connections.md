@@ -28,6 +28,20 @@ const CONNECTION_STATUSES = ["connected", "available", "soon"] as const
 type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 ```
 
+### `CONNECTION_WAITS` <Badge type="info" text="const" />
+
+What a person still does before a channel is in use: the bot answers its service, nobody is paired on it yet.
+
+```ts
+const CONNECTION_WAITS = ["pairing"] as const
+```
+
+### `ConnectionWait` <Badge type="info" text="type" />
+
+```ts
+type ConnectionWait = (typeof CONNECTION_WAITS)[number];
+```
+
 ### `CONNECTION_FROM` <Badge type="info" text="const" />
 
 Who set a connection up when it is not a chart: the owner by hand, or the first setup (the system chart).
@@ -73,6 +87,8 @@ interface SystemConnection {
   /** What it can be used for, and what it is used for on this machine (`uses` within `can`). */
   directions: { can: Direction[]; uses: Direction[] };
   status: ConnectionStatus;
+  /** A channel whose bot answers and that waits for a person (CONNECTION_WAITS). Never with a health that is healthy. */
+  waits?: ConnectionWait;
   /** Connected only: the worst health of what it serves (its connection objects, or the connector's release). */
   health?: Health;
   reason?: string;
@@ -96,7 +112,7 @@ interface SystemConnection {
 The first setup of the machine (the first install of its system chart).
 
 ```ts
-interface SystemSetup { done: boolean; at?: string; steps: number; left: number }
+interface SystemSetup { done: boolean; at?: string; steps: number; left: number; /** Its lines in the background still go on. */ behind?: true }
 ```
 
 ### `instanceRef` <Badge type="info" text="const" />
@@ -162,13 +178,17 @@ interface ConnInput {
   releases: readonly ConnRelease[];
   /** The catalog's connector charts (installed or not). */
   catalog: readonly { id: string; title: Text; summary?: Text; connects: Connects; soon?: boolean }[];
-  /** The spaces file's spaces: their default providers, how they use each channel, how many sites their browser keeps. */
-  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; channels?: readonly SpaceChannel[]; sites?: number }[];
+  /** The spaces file's spaces: their default providers, how many sites their browser keeps. */
+  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; sites?: number }[];
   /** Can this machine take this provider (`hostCarries`, not opt-in unless turned on)? Absent: every provider. */
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
   signedIn?: (providerId: string) => boolean;
-  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
+  /** Does this channel's bot answer while nobody is paired on it yet, as last read (`channelToPair`)? Absent: none does. */
+  toPair?: (providerId: string) => boolean;
+  /** The health of a channel the machine holds and no chart is bound to (its proof, which the system chart carries). Absent: none is said. */
+  held?: (providerId: string) => { health: Health; reason?: string } | undefined;
+  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent: the runtime keeps none of this AI's; empty: none yet. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
 ```
@@ -178,14 +198,17 @@ interface ConnInput {
 The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts then
 the parts of the machine, the
 connected first, then the available, then those to come; providers in the table's order, charts by id:
-- a provider of the table bound by a release, or that a space says it uses (`channels`): `connected`, used by the
+- a provider of the table bound by a release: `connected`, used by the
   instances bound to it, set up by `setup` when the system chart binds it, else by the `owner` when a space's
-  `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
-  objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
+  `bindings` name it, else by the first chart bound to it; its health the worst of the connection
+  objects bound to it;
 - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
-  machine holds: `connected`, set up by the `owner`, used by none (a channel's `uses` empty);
+  machine holds: `connected`, set up by the `owner`, used by none; a channel's health is its proof's (`held`);
+- a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
 - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
-  connect, a part of the machine to use (System › Machine);
+  connect, a part of the machine to use (Settings › This Mac);
+- a provider that is the absence of a service (`none`) is never listed; one bound beside a provider of the same sign-in
+  (Voyage AI ranks what it indexes) is said by that one's row;
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
 - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its
@@ -213,11 +236,11 @@ function todoConnection(todo: { chart: string; space: string; step: string }, re
 
 The first setup (RFC 0031 §5): `steps` the parts of the system chart's install (its own `parts` whose `when` holds),
 `left` those whose condition in its release record is not `Ready` (all of them with no release). `done` once every
-part was `Ready` at once, kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that
-moment.
+part was `Ready` at once and the setup screen waits for no other line of its install (`going`: the automations, the
+voice), kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that moment.
 
 ```ts
-function setupState({ parts, doneAt, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; now: string }): SystemSetup
+function setupState({ parts, doneAt, going = false, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; going?: boolean; now: string }): SystemSetup
 ```
 
 ### `ConnProblem` <Badge type="info" text="interface" />

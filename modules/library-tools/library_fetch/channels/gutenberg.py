@@ -1,6 +1,6 @@
 """gutenberg: Project Gutenberg public-domain books via the Gutendex API (https://gutendex.com).
 Only books with copyright == false (public domain in the USA). EPUB preferred, then plain text.
-Gutendex can be slow (>60 s); the timeout is configurable (gutenberg: {timeout: 90}).
+Gutendex can be slow (>60 s); the timeout is configurable (gutenberg: {timeout: 30}), then the fallback is used.
 Fallback: when Gutendex fails (down, 503, timeout, bad JSON) search uses the Internet Archive mirror of
 Project Gutenberg (archive.org collection "gutenberg", open items only). Those candidates have ids
 gutenberg:ia-<identifier> and a note saying the fallback was used. Disable with gutenberg: {fallback: false}.
@@ -37,7 +37,7 @@ class Channel(BaseChannel):
         if is_isbn(query)[0]:
             return []
         try:
-            data = get_json(API, timeout=int(self.cfg.get("timeout", 90)), params={"search": query})
+            data = get_json(API, timeout=int(self.cfg.get("timeout", 30)), params={"search": query})
             if not isinstance(data, dict) or "results" not in data:
                 raise RuntimeError("unexpected Gutendex answer")
         except Exception as e:

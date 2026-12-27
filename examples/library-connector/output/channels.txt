@@ -1,0 +1,1 @@
+OK wolne_lektury     private enabled  wolnelektury.pl HTTP 200 | Public-domain and freely licensed books in Polish; the licence is read for each book.

@@ -76,11 +76,8 @@ alta lint my-agent
 
 ```text [Output]
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 ```
 
 <p class="alta-api-caption">Warnings fail too</p>
@@ -89,13 +86,10 @@ ok   my-agent (chart)
 alta lint my-agent --strict
 ```
 
-```text [Output · exit 1]
-FAIL my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+```text [Output]
+ok   my-agent (chart)
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 ```
 
 </template>
@@ -117,17 +111,8 @@ alta lint my-agent --json
       "kind": "chart",
       "ok": true,
       "problems": [],
-      "warnings": [
-        {
-          "level": "warning",
-          "message": "source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)",
-          "field": "source",
-          "rule": "chart.source-placeholder",
-          "guide": "https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1",
-          "docs": "https://docs.altasystem.ai/reference/errors#chart-source-placeholder"
-        }
-      ],
-      "runsOn": "runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])"
+      "warnings": [],
+      "runsOn": "runs on: openclaw, hermes (without fs.read)"
     }
   ],
   "skipped": []

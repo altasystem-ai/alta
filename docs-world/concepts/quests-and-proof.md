@@ -52,6 +52,6 @@ Speaking aloud, accepting a system window or creating an account on another site
 
 <NextSteps :items="[
   { title: 'Prove a step with a check', text: 'The check that finishes a step.', link: '/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Make a step that does it', text: 'An executor, a check and the player’s yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'An executor, its inputs and a check.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Daily and repeatable quests', text: 'A quest that comes back on a clock.', link: '/guides/quests/daily-repeatable', kind: 'guide' },
 ]" />

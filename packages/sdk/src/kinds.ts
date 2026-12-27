@@ -20,6 +20,8 @@ import { checkDecisions } from "../../../core/decisions/queue";
 import { checkAgreements } from "../../../core/decisions/agreements";
 import { checkThread } from "../../../core/threads/thread";
 import { checkDashboard } from "../../../core/dashboards/dashboard";
+import { checkMemory } from "../../../core/memory/memory";
+import { CHART_SCHEMA, fromShort, shortFolderOf, shortOf, writtenField } from "../../../core/charts/short";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -31,9 +33,9 @@ export type Kind = string;
 export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string; key?: "schema" | "format"; space?: Space }
 /** Every kind the SDK validates, with the page of docs/standards that describes it: the protocol's, then the ones an app registered. */
 export const KINDS: KindInfo[] = [
-  { kind: "chart", schemas: ["alta.chart/0.1"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
-  { kind: "catalog", schemas: ["alta.catalog/0.2"], title: "chart catalog", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
-  { kind: "license", schemas: ["alta.license/0.2"], title: "right of use of a paid chart", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
+  { kind: "chart", schemas: ["alta.chart/0.2"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.2.md", space: "protocol" },
+  { kind: "catalog", schemas: ["alta.catalog/0.2"], title: "chart catalog", guide: "docs/standards/alta-chart-extensions-0.2.md", space: "protocol" },
+  { kind: "license", schemas: ["alta.license/0.2"], title: "right of use of a paid chart", guide: "docs/standards/alta-chart-extensions-0.2.md", space: "protocol" },
   { kind: "index", schemas: ["alta.index/0.1"], title: "index of a charts repository (index.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },
   { kind: "repos", schemas: ["alta.repos/0.1"], title: "the repositories a machine reads charts from (repos.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
@@ -41,6 +43,7 @@ export const KINDS: KindInfo[] = [
   { kind: "spaces", schemas: ["alta.spaces/0.1"], key: "format", title: "the spaces of a machine (spaces.json)", guide: "docs/standards/alta-spaces-0.1.md", space: "protocol" },
   { kind: "thread", schemas: ["alta.thread/0.1"], title: "a thread between two agents of a space (thread.json, written by the engine)", guide: "docs/standards/alta-thread-0.1.md", space: "protocol" },
   { kind: "dashboard", schemas: ["alta.dashboard/0.1"], title: "the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page)", guide: "docs/standards/alta-dashboard-0.1.md", space: "protocol" },
+  { kind: "memory", schemas: ["alta.memory/0.2"], title: "the state of the memory a chart keeps in GBrain (memory/state.json, in the folder of its instance)", guide: "docs/standards/alta-memory-0.2.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
   { kind: "profile", schemas: ["alta.profile/0.1"], title: "the profile of a space (knowledge/profile.json)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
   { kind: "document", schemas: ["alta.document/0.1"], title: "a document of a space (its header, knowledge/documents/<yyyy>/<id>.md)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
@@ -53,6 +56,8 @@ export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 export function detect(doc: unknown): Kind | undefined {
   if (!doc || typeof doc !== "object") return undefined;
   const d = doc as Record<string, unknown>;
+  // A chart of another version is a chart too: it is refused with what to write, never passed over.
+  if (typeof d.schema === "string" && d.schema.startsWith("alta.chart/")) return "chart";
   return KINDS.find(k => { const s = d[k.key ?? "schema"]; return typeof s === "string" && k.schemas.includes(s); })?.kind;
 }
 
@@ -79,6 +84,8 @@ export interface Env {
   /** An app for Alta OS: the files of its folder (paths relative to it) and their sizes. Absent: its view and icon are
    *  not looked for. */
   appFiles?: Readonly<Record<string, number>>;
+  /** The digest (alta.tree/1) of the folder of each plugin of the chart, by name. */
+  pluginDigests?: Readonly<Record<string, string>>;
   /** A shareable chart: the owner's private keyword list (read by the command line from their local file). */
   privacyKeywords?: readonly RegExp[];
 }
@@ -103,8 +110,11 @@ const CHECKERS: Record<string, Checker> = {
     const problems = checkChart(doc, cenv);
     warnings.push(...chartWarnings(doc, cenv));
     for (const a of CHART_APPS) if (a.check) for (const x of a.check(doc, env)) if (!problems.includes(x)) problems.push(x);
-    const src = doc?.source;
-    if (src && (/^0{40}$/.test(String(src.commit)) || /^0{64}$/.test(String(src.sha256)))) warnings.push("source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)");
+    // A plugin taken from elsewhere is the one its digest says (alta-chart §10b).
+    for (const [id, p] of Object.entries((doc?.plugins ?? {}) as Record<string, { from?: { sha256?: unknown } }>)) {
+      const is = env.pluginDigests?.[id];
+      if (is && p?.from?.sha256 && p.from.sha256 !== is) problems.push(`plugins.${id}.from.sha256: the files of plugins/${id}/ have the digest ${is}: they are not the plugin as it was taken (chart.plugin-from)`);
+    }
     return { problems, warnings };
   },
   catalog: doc => ({ problems: checkCatalog(doc), warnings: [] }),
@@ -124,6 +134,8 @@ const CHECKERS: Record<string, Checker> = {
   thread: doc => ({ problems: checkThread(doc), warnings: [] }),
   // The manifest of a dashboard an agent writes beside its page (RFC 0043): an author checks it with `alta lint`.
   dashboard: doc => ({ problems: checkDashboard(doc), warnings: [] }),
+  // The memory a chart keeps for its owner (RFC 0084).
+  memory: doc => ({ problems: checkMemory(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };
     const problems = checkFlow(doc, fenv);
@@ -157,13 +169,22 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): Raw {
   return c(doc, env);
 }
 
+/** A chart's problem with the field where its author wrote it, wherever the engine keeps it. */
+function asWritten(p: Problem, chart: unknown): Problem {
+  const field = p.rule === "chart.core" ? p.field : writtenField(chart, p.field), say = (s: string) => (s.startsWith(p.field) ? field + s.slice(p.field.length) : s)
+    .replace(/\bagents\[\d+\](?:\.\w+)*/g, at => writtenField(chart, at));
+  return field === p.field && !/\bagents\[\d+\]/.test(p.message) ? p : { ...p, field, message: say(p.message), ...(p.context?.detail ? { context: { ...p.context, detail: say(p.context.detail) } } : {}) };
+}
+
 /** Validates a document: its kind (detected unless given), its problems explained (field, rule, guide). */
-export function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc)): Result {
+export function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc) ?? (shortOf(doc) ? "chart" : undefined)): Result {
   if (!kind) {
     const s = (doc as { schema?: unknown })?.schema;
     const problems = explain("unknown", [typeof s === "string" ? `schema: unknown schema ${s}` : "schema: no schema field"], doc);
     return { kind, ok: false, problems, warnings: [] };
   }
+  if (kind === "chart" && (doc as { schema?: unknown }).schema === CHART_SCHEMA) doc = fromShort(doc as Record<string, unknown>, env.chartFiles && shortFolderOf(env.chartFiles));
   const { problems, warnings } = rawProblems(kind, doc, env);
-  return { kind, ok: problems.length === 0, problems: explain(kind, problems, doc), warnings: explain(kind, warnings, doc, "warning") };
+  const said = (list: Problem[]) => (kind === "chart" ? list.map(p => asWritten(p, doc)) : list);
+  return { kind, ok: problems.length === 0, problems: said(explain(kind, problems, doc)), warnings: said(explain(kind, warnings, doc, "warning")) };
 }

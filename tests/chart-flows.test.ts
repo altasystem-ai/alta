@@ -1,6 +1,6 @@
-// A chart ships its flows (alta-chart-0.1 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
+// A chart ships its flows (alta-chart-extensions-0.2 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
 // check `flow`, and the step of the install plan. Everything in a temporary home.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,12 +8,13 @@ import { checkChart } from "../core/charts/chart";
 import { installPlan } from "../core/charts/plan";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { ROOT } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-chart-flows-"));
 process.env.ALTA_USER_HOME = HOME;
 process.env.ALTA_FLOWS_HOME = join(HOME, ".local/state/alta/flows");
 const STUDIO = join(ROOT, "examples/chart-team/studio");
-const studio = () => JSON.parse(readFileSync(join(STUDIO, "chart.json"), "utf8"));
+const studio = () => chartAt(join(STUDIO, "chart.json"));
 const flowText = () => readFileSync(join(STUDIO, "flows/review-draft/flow.json"), "utf8");
 const problems = (chart: any, files = readChartFolder(STUDIO)) => checkChart(chart, { files }).filter(p => /chart\.flows/.test(p)).join("\n");
 
@@ -79,6 +80,18 @@ describe("flow.add and the check flow", () => {
     expect(await check({ type: "flow", id: "review-draft" }, {})).toMatchObject({ status: "fail", detail: expect.stringMatching(/not approved as it is now/) });
     expect(await ex.run(a, {})).toEqual({ ok: true });
     expect((await check({ type: "flow", id: "review-draft" }, {})).status).toBe("pass");
+    // the undo of a step that took the place of a flow puts that flow back, approved as it was
+    const mine = join(HOME, ".local/state/alta/flows/flows/review-draft/briefs/notes.md");
+    const { approve, unapproved } = await import("../server/flows/store.mjs" as any);
+    writeFileSync(mine, "my own words\n");
+    approve(join(HOME, ".local/state/alta/flows/flows/review-draft"));
+    let state: any;
+    expect(await ex.run(a, { keep: (s: any) => { state = s; } })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).not.toBe("my own words\n");
+    expect(await ex.undo(a, { state })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).toBe("my own words\n");
+    const there = join(HOME, ".local/state/alta/flows/flows/review-draft");
+    expect(unapproved(there, JSON.parse(readFileSync(join(there, "flow.json"), "utf8")))).toEqual([]);
     // a flow that is not the chart's own is refused
     writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText().replace('"chart": "studio"', '"chart": "another"'));
     expect((await ex.run(a, {})).error).toMatch(/names the chart another/);
@@ -89,8 +102,13 @@ describe("flow.add and the check flow", () => {
     expect(rm.validate(a)).toEqual([]);
     writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText());
     expect(await ex.run(a, {})).toEqual({ ok: true });
-    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/leaves the flows of this machine\. Its runs stay/);
+    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/leaves the flows of this machine\. Its folder, with any change made to it, goes to the archive\. Its runs stay/);
+    writeFileSync(mine, "my own words\n");
     expect(await rm.run(a, {})).toEqual({ ok: true });
+    // what the owner had changed in it is in the archive of the instance
+    const { dir: archive } = (await import("../server/lib/charts.mjs" as any)).releaseArchive("studio");
+    const kept = readdirSync(archive).filter(f => f.startsWith("flow-review-draft."));
+    expect(kept.map(f => readFileSync(join(archive, f, "briefs/notes.md"), "utf8"))).toEqual(["my own words\n"]);
     expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
     expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/not there any more/);
     expect((await check({ type: "flow", id: "../x" }, {})).status).toBe("unverifiable");
@@ -103,11 +121,41 @@ describe("flow.add and the check flow", () => {
     const off = createEngine({ caps: { install: false }, host });
     await expect(off.plan("flow.add", { chart: "studio", flow: "review-draft" })).rejects.toMatchObject({ status: 403 });
     const e = createEngine({ caps: { install: true }, host });
+    // A file changed between the card and the yes: nothing is added, the yes was for the files shown.
+    const early = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
+    const notes = join(folder, "flows/review-draft/briefs/notes.md"), was = readFileSync(notes, "utf8");
+    writeFileSync(notes, `${was}One more line.\n`);
+    expect(await e.run(early.planId, { agree: true, wait: true })).toMatchObject({ state: "failed" });
+    expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
+    writeFileSync(notes, was);
     const p = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
     expect(p.card.title).toMatchObject({ en: "Add the flow", fr: "Ajouter le flow" });
     await expect(e.run(p.planId, { agree: false })).rejects.toMatchObject({ status: 400 });
     expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
     expect(await e.run(p.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
     expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft/flow.json"))).toBe(true);
+  });
+  it("undo of an older run never takes away the flow a newer one put; undone in order, each gives back its own", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    const e = createEngine({ caps: { install: true }, host: { os: "macos", arch: "arm64", hosted: false } });
+    const { removeFlow } = await import("../server/flows/store.mjs" as any);
+    removeFlow("review-draft");
+    const from = join(HOME, "charts/studio/flows/review-draft/briefs/notes.md"), there = join(HOME, ".local/state/alta/flows/flows/review-draft/briefs/notes.md");
+    const add = async (text: string) => {
+      writeFileSync(from, text);
+      const r = await e.run((await e.plan("flow.add", { chart: "studio", flow: "review-draft" })).planId, { agree: true, wait: true });
+      expect(r.state).toBe("ok");
+      return r.id;
+    };
+    const undo = async (id: string) => { const u = await e.undo(id, { wait: true }); return [u.state, existsSync(there) ? readFileSync(there, "utf8") : null, u.result?.error]; };
+    const one = await add("one"), two = await add("two");
+    expect(await undo(one)).toEqual(["failed", "two", expect.stringMatching(/changed since this run/)]);
+    expect(await undo(two)).toEqual(["ok", "one", undefined]);
+    expect(await undo(one)).toEqual(["ok", null, undefined]);
+    // Only the last flow replaced is kept: an older run whose copy is gone says so, and changes nothing.
+    await add("one"); const b = await add("two"), c = await add("three");
+    expect(await undo(b)).toEqual(["failed", "three", expect.stringMatching(/changed since this run/)]);
+    expect(await undo(c)).toEqual(["ok", "two", undefined]);
+    expect(await undo(b)).toEqual(["failed", "two", expect.stringMatching(/copy of the flow before is gone/)]);
   });
 });

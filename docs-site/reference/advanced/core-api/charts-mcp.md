@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/mcp.ts"><code>core/charts/mcp.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): what a chart gives its agents as tools `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never names a program to run: it names a package pinned on a public registry (npm, PyPI) or an online address. Alta's own server is never declared: the engine registers it once per instance whose agents allow one of its tools (the generated part `alta`, `altaPart`, RFC 0020 §6). Each server becomes one generated part `mcp-<server>` (executor `mcp.add`, proof `mcp { server }`, undo by the runtime), so it is planned, agreed to, proven, repaired and removed the way every part is. What the owner must give (a key, a token) is a secret of the server, typed in the step's page and handed to the runtime's own secret store, never a value of the chart. Pure: no disk, no network.
+The MCP servers of a chart (docs/standards/alta-chart-extensions-0.2.md §10a): what a chart gives its agents as tools `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never names a program to run: it names a package pinned on a public registry (npm, PyPI) or an online address. Alta's own server is never declared: the engine registers it once per instance whose agents allow one of its tools (the generated part `alta`, `altaPart`, RFC 0020 §6). Each server becomes one generated part `mcp-<server>` (executor `mcp.add`, proof `mcp { server }`, undo by the runtime), so it is planned, agreed to, proven, repaired and removed the way every part is. What the owner must give (a key, a token) is a secret of the server, typed in the step's page and handed to the runtime's own secret store, never a value of the chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1)
 
 ## Exports
 
@@ -102,8 +102,10 @@ const envDenied = (name: string): boolean => …
 
 ```ts
 type McpFrom =
-  | { npm: string; version: string }
-  | { pypi: string; version: string }
+  | { npm: string; version: string; bin?: string }
+  | { pypi: string; version: string; bin?: string }
+  /** A program of a verified plugin, never written by a chart (alta-plugin-0.1 §4). */
+  | { program: string; cwd?: string }
   | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] };
 ```
 
@@ -131,6 +133,8 @@ interface McpServer {
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
+  /** The plugin of the chart it comes from (core/plugins/expand.ts); never written by a chart. */
+  plugin?: string;
 }
 ```
 
@@ -150,10 +154,10 @@ const mcpOf = (c: { mcp?: unknown }): McpServers => …
 
 ### `mcpWay` <Badge type="info" text="const" />
 
-How a server is run: from a registry (`npm`, `pypi`) or at an address (`url`).
+How a server is run: from a registry (`npm`, `pypi`), at an address (`url`), or by a plugin's own program.
 
 ```ts
-const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | undefined => …
+const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | "program" | undefined => …
 ```
 
 ### `mcpName` <Badge type="info" text="const" />
@@ -240,8 +244,11 @@ server is not declared or its `when` fails.
 ```ts
 interface McpSpec {
   name: string;
-  way: "npm" | "pypi" | "url";
-  package?: string; version?: string;
+  way: "npm" | "pypi" | "url" | "program";
+  /** `bin`: the package's program, when it is not named like it. */
+  package?: string; version?: string; bin?: string;
+  /** The plugin it comes from; a program of its own, with the folder it starts in. */
+  plugin?: string; program?: string; cwd?: string;
   url?: string; transport?: string;
   args: string[];
   env: Record<string, string | { secret: string }>;
@@ -277,7 +284,7 @@ chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`
 "$&lt;value&gt;" references.
 
 ```ts
-function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
+function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never>; /** The servers that come from its plugins, already judged. */ plugged?: readonly string[] }): McpProblem[]
 ```
 
 ### `McpNetUse` <Badge type="info" text="interface" />

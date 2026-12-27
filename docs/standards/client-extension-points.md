@@ -48,4 +48,5 @@ only while it returns true, for example a hosted world only.
 
 `bus.on(name, fn) → off`, `bus.emit(name, payload)`; a failing listener breaks nothing. Events: `state`, `world`,
 `universe {id}`, `lang {lang}`, `save`, `quest:done {view, xp}`, `quest:reopened {view}`, `level:up {level}`,
-`mission:sent {id, agent, key?}`, `mission:back {id, ok}`, `item:installed {id}`, `guide:start`, `guide:end`.
+`mission:sent {id, agent, key?}`, `mission:back {id, ok}`, `item:installed {id}`, `scene:play {key, done?}`, `guide:start`,
+`guide:end`, `runs:table`, `rail:run`, `rail:panel {state, need, step}`.

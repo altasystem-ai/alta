@@ -24,6 +24,6 @@ Exact descriptions, generated from the code. For a task, see the guides in [Char
 
 The normative text of each format, and the API of the engine's code, are generated in English only.
 
-- [Specifications](/reference/advanced/specs/): `alta.chart/0.1`, `alta.runtime/0.1`, `alta.flow/0.1` and the others.
+- [Specifications](/reference/advanced/specs/): `alta.chart/0.2`, `alta.runtime/0.1`, `alta.flow/0.1` and the others.
 - [Core API](/reference/advanced/core-api/): one page per file of the engine's core.
 - [Advanced](/reference/advanced/): what these two hold, and who they are for.

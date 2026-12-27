@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/conditions.ts"><code>core/charts/conditions.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -99,22 +99,6 @@ The worst of several conditions (a release's condition); Unknown when there are 
 function worst(list: readonly (Condition | undefined)[], since = new Date(0).toISOString()): Condition
 ```
 
-### `conditionProblems` <Badge type="info" text="function" />
-
-Problems of a condition read from a file (a release record): state and reason in the closed lists.
-
-```ts
-function conditionProblems(at: string, c: unknown): string[]
-```
-
-### `conditionKey` <Badge type="info" text="const" />
-
-The copy key of a state or a reason, for the page (content/copy/&lt;lang&gt;/conditions.json).
-
-```ts
-const conditionKey = (c: Pick<Condition, "state" | "reason">) => …
-```
-
 ### `PART_CONDITION_KEY` <Badge type="info" text="const" />
 
 The keys of a release record's `conditions`: one per part, `part-<part id>`, the id of the part's step in the chart's
@@ -134,8 +118,9 @@ const partConditionKey = (part: string) => …
 
 ### `nextCondition` <Badge type="info" text="function" />
 
-A part's condition after a change: `since` stays while the state and the reason are the same.
+A part's condition after a change: `since` stays while the state and the reason are the same. `detail`: why its run
+failed, as the run said it (scrubbed); kept with a failed run only.
 
 ```ts
-function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string): Condition
+function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string, detail?: string): Condition
 ```

@@ -1,0 +1,7 @@
+FAIL morning-brief (chart)
+     runs on: openclaw, hermes (without fs.read)
+     error: extensions.ai.altasystem.engine.signins.github: A service names no sign-in of this chart, or a sign-in reaches hosts no service covers. [external.signin]
+       detail: the sign-in github (signin.cli) reaches the network: declare a service in phase run with github.com in external.services
+       fix: Name a sign-in of signins in signin, or declare a service in phase run with the hosts the message lists.
+       docs: https://docs.altasystem.ai/reference/errors#external-signin
+1 checked, 1 error, 0 warnings

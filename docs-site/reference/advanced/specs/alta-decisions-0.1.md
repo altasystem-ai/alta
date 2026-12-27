@@ -137,7 +137,7 @@ folder:
 what is wrong; a missing or malformed file fails the step that wrote it (`itemsError`: `<step instance> wrote no
 valid items.json under <name>`), so the owner is never asked to choose among nothing. It is the file of a list a
 step's `each` runs over (alta-flow-0.1 §4, `listItems`), with the same grammar; a pick adds its bounds (1 to 50 items,
-each with a title).
+each with a title) and takes no other key in an item than `id`, `title` and `file`.
 
 The answer is `{ picked: [<id>], comment? }`. `pickProblem` refuses an unknown or repeated id, fewer than `min`, more
 than `max` (default 0 and all the items). With a `verdict`, keeping nothing is a no: the comment is required, and
@@ -154,7 +154,7 @@ The event `person.answered` carries the number kept as the fact `picked` ([alta-
 
 A standing agreement answers **yes** to one human `review` of one flow of one chart instance, within a count per
 window, until a date. It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged;
-[alta-chart-0.1](alta-chart-0.1) §13 "Grants") and adds a space, a count and an end. It is a file of its own, so a
+[alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13 "Grants") and adds a space, a count and an end. It is a file of its own, so a
 repair grant and its decision function are not touched.
 
 File: `~/.config/alta/agreements.json`, mode 600, written only by the server after the owner's gesture, atomically.
@@ -207,14 +207,14 @@ times in the last `per` (`over`, `usedInWindow`). Over its limit, the item is as
 window to roll. When it may, the server answers the item `yes` as the owner's answer would, with `by: "agreement"` on
 the step (`StepRun.by`, alta-flow-0.1 §6) and on the closed item.
 
-**What can never run under an agreement.** The list of alta-chart-0.1 §13 ("What can never run under a grant") holds
+**What can never run under an agreement.** The list of alta-chart-extensions-0.2 §13 ("What can never run under a grant") holds
 as it is, and `agreementProblems` (at the give and at each use) adds `NEVER_UNDER_AGREEMENT`:
 
 - a step that is not a human `review` marked `agreeable` by the author: a `pick`, `files` or `text` asks a person to
   choose or write, and a review the author left unmarked is a check the author wants a person to make;
 - a step whose run goes on, before the next human step, into a step that spends on a paid online service (its
   `spends: "service"`, or its service's), or into a service whose `data` the flow did not list when it was approved;
-- a round after a no: a step instance sent back (`round` above 1) is asked again;
+- a round after a no: a step whose own no sent work back, and a step instance sent back, are asked again;
 - an answer other than yes: an agreement never refuses, never comments, never picks;
 - a `todo` (a plan card is its own yes; a repair has its grant), a `block` (only the owner confirms), a sign-in, a
   secret, a code;
@@ -262,7 +262,7 @@ gap = "2h"                # at least this long between two messages (1m to 24h)
   writes on a channel itself does not pass through the engine: in a chart that gives roles, an agent that does not
   hold `lead` and may write on a channel is flagged (`chart.owner-channel`, a warning).
 
-The guard's own messages about the machine (alta-chart-0.1 §13 "Telling") are not counted and keep their rules.
+The guard's own messages about the machine (alta-chart-extensions-0.2 §13 "Telling") are not counted and keep their rules.
 
 ## 5. Events
 
@@ -286,13 +286,13 @@ a second) and every minute (a run saved by another process, a digest whose time 
    closes as `gone` (or `done` for a todo) by the engine;
 2. builds the queue from them and the queue it wrote last, closing an item with the answer noted for it
    (`~/.local/state/alta/decisions/answered.jsonl`: `{ id, outcome, by, agreement?, picked?, at }`, written by the
-   flows route, `alta-flow answer` and the agreements, taken by the build; a note whose item is still open waits for
+   flows route, `alta-flow answer`, the owner's gestures on a block and the agreements, taken by the build; a note whose item is still open waits for
    the next build, a day at most);
 3. applies the agreements: each due agreement answers its step yes through the same path as the owner's answer, with
    `by: "agreement"`, and the queue is built again without that step, so its item opens and closes in the same build;
    a use over the limit (`over`, once per step instance), a void and an end (once each) are journaled;
 4. sends a digest when `nextMessage` says one may leave, through the owner's alert channel and the engine's sender
-   (alta-chart-0.1 §13 "Telling"; with none, nothing leaves and no reminder is counted); `notify.json` keeps when
+   (alta-chart-extensions-0.2 §13 "Telling"; with none, nothing leaves and no reminder is counted); `notify.json` keeps when
    messages left;
 5. writes the queue when `checkDecisions` finds nothing, and says its events.
 

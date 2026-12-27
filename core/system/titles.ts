@@ -28,11 +28,17 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   automation: ["", "on", "off", "ran", "on.ran", "off.ran"], config: ["", "equals"], file: [""], skill: [""],
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
-  script: [""], agent: [""], flow: [""], mcp: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], browser: [""], alert: ["", "provider"], all: [""],
+  script: [""], agent: [""], flow: [""], mcp: [""], chart: ["", "version"], need: [""], runtime: ["", "alive", "linked"], transcription: [""], browser: [""], alert: ["", "provider"], all: [""],
+  "flow-secret": [""],
   embeddings: [""],
+  rerank: [""],
+  memory: ["", "upkeep"],
   database: ["", "feature"],
+  disk: [""],
+  automations: ["", "allowed"],
   "alta-mcp": [""],
   project: [""], "project-kit": [""],
+  instructions: [""],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };
@@ -59,8 +65,10 @@ export function checkVariant(c: CheckLike): string {
     case "account": return has("scope") ? "scope" : "";
     case "backup": return join(has("maxAgeHours") && "age", c.restoreTested === true && "restored");
     case "chart": return has("version") ? "version" : "";
+    case "automations": return c.state === "allowed" ? "allowed" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
     case "alert": return has("provider") ? "provider" : "";
+    case "memory": return has("upkeep") ? "upkeep" : "";
     case "database": return has("feature") ? "feature" : "";
     default: return "";
   }

@@ -1,5 +1,5 @@
 // <alta-condition>: the one state word of a part, a sign-in, a proof or a release, with its reason
-// (alta.chart/0.1 §14; docs/ui/COMPONENTS.md §11). Always a word, never only a colour: the standard's words
+// (alta-chart-extensions-0.2 §14; docs/ui/COMPONENTS.md §11). Always a word, never only a colour: the standard's words
 // (content/copy/<lang>/conditions.json).
 import { conditionWord, CONDITION_STATES, CONDITION_WORDS, REASONS, type ConditionWord, type StringKey } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";

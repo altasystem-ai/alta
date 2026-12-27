@@ -3,11 +3,12 @@
 // the four tools called as Alta's MCP server of an instance calls them (server/alta-mcp/tools/knowledge.mjs), the
 // owner's gestures, the seal, the documents and their status, the limits, a step that waits for a block, the routes,
 // the demo. Nothing here reads the developer's home: ALTA_USER_HOME, ALTA_SANDBOX=1, the events in the temporary home.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "alta-knowledge-"));
 process.env.ALTA_USER_HOME = home;
@@ -18,7 +19,7 @@ const S = await import("../server/knowledge/store.mjs" as any);
 const TOOLS = (await import("../server/alta-mcp/tools/knowledge.mjs" as any)).default as any[];
 const { waitingBlocks, flowWaitLines } = await import("../server/knowledge/requires.mjs" as any);
 const { blockConflictOf, knowledgePlanOptions } = await import("../server/knowledge/install.mjs" as any);
-const { keyFile } = await import("../server/knowledge/key.mjs" as any);
+const { keyFile, fromKeychain } = await import("../server/knowledge/key.mjs" as any);
 const R = await import("../core/flows/run");
 const { checkSystem } = await import("../core/system/document").then(m => ({ checkSystem: (d: unknown) => m.systemProblems(d) }));
 
@@ -131,9 +132,10 @@ describe("the owner's gestures", () => {
 
   it("write, decline (of a dispute), clear; a malformed gesture or an unknown block is refused", async () => {
     const st = S.profileView(bakery()).blocks.voice;
-    expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: st.rev, text: "Warm, short, no jargon." })).toMatchObject({ ok: true, block: { state: "confirmed" } });
+    expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: st.rev, text: "Warm, short, no jargon." }, { now: "2026-12-22T13:00:00.000Z" })).toMatchObject({ ok: true, block: { state: "confirmed" } });
     expect(S.ownerGesture(bakery(), "voice", { do: "confirm", rev: 0, extra: 1 })).toMatchObject({ status: 400 });
     expect(S.ownerGesture(bakery(), "nothing", { do: "clear", rev: 0 })).toMatchObject({ status: 404, code: "NoBlock" });
+    // (Each gesture has its date: with the real clock, a dispute dated here would come before the text it disputes.)
     // An agent disputes the confirmed voice: the document is disputed until the owner's gesture on the block.
     const d = await call("knowledge_write", ctx("bakery", "director", "director", "2026-12-23T08:00:00.000Z"), { kind: "weekly-report", title: "Customers find the tone cold", body: "Three said so.", disputes: "voice" });
     const status = () => S.searchDocuments(bakery(), { q: "tone" }, { now: "2026-12-23T09:00:00.000Z" }).rows[0].status;
@@ -145,7 +147,7 @@ describe("the owner's gestures", () => {
     expect(events().filter(e => e.name === "knowledge.block.declined").at(-1)?.data).toMatchObject({ block: "voice", chart: "director" });
     expect(status()).toBe("current");
     expect((d.value as any).id).toBeTruthy();
-    const c = S.ownerGesture(bakery(), "voice", { do: "clear", rev: decl.block.rev });
+    const c = S.ownerGesture(bakery(), "voice", { do: "clear", rev: decl.block.rev }, { now: "2026-12-23T08:45:00.000Z" });
     expect(c).toMatchObject({ ok: true, block: { state: "empty" } });
   });
 
@@ -158,10 +160,62 @@ describe("the owner's gestures", () => {
     const said = S.searchDocuments(bakery(), { kind: "owner.said" }).rows[0];
     expect(S.documentGesture(bakery(), said.id, { do: "confirm" })).toMatchObject({ status: 409, code: "NeverConfirmed" });
     expect(S.documentGesture(bakery(), n.id, { do: "stale" }).document.status).toBe("stale");
-    expect(S.documentGesture(bakery(), n.id, { do: "unconfirm" }).document.header.confirmed).toBe(false);
+    expect(S.documentGesture(bakery(), n.id, { do: "unconfirm" }).document).toMatchObject({ header: { confirmed: false }, status: "stale" });
+    expect(S.documentGesture(bakery(), n.id, { do: "confirm" }).document).toMatchObject({ header: { confirmed: true }, status: "current" });
     expect(S.documentGesture(bakery(), n.id, { do: "remove" })).toEqual({ ok: true, removed: n.id });
     expect(S.readDocument(bakery(), n.id).code).toBe("NoDocument");
     expect(existsSync(join(home, ".local/share/alta/spaces/bakery/knowledge/removed", `${n.id}.md`))).toBe(true);
+  });
+
+  it("a document written long ago is kept 30 days from its removal, with its file; what was removed earlier goes", () => {
+    const dir = join(home, ".local/share/alta/spaces/bakery/knowledge"), gone = join(dir, "removed");
+    const old = new Date(Date.now() - 40 * 86_400_000);
+    const f = S.ownerFile(bakery(), { name: "old.pdf", title: "An old menu", bytes: Buffer.from("%PDF-1.4 old") }, { now: old.toISOString() });
+    const doc = join(dir, "documents", old.toISOString().slice(0, 4), `${f.id}.md`);
+    for (const p of [doc, join(dir, "files", `${f.id}.pdf`)]) utimesSync(p, old, old);
+    writeFileSync(join(gone, "d-earlier.md"), "removed 40 days ago");
+    utimesSync(join(gone, "d-earlier.md"), old, old);
+    expect(S.documentGesture(bakery(), f.id, { do: "remove" }).ok).toBe(true);
+    expect(readdirSync(gone)).toEqual(expect.arrayContaining([`${f.id}.md`, `${f.id}.pdf`]));
+    expect(readdirSync(gone)).not.toContain("d-earlier.md");
+  });
+
+  it("a profile that does not read is set aside, never written over", () => {
+    const dir = join(home, ".local/share/alta/spaces/bakery/knowledge"), file = join(dir, "profile.json");
+    const before = readFileSync(file, "utf8");
+    const torn = before.slice(0, -20);
+    writeFileSync(file, torn);
+    try {
+      expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: 0, text: "Warm." }).ok).toBe(true);
+      const aside = readdirSync(join(dir, "removed")).filter(n => n.startsWith("profile."));
+      expect(aside).toHaveLength(1);
+      expect(readFileSync(join(dir, "removed", aside[0]), "utf8")).toBe(torn);
+    } finally { writeFileSync(file, before); }
+  });
+
+  it("the seal key is made only when the keychain says there is none", () => {
+    const KEY = "a".repeat(64);
+    /** A keychain: `item` what it holds, `locked` when it answers nothing of it, `keeps` false when a write is lost. */
+    const chain = (o: { item?: string; locked?: boolean; keeps?: boolean }) => {
+      const writes: string[] = [];
+      const exec = (_: string, args: string[], opts: { input?: string }) => {
+        if (args[0] === "-i") { writes.push(opts.input!); if (o.keeps !== false) o.item = /-w "([0-9a-f]{64})"/.exec(opts.input!)![1]; return ""; }
+        if (o.locked) throw Object.assign(new Error("security"), { status: 36 });
+        if (o.item === undefined) throw Object.assign(new Error("security"), { status: 44 });
+        return `${o.item}\n`;
+      };
+      return { exec, writes };
+    };
+    const there = chain({ item: KEY });
+    expect(fromKeychain(there.exec)).toBe(KEY);
+    for (const o of [{ item: KEY, locked: true }, { item: "something else" }]) {
+      const c = chain(o);
+      expect(() => fromKeychain(c.exec)).toThrow(/key of the confirmed texts/);
+      expect(c.writes).toEqual([]);
+    }
+    expect(there.writes).toEqual([]);
+    expect(fromKeychain(chain({}).exec)).toMatch(/^[0-9a-f]{64}$/);
+    expect(() => fromKeychain(chain({ keeps: false }).exec)).toThrow(/did not keep/);
   });
 
   it("an owner's file is kept with its header; reindex rebuilds the index from the headers", () => {
@@ -288,11 +342,11 @@ describe("the Inngest runner reads the same blocks", () => {
 
 describe("the install", () => {
   it("refuses a space block another chart of the space declares with another max (BlockConflict)", () => {
-    const director = JSON.parse(readFileSync(join(EX, "director/chart.json"), "utf8"));
+    const director = chartAt(join(EX, "director/chart.json"));
     const other = { ...director, id: "lead-two", knowledge: { blocks: [{ id: "voice", scope: "space", max: 1200, title: { en: "Voice", fr: "Voix" } }] } };
     expect(blockConflictOf(other, { home, space: "bakery" })).toMatchObject({ reason: "BlockConflict", chart: "director", block: "voice", max: 800 });
     expect(blockConflictOf(other, { home, space: "atelier" })).toBeNull();
-    expect(knowledgePlanOptions(JSON.parse(readFileSync(join(EX, "marketing/chart.json"), "utf8")), { home, space: "atelier" })).toEqual({ space: "atelier", filledBlocks: [] });
+    expect(knowledgePlanOptions(chartAt(join(EX, "marketing/chart.json")), { home, space: "atelier" })).toEqual({ space: "atelier", filledBlocks: [] });
   });
 });
 
@@ -305,8 +359,18 @@ describe("the routes", () => {
     const r = await fetch(srv.base + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: r.status, body: await r.json().catch(() => null) };
   };
-  beforeAll(async () => { srv = await launchServer([], { env: sandboxEnv(home, { ALTA_EVENTS_HOME: join(home, "events") }), home }); }, 20000);
+  const GONE = join(home, ".local/share/alta/spaces/bakery/knowledge/removed/d-20260101-aaaaaa.md");
+  beforeAll(async () => {
+    writeFileSync(GONE, "removed 40 days ago");
+    utimesSync(GONE, new Date(Date.now() - 40 * 86_400_000), new Date(Date.now() - 40 * 86_400_000));
+    srv = await launchServer([], { env: sandboxEnv(home, { ALTA_EVENTS_HOME: join(home, "events") }), home });
+  }, 20000);
   afterAll(() => srv?.stop());
+
+  it("a server that starts cleans what was removed more than 30 days ago, with nothing else removed", async () => {
+    for (let i = 0; i < 200 && existsSync(GONE); i++) await new Promise(r => setTimeout(r, 25));
+    expect(existsSync(GONE)).toBe(false);
+  });
 
   it("serves a space's profile and documents behind the token; a space that is not one answers 404", async () => {
     expect((await fetch(srv.base + "/api/spaces/bakery/profile")).status).toBe(403);
@@ -333,6 +397,18 @@ describe("the routes", () => {
     expect(put.status).toBe(201);
     const id = (await put.json()).id;
     expect(await (await fetch(`${srv.base}/api/spaces/atelier/documents/${id}?file=1`, { headers: T })).text()).toBe("a plan");
+  });
+  it("a file keeps the name its owner gave it: spaces, accents, parentheses; a path or a broken name is refused", async () => {
+    const put = async (name: string) => {
+      const r = await fetch(`${srv.base}/api/spaces/atelier/files/${name}`, { method: "PUT", headers: { ...T, Origin: srv.base, "Content-Type": "text/plain" }, body: "some text" });
+      return { status: r.status, body: await r.json() };
+    };
+    for (const [name, title] of [["Compte rendu.txt", "Compte rendu"], ["été.md", "été"], ["report (1).txt", "report (1)"], ["100 % sûr.txt", "100 % sûr"]]) {
+      const r = await put(encodeURIComponent(name));
+      expect(r.status, name).toBe(201);
+      expect((await call2("GET", `/api/spaces/atelier/documents/${r.body.id}`)).body.header.title).toBe(title);
+    }
+    for (const bad of ["", "%", "a%2Fb.txt", "a%5Cb.txt", "a%00.txt", "a/b.txt"]) expect(await put(bad), bad).toMatchObject({ status: 400, body: { reason: "BadInput" } });
   });
 });
 

@@ -26,8 +26,8 @@ Tool lookup, first hit wins: $ALTA_TOOL_DIRS (colon-separated dirs holding <tool
 checkout `<checkout>/<tool>/`
 ($ALTA_WORKFLOWS, else system.toml `workflows`, which alta-bootstrap --with records), then Alta OS modules/<tool>/
 ($ALTA_PACKAGES_DIR in tests). Python 3.9 compatible, stdlib only
-(charts and fillers are JSON; parse_toml/load_toml remain for a module's own private configuration, such as the
-briefing's briefs.default.toml: a strict TOML subset parser is used when tomllib is missing).
+(charts and fillers are JSON; parse_toml/load_toml remain for a module's own private configuration: a
+strict TOML subset parser is used when tomllib is missing).
 """
 import datetime as _dt
 import os
@@ -336,7 +336,7 @@ def registry_path(tool):
 
 
 def values_path(tool):
-    """The chart's release record, written by Alta OS when the owner answers its values (alta-chart-0.1 section 14)."""
+    """The chart's release record, written by Alta OS when the owner answers its values (alta-chart-extensions-0.2 section 14)."""
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     # A chart of the machine scope keeps it in alta/charts/<tool>/; an instance of the space default (RFC 0020 section
     # 2: an agent or team chart, where the core agents are) in alta/spaces/default/charts/<tool>/.
@@ -907,6 +907,12 @@ def execute(argv, timeout_s, cap=OUTPUT_CAP):
                 err = (err + chunk)[-4096:]
         if status:
             break
+    if not status:
+        # Its output is closed: what it still does counts in its time too.
+        try:
+            p.wait(timeout=max(deadline - time.monotonic(), 0.1))
+        except subprocess.TimeoutExpired:
+            status = "timeout"
     if status:
         try:
             os.killpg(p.pid, signal.SIGKILL)

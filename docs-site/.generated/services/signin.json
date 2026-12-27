@@ -1,0 +1,27 @@
+{
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "signins": {
+        "github": {
+          "use": "signin.cli",
+          "args": {
+            "tool": "gh",
+            "flow": "device-code",
+            "hosts": "github.com"
+          },
+          "proof": {
+            "type": "signin",
+            "tool": "gh"
+          },
+          "why": {
+            "en": "To read the open pull requests.",
+            "fr": "Pour lire les demandes de fusion ouvertes."
+          }
+        }
+      }
+    }
+  }
+}

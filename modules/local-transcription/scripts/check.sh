@@ -13,7 +13,7 @@ fails=0
 ok() { print "OK $*"; }
 fail() { print "FAIL $*"; fails=$((fails+1)); }
 [[ -f $ROOT/chart.json ]] && ok "chart.json" || fail "chart.json missing at $ROOT"
-lt_whisper_cli >/dev/null && ok "whisper-cli" || fail "whisper-cli missing (the machine part of Alta OS installs whisper.cpp)"
+cli=$(lt_whisper_cli) && ok "whisper-cli ${cli/#$HOME/~}" || fail "whisper-cli missing (the machine part of Alta OS installs whisper.cpp)"
 if [[ ! -f $LT_MODEL_PATH ]]; then fail "voice model missing (scripts/install.sh)"
 elif lt_model_ok; then ok "voice model $LT_MODEL (sha256 checked)"
 else fail "voice model $LT_MODEL is not the expected file (sha256): run scripts/install.sh"

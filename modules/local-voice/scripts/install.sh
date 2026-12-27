@@ -4,7 +4,7 @@
 # Idempotent installer of the Daemon's local voice (Apple silicon):
 #   1. the engine: mlx-audio (pinned, with its server) as a uv tool, Python 3.12
 #   2. the models, pinned to a Hugging Face commit, in ~/.local/share/alta/models/tts/ (+ SOURCE.md):
-#      base and custom (about 4 GB); design (3.1 GB) only with --with-design or later on demand
+#      base and custom (about 3.3 GB downloaded: a file they share is taken once); design (3.1 GB) only with --with-design or later on demand
 #   3. the command: ~/.local/bin/local-voice
 #   4. a first voice when there is none: the preset "ryan", in the owner's language (the owner changes it in the quest
 #      "Give me a voice")
@@ -44,17 +44,35 @@ fi
 
 # 2 · models (the engine's own Python downloads them, at the pinned commit)
 WANT=(base custom); (( DESIGN )) && WANT+=(design)
+mb=0; for n in $WANT; do gb=${"$(lv_field "$(lv_model $n)" 4)"%% *}; (( mb += ${gb/./} * 100 )); done   # "2.0 GB": all of them, one percentage
 for n in $WANT; do
   e=$(lv_model $n); repo=$(lv_field $e 2); rev=$(lv_field $e 3); dir=$(lv_model_dir $n)
   if lv_model_ok $n; then print "KEEP model $n ($repo @ ${rev[1,8]})"; continue; fi
   print "DOWNLOAD model $n: $repo @ ${rev[1,8]} ($(lv_field $e 4), once)"
   (( DRY )) && continue
   mkdir -p $dir
-  if HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
-       $repo $rev $dir >/dev/null 2>&1 && [[ -f $dir/config.json ]]; then
+  # The models share one large file (the speech tokenizer, 682 MB): copied from a model already here, without taking its
+  # place twice on the disk (APFS). huggingface_hub reads its SHA-256 and downloads it only when this model has another one.
+  if [[ ! -f $dir/$LV_SHARED ]]; then
+    for o in $LV_MODEL_LIST; do
+      o=$(lv_field $o 1); from=$(lv_model_dir $o)/$LV_SHARED
+      if [[ $o != $n && -f $from ]] && lv_model_ok $o; then
+        mkdir -p ${dir}/${LV_SHARED:h}
+        { cp -c $from $dir/$LV_SHARED.copy 2>/dev/null || cp $from $dir/$LV_SHARED.copy } && mv $dir/$LV_SHARED.copy $dir/$LV_SHARED && print "COPY $LV_SHARED from the model $o: downloaded once"
+        break
+      fi
+    done
+  fi
+  got=$(du -sk $dir | cut -f1); at=$SECONDS
+  HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
+       $repo $rev $dir >$LV_DL_LOG 2>&1 & pid=$!
+  if lv_watch $pid $LV_MODELS $mb "the voice models" && [[ -f $dir/config.json ]]; then
     print -r -- $rev > $dir/.revision
+    got=$(( ($(du -sk $dir | cut -f1) - got) / 1024 )); at=$(( SECONDS - at ))
+    print "downloaded the voice model $n: $got MB in $at s ($(( got / (at > 0 ? at : 1) )) MB/s)"
+    if grep -q "max quota for anonymous" $LV_DL_LOG; then print "NOTE Hugging Face says this internet address has downloaded a lot in 30 days: it may slow the next downloads down"; fi
   else
-    print "FAIL model $n did not download completely: run this again (it resumes)"; rc=1
+    print -r -- "FAIL model $n did not download completely: run this again (it resumes)$(lv_dl_why)"; rc=1
   fi
 done
 if (( ! DRY )); then
@@ -82,18 +100,10 @@ elif lv_model_ok custom && lv_model_ok base; then
   zsh $src preset ryan --lang $(lv_lang) || { print "WARN the first voice could not be made: local-voice preset ryan"; }
 else print "WARN no voice yet: the models are missing (see above)"; fi
 
-# the saved voice and local-tts's block (when ours) follow the server's port
+# the saved voice and local-tts's block (when ours) follow the server's port; a preset speaks every language
 if [[ -f $LV_VOICE/voice.json ]] && (( ! DRY )); then
-  /usr/bin/python3 -I - $LV_VOICE/voice.json $LV_LOCAL_TTS_CONFIG "http://127.0.0.1:$LV_PORT/v1" <<'PY'
-import json, os, sys
-vj, lt, url = sys.argv[1:]
-for path, key, mine in ((vj, "server", True), (lt, "baseUrl", False)):
-    try: d = json.load(open(path))
-    except Exception: continue
-    if (mine or d.get("made_by") == "local-voice") and d.get(key) != url:
-        d[key] = url; tmp = path + ".tmp"; json.dump(d, open(tmp, "w"), ensure_ascii=False, indent=2); os.replace(tmp, path)
-        print(f"UPDATE {os.path.basename(path)}: {key} {url}")
-PY
+  lv_write_block
+  if lv_model_ok custom; then zsh $src languages || print "WARN the voice does not speak every language yet: local-voice languages"; fi
 fi
 
 # 5 · server
@@ -108,7 +118,7 @@ if (( SERVICE )); then
   </array>
   <key>WorkingDirectory</key><string>$LV_DATA/voice-server</string>
   <key>EnvironmentVariables</key><dict><key>HF_HUB_OFFLINE</key><string>1</string><key>HF_HUB_DISABLE_TELEMETRY</key><string>1</string></dict>
-  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Standard</string>
   <key>StandardOutPath</key><string>$LV_LOG</string><key>StandardErrorPath</key><string>$LV_LOG</string>
 </dict></plist>
 EOF
@@ -117,7 +127,15 @@ EOF
   else
     print "WRITE LaunchAgent $LV_AGENT (127.0.0.1:$LV_PORT)"
     if (( ! DRY )); then mkdir -p ${LV_PLIST:h} $LV_DATA/voice-server ${LV_LOG:r} ${LV_LOG:h}; print -r -- $plist > $LV_PLIST.tmp && mv $LV_PLIST.tmp $LV_PLIST
-      $LV_LAUNCHCTL bootout gui/$UID/$LV_AGENT >/dev/null 2>&1 || true; fi
+      # launchd takes a moment to let go of a service it stops (it still answers `print` meanwhile): wait until it is
+      # gone, or the load below would be skipped and the server would stay stopped.
+      if $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1; then
+        $LV_LAUNCHCTL bootout gui/$UID/$LV_AGENT >/dev/null 2>&1 || true
+        n=$(( ${ALTA_LV_STOP_WAIT:-20} * 2 ))
+        for (( i = 0; i < n; i++ )); do $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1 || break; sleep 0.5; done
+        if $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1; then print "FAIL $LV_AGENT did not stop: it still runs its old settings ($LV_LOG)"; exit 1; fi
+      fi
+    fi
   fi
   busy=$( { /usr/sbin/lsof -nP -iTCP:$LV_PORT -sTCP:LISTEN 2>/dev/null || true; } | awk 'NR==2{print $1 " pid " $2}')
   [[ -n $busy ]] && ! lv_server_ok && print "WARN port $LV_PORT is used by $busy: set LOCAL_VOICE_PORT to a free port and run this again"

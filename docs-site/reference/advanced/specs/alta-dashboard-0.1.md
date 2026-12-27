@@ -11,8 +11,8 @@ Code: [`core/dashboards/dashboard.ts`](/reference/advanced/core-api/dashboards-d
 `DASHBOARD_CSP`), [`docs/standards/schemas/alta.dashboard.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.dashboard.schema.json); on the server [`server/dashboards/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/dashboards/store.mjs)
 (listing and reading), [`server/dashboards/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/dashboards/index.mjs), the route [`server/routes/dashboards.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/dashboards.mjs), the page's path in
 [`server/http.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/http.mjs); the client `packages/ui-core/src/flows/dashboards.ts`; the window `desktop/src/dashboards/`. Tests:
-[`tests/dashboards.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/dashboards.test.ts). Examples: [`examples/dashboards/`](https://github.com/altasystem-ai/alta/tree/main/examples/dashboards), the demo's [`content/demo/dashboards/`](https://github.com/altasystem-ai/alta/tree/main/content/demo/dashboards). Proposal: RFC 0043
-(`rfcs/0043-dashboards.md`).
+[`tests/dashboards.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/dashboards.test.ts). Examples: [`examples/dashboards/`](https://github.com/altasystem-ai/alta/tree/main/examples/dashboards), the demo's [`content/demo/dashboards/`](https://github.com/altasystem-ai/alta/tree/main/content/demo/dashboards). Proposals: RFC 0043
+(`rfcs/0043-dashboards.md`), RFC 0069 (`rfcs/0069-a-dashboard-a-flow-writes.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -24,7 +24,9 @@ is given nothing of the machine.
 ## 1. The two files
 
 In a folder named `dashboards`, directly inside an agent's working folder (`work` of the verb `locate`,
-[alta-runtime-0.1](alta-runtime-0.1) §3) or a project's folder ([alta-spaces-0.1](alta-spaces-0.1) §9):
+[alta-runtime-0.1](alta-runtime-0.1) §3), a project's folder ([alta-spaces-0.1](alta-spaces-0.1) §9), or the own
+folder of a chart instance of the space (`~/.local/share/alta/spaces/<space>/charts/<chart>/`, where the script steps
+of the chart's flows keep what outlives a run):
 
 ```
 dashboards/<name>.html      the page: one self-contained HTML file, 512 KB at most
@@ -36,7 +38,8 @@ dashboards/<name>.json      its manifest, 8 KB at most
 Dashboard {
   schema: "alta.dashboard/0.1"
   title: Text                   one line, 1 to 80 characters: a string, or { en, fr }
-  agent?: "<chart>/<agent>"     in a project's folder: the agent of the space that made it
+  agent?: "<chart>/<agent>"     in a project's folder: the agent of the space that made it; in a chart instance's
+                                folder: the agent of that chart it belongs to
   updatedAt?: ISO date          when its data was last written; left out: the time of the page's file
 }
 ```
@@ -48,8 +51,11 @@ Dashboard {
 
 - An agent makes a dashboard by writing the two files with the tools it has, and updates it by writing them again.
   No tool, executor or verb exists for it.
+- A script step of a flow ([alta-flow-0.1](alta-flow-0.1) §7) makes a dashboard the same way, in the folder of its
+  chart's instance: a page drawn from what the flow computed, with no model in between.
 - In an agent's working folder the dashboard's agent is that agent, whatever `agent` says. In a project's folder,
-  `agent` is shown when it names an agent of the project's space, else left out.
+  `agent` is shown when it names an agent of the project's space, else left out. In a chart instance's folder, it is
+  shown when it names an agent of that chart in the space.
 - 48 dashboards per folder at most are listed, by name.
 
 Rules (`checkDashboard`):
@@ -76,7 +82,8 @@ reaches the page as `prefers-color-scheme`.
 ```
 GET /api/dashboards?space=<id>          200 { dashboards: DashboardRow[] }, the newest first
 DashboardRow {
-  id: string                    `a~<chart>~<agent>~<name>` (an agent's folder) or `p~<project>~<name>` (a project's)
+  id: string                    `a~<chart>~<agent>~<name>` (an agent's folder), `p~<project>~<name>` (a project's)
+                                or `c~<chart>~<name>` (a chart instance's)
   space: string
   title: Text
   agent?: { chart, agent, title }
@@ -88,7 +95,8 @@ DashboardRow {
 ```
 
 Read only, no capability, behind the token like every route. The server reads the working folder of each agent of
-the space and the folder of each of its projects, each time: the files are the list. A dashboard is listed when both
+the space, the own folder of each chart that has an agent in the space, and the folder of each of its projects, each
+time: the files are the list. A dashboard is listed when both
 files are regular files of the folder, reached through no link, within the sizes, and the manifest passes
 `checkDashboard`. A row never says a folder's path. With `--demo` the list is the example space's
 ([`content/demo/dashboards.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/dashboards.demo.json)).

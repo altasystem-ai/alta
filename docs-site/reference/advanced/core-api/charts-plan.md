@@ -8,13 +8,14 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/plan.ts"><code>core/charts/plan.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
 ### `projectCheck` <Badge type="info" text="function" />
 
-A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its).
+A check of a project instance: `space` and `project` on each check that reads the instance, the runtime name of the
+ automation an `automation` check reads (an `all`, each of its).
 
 ```ts
 function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K
@@ -22,7 +23,7 @@ function projectCheck<K extends { type?: unknown }>(space: string | undefined, p
 
 ### `readyTitle` <Badge type="info" text="const" />
 
-The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several.
+The title of the step `ready-<n>`: what it does (check the chart), then which check it is when there are several.
 
 ```ts
 const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => …
@@ -34,6 +35,21 @@ What a machine already has: the installed charts and their versions.
 
 ```ts
 type Installed = Record<string, string>;
+```
+
+### `notAlone` <Badge type="info" text="const" />
+
+Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
+its own? Added alone it would install nothing (alta-chart-extensions-0.2 §1), so it is refused, with these words.
+
+```ts
+const notAlone = (c: unknown): boolean => …
+```
+
+### `NOT_ALONE` <Badge type="info" text="const" />
+
+```ts
+const NOT_ALONE = t("A tool of other charts: it is installed with the charts that use it, never alone.", "Un outil d'autres charts : il …
 ```
 
 ### `installability` <Badge type="info" text="function" />
@@ -78,6 +94,14 @@ agent), the automation an `automation.enable` turns on. In the chart's order of 
 function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] }
 ```
 
+### `askedInputs` <Badge type="info" text="function" />
+
+The fields an executor asks the owner for, the arguments given left out: a generated step's, or its card's `asks`.
+
+```ts
+function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> }
+```
+
 ### `networkLines` <Badge type="info" text="function" />
 
 What the chart needs of the network, as the consent step says it (and `alta template`): one line for the level, then
@@ -109,6 +133,12 @@ interface PlanOptions {
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
+  /** The chart is being added: its questions are asked, the owner has not agreed yet (alta-chart §14, "Before the
+   *  agreement"). The proofs of its consent, its answers and the charts it requires take the answers kept so far. */
+  adding?: boolean;
+  /** The questions are still to be answered: a value asked for one answer only (`values.<id>.when`) keeps its step, for a
+   *  page that asks them in a row; else it has one once that answer is given. */
+  asking?: boolean;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
@@ -153,6 +183,9 @@ interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The parts of earlier revisions whose step `retire-<id>` has not ended well: what they made is still there, so the
+   *  removal takes it away too (a step `undo-<id>`). */
+  left?: ChartPart[];
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
@@ -292,6 +325,8 @@ interface PlanConsent {
   knowledge: { en: string[]; fr: string[] };
   /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
   threads: { en: string[]; fr: string[] };
+  /** The conversation opened once it is installed (RFC 0056); empty when the chart declares none. */
+  personalize: { en: string[]; fr: string[] };
 }
 ```
 
@@ -323,10 +358,10 @@ function planProblems(plan: InstallPlan): string[]
 
 ### `ChangeStep` <Badge type="info" text="interface" />
 
-A step of the plan of a provider change: `again` when the current revision has it with another run or proof.
+A step of the plan of a provider change: what it runs, `again` when the current revision has it with another run or proof.
 
 ```ts
-interface ChangeStep { id: string; title: T2; again: boolean }
+interface ChangeStep { id: string; title: T2; again: boolean; run: { do: string; args: Record<string, unknown> } }
 ```
 
 ### `ChangePlan` <Badge type="info" text="interface" />

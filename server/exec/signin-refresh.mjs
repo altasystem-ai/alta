@@ -1,4 +1,4 @@
-// Executor signin.refresh { tool } (docs/standards/alta-chart-0.1.md §13): the tool's own command that renews its
+// Executor signin.refresh { tool } (docs/standards/alta-chart-extensions-0.2.md §13): the tool's own command that renews its
 // session with what it already holds (`refresh` of its row in core/runs/signin.ts). No secret is typed, the account and
 // the scopes stay the same. A tool without a verified `refresh` command is refused at validation: the repair is then
 // never offered, the owner signs in again (a new sign-in is always asked).
@@ -7,13 +7,11 @@
 //
 // Nothing to undo. Proof: the check `signin { tool }`.
 
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { bin } from "../lib/bins.mjs";
+import { core } from "../lib/core.mjs";
 import { runProgram } from "./proc.mjs";
 
-const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
-const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
+const S = await core("runs/signin.ts");
 const say = (en, fr) => ({ en, fr });
 
 export default {

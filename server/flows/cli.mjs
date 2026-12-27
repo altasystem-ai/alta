@@ -70,7 +70,7 @@ function show(run) {
     const state = ENDED.includes(run.state) && (r.state === "running" || r.state === "asking") ? "stopped" : r.state;
     // a person asked again (the work came back after a later no): said, so a re-ask is never taken for the first ask
     const again = s.by === "human" && state === "asking" && r.attempt > 1 ? `asked again (time ${r.attempt})` : "";
-    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
+    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.until && r.state === "waiting" ? `begins again at ${new Date(r.until).toLocaleString()} at the latest: ${r.error}` : r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
     if (state === "failed" && run.state !== "cancelled") out(`      once the cause is fixed: npx alta-flow retry ${run.id}   (a corrected script: --flow <folder | id>)`);
     if (state === "asking" && s.by !== "human" && /^block:/.test(r.note ?? "")) out(`      waits for the block ${r.note.slice(6)} of its space: the owner confirms it (alta knowledge show)`);
@@ -176,7 +176,7 @@ switch (cmd) {
     const w = F.flowWarnings(flow, { files, agents });
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
-    for (const x of secretProblems(flow)) out(`secret   ${x}`);
+    for (const x of secretProblems(flow, flowSpace(flow, folder))) out(`secret   ${x}`);
     // who does the agent steps is the engine's matter, not the flow's: said, never an error of the flow
     for (const x of await agentsProblem(flow, "local")) out(`agents   ${x.replace(/ \(flow\.agent\)$/, "")} (on Inngest, the worker's own setting counts)`);
     const todo = p.length ? [] : unapproved(folder, flow);
@@ -210,7 +210,7 @@ switch (cmd) {
     if (engineName === "inngest") {
       const p = flowProblems(folder);
       if (p.length) fail(p.join("\n"));
-      const sp = secretProblems(flow);
+      const sp = secretProblems(flow, flowSpace(flow, folder));
       if (sp.length) fail(`not started:\n${sp.join("\n")}`);
       const ip = R.checkInputs(flow, inputs);
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
@@ -272,7 +272,7 @@ switch (cmd) {
     const problem = answerProblem(flow.steps.find(s => s.id === r.step), answer);
     if (problem) fail(problem);
     if ((run.engine ?? "local") === "inngest") {
-      await keepAnswer({ flow, run, key, dir: runDir(id), answer });
+      keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
       noteAnswer({ run: id, key, ask, answer, by: "cli" });
       // Inngest down: the answer is kept in the run; the worker tells it again once Inngest runs (alta-flow §8.2).

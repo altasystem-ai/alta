@@ -18,7 +18,7 @@ Les fichiers qu'écrit `alta chart new`, sous forme de données : un départ val
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/scaffold.txt -->
 ```text [Sortie]

@@ -103,7 +103,7 @@ describe("the Alta OS docs say nothing of the game", () => {
   it("watches the pages, the README and the exported standard", () => {
     expect(Object.keys(files)).toContain("docs-site/index.md");
     expect(Object.keys(files)).toContain("docs-site/reference/errors.md");
-    expect(Object.keys(files)).toContain("docs/standards/alta-chart-0.1.md");
+    expect(Object.keys(files)).toContain("docs/standards/alta-chart-0.2.md");
     expect(Object.keys(files).some(f => f.startsWith("docs/standards/schemas/"))).toBe(true);
     expect(Object.keys(files).some(f => f.startsWith("docs-site/fr/"))).toBe(true);
   });

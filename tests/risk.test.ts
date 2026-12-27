@@ -6,12 +6,13 @@ import { describe, expect, it } from "vitest";
 import { riskOf, RISK_RULES, RISK_WORDS, type RiskRuleId } from "../core/charts/risk";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8")) as Chart;
+const read = (p: string) => readJson(join(ROOT, p)) as Chart;
 /** A bare agent chart that asks for nothing. */
 const base = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   ...more,
 }) as never;
@@ -33,7 +34,9 @@ describe("riskOf: one rule at a time", () => {
   it("nothing asked: low, no reason", () => {
     expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
   });
-  const cases: [RiskRuleId, never, "high" | "medium"][] = [
+  const cases: [RiskRuleId, never, "critical" | "high" | "medium"][] = [
+    // A server of a verified plugin that starts the plugin's own file (alta-chart §10b).
+    ["risk.plugin-program", base({ mcp: { tools: { from: { program: "./server.sh" }, plugin: "team" } } }), "critical"],
     // Of the machine scope, so that a space's other risk (risk.space-shell) does not come with it.
     ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }, {}, { space: { scope: "machine" } }), "high"],
     // An agent of a chart of space scope that runs programs reads the files of every space.

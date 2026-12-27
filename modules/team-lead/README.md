@@ -14,10 +14,11 @@ alta install modules/team-lead     # the plan first; --yes runs it (in the space
 | | |
 |---|---|
 | `agents/director/` | the director (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, the channel of the space; no web, no command, no `channel.send` |
-| `skills/lead-interview/` | the interview: read first, propose blocks, ask only what blocks work, one question at a time; "later" is an answer |
-| `skills/lead-handover/` | handing work to a member with `thread.open`, and using its result |
-| `skills/lead-weekly-report/` | the request of the week, then the report |
-| `skills/lead-decisions/` | what waits for the owner, and how to speak of it without deciding |
+| `plugins/workspace-lead/` | the four skills of the director, as an Agent Plugin: it can be installed alone |
+| … `skills/lead-interview/` | the interview: read first, propose blocks, ask only what blocks work, one question at a time; "later" is an answer |
+| … `skills/lead-handover/` | handing work to a member with `thread.open`, and using its result |
+| … `skills/lead-weekly-report/` | the request of the week, then the report |
+| … `skills/lead-decisions/` | what waits for the owner, and how to speak of it without deciding |
 | `automations/report-<day>.message.md` | the request of the week; one automation per day, only the one of the chosen day is installed |
 | `flows/weekly-report/` | the report, two hours after the request |
 | `flows/ask-owner/` | a question of the director to the owner, through the queue of decisions |

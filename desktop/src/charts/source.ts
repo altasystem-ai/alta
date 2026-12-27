@@ -5,7 +5,7 @@ import { liveOrDemo, systemSource, type SystemSource } from "@altasystem/ui-core
 import { systemDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
 
-const FILES = import.meta.glob("../../../modules/*/{icon.png,icon.webp,previews/*}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const FILES = import.meta.glob("../../../modules/*/{assets/icon.png,previews/*}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 /** The demo's catalog, its files read from the charts' folders. */
 export function chartsDemo(): SystemSource {

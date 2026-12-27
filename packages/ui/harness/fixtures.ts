@@ -81,7 +81,7 @@ export const PAGES: Record<string, Mount> = {
     const s = stage(provider, "hKitchen");
     const only = p.q.get("only");
     if (!only) s.append(
-      h("p", { class: "hEyebrow" }, "Alta UI · alta.chart/0.1"),
+      h("p", { class: "hEyebrow" }, "Alta UI · alta.chart/0.2"),
       h("h1", { class: "hTitle" }, p.lang === "fr" ? "Les composants" : "The components"),
       h("p", { class: "hSub" }, p.lang === "fr" ? "Chaque composant dans ses états principaux, avec le client factice : aucun serveur, aucune écriture." : "Every component in its main states, with the fake client: no server, nothing written."),
     );

@@ -26,6 +26,8 @@
 .mktBadge.loc.local-first, .mktBadge.audit.review, .mktBadge.audit.warn, .mktBadge.risk.medium, .mktBadge.audit.pending { border-color: var(--warn); color: var(--warn); }
 .mktBadge.loc.cloud { border-style: dashed; }
 .mktBadge.risk.high, .mktBadge.audit.malicious, .mktBadge.audit.error { border-color: var(--bad); color: var(--bad); }
+.mktBadge.plugin { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mktCard[data-plugin] { border-left: 3px solid var(--accent); }
 .mktBadge.have { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
 .mktWarn { color: var(--warn); font-size: 13px; }
 .mktCmds { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }

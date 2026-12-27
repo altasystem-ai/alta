@@ -14,7 +14,7 @@ Requirements: bash, ffmpeg (with ffprobe), jq, curl, bc, and a running OpenAI-co
 
 ```
 git clone https://github.com/altasystem-ai/alta.git
-cd alta/packages/local-tts
+cd alta/modules/local-tts
 scripts/install.sh --dry-run     # show what it would do
 scripts/install.sh               # link tts-synth.sh into ~/.local/bin, report missing requirements
 scripts/check.sh                 # read-only; probes the local server
@@ -37,7 +37,7 @@ defaults.
 | model id | `--model` | `LOCAL_TTS_MODEL` | `model` | none (required) |
 | reference voice clip | `--ref-audio` | `LOCAL_TTS_REF_AUDIO` | `extraBody.ref_audio` | none |
 | its exact transcript | `--ref-text` | `LOCAL_TTS_REF_TEXT` | `extraBody.ref_text` | none |
-| language code | `--lang` | `LOCAL_TTS_LANG` | `extraBody.lang_code` | none (the server's default) |
+| language | `--lang` | `LOCAL_TTS_LANG` | `languages` (`{"fr": {"lang_code": "french", "ref_audio", "ref_text"}}`: what the server takes for each one; the text's own is used), else `extraBody.lang_code` | none (the server's default) |
 
 Config file: `$LOCAL_TTS_CONFIG`, default `${XDG_CONFIG_HOME:-~/.config}/local-tts/config.json`; template
 `config/config.json.example`. The voice block has the shape of an OpenAI-compatible provider entry:

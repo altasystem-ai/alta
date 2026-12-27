@@ -1,14 +1,15 @@
-// System › Overview (#system): what waits for the owner, the four settings at a glance, and what runs. Everything is
+// Settings › To do (#system): what waits for the owner, the four settings at a glance, and what runs. Everything is
 // read as the machine's document says it (alta.system/1): its todos (each with the button that opens what is left to do,
 // resume.ts, as the list of every object does), its `connections` (Channels, Sources, Accounts), its
 // repair policy and its alert channel; the Mac app's version and its update state as GET /api/update says them. The
 // counts of "What runs" are the document's rows counted, never a state worked out here.
 import type { CatalogChart, ConnectionKind, SystemConnection, SystemDocument } from "@altasystem/ui-core";
-import { SHOWN_DIRECTIONS, statusWord, systemReasonWords } from "@altasystem/ui-core";
+import { SHOWN_DIRECTIONS, statusWord } from "@altasystem/ui-core";
 import { connectionViewOf, systemHash, type ConnectionView } from "../chrome/pages";
-import { resumeHash } from "./resume";
+import { TodoRows } from "./TodoRows";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Update } from "../chrome/update";
+import { restWords, type Rest } from "../setup/rest";
 
 const KINDS: { kind: ConnectionKind; view: ConnectionView; icon: string }[] = [
   { kind: "channel", view: "channels", icon: "M4 5h12v8H9l-3 3v-3H4z" },
@@ -37,7 +38,7 @@ function connectionWords(c: SystemConnection, lang: Lang): string {
   return [textIn(c.title, lang), uses.join(", "), bad].filter(Boolean).join(" · ");
 }
 
-export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: SystemDocument; catalog: CatalogChart[]; update: Update | null }) {
+export function OverviewPage({ lang, doc, catalog, update, rest }: { lang: Lang; doc: SystemDocument; catalog: CatalogChart[]; update: Update | null; rest?: Rest }) {
   const title = (chart: string) => textIn(catalog.find(c => c.id === chart)?.title ?? chart, lang);
   const releases = doc.releases;
   const objects = releases.flatMap(r => r.objects);
@@ -45,28 +46,24 @@ export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: 
   const alertProvider = doc.alert.provider ? textIn(doc.connections.find(c => c.provider === doc.alert.provider)?.title ?? doc.alert.provider, lang) : "";
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.overview") })}</p>
       <h1>{tr(lang, "system.overview.title")}</h1>
       <p className="lead">{tr(lang, "system.overview.lead")}</p>
+
+      {rest && (
+        <section className="system-section" aria-labelledby="system-behind">
+          <h2 className="system-sec" id="system-behind">{tr(lang, "system.behind")}</h2>
+          <div className="system-runs" data-stopped={rest.stopped || rest.waits ? "" : undefined}>
+            <Icon d="M10 3v9 M6 8.5l4 4 4-4 M4 16h12" />
+            <div className="system-todo-words" role="status"><b>{tr(lang, "ready.rest")}</b><small>{restWords(lang, rest)}</small></div>
+            <a className="system-link" href="#setup">{tr(lang, "ready.restOpen")}</a>
+          </div>
+        </section>
+      )}
 
       <section className="system-section" aria-labelledby="system-todo">
         <h2 className="system-sec" id="system-todo">{tr(lang, "system.todo.heading", { n: doc.todo.length })}</h2>
         {doc.todo.length ? (
-          <ul className="system-todo">
-            {doc.todo.map(t => {
-              const why = systemReasonWords(t.why, lang);
-              const words = textIn(t.title, lang);
-              return (
-                <li key={`${t.space}/${t.chart}/${t.step}`} className="system-todo-row" data-chart={t.chart} data-step={t.step}>
-                  <div className="system-todo-words">
-                    <b>{words}</b>
-                    <small>{[title(t.chart), why].filter(Boolean).join(" · ")}</small>
-                  </div>
-                  <a className="system-button" href={resumeHash(t, doc.connections)} aria-label={tr(lang, "system.todo.resumeLabel", { title: words })}>{tr(lang, "system.todo.resume")}</a>
-                </li>
-              );
-            })}
-          </ul>
+          <TodoRows todo={doc.todo} connections={doc.connections} lang={lang} title={title} />
         ) : <p className="system-quiet">{tr(lang, "system.todo.none")}</p>}
       </section>
 

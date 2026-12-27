@@ -1,4 +1,4 @@
-// Executors agent.create and agent.archive (docs/standards/alta-chart-0.1.md §9, §19): the agents of an installed
+// Executors agent.create and agent.archive (docs/standards/alta-chart-extensions-0.2.md §9, §19): the agents of an installed
 // Agent Chart. agent.create takes the verb's RenderInput (alta-runtime §3), resolved by the server from the chart and
 // its release: its text files (rendered), its model, its tools (Alta tools, turned into OpenClaw's own names by the
 // manifest's map, runtimes/lib/tools.mjs `nativeLists`) and its automations (when, text). Nothing here reads Alta's
@@ -7,8 +7,11 @@
 //   probe    openclaw agents list --json                                   is the agent there already
 // <home> is OpenClaw's home (alta-runtime §2.3, runtimes/lib/home.mjs): ~/.openclaw, or ~/.openclaw-<profile>.
 //
-//   create   1. its text files are written into <home>/workspace-<agent>/ (a workspace already there is moved
-//               to the archive first, never deleted)
+//   create   1. its text files are written into <home>/workspace-<agent>/. An agent OpenClaw already lists keeps its
+//               folder, with all it wrote there (its memory, its notes, the skills given to it since): only the chart's
+//               own files and skills that changed, or that the chart no longer gives (<home>/alta-files.json: what the
+//               last render gave each agent), leave it for the archive. A folder with no agent (one removed) is moved to
+//               the archive whole, never deleted
 //            2. openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json
 //               then each skill of the input ({ id, dir }: a folder of the installed chart) is copied to
 //               <home>/workspace-<agent>/skills/<id>/, where OpenClaw reads an agent's own skills
@@ -20,6 +23,10 @@
 //               to another conversation (`message.crossContext`)
 //            4b. openclaw config set agents.entries.<agent>.subagents {"allowAgents":[…]} --strict-json: itself and the
 //               agents of its own instance (itself only without a multi tool), so a `defaults` value never widens it
+//            4c. openclaw config set agents.entries.<agent>.tts {"auto":"always",…} --strict-json with RenderInput.voice:
+//               its final answers are said aloud by that program (OpenClaw's speech provider of type command,
+//               docs/tools/tts/configuration.md), and arrive as a voice note where the channel has one. Without a voice,
+//               the setting an earlier revision wrote is unset
 //            5. each automation of the input, created OFF (only a part's automation.enable turns it on): openclaw
 //               cron add --name <title> --declaration-key <key> --agent <agent> (--cron <expr> [--tz <zone>] | --every
 //               <duration>) --message <its text> --session isolated --no-deliver --disabled --json (a second add with
@@ -48,6 +55,10 @@
 // the archive and remove those automations (openclaw cron rm <id> --json, the job found by its declaration key); the
 // main agent stays.
 //
+// `host` (alta-plugin-0.1 §8): the same for another agent already there, the one chosen for a plugin installed alone. Its
+// skills go into that agent's workspace, and the agent's tools are written again with the plugin's (create) or without
+// them (undo, archive), when its chart limits its tools; nothing else of it is written.
+//
 // OpenClaw's limits (read in its source, 2026.11.1 to 2026.12.10): an agent id is 1 to 64 of a-z 0-9 _ -, and `agents
 // add` silently rewrites any other (lower case, a run of other characters becomes -, cut at 64), saying nothing with
 // --json; `openclaw` and `crestodian` are its own. So the adapter takes only `^[a-z][a-z0-9-]{0,63}$`, never one of
@@ -56,14 +67,18 @@
 // policy on the cut name, so a longer unit is refused rather than written (it would match nothing).
 
 import { randomBytes } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, rename, rmdir, writeFile } from "node:fs/promises";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cp, mkdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
+import { holdsFolder } from "../../lib/folder.mjs";
 import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, ocJson, say, setting, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
+import { core } from "../../../server/lib/core.mjs";
+
+const N = await core("charts/needs.ts");
 
 export const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
 /** The agent ids OpenClaw keeps for itself (`agents add` refuses them). */
@@ -85,8 +100,9 @@ const toolsArgs = (agent, tools) => ["config", "set", `agents.entries.${agent}.t
 const deleteArgs = agent => ["agents", "delete", agent, "--force", "--json"];
 
 function validate(a) {
-  const p = Object.keys(a ?? {}).filter(k => !["chart", "agent", "main"].includes(k)).map(k => `unknown argument ${k}`);
+  const p = Object.keys(a ?? {}).filter(k => !["chart", "agent", "main", "host"].includes(k)).map(k => `unknown argument ${k}`);
   if (a?.main !== undefined && a.main !== true) p.push("main: true, or left out");
+  if (a?.host !== undefined && (typeof a.host !== "string" || !AGENT.test(a.host) || a.host === "main" || a.main !== undefined)) p.push("host: the runtime name of another agent than main, without main");
   if (typeof a?.agent !== "string" || !AGENT.test(a.agent)) p.push("agent: a lowercase id");
   else if (a.agent === "main" && a.main !== true) p.push("agent: main is the runtime's own main agent, never a chart's");
   else if (RESERVED.includes(a.agent)) p.push(`agent: ${a.agent} is a name OpenClaw keeps for itself`);
@@ -118,6 +134,32 @@ const errorOf = a => (typeof a?.error === "string" ? a.error : !Array.isArray(a?
 /** The model the input names; null leaves OpenClaw's default. */
 const modelOf = a => (typeof a?.model === "string" && a.model ? a.model : null);
 
+/**
+ * The model the agent is given: `{ model }`, null for OpenClaw's default. With `modelDefault` the default OpenClaw is set
+ * on wins when it is of the same provider: the agent then has no model of its own, and follows that setting later too.
+ * `{ error }` when OpenClaw does not say its default: a model is never written over a setting that was not read.
+ */
+async function wantedModel(a, signal) {
+  const model = modelOf(a);
+  if (!model || a.modelDefault !== true) return { model };
+  const r = await ocJson(["models", "status", "--json"], { signal, timeout: 20000 });
+  if (!r.ok || !r.json || typeof r.json !== "object") return { model, error: "openclaw models status did not answer" };
+  return { model: N.sameMind(r.json.resolvedDefault ?? r.json.defaultModel, model) ? null : model };
+}
+/**
+ * An agent already in OpenClaw thinks with the model it is given now: written when it has another, taken away when it
+ * follows OpenClaw's default. An input that names no model leaves the agent's as it is. The error, or null.
+ */
+async function setModel(a, model, signal) {
+  if (!modelOf(a)) return null;
+  const path = `agents.entries.${a.agent}.model`;
+  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
+  const now = r.ok ? (typeof r.json === "string" ? r.json : r.json?.primary ?? null) : null;
+  if (now === model) return null;
+  const w = await oc(model ? ["config", "set", path, JSON.stringify(model), "--strict-json"] : ["config", "unset", path], { signal, timeout: 30000 });
+  return w.ok ? null : why(w, "the agent's model was not set");
+}
+
 /** Moves a workspace to today's archive; the path it went to. */
 async function archiveWorkspace(dir, agent) {
   const slot = archiveSlot();
@@ -125,6 +167,59 @@ async function archiveWorkspace(dir, agent) {
   const to = join(slot.dir, `workspace-${agent}.${slot.stamp}`);
   try { await rename(dir, to); } catch { await cp(dir, to, { recursive: true, errorOnExist: true }); await rename(dir, `${to}.moved`); }
   return to;
+}
+
+/** What the last render gave each agent, in OpenClaw's home beside the labels: { <agent>: { files: [path], skills: [id] } }. */
+const givenPath = () => join(runtimeHome(manifest).home, "alta-files.json");
+function readGiven() {
+  try { const x = JSON.parse(readFileSync(givenPath(), "utf8")); return x && typeof x === "object" && !Array.isArray(x) ? x : {}; } catch { return {}; }
+}
+/** Keeps what `agent` was given (null: the agent is gone). */
+async function writeGiven(agent, given) {
+  const { [agent]: was, ...rest } = readGiven();
+  if (!given && !was) return;
+  const tmp = `${givenPath()}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(given ? { ...rest, [agent]: given } : rest, null, 2) + "\n", { mode: 0o600 });
+  await rename(tmp, givenPath());
+}
+
+const statOf = p => { try { return lstatSync(p); } catch { return null; } };
+const holdsText = (p, text) => { try { return lstatSync(p).isFile() && readFileSync(p, "utf8") === text; } catch { return false; } };
+
+/**
+ * Makes room in the workspace of an agent already there for what the chart gives it now: the chart's files and skills
+ * that differ, and those the last render gave that this one does not, move to today's archive; all the rest, which the
+ * agent wrote, stays. A link the agent put on the way is moved too, never written through. The folder of the archive,
+ * or null when nothing moved.
+ */
+async function makeRoom(dir, a, skills) {
+  const slot = archiveSlot(), to = join(slot.dir, `workspace-${a.agent}.${slot.stamp}`);
+  let moved = false;
+  const put = async rel => {
+    const dest = join(to, rel);
+    await mkdir(dirname(dest), { recursive: true, mode: 0o700 });
+    try { await rename(join(dir, rel), dest); }
+    catch { await cp(join(dir, rel), dest, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true }); await rm(join(dir, rel), { recursive: true }); }
+    moved = true;
+  };
+  /** Moves what is at `rel`, or the first thing on its way that is not a folder, unless `same` says it stays. */
+  const clear = async (rel, same) => {
+    const parts = rel.split("/").filter(x => x && x !== ".");
+    for (let n = 1; n <= parts.length; n++) {
+      const at = parts.slice(0, n).join("/"), st = statOf(join(dir, at));
+      if (!st) return;
+      if (n < parts.length ? !st.isDirectory() : !same(join(dir, at))) return put(at);
+    }
+  };
+  const was = readGiven()[a.agent];
+  const texts = new Map(a.files.filter(f => inside(dir, f.path) && typeof f.text === "string").map(f => [f.path, f.text]));
+  const ids = new Map(skills.map(k => [k.id, k.dir]));
+  const gone = () => false;
+  for (const rel of Array.isArray(was?.files) ? was.files : []) if (typeof rel === "string" && inside(dir, rel) && !texts.has(rel)) await clear(rel, gone);
+  for (const id of Array.isArray(was?.skills) ? was.skills : []) if (typeof id === "string" && SKILL.test(id) && !ids.has(id)) await clear(`skills/${id}`, gone);
+  for (const [rel, text] of texts) await clear(rel, p => holdsText(p, text));
+  for (const [id, from] of ids) await clear(`skills/${id}`, p => !!statOf(p)?.isDirectory() && holdsFolder(from, p));
+  return moved ? to : null;
 }
 
 /** The number of files under `dir` (links counted as files, never followed). */
@@ -184,14 +279,25 @@ async function writeFiles(files, dir) {
 const SKILL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const skillsOf = a => (Array.isArray(a?.skills) ? a.skills : []).filter(k => typeof k?.id === "string" && SKILL.test(k.id) && typeof k?.dir === "string" && resolve(k.dir) === k.dir);
 
+/**
+ * Copies a skill's folder to `to`. OpenClaw knows a skill by the `name` of its SKILL.md: when the skill has another
+ * name here (two plugins brought the same one, alta-chart §10b), the copy says that name.
+ */
+async function copySkill(k, to) {
+  await mkdir(dirname(to), { recursive: true, mode: 0o700 });
+  await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+  const file = join(to, "SKILL.md"), text = await readFile(file, "utf8");
+  const named = text.replace(/^(---\r?\n(?:(?!---\s*$).*\n)*?name:[ \t]*)[^\r\n]*/m, `$1${k.id}`);
+  if (named !== text) await writeFile(file, named);
+}
+
 /** Copies the agent's own skills into `dir`/skills/<id>/; the ids copied. */
 async function writeSkills(skills, dir) {
   const done = [];
   for (const k of skills) {
     if (!existsSync(join(k.dir, "SKILL.md"))) continue;
     const to = join(dir, "skills", k.id);
-    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
-    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+    await copySkill(k, to);
     done.push(k.id);
   }
   return done;
@@ -235,7 +341,9 @@ const MULTI = new Set(multiTools());
  *              of its own instance (`instanceAgents`) when its chart allows a multi tool (or gives no tools at all),
  *              else []: never an agent of another instance, so a send across spaces is refused; and for an agent of
  *              a space (`owner.space`) that may write on a channel, `message.crossContext` off, so it writes only in
- *              the conversation it is in
+ *              the conversation it is in; and `fs.workspaceOnly` for an agent whose chart gives tools without
+ *              `shell.run`: its file tools stay in its own folder, or in the folder its turn is given (`send`'s `dir`).
+ *              With `shell.run` it would hold nothing: its programs open any file of the account
  *   subagents  { allowAgents }: itself, and the other agents of its instance when it may start or spawn one
  * Written for every agent, so that OpenClaw's own default (any agent reaches any other) never applies to a chart's.
  */
@@ -248,12 +356,23 @@ export function agentConfig(a) {
   const multi = allowed ? [...allowed].some(t => MULTI.has(t)) : true;
   /** @type {{ allow?: string[], deny?: string[] }} */
   const lists = a.tools ? toolsOf(a.tools, a.alta) : {};
+  const inside = !!allowed && !may("shell.run");
   const quiet = typeof a.owner?.space === "string" && a.owner.space && may("channel.send");
   return {
-    tools: { ...lists, agentToAgent: { send: multi ? others : [] }, ...(quiet ? { message: { crossContext: { allowWithinProvider: false, allowAcrossProviders: false } } } : {}) },
+    tools: { ...lists, ...(inside ? { fs: { workspaceOnly: true } } : {}), agentToAgent: { send: multi ? others : [] }, ...(quiet ? { message: { crossContext: { allowWithinProvider: false, allowAcrossProviders: false } } } : {}) },
     subagents: { allowAgents: [self, ...(may("agent.spawn") || may("agent.start") ? others : [])] },
   };
 }
+/**
+ * The `agents.entries.<agent>.tts` of an agent that answers aloud, from RenderInput.voice. OpenClaw hands the text on
+ * standard input when no argument holds it, and splits `command` on spaces outside quotes. The text waits
+ * for the voice: past this time OpenClaw sends the text alone.
+ */
+const VOICE_MS = 180_000;
+export const voiceConfig = v => ({ auto: "always", mode: "final", provider: "tts-local-cli",
+  providers: { "tts-local-cli": { command: JSON.stringify(v.program), args: [...v.args, "-", "{{OutputPath}}"], outputFormat: "wav", timeoutMs: VOICE_MS } } });
+const voicePath = agent => `agents.entries.${agent}.tts`;
+const voiceArgs = (agent, v) => ["config", "set", voicePath(agent), JSON.stringify(voiceConfig(v)), "--strict-json"];
 const subagentsArgs = (agent, sub) => ["config", "set", `agents.entries.${agent}.subagents`, JSON.stringify(sub), "--strict-json"];
 
 /**
@@ -308,6 +427,7 @@ async function remove(a, { signal, log } = {}) {
     log?.(`agent ${a.agent} deleted by OpenClaw`);
   }
   if (existsSync(dir)) log?.("OpenClaw left the workspace where it was: it stays there, and its copy is in the archive");
+  await writeGiven(a.agent, null);
   const folder = await dropEmptyAgentFolder(a.agent);
   if (folder === "removed") log?.("the agent's empty folder of OpenClaw's state was removed");
   if (folder === "kept") log?.("the agent's folder of OpenClaw's state is not empty: it stays");
@@ -316,8 +436,22 @@ async function remove(a, { signal, log } = {}) {
 
 // ---------------------------------------------------------------- the main agent's work (RFC 0032)
 
-const mainSkillDir = id => join(runtimeHome(manifest).home, "workspace", "skills", id);
-const shownMainSkill = id => `${runtimeHome(manifest).shown}/workspace/skills/${id}/`;
+const skillHome = agent => (agent === "main" ? "workspace" : `workspace-${agent}`);
+const givenSkillDir = (agent, id) => join(runtimeHome(manifest).home, skillHome(agent), "skills", id);
+const shownGivenSkill = (agent, id) => `${runtimeHome(manifest).shown}/${skillHome(agent)}/skills/${id}/`;
+/** An agent already there, given the work of a plugin installed alone (RenderInput.host): never the main one. */
+const isHost = a => !!a?.host && typeof a.host === "object";
+const isGiven = a => a?.main === true || isHost(a);
+const givenProblem = a => (typeof a.error === "string" ? a.error : isHost(a) === (a.agent === "main") ? "main: true goes with the agent main, host with another one" : null);
+/** The tools of the agent `a.host`, with the plugin's (`a.tools`) or without: written only when a chart limits them. */
+async function writeHostTools(a, units, signal) {
+  if (!isHost(a) || !a.host.tools) return null;
+  const config = agentConfig({ ...a.host, agent: a.agent, tools: { allow: [...new Set([...(a.host.tools.allow ?? []), ...units])], deny: a.host.tools.deny ?? [] } });
+  const long = unitProblems(config.tools.allow ?? []);
+  if (long.length) return long.join("; ");
+  const r = await oc(toolsArgs(a.agent, config.tools), { signal, timeout: 30000 });
+  return r.ok ? null : why(r, "the agent's tools were not set");
+}
 const KEY = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const keysOf = a => (Array.isArray(a?.automations) ? a.automations.map(x => (typeof x === "string" ? x : x?.key)) : []).filter(k => typeof k === "string" && KEY.test(k));
 const skillIdsOf = a => (Array.isArray(a?.skills) ? a.skills.map(x => (typeof x === "string" ? x : x?.id)) : []).filter(k => typeof k === "string" && SKILL.test(k));
@@ -334,17 +468,21 @@ async function jobsByKey(signal) {
  * @param {any} a
  * @param {import("../../lib/home.mjs").RunCtx} [ctx]
  */
-async function giveMain(a, { signal, log, keep } = {}) {
+async function giveWork(a, { signal, log, keep } = {}) {
+  const listed = isHost(a) ? await agentListed(a.agent, signal) : true;
+  const wrong = givenProblem(a) ?? (listed === null ? "openclaw agents list did not answer" : !listed ? `OpenClaw has no agent ${a.agent}` : null);
+  if (wrong) return { ok: false, error: wrong };
   const moved = [];
   for (const k of skillsOf(a)) {
     if (!existsSync(join(k.dir, "SKILL.md"))) continue;
-    const to = mainSkillDir(k.id);
+    const to = givenSkillDir(a.agent, k.id);
     if (existsSync(to)) { const slot = archiveSlot(); await mkdir(slot.dir, { recursive: true, mode: 0o700 }); const was = join(slot.dir, `skill-${k.id}.${slot.stamp}`); await rename(to, was); moved.push(was); }
-    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
-    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
-    log?.(`skill ${k.id} given to the main agent`);
+    await copySkill(k, to);
+    log?.(`skill ${k.id} given to the agent ${a.agent}`);
   }
   if (moved.length) keep?.({ archived: moved });
+  const failed = await writeHostTools(a, a.tools?.allow ?? [], signal);
+  if (failed) return { ok: false, error: failed };
   for (const au of a.automations ?? []) {
     const argv = cronArgs("main", au);
     if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
@@ -360,18 +498,22 @@ async function giveMain(a, { signal, log, keep } = {}) {
  * @param {any} a
  * @param {import("../../lib/home.mjs").RunCtx} [ctx]
  */
-async function takeMain(a, { signal, log } = {}) {
+async function takeWork(a, { signal, log } = {}) {
+  const wrong = givenProblem({ ...a, error: undefined });
+  if (wrong) return { ok: false, error: wrong };
   const folder = a.archive?.dir ?? archiveSlot().dir;
   const archived = [];
   for (const id of skillIdsOf(a)) {
-    const dir = mainSkillDir(id);
+    const dir = givenSkillDir(a.agent, id);
     if (!existsSync(dir)) continue;
     await mkdir(folder, { recursive: true, mode: 0o700 });
     const to = join(folder, `skill-${id}.${archiveSlot().stamp}`);
     try { await rename(dir, to); } catch { await cp(dir, to, { recursive: true, errorOnExist: true, verbatimSymlinks: true }); await rename(dir, `${to}.moved`); }
     archived.push(to);
-    log?.(`skill ${id} taken back from the main agent, kept in the archive`);
+    log?.(`skill ${id} taken back from the agent ${a.agent}, kept in the archive`);
   }
+  const failed = await writeHostTools(a, [], signal);
+  if (failed) return { ok: false, error: failed, ...(archived.length ? { archived } : {}) };
   const keys = keysOf(a);
   if (keys.length) {
     const jobs = await jobsByKey(signal);
@@ -388,28 +530,32 @@ async function takeMain(a, { signal, log } = {}) {
 }
 
 /** The card of the main agent's work given (create) or taken back (archive). */
-function mainCard(a, give) {
+function givenCard(a, give) {
   const skills = give ? skillsOf(a).map(k => k.id) : skillIdsOf(a);
   const autos = give ? (a.automations ?? []).map(x => x?.key).filter(Boolean) : keysOf(a);
-  const listEn = `${skills.length} skills${autos.length ? ` and ${autos.length} automations` : ""}`;
-  const listFr = `${skills.length} compétences${autos.length ? ` et ${autos.length} automatisations` : ""}`;
+  const host = isHost(a), who = host ? { en: `the agent ${a.agent}`, fr: `l'agent ${a.agent}` } : { en: "the main agent", fr: "l'agent principal" };
+  const The = { en: `T${who.en.slice(1)}`, fr: `L${who.fr.slice(1)}` }, of = host ? `de l'agent ${a.agent}` : "de l'agent principal";
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const listEn = `${n(skills.length, "skill", "skills")}${autos.length ? ` and ${n(autos.length, "automation", "automations")}` : ""}${host ? " and its tools" : ""}`;
+  const listFr = `${n(skills.length, "compétence", "compétences")}${autos.length ? ` et ${n(autos.length, "automatisation", "automatisations")}` : ""}${host ? " et ses outils" : ""}`;
+  const at = a.archive?.shown ?? "~/.local/share/archive/<date>/openclaw";
+  const command = host ? (a.host.tools ? `openclaw config set agents.entries.${a.agent}.tools …` : "") : autos.length && give ? shown(cronArgs("main", a.automations[0]) ?? []) : "";
+  const writes = [...skills.map(id => shownGivenSkill(a.agent, id)), ...(autos.length ? ["OpenClaw's automations"] : []), ...(host && a.host.tools ? [`the tools of ${a.agent}, in OpenClaw's settings`] : [])];
   return give ? {
-    summary: `Give the main agent the work of ${a.chart ?? "a chart"}`,
-    title: say("Give the main agent its work", "Donner son travail à l'agent principal"),
-    body: say(`The main agent gets ${listEn} (created off). Nothing else of it changes: its files, its model, its name, its tools and its conversations stay as they are.`,
-      `L'agent principal reçoit ${listFr} (créées désactivées). Rien d'autre ne change : ses fichiers, son modèle, son nom, ses outils et ses conversations restent tels quels.`),
-    command: autos.length ? shown(cronArgs("main", a.automations[0]) ?? []) : "",
-    writes: [...skills.map(shownMainSkill), ...(autos.length ? ["OpenClaw's automations"] : [])],
+    summary: `Give ${who.en} the work of ${a.chart ?? "a chart"}`,
+    title: say(`Give ${who.en} its work`, `Donner son travail à ${who.fr}`),
+    body: say(`${The.en} gets ${listEn}${autos.length ? " (created off)" : ""}. Nothing else of it changes: its files, its model, its name${host ? "" : ", its tools"} and its conversations stay as they are.`,
+      `${The.fr} reçoit ${listFr}${autos.length ? " (créées désactivées)" : ""}. Rien d'autre ne change : ses fichiers, son modèle, son nom${host ? "" : ", ses outils"} et ses conversations restent tels quels.`),
+    command, writes,
     reversible: true,
-    undo: { how: "archive", text: say("Turning it off puts these skills in the archive and removes these automations; the main agent stays.", "Le désactiver range ces compétences aux archives et retire ces automatisations ; l'agent principal reste.") },
+    undo: { how: "archive", text: say(`Turning it off puts these skills in the archive${autos.length ? " and removes these automations" : ""}; ${who.en} stays.`, `Le désactiver range ces compétences aux archives${autos.length ? " et retire ces automatisations" : ""} ; ${who.fr} reste.`) },
     ...(a.error ? { blocked: say(`Not possible: ${a.error}.`, `Pas possible : ${a.error}.`) } : {}),
   } : {
-    summary: `Take the work of ${a.chart ?? "a chart"} back from the main agent`,
-    title: say("Take its work back from the main agent", "Reprendre son travail à l'agent principal"),
-    body: say(`${listEn} leave the main agent: the skills go to the archive (${a.archive?.shown ?? "~/.local/share/archive/<date>/openclaw"}), the automations are removed. The main agent, its files, its name and its conversations stay.`,
-      `${listFr} quittent l'agent principal : les compétences vont aux archives (${a.archive?.shown ?? "~/.local/share/archive/<date>/openclaw"}), les automatisations sont retirées. L'agent principal, ses fichiers, son nom et ses conversations restent.`),
-    command: "",
-    writes: [...skills.map(shownMainSkill), ...(autos.length ? ["OpenClaw's automations"] : [])],
+    summary: `Take the work of ${a.chart ?? "a chart"} back from ${who.en}`,
+    title: say(`Take its work back from ${who.en}`, `Reprendre son travail à ${who.fr}`),
+    body: say(`${listEn} leave ${who.en}: the skills go to the archive (${at})${autos.length ? ", the automations are removed" : ""}. ${The.en}, its files, its name and its conversations stay.`,
+      `${listFr} quittent ${who.fr} : les compétences vont aux archives (${at})${autos.length ? ", les automatisations sont retirées" : ""}. Les fichiers, le nom et les conversations ${of} restent.`),
+    command, writes,
     reversible: false,
     undo: { how: "none", text: say("Turning it on again gives the work back.", "Le réactiver redonne le travail.") },
   };
@@ -419,21 +565,21 @@ const create = {
   id: "agent.create",
   validate,
   async probe(a) {
-    if (a?.main === true) return { main: true, ...(typeof a.error === "string" ? { error: a.error } : {}), skills: skillsOf(a).length };
+    if (isGiven(a)) return { main: true, ...(typeof a.error === "string" ? { error: a.error } : {}), skills: skillsOf(a).length };
     const error = errorOf(a);
     const units = error ? [] : unitProblems(Object.values(agentConfig(a).tools).filter(Array.isArray).flat());
-    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length, skills: skillsOf(a).length }),
+    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: (await wantedModel(a)).model, files: a.files.length, skills: skillsOf(a).length }),
       listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) };
   },
   plan(a, probe) {
-    if (a?.main === true) return mainCard(a, true);
+    if (isGiven(a)) return givenCard(a, true);
     const name = probe?.name?.en ?? a.agent;
     return {
       summary: `Create the agent ${a.agent}`,
       title: say(`Create the agent ${probe?.name?.en ?? a.agent}`, `Créer l'agent ${probe?.name?.fr ?? a.agent}`),
       body: say(
-        `Its ${probe?.files ?? 0} text files${probe?.skills ? ` and ${probe.skills} skills` : ""} go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? " The folder already there goes to the archive first." : ""}`,
-        `Ses ${probe?.files ?? 0} fichiers texte${probe?.skills ? ` et ${probe.skills} compétences` : ""} vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? " Le dossier déjà là part d'abord aux archives." : ""}`),
+        `Its ${probe?.files ?? 0} text files${probe?.skills ? ` and ${probe.skills} skills` : ""} go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? (probe.listed ? " What the agent wrote there, its memory and its notes, stays; the chart's files and skills that change go to the archive first." : " The folder already there goes to the archive first.") : ""}`,
+        `Ses ${probe?.files ?? 0} fichiers texte${probe?.skills ? ` et ${probe.skills} compétences` : ""} vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? (probe.listed ? " Ce que l'agent y a écrit, sa mémoire et ses notes, reste ; les fichiers et compétences du chart qui changent partent d'abord aux archives." : " Le dossier déjà là part d'abord aux archives.") : ""}`),
       command: shown(addArgs(a.agent, shownWorkspace(a.agent), probe?.model)),
       writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: true,
@@ -449,20 +595,28 @@ const create = {
   async run(a, { signal, log, keep } = {}) {
     const error = errorOf(a);
     if (error) return { ok: false, error };
-    if (a.main === true) return a.agent === "main" ? giveMain(a, { signal, log, keep }) : { ok: false, error: "main: true goes with the agent main" };
+    if (isGiven(a)) return giveWork(a, { signal, log, keep });
     const config = agentConfig(a);
     const units = unitProblems([...(config.tools.allow ?? []), ...(config.tools.deny ?? [])]);
     if (units.length) return { ok: false, error: units.join("; ") };
-    const dir = workspace(a.agent);
-    const archived = existsSync(dir) ? await archiveWorkspace(dir, a.agent) : null;
+    const listed = await agentListed(a.agent, signal);
+    if (listed === null) return { ok: false, error: "openclaw agents list did not answer" };
+    const dir = workspace(a.agent), given = skillsOf(a).filter(k => existsSync(join(k.dir, "SKILL.md")));
+    // An agent already there keeps what it wrote: its memory is not the chart's.
+    const archived = !existsSync(dir) ? null : listed ? await makeRoom(dir, a, given) : await archiveWorkspace(dir, a.agent);
     keep?.({ archived });
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const left = await writeFiles(a.files, dir);
     if (left.length) log?.(`render marks left as they are: ${left.join(", ")}`);
-    const skills = await writeSkills(skillsOf(a), dir);
+    const skills = await writeSkills(given, dir);
     if (skills.length) log?.(`skills copied: ${skills.join(", ")}`);
-    if (!(await agentListed(a.agent, signal))) {
-      const r = await ocJson(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
+    await writeGiven(a.agent, { files: a.files.map(f => f.path), skills });
+    const added = !listed;
+    const wanted = await wantedModel(a, signal);
+    if (wanted.error) return { ok: false, error: wanted.error };
+    if (!added) { const e = await setModel(a, wanted.model, signal); if (e) return { ok: false, error: e }; }
+    if (added) {
+      const r = await ocJson(addArgs(a.agent, dir, wanted.model), { signal, timeout: 120000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw agents add failed") };
       // OpenClaw rewrites an id it does not take, in silence: the agent it added must be the one asked.
       const got = r.json?.agentId;
@@ -473,11 +627,20 @@ const create = {
     // OpenClaw writes in the workspace it is given (the Name line of IDENTITY.md, as it adds the agent): the chart's
     // texts are put back, so the files on the machine are those the release wrote (an upgrade reads them as not edited).
     await writeFiles(a.files, dir);
-    {
-      const r = await oc(toolsArgs(a.agent, config.tools), { signal, timeout: 30000 });
-      if (!r.ok) return { ok: false, error: why(r, "the agent's tools were not set") };
-      const s = await oc(subagentsArgs(a.agent, config.subagents), { signal, timeout: 30000 });
-      if (!s.ok) return { ok: false, error: why(s, "the agents it may start were not set") };
+    /** @type {[string[], string][]} */
+    const limits = [[toolsArgs(a.agent, config.tools), "the agent's tools were not set"], [subagentsArgs(a.agent, config.subagents), "the agents it may start were not set"]];
+    for (const [args, said] of limits) {
+      const r = await oc(args, { signal, timeout: 30000 });
+      if (r.ok) continue;
+      // An agent OpenClaw has just added never stays with OpenClaw's own default tools: it leaves again (also when the
+      // run is cancelled, so without its signal).
+      if (added) { const d = await oc(deleteArgs(a.agent), { timeout: 60000 }); log?.(d.ok ? "the agent was taken out of OpenClaw again" : `the agent stays in OpenClaw without its limits: ${shown(deleteArgs(a.agent))} removes it`); }
+      return { ok: false, error: why(r, said) };
+    }
+    const spoke = a.voice || added ? null : await setting(voicePath(a.agent), signal);
+    if (a.voice || spoke?.set) {
+      const r = await oc(a.voice ? voiceArgs(a.agent, a.voice) : ["config", "unset", voicePath(a.agent)], { signal, timeout: 30000 });
+      if (!r.ok) return { ok: false, error: why(r, "the agent's voice was not set") };
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);
@@ -489,19 +652,19 @@ const create = {
     log?.(`agent ${a.agent} created`);
     return { ok: true };
   },
-  undo: (a, ctx) => (a?.main === true ? takeMain({ ...a, skills: skillIdsOf(a) }, ctx) : remove(a, ctx)),
+  undo: (a, ctx) => (isGiven(a) ? takeWork({ ...a, skills: skillIdsOf(a) }, ctx) : remove(a, ctx)),
 };
 
 const archive = {
   id: "agent.archive",
   validate,
   async probe(a) {
-    if (a?.main === true) return { main: true };
+    if (isGiven(a)) return { main: true };
     const dir = workspace(a.agent), here = existsSync(dir);
     return { listed: await agentListed(a.agent), workspace: here, ...(here ? { files: countFiles(dir) } : {}), folder: existsSync(agentFolder(a.agent)) };
   },
   plan(a, probe) {
-    if (a?.main === true) return mainCard(a, false);
+    if (isGiven(a)) return givenCard(a, false);
     const to = `${a.archive?.shown ?? `~/.local/share/archive/<date>/openclaw`}/workspace-${a.agent}.<time>/`;
     const ws = `${shownWorkspace(a.agent)}/`, state = `${shownAgentFolder(a.agent)}/`;
     const copy = probe?.workspace === false
@@ -521,7 +684,7 @@ const archive = {
       ...(probe && !probe.listed && !probe.workspace ? { note: say("This agent is not here: nothing to do.", "Cet agent n'est pas là : rien à faire.") } : {}),
     };
   },
-  run: (a, ctx) => (a?.main === true ? (a.agent === "main" ? takeMain(a, ctx) : Promise.resolve({ ok: false, error: "main: true goes with the agent main" })) : remove(a, ctx)),
+  run: (a, ctx) => (isGiven(a) ? takeWork(a, ctx) : remove(a, ctx)),
 };
 
 export default { ids: ["agent.create", "agent.archive"], byId: { "agent.create": create, "agent.archive": archive } };

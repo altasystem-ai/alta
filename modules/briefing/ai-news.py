@@ -25,7 +25,7 @@ def fetch(u):
             time.sleep(5)
 for name,u in FEEDS.items():
     try: x=fetch(u)
-    except Exception as e: print(f"# {name}: unavailable ({e.__class__.__name__})"); continue
+    except Exception as e: print(f"# {name}: unavailable ({e.__class__.__name__}{' '+str(e.code) if hasattr(e,'code') else ''})"); continue
     for it in re.findall(r"<(?:item|entry)\b.*?</(?:item|entry)>",x,re.S)[:25]:
         t=re.search(r"<title[^>]*>(.*?)</title>",it,re.S); d=re.search(r"<(?:pubDate|published|updated)>(.*?)<",it,re.S)
         l=re.search(r"<link>(.*?)</link>",it,re.S) or re.search(r'<link[^>]*href="([^"]+)"',it)

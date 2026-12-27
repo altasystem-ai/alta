@@ -1,8 +1,9 @@
-// The owner's standing grants (alta.grants/0.1, docs/standards/alta-chart-0.1.md §13): ~/.config/alta/grants.json,
+// The owner's standing grants (alta.grants/0.1, docs/standards/alta-chart-extensions-0.2.md §13): ~/.config/alta/grants.json,
 // mode 600, written only here, after the owner's click (the page or `alta repairs grant`), atomically (a temporary
 // file renamed). A chart never writes it; nothing is ticked by default, Alta's own charts included.
 //
-//   readGrants()                 the file, or an empty one; a file that fails checkGrants is used as empty (nothing runs)
+//   readGrants()                 the file, or an empty one; a file that fails checkGrants is never used: no grant, and
+//                                every automatic repair paused (what the owner had paused is not known)
 //   grantRepair(chart, repair, space?)  one repair of one installed instance (its `space`, absent for the machine
 //                                scope), of a kind that can be granted, for its current digest
 //   revokeRepair(chart, repair)  takes it back
@@ -30,9 +31,11 @@ import { HOME } from "../lib/paths.mjs";
 import { installedChart, releaseScope } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { onlyTarget, parseTopBool, parseTopString, systemTomlPath } from "../lib/target.mjs";
+import { scopeFields, scopeOfRecord } from "../spaces/paths.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
 
 const R = await core("charts/repairs.ts");
+const V = await core("charts/values.ts");
 const S = await core("system/document.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
@@ -48,11 +51,13 @@ export function repairDigest(chart, repairId) {
 export function readGrants() {
   let g;
   try { g = JSON.parse(readFileSync(grantsPath(), "utf8")); } catch { return R.emptyGrants(); }
-  return R.checkGrants(g).length ? { ...R.emptyGrants(), broken: true } : g;
+  return R.checkGrants(g).length ? { ...R.emptyGrants(), paused: true, broken: true } : g;
 }
 
 function write(g) {
   if (g.broken) throw err(409, "grants.json does not pass its check: it is left as is; move it aside to start again");
+  const wrong = R.checkGrants(g);
+  if (wrong.length) throw err(500, `grants.json was not written: ${wrong[0]}`);
   const f = grantsPath();
   mkdirSync(dirname(f), { recursive: true, mode: 0o700 });
   const tmp = `${f}.${randomBytes(3).toString("hex")}`;
@@ -69,19 +74,20 @@ export function repairPolicy(chart, repairId, machine) {
   return proofs.some(a => R.proofPolicy(chart, a.id, machine) === "ask") ? "ask" : machine;
 }
 
-/** The `space` of a grant of an instance in `scope` (absent for the machine scope). */
-const spaceField = scope => (scope && scope !== "machine" ? { space: scope } : {});
+/** The `space` of a grant of an instance in `scope` (absent for the machine scope), and its `project` for a project instance. */
+const spaceField = scope => (scope && scope !== "machine" ? scopeFields(scope) : {});
 /** Whether a grant is of the instance of `chartId` in `scope`. */
-const ofInstance = (x, chartId, scope) => x.chart === chartId && (x.space ?? "machine") === (scope ?? "machine");
+const ofInstance = (x, chartId, scope) => x.chart === chartId && (scopeOfRecord(x) ?? "machine") === (scope ?? "machine");
 /** The scope of an installed chart (where its release is), `scope` when given. */
-const scopeOf = (chartId, scope) => scope ?? installedChart(String(chartId ?? ""))?.release?.space ?? releaseScope(String(chartId ?? "")) ?? "machine";
+const scopeOf = (chartId, scope) => scope ?? scopeOfRecord(installedChart(String(chartId ?? ""))?.release) ?? releaseScope(String(chartId ?? "")) ?? "machine";
 
 /** Each repair of an installed chart, as the page and `alta repairs list` show it: its class and the policy that applies. */
 export function repairsOf(chartId, g = readGrants(), machine = readPolicy().policy, space) {
   const scope = scopeOf(chartId, space);
   const ic = installedChart(chartId, scope);
   if (!ic) return [];
-  return (ic.chart.repairs ?? []).map(r => {
+  const chosen = V.withDefaults(ic.chart.values, ic.release?.values ?? {});
+  return (ic.chart.repairs ?? []).filter(r => R.repairUsed(ic.chart, r.id, chosen)).map(r => {
     const k = R.repairKind(r.kind);
     const digest = repairDigest(ic.chart, r.id);
     const held = g.grants.find(x => ofInstance(x, chartId, scope) && x.repair === r.id);

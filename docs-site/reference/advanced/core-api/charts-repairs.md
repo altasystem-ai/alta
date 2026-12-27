@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/repairs.ts"><code>core/charts/repairs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow to run without being asked each time under `ask` (a standing grant). Pure.
+Repairs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §13): the closed list of repair kinds a chart may declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow to run without being asked each time under `ask` (a standing grant). Pure.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -19,7 +19,8 @@ Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed li
 ```ts
 type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback"
+  | "runtime.settings" | "disk.clean" | "automations.follow";
 ```
 
 ### `RepairClass` <Badge type="info" text="type" />
@@ -81,9 +82,13 @@ interface RepairKindInfo {
 ### `REPAIR_KINDS` <Badge type="info" text="const" />
 
 The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
-be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
+copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
+and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
+disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). automations.follow joined them (RFC 0078: texts of Alta nobody changed, no new command allowed); channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
+stopped or signed out is left as it is). signin.refresh stays "not-yet" until a real command of each tool was verified;
 automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
-and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
+is `person` until verified on a machine, as today; part.reapply is `person` here, its class
 for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
 missing object (`ObjectMissing`) whose part's executor is marked `repair: "auto"` and that spends nothing.
 
@@ -141,6 +146,8 @@ interface Grant {
   chart: string;
   /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3), always with its space. */
+  project?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -174,7 +181,7 @@ function checkGrants(g: unknown): string[]
 ### `AliveLike` <Badge type="info" text="interface" />
 
 ```ts
-interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
+interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string; when?: When }
 ```
 
 ### `grantSubject` <Badge type="info" text="function" />
@@ -187,10 +194,10 @@ function grantSubject(chart: ChartLike, repairId: string): string | null
 
 ### `grantsOfScope` <Badge type="info" text="const" />
 
-The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`).
+The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`), or of one `project` of that space.
 
 ```ts
-const grantsOfScope = (g: G, scope: string): G => …
+const grantsOfScope = (g: G, scope: string, project?: string): G => …
 ```
 
 ### `grantFor` <Badge type="info" text="function" />
@@ -203,7 +210,7 @@ function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, repair: R
 
 ### `REPAIR_RULES` <Badge type="info" text="const" />
 
-The decision table (docs/standards/alta-chart-0.1.md §13), in one place.
+The decision table (docs/standards/alta-chart-extensions-0.2.md §13), in one place.
 
 ```ts
 const REPAIR_RULES = { /** Failures in a row before an incident opens, when the proof gives no `grace`. */ grace: 2, /** The delay before …
@@ -211,7 +218,8 @@ const REPAIR_RULES = { /** Failures in a row before an incident opens, when the 
 
 ### `Incident` <Badge type="info" text="interface" />
 
-An open incident: an alive proof failed `grace` times in a row. It closes only when the proof passes again.
+An open incident: an alive proof failed `grace` times in a row, or its check answered `outdated` (an update is due:
+`outdated`, which is no breakdown). It closes only when the proof passes again.
 
 ```ts
 interface Incident {
@@ -224,6 +232,8 @@ interface Incident {
   attempts: Record<string, { count: number; last: number }>;
   /** The last run, for the settle time. */
   lastRun?: { repair: string; kind: RepairKind; at: number };
+  /** What the proof reads works and waits for the version Alta ships: due at once, never counted as flapping. */
+  outdated?: true;
 }
 ```
 
@@ -260,6 +270,8 @@ interface RepairState {
    * runs by itself and grants add nothing; `ask`: only a granted repair runs.
    */
   policy: RepairPolicy;
+  /** Repair ids that have nothing to do now (`runtime.rollback` with no version to go back to): passed over, never run nor counted. */
+  idle?: readonly string[];
 }
 ```
 
@@ -277,10 +289,12 @@ type RepairDecision =
 
 ### `nextIncident` <Badge type="info" text="function" />
 
-The incident after one reading of the proof: null when it passes (the only success), else one more failure.
+The incident after one reading of the proof: null when it passes (the only success), else one more failure. An
+update due and a breakdown are two incidents: a reading of the other kind opens a new one, which keeps the last run
+for its settle time.
 
 ```ts
-function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number): Incident | null
+function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number, outdated = false): Incident | null
 ```
 
 ### `proofPolicy` <Badge type="info" text="function" />
@@ -313,9 +327,11 @@ function stopReason(d: RepairDecision): StopReason | null
 
 What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
 the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
-of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff; the attempts
+used up, once more every six hours: what stood in the way may have gone, and nobody may be there). A repair is
 allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
 The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
+An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.
 
 ```ts
 function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision
@@ -355,14 +371,24 @@ The words of a repair: its `title`, else a sentence from its kind and arguments.
 function repairWords(r: Repair): { en: string; fr: string }
 ```
 
+### `repairUsed` <Badge type="info" text="function" />
+
+Is this repair one the chart can run with these answers? Not when every proof that names it is read only for another
+answer (its `when` on a value), such as the repairs of the runtime that was not chosen. One no proof names is kept.
+
+```ts
+function repairUsed(chart: ChartLike, id: string, chosen?: Record<string, unknown>): boolean
+```
+
 ### `repairPlan` <Badge type="info" text="function" />
 
 Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
 `decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
-rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+rest is asked. A repair named by several proofs runs by itself when one of them allows it. `chosen`: the answers; a
+repair they leave out (`repairUsed`) is not listed.
 
 ```ts
-function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[]
+function repairPlan(chart: ChartLike, policy: RepairPolicy, chosen?: Record<string, unknown>): RepairPlanLine[]
 ```
 
 ### `repairLines` <Badge type="info" text="function" />

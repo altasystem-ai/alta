@@ -1,4 +1,4 @@
-// Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). Pure.
+// Versions and ranges of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §7). Pure.
 //
 // A version is semver: MAJOR.MINOR.PATCH, an optional pre-release (-rc.1) and build (+sha). A range is one comparator
 // or several separated by a space, all of which must hold: >=, >, <=, <, =, and the shorthands ^1.2.3 (same major) and
@@ -8,7 +8,6 @@
 export interface Version { major: number; minor: number; patch: number; pre: string[]; build?: string }
 
 const VERSION_RE = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
-export const VERSION_PATTERN = VERSION_RE.source;
 
 export function parseVersion(v: unknown): Version | null {
   const m = typeof v === "string" ? VERSION_RE.exec(v) : null;

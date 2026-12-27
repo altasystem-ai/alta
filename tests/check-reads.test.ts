@@ -43,4 +43,18 @@ describe("the checks of the game", () => {
     expect(again).toContain("agents list --json");
     expect(twice(again)).toEqual([]);
   }, 30000);
+  it("waits only for the checks of the quests a page plays, and serves the others as last read", async () => {
+    const all = await get("/api/game?install=cto");
+    const quest = all.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.cto.install");
+    expect(quest.steps.some((x: any) => x.check)).toBe(true);
+    await new Promise(r => setTimeout(r, 2100));   // "Check again" is taken once every 2 s
+    const g = await get("/api/game?fresh=1&install=cto&quest=core.cto.install");
+    expect(g.checking).toBe(true);
+    expect(Object.keys(g.checks).sort()).toEqual(Object.keys(all.checks).sort());
+    // The others have run again behind: read a moment later, everything is fresh.
+    await expect.poll(async () => (await get("/api/game?install=cto&quest=core.cto.install")).checking, { timeout: 20000, interval: 300 }).toBeUndefined();
+    // Without a quest, "Check again" waits for every check.
+    await new Promise(r => setTimeout(r, 2100));
+    expect((await get("/api/game?fresh=1")).checking).toBeUndefined();
+  }, 60000);
 });

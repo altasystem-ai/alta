@@ -149,6 +149,14 @@
           ],
           "description": "How it offers transcription: native, assisted or none."
         },
+        "voice": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers voice: native, assisted or none."
+        },
         "phones": {
           "enum": [
             "native",
@@ -180,6 +188,7 @@
         "mind.choice",
         "mind.local",
         "transcription",
+        "voice",
         "phones",
         "accounts"
       ],
@@ -214,6 +223,13 @@
       "additionalProperties": false,
       "description": "The providers of the needs it can use."
     },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The channels where it gives each agent a place of its own: a topic, a group or a channel."
+    },
     "repairs": {
       "type": "array",
       "items": {
@@ -221,6 +237,12 @@
           "service.restart",
           "model.pull",
           "runtime.recover",
+          "instructions.restore",
+          "runtime.link",
+          "runtime.rollback",
+          "runtime.settings",
+          "disk.clean",
+          "automations.follow",
           "signin.refresh",
           "channel.reconnect",
           "automation.rerun",
@@ -292,7 +314,7 @@
                 ]
               },
               {
-                "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
               }
             ]
           },

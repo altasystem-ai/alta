@@ -48,10 +48,15 @@ export function installedChart(id, home = HOME, space) {
   return scope ? instanceFile(id, scope, home)?.chart ?? null : null;
 }
 
+/** The names a chart gives its agents (id → title); one named by a value of the chart (`"$name"`) is left out. */
+export const agentNames = c => Object.fromEntries((Array.isArray(c.agents) ? c.agents : [])
+  .filter(a => typeof a?.id === "string" && typeof a.name?.en === "string" && !a.name.en.startsWith("$")).map(a => [a.id, a.name]));
+
 /**
  * What the charts of a space declare: `blocks` (Map key → { key, id, scope, title, hint?, ask?, max, declared: [chart
  * ids] }, the title of the first chart installed that declares it), `kinds` (Map `<chart id>.<kind>` → { chart,
- * kind, title, max, freshMs? }), `charts` (the installed charts that declare knowledge, by id → { id, knowledge })
+ * kind, title, max, freshMs? }), `charts` (the installed charts that declare knowledge, by id → { id, knowledge,
+ * title, agents })
  * and `reads` (Map block id → chart ids that read it). `extra`: charts to count beside the installed ones (an install
  * being checked).
  */
@@ -61,7 +66,7 @@ export function declarations(space, home = HOME, extra = []) {
   for (const c of list) {
     const k = K.knowledgeOf(c);
     if (!k || charts.has(c.id)) continue;
-    charts.set(c.id, { id: c.id, knowledge: k });
+    charts.set(c.id, { id: c.id, knowledge: k, title: c.title, agents: agentNames(c) });
     for (const b of Array.isArray(k.blocks) ? k.blocks : []) {
       if (!b || typeof b.id !== "string") continue;
       const key = P.blockKey(c.id, b);

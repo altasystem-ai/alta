@@ -30,6 +30,11 @@ export function runStates(lang: string): Record<string, RunS> {
     planned: base({ state: "planned", plan: plan() }),
     already: base({ state: "already", plan: plan({ ...BASE_CARD, already: true }) }),
     blocked: base({ state: "blocked", plan: plan({ ...BASE_CARD, blocked: L("Only 12 GB free on the disk: it needs 20 GB.", "Seulement 12 Go libres sur le disque : il en faut 20.") }) }),
+    todo: base({ state: "blocked", plan: plan({ title: L("One topic per agent", "Un sujet par agent"), blocked: L("Left to do in Telegram: add the bot to the group.", "Reste à faire dans Telegram : ajouter le bot au groupe."), todo: [
+      { id: "group", done: true, title: L("Create a group in Telegram", "Créer un groupe dans Telegram") },
+      { id: "bot", done: false, title: L("Add the bot to the group", "Ajouter le bot au groupe"), text: L("Pick the group in the list, then confirm.", "Choisir le groupe dans la liste, puis confirmer."), link: { url: "https://t.me/", label: L("Add the bot", "Ajouter le bot") } },
+      { id: "topics", done: false, title: L("Turn on Topics in the group", "Activer les sujets dans le groupe") },
+    ] }) }),
     missing: base({ state: "missing", plan: plan({ title: L("Sign in to ChatGPT (Codex)", "Connecte-toi à ChatGPT (Codex)"), missing: { executor: "pkg.install", args: { pkg: "codex" }, text: L("Codex is not installed yet.", "Codex n'est pas encore installé.") } }) }),
     stale: base({ state: "stale", plan: plan() }),
     // The server's problems as it lists them (a stack after the first line is never shown).
@@ -37,7 +42,8 @@ export function runStates(lang: string): Record<string, RunS> {
     unavailable: base({ state: "unavailable", error: "not in this version" }),
     off: base({ state: "off", error: "turned off" }),
     agreeing: base({ state: "agreeing", plan: plan() }),
-    refused: base({ state: "refused", plan: plan(), refusal: "busy" }),
+    refused: base({ state: "refused", plan: plan(), refusal: "other" }),
+    queued: base({ state: "queued", plan: plan(), holder: { run: "run-0", executor: "pkg.install", title: L("Install the voice", "Installer la voix") } }),
     declined: base({ state: "declined", plan: plan() }),
     starting: base({ state: "agreeing", plan: plan() }),
     running: base({ state: "running", plan: plan(), run: going(40, "Installing Git and Python 3.13", "J'installe Git et Python 3.13"), percent: 40 }),

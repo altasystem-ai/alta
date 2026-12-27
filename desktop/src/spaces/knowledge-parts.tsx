@@ -1,8 +1,8 @@
 // What the tab Knowledge and a document open share: a form's sending state with the server's refusal as written, a
 // date, who wrote a document, its status, and a Markdown text rendered as text nodes only.
 import { useState } from "react";
-import type { DocumentRow, DocumentStatus } from "@altasystem/ui-core";
-import type { Lang } from "../i18n/strings";
+import type { DocumentRow, DocumentStatus, KnowledgeTitles } from "@altasystem/ui-core";
+import { textIn, type Lang } from "../i18n/strings";
 import { refusalOf } from "./SpacesPage";
 import { markdownBlocks, whoWrote } from "./knowledge-model";
 import { t } from "./strings-knowledge";
@@ -27,9 +27,19 @@ export const dayOf = (iso: string | undefined, lang: Lang) => {
   return d && !isNaN(+d) ? d.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }) : iso ?? "";
 };
 
-export function whoWords(r: Pick<DocumentRow, "kind" | "by" | "agent">, lang: Lang): string {
+/** The title of a chart, an agent or a block the texts of a space name by id; the id when the server gives none. */
+export const chartTitle = (id: string, titles: KnowledgeTitles, lang: Lang) => (titles.charts[id] ? textIn(titles.charts[id], lang) : id);
+export const agentTitle = (chart: string, id: string, titles: KnowledgeTitles, lang: Lang) => (titles.agents[`${chart}/${id}`] ? textIn(titles.agents[`${chart}/${id}`], lang) : id);
+export const blockTitle = (key: string, titles: KnowledgeTitles, lang: Lang) => (titles.blocks[key] ? textIn(titles.blocks[key], lang) : key);
+/** An author of documents: the owner, the threads (the engine writes their results), or a chart. */
+export const authorTitle = (by: string, titles: KnowledgeTitles, lang: Lang) => (by === "owner" ? t(lang, "by.owner") : by === "engine" ? t(lang, "by.engine") : chartTitle(by, titles, lang));
+
+export function whoWords(r: Pick<DocumentRow, "kind" | "by" | "agent">, titles: KnowledgeTitles, lang: Lang): string {
   const w = whoWrote(r);
-  if (w.key === "who.agent") return w.agent ? t(lang, "who.agentAs", { by: w.by, agent: w.agent }) : t(lang, "who.agent", { by: w.by });
+  if (w.key === "who.agent") {
+    const by = chartTitle(w.by, titles, lang);
+    return w.agent ? t(lang, "who.agentAs", { by, agent: agentTitle(w.by, w.agent, titles, lang) }) : t(lang, "who.agent", { by });
+  }
   return t(lang, w.key);
 }
 

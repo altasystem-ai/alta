@@ -9,7 +9,10 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
+
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -46,11 +49,37 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".ws-manage")).toHaveAttribute("href", "#spaces");
     // In French.
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator("#spaces h1")).toHaveText("Espaces de travail");
     await expect(card(page, "bakery").locator('[data-part="waiting"]')).toHaveText("2 décisions");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
+  });
+
+  test("the pages show the document as the window reads it: a failed read keeps them, a first one comes back, a new title shows", async ({ page }) => {
+    let title = "Corner Bakery", down = true, reads = 0;
+    await page.route("**/api/system", async r => {
+      if (down) { reads++; await r.fulfill({ status: 500, json: { error: "server error" } }); return; }
+      const doc = await (await r.fetch()).json();
+      doc.spaces.find((s: { id: string }) => s.id === "bakery").title = title;
+      await r.fulfill({ json: doc });
+    });
+    // The window reads the document again as it does when it comes back to the front.
+    const again = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await expect(page.locator("#spaces [role=alert]")).toHaveText("The workspaces cannot be read: server error");
+    down = false;
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Corner Bakery");
+    const before = reads;
+    down = true;
+    await again();
+    await expect.poll(() => reads).toBeGreaterThan(before);
+    await expect(page.locator("#spaces [role=alert]")).toHaveCount(0);
+    await expect(card(page, "bakery")).toBeVisible();
+    down = false; title = "Harbour Bakery";
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Harbour Bakery");
   });
 
   test("the workspace shown, at the foot of the left bar: picked from its list, with what waits in each", async ({ page }) => {
@@ -77,16 +106,16 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".ws-pop")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
-  test("one space on its tab Team: each instance with its role and a link to its page; its views in the left bar; Add", async ({ page }) => {
+  test("one space on its tab Team: each instance with its role and a link to its page; the tabs of the part; Add", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await card(page, "bakery").locator(".spaces-card-title a").click();
     await expect(page).toHaveURL(/#spaces\/bakery$/);
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
-    // Configure is open on the views of the workspace opened: Team is the page shown. Home counts what waits in it.
+    // Team is the part shown, on its first tab. Home counts what waits in it.
     await expect(page.locator('a.nav-item[href="#spaces/bakery"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveText("2");
-    await expect(page.locator("#space .eyebrow")).toHaveText("Team");
+    await expect(page.locator(".part-name")).toHaveText("Team");
     const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
     await expect(lead.locator(".space-member-role")).toHaveText("Lead");
     await expect(lead.locator(".space-member-name")).toHaveText("Ada");
@@ -95,14 +124,14 @@ test.describe("on the demo machine", () => {
     await lead.locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/agents\/team-lead$/);
     await expect(page.locator("#space-instance")).toBeVisible();
-    for (const tab of ["knowledge", "decisions", "threads"]) {
+    for (const tab of ["knowledge", "decisions", "skills"]) {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
-      // Decisions opens from Home: it is no entry of the left bar.
-      if (tab !== "decisions") await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
+      // Decisions opens from Home: it is a tab of no part.
+      if (tab !== "decisions") await expect(page.locator(`.part-tabs a[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);
-    await expect(page.locator("#spaces .notice")).toHaveText("No workspace nowhere on this machine.");
+    await expect(page.locator("#spaces .notice")).toHaveText("This machine has no workspace “nowhere”.");
     expect(errors).toEqual([]);
   });
 
@@ -115,6 +144,7 @@ test.describe("on the demo machine", () => {
       const id = "maya-mac/bakery/team-lead/skill/lead-interview";
       r.objects.push({ kind: "skill", id, title: { en: "The interview of the owner", fr: "L'entretien avec le propriétaire" }, sync: "out-of-sync", health: "missing", reason: "ObjectMissing", since: doc.at });
       r.sync = "out-of-sync"; r.health = "missing";
+      Object.assign(doc.spaces.find((x: any) => x.id === "bakery"), { sync: r.sync, health: r.health });   // the worst of its releases
       doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectMissing", needs: "person", objects: [id] });
       await route.fulfill({ json: doc });
     });
@@ -168,7 +198,11 @@ test.describe("on a machine of its own", () => {
       server!.stdout!.on("data", read); server!.stderr!.on("data", read);
     });
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("a space added, a second one with its id refused, renamed, given a place to talk, then removed", async ({ page }) => {
     test.setTimeout(60_000);

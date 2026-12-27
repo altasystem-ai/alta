@@ -1,4 +1,6 @@
 # Alta backup scope: what gets backed up (one path or glob per line, ~ expanded). Changing it is A1 (72 h veto).
+# A machine can have its own list: ~/.config/alta/backup/include.txt replaces this one, and
+# ~/.config/alta/backup/exclude.txt adds its patterns to exclude.txt.
 ~/alta_system
 # the runtime's home (engine/lib/alta_runtime.py: ~/.openclaw, a profile's ~/.openclaw-<profile>, or ALTA_RUNTIME_HOME)
 {{RUNTIME_HOME}}
@@ -8,3 +10,8 @@
 # added 2026-11-24, {{OWNER_NAME}} {{OWNER_MSG_REF}} (item 4): gbrain config (API keys, DB URL; travels encrypted) and machine-local configs
 ~/.gbrain
 ~/.config/alta
+# the memory of the machine: what was dropped in it, each source as it came, what was read of them, and its pages
+~/Alta Memory
+# what the app keeps on this machine (spaces, installed charts, settings, journals); what it downloads is left out below
+~/.local/share/alta
+~/.local/state/alta

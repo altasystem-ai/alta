@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "traditional-medicine",
+  "version": "1.0.0",
+  "description": "The traditional medicines: Chinese medicine, qigong, Ayurveda, acupuncture and acupressure, herbs, and the known interactions and contraindications of a plant.",
+  "author": { "name": "Alta System" },
+  "license": "LicenseRef-Proprietary",
+  "keywords": ["health", "qigong", "ayurveda", "chinese-medicine", "acupuncture", "herbs"],
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "chinese-medicine": { "title": { "en": "Chinese medicine", "fr": "Médecine chinoise" } },
+        "qigong": { "title": { "en": "Qigong", "fr": "Qigong" } },
+        "ayurveda": { "title": { "en": "Ayurveda", "fr": "Ayurveda" } },
+        "acupressure": { "title": { "en": "Acupuncture and acupressure", "fr": "Acupuncture et acupression" } },
+        "herbs": { "title": { "en": "Herbs", "fr": "Plantes" } },
+        "herb-safety": { "title": { "en": "Safety, interactions and contraindications", "fr": "Sécurité, interactions et contre-indications" } }
+      }
+    }
+  }
+}

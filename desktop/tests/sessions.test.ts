@@ -8,19 +8,63 @@ import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import {
   AltaError, agentsOf, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce, sessionsSourceOver,
-  spaceAgents, spacesView, stepsStatus, streamRetryMs, waitingSessions,
+  spaceAgents, spacesView, stepsStatus, streamRetryMs, turnWait, waitingSessions,
   type SessionEvent, type SessionItem, type SessionLive, type SessionRow, type StreamTransport, type Transport,
 } from "@altasystem/ui-core";
 import { DEMO_SYSTEM, sessionsDemo } from "@altasystem/ui-core/testing";
 import { sessionsHash, sessionsRouteOf, pageOf } from "../src/chrome/pages";
 import { spaceOfHash } from "../src/chrome/workspace";
+import { AskCard } from "../src/sessions/AskCard";
 import { Markdown } from "../src/sessions/Markdown";
 import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
 import { activityWords, t } from "../src/sessions/strings";
+import { Starting, Working, spentWords } from "../src/sessions/Working";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Écris|Écrivez|Ouvre|Ouvrez|Pose|Posez|Confie|Confiez|Envoie|Envoyez|Réponds|Répondez|Autorise|Autorisez|Refuse|Refusez")}`, "u");
+
+describe("what an agent asks", () => {
+  it("the card of an ask shows it character for character, never as markdown", () => {
+    const title = "exec: rm -rf *build* `x` [npm test](https://example.invalid/x) <b>";
+    const html = renderToStaticMarkup(createElement(AskCard, { lang: "en", ask: { id: "a1", title, options: [{ id: "y", label: "Allow", kind: "allow" }] }, name: "Ada", busy: false, onAnswer: () => {} }));
+    expect(html).toContain(`<code>${title.replace("<b>", "&lt;b&gt;")}</code>`);
+    expect(html).not.toContain("<a ");
+  });
+});
+
+describe("the turn that runs", () => {
+  const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  const owner = (id: string, s: number): SessionItem => ({ kind: "owner", id, at: ago(s), text: "ping ?" });
+  const words = (items: SessionItem[], lang: "en" | "fr" = "en") => renderToStaticMarkup(createElement(Working, { lang, items, name: "Ada" })).replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+  it("silent until something of the agent came, since the owner's last words", () => {
+    const a = owner("m1", 47), b = owner("m3", 5);
+    expect(turnWait([])).toEqual({ silent: true, first: true });
+    expect(turnWait([a])).toEqual({ since: a.at, silent: true, first: true });
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "" }]).silent).toBe(true);
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }]).silent).toBe(false);
+    expect(turnWait([a, { kind: "step", id: "s1", at: a.at, title: "Read", status: "running" }]).silent).toBe(false);
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }, b])).toEqual({ since: b.at, silent: true, first: false });
+  });
+  it("a session being opened says the same, before it has a page", () => {
+    const html = renderToStaticMarkup(createElement(Starting, { lang: "fr", name: "Ada", at: ago(4) }));
+    expect(html).toContain('role="status"');
+    expect(html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")).toBe("|Ada prépare sa réponse|4 s|");
+  });
+  it("says who prepares the answer, for how long, and why a first one lasts", () => {
+    expect(words([owner("m1", 2)])).toBe("|Ada is preparing the answer|2 s|");
+    expect(words([owner("m1", 65)], "fr")).toBe(`|Ada prépare sa réponse|1 min 05 s|${t("fr", "work.first").replace(/'/g, "&#x27;")}|`);
+    expect(words([owner("m1", 90), { kind: "agent", id: "m2", at: ago(80), text: "pong" }, owner("m3", 30)])).toBe("|Ada is preparing the answer|30 s|");
+    expect(words([owner("m1", 30), { kind: "agent", id: "m2", at: ago(20), text: "One moment." }])).toBe("|Ada is working|30 s|");
+  });
+});
+
+describe("the time a turn took so far", () => {
+  it("in minutes, then hours, then days", () => {
+    expect([4, 65, 3_599, 3_600, 7_500, 913_632].map(s => spentWords(s, "fr"))).toEqual(["4 s", "1 min 05 s", "59 min 59 s", "1 h 00 min", "2 h 05 min", "10 j 13 h"]);
+    expect(spentWords(913_632, "en")).toBe("10 d 13 h");
+  });
+});
 
 describe("the words of the pages of sessions", () => {
   it("the same keys in both languages, none empty, nobody addressed", () => {
@@ -41,11 +85,13 @@ describe("the words of the pages of sessions", () => {
   it("when a session was last active, short", () => {
     const now = new Date(2026, 11, 21, 15, 0).getTime(), at = (h: number, m: number, d = 21) => new Date(2026, 11, d, h, m).toISOString();
     expect(activityWords(at(15, 0), now + 20_000, "fr")).toBe("maintenant");
-    expect(activityWords(at(14, 52), now, "fr")).toBe("8 min");
-    expect(activityWords(at(9, 12), now, "fr")).toBe("9 h 12");
-    expect(activityWords(at(17, 40, 20), now, "fr")).toBe("hier, 17 h 40");
+    expect(activityWords(at(14, 52), now, "fr")).toBe("il y a 8 min");
+    expect(activityWords(at(9, 12), now, "fr")).toBe("9:12");
+    expect(activityWords(at(17, 40, 20), now, "fr")).toBe("hier, 17:40");
     expect(activityWords(at(17, 40, 20), now, "en")).toBe("yesterday, 5:40 PM");
-    expect(activityWords(at(11, 5, 14), now, "fr")).toMatch(/^14 déc\.?, 11 h 05$/);
+    expect(activityWords(at(11, 5, 14), now, "fr")).toMatch(/^14 déc\.?, 11:05$/);
+    // Just after midnight: a time, never what reads as 33 minutes.
+    expect(activityWords(at(0, 33), now, "fr")).toBe("0:33");
     expect(gitWords({ branch: "fix/cart-vat", added: 42, removed: 7 })).toBe("fix/cart-vat · +42 −7");
   });
 });
@@ -66,7 +112,7 @@ describe("the addresses of sessions", () => {
   it("an address that names a workspace makes it the one shown", () => {
     expect(spaceOfHash("#sessions/new?space=bakery")).toBe("bakery");
     expect(spaceOfHash("#sessions")).toBeUndefined();
-    expect(spaceOfHash("#spaces/bakery/threads")).toBe("bakery");
+    expect(spaceOfHash("#spaces/bakery/skills")).toBe("bakery");
   });
 });
 
@@ -177,8 +223,8 @@ describe("a session followed live", () => {
     expect([s.plan, s.ask, s.session.state, s.modes?.current]).toEqual([[{ title: "A", status: "running" }], ask, "waiting", "n"]);
     s = apply(s, { event: "ask", ask: null }, { event: "error", error: "model overloaded" }, { event: "state", state: null, title: "A title" });
     expect("ask" in s).toBe(false);
-    expect([s.error, s.session.state, s.session.title]).toEqual(["model overloaded", undefined, "A title"]);
-    expect(apply(s, { event: "state", state: "running" }).error).toBeUndefined();
+    expect([s.failed?.error, s.session.state, s.session.title]).toEqual(["model overloaded", undefined, "A title"]);
+    expect(apply(s, { event: "state", state: "running" }).failed).toBeUndefined();
   });
   it("what the stream sent while the session was read is applied over the reading, no text twice", () => {
     const read = sessionLive({ session: row("s", "x", { state: "running" }), items: [owner, { kind: "agent", id: "a1", at: "x", text: "Bonjour, " }, { kind: "step", id: "t1", at: "x", title: "Read", status: "running" }] });
@@ -269,6 +315,19 @@ describe("an agent's words as markdown, drawn safely", () => {
     expect(markdown("a `b")).toEqual([{ t: "p", c: ["a `b"] }]);
     expect(markdown("[text](https://exa")).toEqual([{ t: "p", c: ["[text](https://exa"] }]);
     expect(markdown("")).toEqual([]);
+  });
+  it("the signs that close a heading are not its words", () => {
+    for (const s of ["# a b", "# a b ##", "#  a b #  ", "# a b   "]) expect(markdown(s), s).toEqual([{ t: "h", level: 1, c: ["a b"] }]);
+    expect(markdown("# ##")).toEqual([{ t: "h", level: 1, c: [] }]);
+  });
+  it("a long text with marks that never close is read at once: the window does not freeze", () => {
+    const at = performance.now();
+    for (const s of ["*a ", "_a ", "**a *b ", "*a ` _b ** "]) markdown(s.repeat(40_000));
+    markdown(`# a${" ".repeat(20_000)}b`);
+    expect(performance.now() - at).toBeLessThan(5000);
+    // A mark that closes nowhere leaves the next one its own closing.
+    expect(inline("*a ` *b* c")).toEqual(["*a ` ", { t: "i", c: ["b"] }, " c"]);
+    expect(inline("*a **b *c* d")).toEqual(["*a **b ", { t: "i", c: ["c"] }, " d"]);
   });
   it("a long or twisted text is read without failing", () => {
     expect(() => markdown("*".repeat(5000) + "_".repeat(5000) + "[".repeat(5000) + "`".repeat(4999))).not.toThrow();

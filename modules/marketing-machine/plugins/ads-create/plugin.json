@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ads-create",
+  "version": "1.0.0",
+  "description": "Meta ads: preparing an ad",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "ads-create": {
+          "title": {
+            "en": "Meta ads: preparing an ad",
+            "fr": "Publicité Meta : préparer une pub"
+          }
+        }
+      }
+    }
+  }
+}

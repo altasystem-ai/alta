@@ -8,7 +8,8 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { answerChart, api, expect, forgetRelease, freshChecks, openGame, pick, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, openGame, pick, proven, railStep, readCalls, resetSave, stepState, test, nameMain } from "./fixtures";
+import { memoryThere } from "../fakes/lib/memory.mjs";
 
 const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const STEPS = join(HOME, ".local/state/alta/steps");
@@ -20,7 +21,7 @@ const mindInputs = () => { try { return JSON.parse(readFileSync(join(STEPS, "min
 const mindApplies = () => readCalls().filter(c => c.bin === "alta-step" && c.argv[0] === "mind" && c.argv[1] === "apply");
 const MIND_STEPS = ["part-bind-need-mind", "part-mind"] as const;
 
-const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
   ".fake-alta-step.json", ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json"];
 /** The write server is shared by the specs that follow: nothing of this home stays (the release, the markers). */
 function clean() {
@@ -33,10 +34,11 @@ function clean() {
 function homeReady() {
   clean();
   mkdirSync(STEPS, { recursive: true });
-  const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["memory", {}], ["agents", { channel: "none" }], ["map", {}], ["modules", {}]];
+  const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["tools", {}], ["memory", {}], ["agents", { channel: "none" }], ["map", {}], ["modules", {}]];
   for (const [p, inputs] of marks) writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
+  memoryThere(HOME, { embeddings: "ollama" });   // what the marker says is there
   writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude", slug: "nova", telegram: "skip" }));
-  writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  nameMain(HOME, "Nova");
   writeFileSync(join(HOME, ".fake-claude-login"), "");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));

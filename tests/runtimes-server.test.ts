@@ -2,7 +2,7 @@
 // (server/runtimes/), the abstract executors and checks that route to the bound runtime's adapter, the adapter
 // openclaw's detect and runtime.install on the fake openclaw, and the release record's `runtime`. Everything runs in a
 // temporary home with the fakes of tests/fakes (ALTA_SANDBOX=1).
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -199,11 +199,11 @@ describe("the adapter openclaw on the fake openclaw", () => {
     expect(calls(home).slice(n).filter(c => c.bin !== "openclaw")).toEqual([]);
     await expect(e.plan("runtime.install", { runtime: "nanobot" })).rejects.toMatchObject({ status: 400 });
   });
-  it("runtime.install: when the Gateway does not answer, the plan is the engine's OpenClaw steps only (R5,R6, then R9)", async () => {
+  it("runtime.install: when the Gateway does not answer, the plan is the engine's OpenClaw steps only (R6, then R9)", async () => {
     process.env.FAKE_OPENCLAW_GATEWAY = "down";
     const p = await engine().plan("runtime.install", { runtime: "openclaw" });
     expect(p.card.already).toBeUndefined();
-    expect(p.card.command).toBe("alta-step machine apply --json --steps R5,R6\nalta-step mind apply --json --steps R9");
+    expect(p.card.command).toBe("alta-step machine apply --json --steps R6\nalta-step mind apply --json --steps R9");
     expect(p.card.body.en).toMatch(/Gateway does not answer/);
   });
 });
@@ -251,6 +251,13 @@ describe("targets (alta-runtime §3): today, this machine only", () => {
 
 const { renderInput, automationOwner } = await import("../server/runtimes/render-input.mjs" as any);
 describe("RenderInput (alta-runtime §3): the server resolves the chart, the adapter never reads it", () => {
+  it("a long message reaches the agent whole, after what the engine puts before it", () => {
+    const folder = join(home, "long-message");
+    cpSync(join(ROOT, "examples/chart-agent/morning-brief"), folder, { recursive: true });
+    writeFileSync(join(folder, "automations/morning-brief.message.md"), `${"Say what matters. ".repeat(600)}Then stop.`);
+    installRelease("morning-brief", "", { folder, values: { hour: "06:45" } });
+    expect(renderInput({ chart: "morning-brief", agent: "brief" }).automations[0].text).toMatch(/Then stop\.$/);
+  });
   it("every field, from the installed chart and its release", () => {
     installRelease("morning-brief", "examples/chart-agent/morning-brief", { values: { hour: "06:45" }, render: { timezone: "Europe/Paris", owner_display: "Sam" } });
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
@@ -258,13 +265,13 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     expect(i.instanceAgents).toEqual(["brief"]);
     expect(i.owner).toEqual({ chart: "morning-brief", revision: 1 });
     expect(i).toMatchObject({ chart: "morning-brief", agent: "brief", name: { en: "Brief", fr: "Brief" } });
-    expect(i.files.map((f: any) => f.path)).toEqual(["SOUL.md", "IDENTITY.md", "AGENTS.md"]);
+    expect(i.files.map((f: any) => f.path)).toEqual(["AGENTS.md", "SOUL.md", "IDENTITY.md"]);
     expect(i.files.every((f: any) => typeof f.text === "string" && !f.text.includes("{{home}}"))).toBe(true);
-    expect(i.tools).toEqual({ allow: ["channel.send", "mcp.gbrain.recall", "web.browse"], deny: ["fs.write", "fs.edit", "shell.run"] });
+    expect(i.tools.allow).toEqual(["channel.send", "mcp.gbrain.recall", "web.browse"]);
+    expect(i.tools.deny).toEqual(expect.arrayContaining(["fs.read", "fs.write", "fs.edit", "shell.run"]));
     expect(i.automations).toHaveLength(1);
     expect(i.automations[0]).toMatchObject({ key: "morning-brief", title: { en: "Morning brief" }, when: { cron: "45 6 * * *", tz: "Europe/Paris" }, optional: false });
     expect(i.automations[0].text.length).toBeGreaterThan(0);
-    expect(i.automations[0].text.length).toBeLessThanOrEqual(4000);
     expect(JSON.parse(JSON.stringify(i))).toEqual(i);
     expect(automationOwner("morning-brief")).toEqual({ chart: "morning-brief", agent: "brief", owner: { chart: "morning-brief", revision: 1 } });
     expect(automationOwner("nothing-here")).toEqual({});

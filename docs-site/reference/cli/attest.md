@@ -10,7 +10,7 @@ description: "alta attest: for publishers and reviewers: signs a statement that 
 
 # `alta attest`
 
-For publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json.
+For publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>-<version>.<type>.intoto.json`.
 
 <div class="alta-api">
 <div class="alta-api-text">
@@ -31,7 +31,7 @@ alta attest <dir|archive> --key <private key file> [--type publish|review] [--au
 
 | Name | | Description |
 |---|---|---|
-| `dir|archive` | **required** | The chart folder (it must pass alta lint) or its archive. |
+| `dir\|archive` | **required** | The chart folder (it must pass alta lint) or its archive. |
 
 </div>
 
@@ -77,7 +77,7 @@ alta attest <dir|archive> --key <private key file> [--type publish|review] [--au
 alta attest my-agent --key ~/.config/alta/keys/publisher.key
 ```
 
-<p class="alta-api-caption is-note">Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.</p>
+<p class="alta-api-caption is-note">Reads the files and the keys named, on this machine; nothing is sent.</p>
 
 </template>
 </ToolTabs>

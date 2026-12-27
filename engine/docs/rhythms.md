@@ -2,8 +2,8 @@
 
 The system keeps time with fixed checkpoints, so maintenance happens on a calendar instead of when something breaks.
 Every ~29.5 days the Daemon plans, checks, measures and cleans up. Every quarter it looks back and proposes a mode.
-Once a year it reviews the charter. Each checkpoint reads the system, writes a note and proposes cards. Nothing changes
-without the owner's yes.
+Once a year it reviews the charter. Each checkpoint reads the system, writes a note and proposes cards: it changes
+nothing itself.
 
 This page is tech first. Where the calendar comes from is at the end, for the curious.
 
@@ -13,7 +13,7 @@ This page is tech first. Where the calendar comes from is at the end, for the cu
 |---|---|---|
 | 24 h | one job per two-hour slot: ingest 07-09, index 09-11, peak execution 11-13, quality 13-15, queues and disk 15-17, reserves 17-19, security 19-21, coordinate 21-23, then the night window (decide and repair, plan tomorrow, consolidate, clean) | the pulse and the automations |
 | Week | one focus per day: Monday build, Tuesday execute, Wednesday memory, Thursday audit, Friday restore test, Saturday low load, Sunday weekly review | the dispatcher and the agents |
-| Cycle, ~29.5 days | four checkpoints: Planning (day 0), Check-in (~day 7), Scorecard (~day 15), Cleanup (~day 22) | the Daemon, workflow `rhythms` |
+| Cycle, ~29.5 days | four checkpoints: Planning (day 0), Check-in (~day 7), Scorecard (~day 15), Cleanup (~day 22) | the Daemon, module `rhythms` |
 | Quarter | a suggested mode: build (spring), launch (summer), debug (autumn), rest (winter); the last 18 days are a stability window (mode prod); a Quarterly review at the turn | the Daemon; the owner chooses the mode |
 | Year | the Charter review, at the start of winter | the Daemon; the owner accepts or not |
 
@@ -65,7 +65,9 @@ alta-rhythm rituals               what each checkpoint does
 alta-rhythm context <checkpoint>  what a run reads (the first call of every skill)
 alta-rhythm measure [--since T]   the Scorecard's numbers from the pulse log
 alta-rhythm record ... / records  write and list the runs
-alta-rhythm pages [--open]        the live clock and the explainer next to the galaxy page
+alta-rhythm versions [--json]     the current version, its seeds and the closed versions
+alta-rhythm view [--open]         render the live clock; `universe [--open]` renders the explainer
+alta-rhythm pages [--dir DIR]     the live clock and the explainer next to the galaxy page
 alta-rhythm ics --out FILE        the checkpoints as a calendar file
 alta-rhythm selftest              the dates against an independent ephemeris
 ```
@@ -88,9 +90,9 @@ the language, the limits, the sources and the autonomy of the checkpoints.
 
 - Engine: `alta-rhythm` is linked at S4, the automation is created disabled at M3, the pages are rendered by
   `alta-map build`.
-- Workflow: `alta-bootstrap --with rhythms` copies the seven skills into the main agent's workshop skills
-  (`workflows/rhythms/`). Until then the automation stays quiet.
-- Then the owner (or main on the owner's word) enables "Daemon · rhythm".
+- Module: `alta-step modules apply --with rhythms` copies the seven skills into the main agent's workshop skills
+  (`modules/rhythms/`). Until then the automation stays quiet.
+- The `modules` part then turns "Daemon · rhythm" on once (step Y1); one turned off later stays off.
 
 ## Where it comes from (for the curious)
 

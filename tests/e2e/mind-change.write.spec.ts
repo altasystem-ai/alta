@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test, pick } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test, pick, nameMain } from "./fixtures";
 
 const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const SHOTS = process.env.ALTA_E2E_SHOTS;
@@ -24,7 +24,7 @@ const DESK = { width: 1400, height: 840 }, PHONE = { width: 390, height: 844 };
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-claude-login-skip", ".fake-codex-login",
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-claude-login-skip", ".fake-codex-login",
     ".fake-openclaw-models.json", ".fake-openclaw-config.json", ".fake-alta-step.json"]) rmSync(join(HOME, f), { force: true });
 }
 
@@ -201,7 +201,7 @@ test("Claude → local → Claude: each change binds the new mind, OpenClaw's mo
   mkdirSync(steps, { recursive: true });
   // The engine's markers keep what each part was applied with: the part mind with the model claude.
   for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }]] as const) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
-  writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  nameMain(HOME, "Nova");
   writeFileSync(join(HOME, ".fake-claude-login"), "");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));
@@ -263,7 +263,7 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
   for (const [p, inputs] of [["machine", {}], ["mind", { model: "local" }]] as const) writeFileSync(join(steps, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
-  writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  nameMain(HOME, "Nova");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "ollama/qwen3:4b", resolvedDefault: "ollama/qwen3:4b", auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } }));
   await resetSave(request, "write");
   await answerChart(request, { needs: { mind: "local" }, values: { name: "Nova" } });

@@ -11,6 +11,7 @@
 // `onAsk` and whose answer is the owner's.
 
 import { spawn } from "node:child_process";
+import { stopChild } from "../../server/lib/child.mjs";
 
 /** The ACP protocol version this client speaks. */
 export const ACP_VERSION = 1;
@@ -48,7 +49,7 @@ export function connect({ program, args, env, cwd, onUpdate, onAsk, onExit }) {
     ended = why || "the runtime's session program ended";
     for (const p of pending.values()) { clearTimeout(p.timer); p.reject(Object.assign(new Error(ended), { code: "AcpClosed" })); }
     pending.clear();
-    try { child.kill("SIGTERM"); } catch { /* already gone */ }
+    stopChild(child, 5000);
     onExit?.(ended);
   };
   const write = msg => {

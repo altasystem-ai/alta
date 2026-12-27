@@ -105,7 +105,19 @@ type StepRef = string;
 One question of a screen: a choice or a text the chart asks, with what the guide adds to it.
 
 ```ts
-interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[] }
+interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[]; /** The names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes. */ machineIdeas?: true;
+  /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0059). */
+  when?: { step: StepRef; is: string[] };
+  /**
+   * Drawn as a switch under the question before it, not as cards (RFC 0066): the choice given when it is on, and the one
+   * when it is off, which is what is proposed. The words are the step's. Asked with `when`, whatever the step offers
+   * before the answer it waits for is given.
+   */
+  switch?: { on: string; off: string };
+  /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0060). */
+  downloads?: { choice: string; mb: number; here?: true }[];
+  /** A choice an earlier answer rules out: greyed, with the reason (RFC 0065). */
+  off?: { choice: string; when: { step: StepRef; is: string[] }; why: Text }[] }
 ```
 
 ### `QuestionScreen` <Badge type="info" text="interface" />
@@ -113,7 +125,11 @@ interface ScreenAsk { step: StepRef; /** A line over the question, when the scre
 One screen of questions, all answered before anything is installed.
 
 ```ts
-interface QuestionScreen { id: string; title: Text; lead?: Text; asks: ScreenAsk[] }
+interface QuestionScreen {
+  id: string; title: Text; lead?: Text; asks: ScreenAsk[];
+  /** Asked only when the answer of an earlier question is one of these (RFC 0058). With another answer, its steps are neither asked nor done. */
+  when?: { step: StepRef; is: string[] };
+}
 ```
 
 ### `InstallRow` <Badge type="info" text="interface" />
@@ -131,6 +147,19 @@ interface InstallRow {
   optional?: { on: boolean; answer?: StepRef };
   /** Its download in megabytes and its time in minutes, both estimates. */
   size?: number; minutes?: number;
+  /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
+  saves?: { has: string; size: number }[];
+  /** RFC 0067: the local AI model this line downloads, by the machine's memory: the first one whose `memory` (GB) the machine has. In place of `size` and `saves`. */
+  models?: { has: string; size: number; memory?: number }[];
+  /** RFC 0067: its words when all it `saves` is on the machine already, or comes with a line before it. */
+  there?: { title: Text; why?: Text };
+  /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
+  background?: boolean;
+  /**
+   * RFC 0072: what it downloads before its turn, beside the lines being installed: an executor that only downloads, with
+   * its arguments, once the step `after` is done.
+   */
+  ahead?: { after: StepRef; do: string; args: Record<string, string> };
 }
 ```
 

@@ -19,6 +19,8 @@ description: "The TypeScript types @altasystem/sdk exports for every standard of
 import type { Chart, Step } from "@altasystem/sdk";
 ```
 
+In `tsconfig.json`, set `"module": "ESNext"` and `"moduleResolution": "bundler"`. With `nodenext`, TypeScript does not find these types.
+
 An app built on Alta OS exports the types of its own formats from an SDK entry point of its own.
 
 Every type, with its fields and comments, is in the [core API](/reference/advanced/core-api/) (advanced, generated from the code). The field tables of each [standard](/reference/standards/) say the same in an author's words.

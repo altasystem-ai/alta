@@ -3,8 +3,7 @@
 # Temp HOME, a fake owner core repo and fake owner hooks: good, failing, slow, out-of-contract and missing. Runs both
 # collects with --dry-run --offline under each scenario: every run must exit 0, good sections in, the others left out,
 # the title default used when the title hook breaks, one hooks.log line per skipped hook. No network, no upload, no
-# real owner file read (HOME is the temp dir). Section D: the brief composer (contracts, config, a failing owner
-# hook gives one "indisponible" entry and exit 0, a record hook is refused, shadow-diff). Exit 1 on any failed assertion. Run with zsh by path; not executable, so never linked.
+# real owner file read (HOME is the temp dir). Exit 1 on any failed assertion. Run with zsh by path; not executable, so never linked.
 set -u
 REALHOME="$HOME"; TOOL="${0:A:h}"; ENGINE="${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}"; ENGINE="${ENGINE/#\~/$HOME}"
 # alta-hook comes from the Engine checkout ($ALTA_ENGINE, else `engine` in ~/.config/alta/system.toml)
@@ -44,6 +43,13 @@ collect() {  # collect <script> -> path of inputs.md in $OUT, exit code in $RC
   OUT=$(zsh "$TOOL/$1" --dry-run --offline 2>/dev/null); RC=$?
 }
 D=$(date +%Y-%m-%d)
+# What the collects start of the network sections is always a fake, found before the programs of the machine: a real
+# plaud, claude or alta-google (the owner's accounts) is never started from here. Silent; alta-google is signed out.
+FB="$T/fakes"; mkdir -p "$FB"; export ALTA_COLLECT_BIN="$FB"
+prog() { print -r -- "#!/bin/sh
+$2" > "$FB/$1"; chmod +x "$FB/$1"; }
+prog curl "exit 0"; prog claude "exit 0"; prog alta-google "exit 1"; prog plaud "echo '{\"recordings\": []}'"
+prog timeout "exit 127"   # not on macOS: nothing here may need it
 
 print "== A. all hooks good"
 reg good-status good-trend good-routine good-title
@@ -82,39 +88,63 @@ reg - - - - good-record
 chk "C record hook: OK marker passed through" [ "$("$HOOKBIN" run briefing passion-log 2026-11-25 day=7 passion=6)" = "OK logged 2026-11-25" ]
 chk "C record hook missing: FAIL marker, exit 0" [ "$("$HOOKBIN" run briefing evening-log 2026-11-25 day=7; echo rc=$?)" = "FAIL briefing.evening-log missing: no hook registered
 rc=0" ]
-chk "C params: tool default without owner value" [ "$("$HOOKBIN" param briefing journal_folder)" = "/Alta" ]
+chk "C params: tool default without owner value" [ "$("$HOOKBIN" param briefing journal_folder)" = "/Briefs" ]
 chk "C contract check of the fake registry exits 0" "$HOOKBIN" check briefing --no-approvals
 not "C no real owner file read: inputs come from the temp HOME" grep -qF "$REALHOME/" "$M" "$B"
 rm -rf "${M:h}" "${B:h}"
-print "== D. brief composer (brief-compose.py): contracts, config, failing hook, refused record hook"
-q() { "$@" >/dev/null 2>&1; }
-CP="$TOOL/brief-compose.py"; KWR="$REALHOME/.config/alta/privacy-keywords.txt"
-if [ -r "$KWR" ]; then export ALTA_PRIVACY_KEYWORDS="$KWR"; else print -r -- "zz-no-such-keyword" > "$T/kw.txt"; export ALTA_PRIVACY_KEYWORDS="$T/kw.txt"; fi
-for b in "$TOOL"/blocks/*(/); do chk "D contract ${b:t}" q /usr/bin/python3 -I "$CP" contract "$b"; done
-chk "D config parses, every block id resolves" q /usr/bin/python3 -I "$CP" check
-mkdir -p "$T/bad/weather"; cp "$TOOL/blocks/weather/"* "$T/bad/weather/"; print -r -- "# runs good-status" >> "$T/bad/weather/collect.py"
-not "D contract FAILs on an owner script name in a block" q /usr/bin/python3 -I "$CP" contract "$T/bad/weather"
-reg failing - - -; : > "$LOG"
-CO=$(/usr/bin/python3 -I "$CP" compose --slot morning --date 2026-11-25 --blocks hook:passion-status,hook:title); RC=$?
-J="$H/.local/share/briefing/compose/out/2026-11-25-morning.json"
-chk "D compose with a failing owner hook exits 0" [ $RC -eq 0 -a -s "$J" ]
-chk "D exactly one indisponible line" [ "$(print -r -- "$CO" | grep -c indisponible)" = 1 ]
-jb() { /usr/bin/python3 -I -c 'import json,sys
-b={x["id"]: x for x in json.load(open(sys.argv[1]))["blocks"]}
-sys.exit(0 if b["hook:passion-status"]["status"] == "indisponible"
-         and b["hook:title"]["items"][0]["text"] == "Fake Owner morning 2026-11-25" else 1)' "$J"; }
-chk "D failing hook is the indisponible entry, title hook still answers (default)" jb
-CO=$(/usr/bin/python3 -I "$CP" compose --slot morning --date 2026-11-25 --blocks hook:passion-log,no-such-block); RC=$?
-chk "D record hook and unknown block: exit 0" [ $RC -eq 0 ]
-chk "D record hook refused, never run" [ "$(print -r -- "$CO" | grep -c 'hook:passion-log: indisponible (.*refused')" = 1 ]
-chk "D unknown block: one indisponible entry" [ "$(print -r -- "$CO" | grep -c 'no-such-block: indisponible')" = 1 ]
-mkdir -p "$T/live/2026-11-25"; print -r -- "# Inputs 2026-11-25
+print "== D. Plaud: its recordings in the brief, its failures never"
+fakeplaud() { prog plaud "echo \"\$*\" >> $T/plaud.args
+$1"; }
+plaudrun() {  # both collects, the sections that read the network left out
+  : > "$LOG"; : > "$T/plaud.args"
+  M=$(PLAUD_TIMEOUT=2 BRIEF_SECTIONS=" recap " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
+  B=$(PLAUD_TIMEOUT=2 BRIEF_SECTIONS=" recap " zsh "$TOOL/bedtime-collect.sh" --dry-run 2>/dev/null); RC=$((RC+$?)); }
+NOWMS=$(( $(date +%s) * 1000 ))
+fakeplaud "cat <<'J'
+{\"schema_version\": 1, \"recordings\": [{\"file_id\": \"f1\", \"name\": \"Call with\\nthe bank\", \"created_at_ms\": $NOWMS, \"duration_ms\": 720000}], \"next_cursor\": null}
+J"
+plaudrun; chk "D both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
+for f in "$M" "$B"; do chk "D the recording is one line, with its length" grep -qE '^- [0-9]{2}:[0-9]{2} Call with the bank \(12 min\)$' "$f"; done
+chk "D the command of the official tool" [ "$(grep -cE '^recordings list --json --start-date [0-9]{13} --end-date [0-9]{13} --limit 16$' "$T/plaud.args")" = 2 ]
+rm -rf "${M:h}" "${B:h}"
+# seventeen recordings, the first one's title with half an emoji in it: fifteen lines, then one that says there are more
+rows=""; for i in {1..17}; do rows+="${rows:+,}{\"name\": \"Note \\\\ud83d $i\", \"created_at_ms\": $NOWMS}"; done
+print -r -- "{\"recordings\": [${rows//\\\\/\\}]}" > "$T/plaud.json"; fakeplaud "cat $T/plaud.json"; plaudrun
+for f in "$M" "$B"; do chk "D more than fifteen: fifteen, and a line that says so" [ "$(grep -cE '^- [0-9]{2}:[0-9]{2} Note \? [0-9]+$' "$f")$(grep -c '^- (more recordings are not listed here)$' "$f")" = 151 ]; done
+not "D a broken title: no title in hooks.log" grep -q Note "$LOG"; rm -rf "${M:h}" "${B:h}"
+plaudbad() {  # plaudbad <name> <script> <reason in hooks.log, "" = none>
+  fakeplaud "$2"; plaudrun; chk "D $1: both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
+  not "D $1: nothing of it in the brief" grep -qiE 'plaud|UNSUPPORTED|Traceback|refused' "$M" "$B"
+  if [ -n "$3" ]; then chk "D $1: the reason in hooks.log, twice" [ "$(grep -cF "$3" "$LOG")" = 2 ]; else not "D $1: no line in hooks.log" grep -q plaud "$LOG"; fi
+  rm -rf "${M:h}" "${B:h}"; }
+plaudbad "no recording" "echo '{\"recordings\": []}'" ""
+plaudbad "refused on stderr" "echo '[UNSUPPORTED] plaud is not available' >&2; exit 1" "refused: UNSUPPORTED"
+plaudbad "refused on stdout" "echo '[AUTH_FAILED] Run plaud login'; exit 3" "refused: AUTH_FAILED"
+plaudbad "words in place of JSON, exit 0" "echo 'plaud: a new version is out'" "answer not understood"
+plaudbad "another shape" "echo '{\"recordings\": [{\"name\": \"plaud\"}]}'" "answer not understood"
+plaudbad "no answer" "sleep 20" "no answer in 2 s"
 
-## Passion check, last 7 days
-STATUS days_logged=7/7" > "$T/live/2026-11-25/inputs.md"
-/usr/bin/python3 -I "$CP" compose --slot morning --date 2026-11-25 --blocks hook:passion-status >/dev/null
-DO=$(BRIEF_LIVE_DIR="$T/live" /usr/bin/python3 -I "$CP" shadow-diff 2026-11-25); RC=$?
-chk "D shadow-diff exits 0 and writes its report" [ $RC -eq 0 -a -s "$H/.local/share/briefing/compose/shadow/2026-11-25.md" ]
-chk "D shadow-diff sees the live-only section" grep -q 'live only (compose indisponible)' "$H/.local/share/briefing/compose/shadow/2026-11-25.md"
+print "== E. the calendar and the mails: an error of the program that reads them is never in the inputs"
+asked() { : > "$LOG"
+  M=$(BRIEF_SECTIONS=" agenda " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
+  B=$(BRIEF_SECTIONS=" tomorrow " zsh "$TOOL/bedtime-collect.sh" --dry-run 2>/dev/null); RC=$((RC+$?)); }
+prog plaud "echo '{\"recordings\": []}'"
+prog claude "echo '10:00 Dentist'; echo 'a warning' >&2"; asked
+chk "E claude answers: its answer in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^10:00 Dentist$')" = 2 ]
+not "E claude answers: its warnings in none" grep -q 'a warning' "$M" "$B"
+chk "E claude answers: its warnings in errors.log" [ "$(cat "${M:h}/errors.log" "${B:h}/errors.log" | grep -c '^a warning$')" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog claude "echo 'Not logged in · Please run /login'; exit 1"; asked
+chk "E claude signed out: NOT_READ in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 2 ]
+not "E claude signed out: its words in none" grep -q 'login' "$M" "$B"
+chk "E claude signed out: the reason in hooks.log, twice" [ "$(grep -c 'tool:claude missing no answer (exit 1)' "$LOG")" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog claude 'case "$2" in *NO_CALENDAR*NO_MAILS*) echo NO_CALENDAR; echo NO_MAILS ;; *) echo "the connector failed to connect" ;; esac'; asked
+chk "E no connector: both collects ask for the two fixed words" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -cE '^NO_(CALENDAR|MAILS)$')" = 4 ]; rm -rf "${M:h}" "${B:h}"
+prog claude "sleep 20; echo late"; export ALTA_COLLECT_LIMIT=1; asked; unset ALTA_COLLECT_LIMIT
+chk "E claude does not answer: stopped, NOT_READ in both, exit 124 in hooks.log" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')$(grep -c 'exit 124' "$LOG")" = 22 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google 'exit 0'; asked
+chk "E alta-google has nothing: none, not NOT_READ" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^none$')" -ge 4 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 0 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google '[ "$1" = status ] && exit 0; echo "error: token expired"; echo Traceback >&2; exit 2'; asked
+chk "E alta-google fails: NOT_READ for the calendar and the mails" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 4 ]
+not "E alta-google fails: its words in none" grep -qE 'token expired|Traceback' "$M" "$B"; rm -rf "${M:h}" "${B:h}"
 print "briefing selftest: $P/$((P+F)) passed"
 [ $F -eq 0 ]

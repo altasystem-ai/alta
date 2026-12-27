@@ -11,7 +11,7 @@
 #   retire  ~/.local/bin/briefing-hook (the package's wrapper; callers use alta-hook now): moved to the archive
 #   fillers each hook command named in <core>/overlays/briefing/hooks.json is linked to the owner's executable
 #           <core>/overlays/briefing/hooks/<name> (owner code; alta-hook refuses anything outside the core repo)
-#   skills  skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#   skills  plugins/briefing/skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 # <core> = $ALTA_OS_REPO, else os_repo of the machine config (lib/alta_owner.py of this checkout).
 # --dry-run prints the actions and writes nothing. Exit 0 = installed (or nothing to do), 1 = something missing or
@@ -22,7 +22,7 @@ CHECKOUT=${ROOT:h}   # the modules dir (~/alta_system/alta-os/modules)
 ENGINE=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' ${ALTA_SYSTEM_TOML:-$HOME/.config/alta/system.toml} 2>/dev/null | head -1)}; ENGINE=${~ENGINE}
 [[ -z $ENGINE && -L $HOME/.local/bin/alta-hook ]] && ENGINE=${${:-$HOME/.local/bin/alta-hook}:A:h:h:h}   # <engine>/scripts/run/alta-hook
 ID=briefing
-CMDS=(briefing-collect.sh bedtime-collect.sh briefing-render.sh briefing-annot-watch.sh ai-news.py podcast-episode.py sunrise.py openai-speech.py)
+CMDS=(briefing-collect.sh bedtime-collect.sh briefing-annot-watch.sh ai-news.py plaud-recent.py sunrise.py brief.py)
 SKILLS=(morning-briefing bedtime-briefing)
 LINKDIR=$HOME/.local/bin
 SKILLDIR=${ALTA_WORKSHOP_SKILLS:-$HOME/.openclaw/agents/main/agent/workshop-skills}
@@ -93,7 +93,8 @@ elif [[ ! -d $SKILLDIR ]]; then
   print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent here yet): skills not installed"
 else
   for s in $SKILLS; do
-    src=$ROOT/skills/$s dst=$SKILLDIR/$s
+    src=$ROOT/plugins/briefing/skills/$s dst=$SKILLDIR/$s
+    [[ -f $src/SKILL.md ]] || { print "FAIL $src/SKILL.md missing: the skill $s in place is left as it is"; rc=1; continue; }
     if [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"; continue; fi
     if [[ -e $dst ]]; then print "ARCHIVE skill $s to $ARCH/skills/, then COPY"; run mkdir -p $ARCH/skills; run mv $dst $ARCH/skills/$s.$(date +%H%M%S)
     else print "COPY skill $s"; fi

@@ -1,12 +1,12 @@
 ---
-title: "Épingler un commit et remplir source"
+title: "Épingler un chart sur un commit"
 type: guide
 description: "Obtenir l'adresse, le commit et l'empreinte d'un chart de la communauté depuis son dépôt git, sans rien envoyer."
 ---
 
-# Épingler un commit et remplir source
+# Épingler un chart sur un commit
 
-À la fin de cette recette, le bloc `source` du chart nomme le commit exact que le store installe, avec son adresse et son empreinte, tous trois lus dans git. Il faut la commande `alta` ([Installer la CLI](/fr/start/install)) et le dossier du chart dans un dépôt git dont le dépôt distant a une adresse `https://` publique.
+À la fin de cette recette, le pointeur qui nomme le commit exact que le store installe est prêt, avec son adresse et son empreinte, tous trois lus dans git. Il faut la commande `alta` ([Installer la CLI](/fr/start/install)) et le dossier du chart dans un dépôt git dont le dépôt distant a une adresse `https://` publique.
 
 ## Solution
 
@@ -22,12 +22,14 @@ alta publish morning-brief
 (drawn from the CLI)
 ```
 
-La première ligne dit `ready to publish`. Coller le bloc `source` dans `chart.json`, à côté de `"origin": "community"`, puis commiter et pousser à nouveau. Sur un commit étiqueté, le bloc contient aussi `ref` :
+La première ligne dit `ready to publish`. Copier le pointeur dans un fichier du dépôt de charts, `sources/morning-brief.json`. Sur un commit étiqueté, il contient aussi `ref` :
 
-<!-- example: examples/chart-community/reading-log/chart.json#/source -->
-```json [chart.json]
-(tiré de l'exemple)
+<!-- example: docs-site/.generated/marketplace/pointer.json -->
+```json [sources/morning-brief.json]
+(drawn from the CLI)
 ```
+
+Rien ne va dans `chart.json` : un chart ne dit pas d'où il vient.
 
 ## Comment ça marche
 
@@ -51,7 +53,7 @@ La première ligne est alors `not ready (dry run: nothing sent)`, suivie d'une l
 
 ## Variantes
 
-- **Une étiquette.** Étiqueter le commit (`git tag v0.2.0 && git push --tags`) avant `alta publish` : le bloc reçoit `"ref": "v0.2.0"`.
+- **Une étiquette.** Étiqueter le commit (`git tag v0.2.0 && git push --tags`) avant `alta publish` : le pointeur reçoit `"ref": "v0.2.0"`.
 - **Un dossier dans un plus grand dépôt.** Lancer la commande sur le dossier : l'empreinte ne couvre que ce dossier, et la sortie le nomme.
 - **Pour un script.** `alta publish morning-brief --json` affiche le rapport en JSON (`alta.publish/1`).
 

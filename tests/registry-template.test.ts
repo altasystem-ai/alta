@@ -12,7 +12,7 @@ import { parseYaml } from "../scripts/ci/yaml-lite.mjs";
 // @ts-ignore: plain ESM script
 import { checkWorkflow, loadWorkflows, triggers } from "../scripts/ci/check-workflows.mjs";
 // @ts-ignore: plain ESM script
-import { checkPr, changedFiles, compareVersions, readCodeowners, stage } from "../registry/tools/check-pr.mjs";
+import { checkPr, publisherOf, changedFiles, compareVersions, readCodeowners, stage } from "../registry/tools/check-pr.mjs";
 // @ts-ignore: plain ESM script
 import { checkoutOne, pointerProblems } from "../registry/tools/checkout-sources.mjs";
 // @ts-ignore: plain ESM script
@@ -20,6 +20,7 @@ import { signIndex, verifyIndex, publicRaw, PAYLOAD_TYPE } from "../registry/too
 import { check } from "../tools/cli/src/check";
 // alta lint as it ships: with World's scope (the charts carry an alta.world extension).
 import "../tools/cli/src/world/index";
+import { verifyIndex as machineVerifyIndex } from "../tools/cli/src/repos";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
 import { treeDigest } from "../packages/sdk/src/index";
@@ -45,7 +46,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/needs.mjs",
+      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/keep-archives.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);
@@ -88,7 +89,7 @@ describe("the template's layout", () => {
     const owners = readCodeowners(REG);
     for (const id of exampleCharts) {
       const chart = json(`charts/${id}/chart.json`);
-      const login = json(`publishers/${chart.publisher.id}.json`).github;
+      const login = json(`publishers/${publisherOf(chart)}.json`).github;
       expect(owners.find((o: any) => o.pattern === `/charts/${id}/`)?.owners, id).toContain(login);
     }
     for (const p of ["*", "/publishers/", "/moderation.json", "/.github/", "/tools/", "/CODEOWNERS"]) expect(owners.some((o: any) => o.pattern === p), p).toBe(true);
@@ -164,7 +165,7 @@ describe("check-pr: what a pull request may change, and by whom", () => {
 
   it("allows a publisher to update their own chart with a new version", () => {
     const { base, head } = pr();
-    edit(join(head, "charts/evening-walk/chart.json"), (c) => { c.version = "1.1.0"; c.changes = { en: "A longer walk.", fr: "Une marche plus longue." }; });
+    edit(join(head, "charts/evening-walk/chart.json"), (c) => { c.version = "1.1.0"; c.extensions["ai.altasystem.store"].changes = { en: "A longer walk.", fr: "Une marche plus longue." }; });
     expect(changedFiles(base, head)).toEqual([{ path: "charts/evening-walk/chart.json", status: "modified" }]);
     const r = checkPr({ base, head, author: "example-publisher" });
     expect(r.problems).toEqual([]);
@@ -179,7 +180,7 @@ describe("check-pr: what a pull request may change, and by whom", () => {
     expect(rules(r)).toEqual(expect.arrayContaining(["pr.owner", "pr.publisher-login"]));
     // Re-pointing the chart at a publisher file of their own does not help either.
     writeFileSync(join(head, "publishers/someone-else.json"), JSON.stringify({ id: "someone-else", name: "Someone else", tier: "community", github: "someone-else" }));
-    edit(join(head, "charts/note-keeper/chart.json"), (c) => { c.publisher = { id: "someone-else", name: "Someone else" }; });
+    edit(join(head, "charts/note-keeper/chart.json"), (c) => { c.author = { name: "Someone else" }; });
     const r2 = checkPr({ base, head, author: "someone-else" });
     expect(rules(r2)).toEqual(expect.arrayContaining(["pr.owner", "pr.publisher-change"]));
   });
@@ -220,17 +221,17 @@ describe("check-pr: what a pull request may change, and by whom", () => {
     const { base, head } = pr();
     const add = (id: string, f: (c: any) => void = () => {}) => {
       cpSync(join(head, "charts/note-keeper"), join(head, "charts", id), { recursive: true });
-      edit(join(head, "charts", id, "chart.json"), (c) => { c.id = id; f(c); });
+      edit(join(head, "charts", id, "chart.json"), (c) => { c.name = id; f(c); });
     };
     writeFileSync(join(head, "publishers/new-one.json"), JSON.stringify({ id: "new-one", name: "New one", tier: "community", github: "new-one" }));
-    add("pocket-notes", (c) => { c.publisher = { id: "new-one", name: "New one" }; });
+    add("pocket-notes", (c) => { c.author = { name: "New one" }; });
     expect(checkPr({ base, head, author: "new-one" }).problems).toEqual([]);
 
-    add("alta-notes", (c) => { c.publisher = { id: "new-one", name: "New one" }; });
-    add("other-notes", (c) => { c.publisher = { id: "new-one", name: "New one" }; c.privacy = "personal"; c.origin = "alta"; });
-    add("wrong-id", (c) => { c.publisher = { id: "new-one", name: "New one" }; c.id = "right-id"; });
+    add("alta-notes", (c) => { c.author = { name: "New one" }; });
+    add("other-notes", (c) => { c.author = { name: "New one" }; c.extensions["ai.altasystem.store"].privacy = "personal"; c.extensions["ai.altasystem.engine"] = { origin: "alta" }; });
+    add("wrong-id", (c) => { c.author = { name: "New one" }; c.name = "right-id"; });
     writeFileSync(join(base, "moderation.json"), JSON.stringify({ "old-notes@1.0.0": { withdrawn: { at: "2026-01-01T00:00:00Z", reason: { en: "x", fr: "x" } } } }));
-    add("old-notes", (c) => { c.publisher = { id: "new-one", name: "New one" }; });
+    add("old-notes", (c) => { c.author = { name: "New one" }; });
     cpSync(join(base, "moderation.json"), join(head, "moderation.json"));
     const r = checkPr({ base, head, author: "new-one" });
     expect(r.problems.map((p: any) => `${p.path} ${p.rule}`).sort()).toEqual([
@@ -262,7 +263,7 @@ describe("a pointer, end to end: checkout at its commit, check-pr, then alta rep
     // The publisher's own repository, a temporary git repository with the chart in chart/.
     const src = join(dir, "publisher-repo");
     cpSync(join(REG, "charts/note-keeper"), join(src, "chart"), { recursive: true });
-    edit(join(src, "chart/chart.json"), (c) => { c.id = "pocket-notes"; });
+    edit(join(src, "chart/chart.json"), (c) => { c.name = "pocket-notes"; });
     const git = (...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: src, encoding: "utf8" }).trim();
     git("init", "-q");
     git("add", ".");
@@ -317,6 +318,17 @@ describe("the index signature", () => {
     const other = publicRaw(generateKeyPairSync("ed25519").privateKey).toString("base64");
     expect(verifyIndex(index, env, other)).toBe(false);
     expect(() => signIndex(index, generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "pem", type: "pkcs8" }), "x")).toThrow(/Ed25519/);
+  });
+
+  it("the index the workflow signs is the one `alta repo update` accepts, whatever its size", () => {
+    const { privateKey } = generateKeyPairSync("ed25519");
+    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
+    const entry = { name: "x", url: "https://example.org/index.json", added: "2026-12-06T00:00:00Z", key: { alg: "ed25519" as const, public: publicRaw(privateKey).toString("base64") } };
+    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1", generatedAt: "2026-12-06T00:00:00Z", repo: { id: "community" }, pad: "x".repeat(200_000) }));
+    const sig = Buffer.from(JSON.stringify(signIndex(index, pem, "community-2027"), null, 2));
+    expect(sig.length).toBeLessThan(64 * 1024);   // what the client reads of a signature
+    expect(machineVerifyIndex(index, sig, entry)).toMatchObject({ ok: true, state: "verified" });
+    expect(machineVerifyIndex(Buffer.from("{}"), sig, entry).ok).toBe(false);
   });
 
   it("reads the key from a file, never from an argument value", () => {

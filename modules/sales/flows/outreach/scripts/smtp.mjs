@@ -79,13 +79,18 @@ export class Smtp {
     await this.#cmd(`AUTH PLAIN ${Buffer.from(`\0${this.user}\0${this.pass}`).toString("base64")}`, [235]);
   }
 
-  /** Sends one message (its full text, CRLF lines): the server's queue id or its refusal. */
+  /**
+   * Sends one message (its full text, CRLF lines): the server's queue id or its refusal. When the whole message went and
+   * the server never answered, the error says so (`unanswered`): the message may have left.
+   */
   async send(from, to, text) {
     await this.#cmd(`MAIL FROM:<${from}>`, [250]);
     await this.#cmd(`RCPT TO:<${to}>`, [250, 251]);
     await this.#cmd("DATA", [354]);
     const body = text.replace(/\r?\n/g, "\r\n").split("\r\n").map(l => (l.startsWith(".") ? `.${l}` : l)).join("\r\n");
-    const r = await this.#cmd(`${body}\r\n.`, [250]);
+    this.s.write(`${body}\r\n.\r\n`);
+    const r = await this.s.read().catch(e => { throw Object.assign(e, { unanswered: true }); });
+    if (r.code !== 250) throw new Error(`${this.host} answered ${r.code}: ${r.text}`);
     return r.text;
   }
 

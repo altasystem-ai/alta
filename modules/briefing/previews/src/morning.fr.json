@@ -1,0 +1,92 @@
+{
+ "sections": {
+  "weather": {
+   "items": [
+    {
+     "label": "Lyon",
+     "value": "4°, pluie fine jusqu'à 11:00"
+    },
+    {
+     "label": "Lever du soleil",
+     "value": "08:13"
+    }
+   ]
+  },
+  "agenda": {
+   "items": [
+    {
+     "time": "10:00",
+     "text": "Appel avec Maxime",
+     "note": "le catalogue de printemps"
+    },
+    {
+     "time": "14:30",
+     "text": "Dentiste"
+    },
+    {
+     "time": "18:00",
+     "text": "Dernière limite pour le devis de l'imprimeur"
+    }
+   ]
+  },
+  "mails": {
+   "items": [
+    {
+     "text": "Imprimerie Dubois : l'échantillon de papier est prêt.",
+     "note": "À retirer jusqu'à mercredi."
+    },
+    {
+     "text": "Maxime : deux questions sur la couverture.",
+     "note": "Répondre avant l'appel."
+    },
+    {
+     "text": "Banque : une connexion inconnue.",
+     "note": "À vérifier.",
+     "flag": true
+    }
+   ]
+  },
+  "todo": {
+   "items": [
+    {
+     "text": "Devis pour l'imprimeur"
+    },
+    {
+     "text": "Réserver le train de jeudi"
+    },
+    {
+     "text": "Répondre aux deux questions sur la couverture"
+    }
+   ]
+  },
+  "focus": {
+   "text": "Le devis d'abord, avant l'appel : l'imprimeur ferme à 18:00."
+  },
+  "news": {
+   "items": [
+    {
+     "text": "Un modèle ouvert plus petit tourne sur un ordinateur portable.",
+     "note": "Moins de choses quittent la machine."
+    },
+    {
+     "text": "Des notes de réunion résumées sur l'appareil même.",
+     "note": "Pareil pour les notes vocales."
+    }
+   ]
+  },
+  "question": {
+   "items": [
+    {
+     "text": "Qu'est-ce qui ferait de cet appel un bon appel ?"
+    }
+   ]
+  },
+  "journal": {
+   "items": [
+    {
+     "text": "Ce qui vient ce matin"
+    }
+   ]
+  }
+ }
+}

@@ -6,7 +6,7 @@ description: "Run this site on your machine, change a page in English and French
 
 # Improve the docs
 
-By the end of this page, a page of this site is changed in both languages, seen live on your machine, and passes the checks CI runs. The rule behind every page: what the docs tell a person to run, someone ran, and what they show as output is what the command printed.
+By the end of this page, a page of this site is changed in both languages, its English version seen live on your machine, and passes the checks CI runs. The rule behind every page: what the docs tell a person to run, someone ran, and what they show as output is what the command printed.
 
 <Prereqs time="10 minutes">
 
@@ -24,6 +24,9 @@ The site is built with VitePress, from the `docs-site` folder. Start it and open
 npm run docs:dev
 ```
 
+The site shows the English pages. The French twins are kept in the repository, in step with them, and are not published
+yet: neither `docs:dev` nor `docs:build` serves them.
+
 Every page has an "Edit this page" link at the bottom that opens its file on GitHub.
 
 </Step>
@@ -33,7 +36,7 @@ Every page has an "Edit this page" link at the bottom that opens its file on Git
 A page's address is its path: `/start/quickstart` is `docs-site/start/quickstart.md`, and its French version is `docs-site/fr/start/quickstart.md`. Two kinds of pages live there:
 
 - **Written by hand**: their front matter says `type: guide` (or tutorial, concept, reference, index), without quotes. Edit them.
-- **Generated**: the reference of the CLI, the SDK, the author MCP, the errors, the fields of each standard and the troubleshooting page. Their front matter says `type: "reference"`, with quotes. Do not edit them: change their source (the standard, the code, or the generator in `docs-site/scripts/`), then regenerate.
+- **Generated**: the reference of the CLI, the SDK, the author MCP, the UI components, the errors, the fields of each standard and the troubleshooting page. Their front matter says `type: "reference"`, with quotes. Do not edit them: change their source (the standard, the code, or the generator in `docs-site/scripts/`), then regenerate.
 
 ```sh [Terminal]
 npm run docs:gen

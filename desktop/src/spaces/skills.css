@@ -1,0 +1,14 @@
+/* The tab Skills of a space (SkillsTab.tsx). */
+.skills-lead { margin: 0; max-width: 70ch; color: var(--aui-color-ink-soft); font-size: 15px; }
+.skills-list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 14px; }
+.skills-one { padding: 16px 18px; border: 1px solid var(--aui-color-line); background: var(--aui-color-surface); display: grid; gap: 8px; }
+.skills-one h2 { margin: 0; font-size: 17px; font-weight: 500; color: var(--aui-color-ink); overflow-wrap: anywhere; }
+.skills-one p { margin: 0; }
+.skills-about { max-width: 70ch; font-size: 14.5px; color: var(--aui-color-ink); }
+.skills-by, .skills-has { font-size: 13px; color: var(--aui-color-muted); }
+.skills-has ul { list-style: none; display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; color: var(--aui-color-ink); }
+.skills-newer { color: var(--aui-color-muted); }
+.skills-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.skills-text { border-top: 1px solid var(--aui-color-line); padding-top: 12px; max-width: 74ch; }
+.skills-give { border-top: 1px solid var(--aui-color-line); padding-top: 14px; display: grid; gap: 14px; justify-items: start; }
+.skills-fields { display: flex; flex-wrap: wrap; gap: 14px 20px; }

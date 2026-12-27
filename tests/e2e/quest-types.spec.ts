@@ -3,6 +3,9 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, openGame, railNow, resetSave, test, tickInRail, W } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const TYPES = ["campaign", "daily", "repeatable", "instant", "repair", "system", "personal"] as const;
 test.use({ timezoneId: "Europe/Paris", locale: "en-GB" });
 test.beforeEach(async ({ request }) => { await resetSave(request); });

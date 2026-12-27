@@ -1,115 +1,17 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "morning-brief",
+  "schema": "alta.chart/0.2",
+  "name": "morning-brief",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": {
-    "en": "Morning Brief",
-    "fr": "Morning Brief"
-  },
-  "summary": {
+  "displayName": "Morning Brief",
+  "description": {
     "en": "A new agent chart: its author has not described it yet.",
     "fr": "Un nouveau chart : son auteur ne l'a pas encore décrit."
   },
-  "author": "you",
+  "author": {
+    "name": "you"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "privacy": "personal",
-  "source": {
-    "git": "https://example.invalid/you/morning-brief",
-    "commit": "0000000000000000000000000000000000000000",
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0 <1.0.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "locality": "local-first",
-  "needs": {
-    "mind": {}
-  },
-  "agents": [
-    {
-      "id": "morning-brief",
-      "name": {
-        "en": "Morning Brief",
-        "fr": "Morning Brief"
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "channel.send"
-          ],
-          "deny": [
-            "fs.write",
-            "fs.edit",
-            "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "morning-brief"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "morning-brief"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "morning-brief"
-      }
-    ],
-    "alive": [
-      {
-        "id": "agent-there",
-        "check": {
-          "type": "agent",
-          "id": "morning-brief"
-        },
-        "every": "1h"
-      }
-    ]
+  "agent": {
+    "instructions": "AGENTS.md"
   }
 }

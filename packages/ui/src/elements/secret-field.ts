@@ -93,7 +93,8 @@ export class AltaSecretField extends AltaElement {
 
   protected onConnect() {
     // The one door out: the client takes the value for its request body, and the field is empty in the same tick.
-    bindSecret(this, () => { const v = this.#input.value; this.clear(); if (v) { this.#sent = true; this.requestRender(); } return v; });
+    // A check before the agreement (`keep`) leaves it typed.
+    bindSecret(this, keep => { const v = this.#input.value; if (keep) return v; this.clear(); if (v) { this.#sent = true; this.requestRender(); } return v; });
     addEventListener("pagehide", this.#onHide);
   }
   protected onDisconnect() {

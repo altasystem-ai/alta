@@ -1,10 +1,12 @@
-// The conditions of a release's parts (docs/standards/alta-chart-0.1.md §14, `conditions["part-<id>"]`), written by
+// The conditions of a release's parts (docs/standards/alta-chart-extensions-0.2.md §14, `conditions["part-<id>"]`), written by
 // the run engine as a part's install step runs (server/runs/index.mjs: `onStart`, `onEnd`):
 //
 //   the run starts                         Running
 //   the run failed or was cancelled        Failed / ApplyFailed
 //   the run ended well, a job goes on      Running, until the job ends (a late failure: Failed / JobFailed; a job the
 //                                          server lost: Unknown / JobLost)
+//   the run ended well, a window goes on   Running, while the program of the Terminal window it opened still runs (a
+//                                          sign-in a person finishes there); a window never closed: Unknown
 //   then the step's proof is read          pass: Ready; fail: Failed / ProofFails; unverifiable: Unknown
 //                                          (a part with no proof: Unknown, a part is green only by its proof, §11)
 //
@@ -13,7 +15,7 @@
 // Nothing is stored for a need, a value or a sign-in step, nor for the release itself: those are derived from the
 // release and the checks. Each write goes through the release-record writer (server/lib/releases.mjs), for the
 // revision the run was planned for; then the machine's document is computed again (server/system/refresh.mjs).
-// Never a value, an argument or a program's line.
+// Never a value or an argument. A run that failed leaves why, as its result says it (scrubbed, one line): `detail`.
 
 import { scopeOfRecord } from "../spaces/paths.mjs";
 import { readFileSync } from "node:fs";
@@ -22,6 +24,7 @@ import { core } from "../lib/core.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { forgetAfterRemoval, removalDone, setPartCondition, setUndone } from "../lib/releases.mjs";
 import { whenJobEnds } from "../lib/jobs.mjs";
+import { windowOpen } from "../exec/terminal.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
 
 const B = await core("charts/bindings.ts");
@@ -42,7 +45,8 @@ export function partTag(quest, step) {
     const ic = installedChart(rm.chart, scopeOf(rm));
     return ic?.release.removing ? { undo: { chart: rm.chart, ...(rm.space ? { space: scopeOf(rm) } : {}), step: sid } } : null;
   }
-  if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
+  const retires = /^retire-[a-z0-9][a-z0-9-]{0,63}$/.test(sid);
+  if (!(retires || CONDS.PART_CONDITION_KEY.test(sid)) || !step?.run) return null;
   // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
   // `<branch>.<space>.<chart>.install` in a space other than default: core/charts/plan-uid.ts planUid); a quest
   // with `from` plays the instance of the machine scope or of default.
@@ -52,18 +56,24 @@ export function partTag(quest, step) {
   const space = fromChart ? undefined : scopeOf(own);
   const ic = chart && installedChart(chart, space);
   if (!ic || ic.release.removing || (space && scopeOfRecord(ic.release) !== space)) return null;
+  // What an upgrade takes away: noted once it ran, else the next revision has it to take away still.
+  if (retires) return { undo: { chart, ...(space ? { space } : {}), step: sid } };
   if (!B.withMainPart(ic.chart).some(p => CONDS.partConditionKey(String(p.id)) === sid)) return null;
   return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }
 
-/** @param {any} tag @param {string} state @param {string} [reason] */
-const write = (tag, state, reason) => {
-  setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
+/** @param {any} tag @param {string} state @param {string} [reason] @param {string} [detail] */
+const write = (tag, state, reason, detail) => {
+  setPartCondition(tag.chart, tag.step, { state, reason, detail }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
   refreshSoon();
 };
 
 /** How long after the last step of a removal the server forgets the chart when no page did (ALTA_FORGET_AFTER_MS in tests). */
 const FORGET_AFTER_MS = Number(process.env.ALTA_FORGET_AFTER_MS) || 30_000;
+
+/** How often a window a part's run opened is looked at, and how long at most (ALTA_WINDOW_WAIT_MS in tests). */
+const WINDOW_POLL_MS = 1000;
+const WINDOW_WAIT_MS = Number(process.env.ALTA_WINDOW_WAIT_MS) || 30 * 60_000;
 
 /** The system map as it is now (a `module` proof reads it), or null when there is none or it cannot be read. */
 function systemMap() {
@@ -71,7 +81,8 @@ function systemMap() {
 }
 
 /**
- * A run of a step of a chart's removal ended: ended well, the release notes the step (`chart { id, undone }` then passes).
+ * A run of a step of a chart's removal, or of a step `retire-…` of an upgrade, ended: ended well, the release notes the
+ * step (`chart { id, undone }` then passes).
  * @param {any} tag
  * @param {{ state?: string }} [end]
  */
@@ -98,21 +109,33 @@ export function partStarted(tag) {
 }
 
 /**
- * The part's run ended (`state`: ok, failed, cancelled; `job`: what it left going). Resolves once the condition is
- * written (after the job's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
+ * The part's run ended (`state`: ok, failed, cancelled; `job`: what it left going; `result.window`: the Terminal window
+ * it opened). Resolves once the condition is written (after the job's end, the window's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
  * default.
  * @param {any} tag
- * @param {{ state?: string, job?: any }} [end]
- * @param {{ check?: (k: any) => any }} [opts]
+ * @param {{ state?: string, job?: any, error?: string | null, result?: any }} [end]
+ * @param {{ check?: (k: any) => any, open?: (id: any) => boolean | undefined, pollMs?: number, waitMs?: number }} [opts]
  */
-export async function partEnded(tag, { state, job } = {}, { check } = {}) {
+export async function partEnded(tag, { state, job, error, result } = {}, { check, open = windowOpen, pollMs = WINDOW_POLL_MS, waitMs = WINDOW_WAIT_MS } = {}) {
   if (!tag?.chart) return null;
-  if (state !== "ok") return write(tag, "Failed", "ApplyFailed");
+  if (state !== "ok") return write(tag, "Failed", "ApplyFailed", error ?? undefined);
+  job ??= result?.job;
   if (job) {
     write(tag, "Running");
     const end = await whenJobEnds(job);
     if (end?.lost) return write(tag, "Unknown", "JobLost");
-    if (end && end.ok === false) return write(tag, "Failed", "JobFailed");
+    if (end && end.ok === false) return write(tag, "Failed", "JobFailed", end.error);
+  }
+  // The run opened a Terminal window and ended at once: what the part makes is made there, by a person (a sign-in in
+  // the browser). Its proof read now would fail for a part that is only not finished: it is read once the window's
+  // program ended. A window left open is not a failure either: Unknown, and the guard reads the proof later.
+  if (result?.window && open(result.window) === true) {
+    write(tag, "Running");
+    const until = Date.now() + waitMs;
+    while (open(result.window) === true && Date.now() < until) await new Promise(r => setTimeout(r, pollMs));
+    if (open(result.window) === true) return write(tag, "Unknown");
+    // The checks kept from before the window (a model list read while nobody was signed in) are dropped first.
+    await import("../game.mjs").then(g => g.freshen(true), () => {});
   }
   if (!tag.check) return write(tag, "Unknown");
   let res;

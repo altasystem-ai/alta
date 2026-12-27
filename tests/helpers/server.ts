@@ -1,7 +1,7 @@
 // Starts the game server for a test: a temporary home, the fake programs of tests/fakes/, the sandbox on.
 // Nothing here reads the developer's home or runs the real `openclaw`.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -28,7 +28,9 @@ export function calls(home: string): { bin: string; argv: string[]; stdinBytes?:
   return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 }
 
-export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string; stop(): void }
+export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string;
+  /** Stops the server; resolves once it is gone, so that its home can be removed (it writes until its end). */
+  stop(): Promise<void> }
 
 /** The line the server prints once it listens, with the port it really got (`--port 0`: the system picks a free one). */
 const LISTENING = /Alta server on 127\.0\.0\.1:(\d+)/;
@@ -49,7 +51,23 @@ export async function launchServer(args: string[], opts: { env: Record<string, s
     proc.on("exit", () => { clearTimeout(t); resolve(undefined); });
   });
   if (port === undefined) { proc.kill(); throw new Error(`server did not start: ${out}`); }
-  return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+  return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => new Promise<void>(gone => {
+    if (proc.exitCode !== null || proc.signalCode !== null) return gone();
+    const late = setTimeout(() => proc.kill("SIGKILL"), 5000);
+    proc.once("exit", () => { clearTimeout(late); gone(); });
+    proc.kill();
+  }) };
+}
+
+/**
+ * Waits for the document a server writes soon after its start (readAccountsAtStart), and removes it: a test that places
+ * a document of its own under a live server does it after, or a slow start would write over it.
+ */
+export async function pastFirstDocument(home: string, timeoutMs = 15000) {
+  const f = join(home, ".local/state/alta/system.json");
+  for (const end = Date.now() + timeoutMs; !existsSync(f); await new Promise(r => setTimeout(r, 50)))
+    if (Date.now() > end) throw new Error("the server wrote no document after its start");
+  rmSync(f);
 }
 
 export async function startServer(args: string[] = [], env: Record<string, string> = {}): Promise<Running> {

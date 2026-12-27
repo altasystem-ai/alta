@@ -8,10 +8,10 @@ messages), `scripts/apps-compose.mjs` (the apps built elsewhere, into the Mac ap
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
 
-Alta OS has one desktop app. Its own pages are Setup, System and Flows. An **app for Alta OS** adds pages of its own
-next to them: a folder with a manifest and a static page, built into the Alta OS app, listed by the server, served on
-the same origin under `/apps/<app id>/`, and shown in a frame of Alta OS's page. An app is never a second engine: it
-reads the machine and acts on it through the routes of Alta OS, with the same plan cards and the same agreement.
+Alta OS has one desktop app. Its own pages are Setup, Home, Spaces, Sessions, Automations, Charts, Flows, System and
+a few more. An **app for Alta OS** adds pages of its own next to them: a folder with a manifest and a static page, built
+into the Alta OS app, listed by the server, served on the same origin under `/apps/<app id>/`, and shown in a frame of
+Alta OS's page. An app is never a second engine: it reads the machine and acts on it through the routes of Alta OS, with the same plan cards and the same agreement.
 
 ## 1. The folder
 
@@ -34,7 +34,7 @@ reads the machine and acts on it through the routes of Alta OS, with the same pl
 | `requires` | `{ alta: string }` | optional: a range of versions of Alta OS, such as `>=0.1` (`app.version`) |
 | `view` | string | the page's entry, a path inside the folder to an `.html` file: `view/index.html` (`app.view`) |
 | `icon` | string | optional: a path inside the folder to an `.svg` file of at most 16 KB, drawn in the text's colour; absent, the app's first letter (`app.icon`) |
-| `nav` | list | 1 to 8 entries, shown under Apps in the left bar while the app is open, in this order (`app.nav`) |
+| `nav` | list | 1 to 8 entries, shown as tabs above the app while it is open, in this order (`app.nav`) |
 | `nav[].id` | string | `/^[a-z][a-z0-9-]{0,31}$/`, unique in the app |
 | `nav[].label` | `{ en, fr }` | 1 to 32 characters each |
 | `nav[].path` | string | the hash the entry opens in the app's page: `#` or `#<something>` |

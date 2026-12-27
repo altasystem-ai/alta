@@ -20,16 +20,16 @@ case \"\$1 \$2\" in
   'tool install') echo \"\$*\" >> $T/uv.log; touch $T/installed; exit 0 ;;
 esac; exit 1" > $F/uv
 mkdir -p $T/tools/mlx-audio/bin
-# fake python of the engine: snapshot_download writes config.json into local_dir (argv 4); counts downloads
+# fake python of the engine: snapshot_download writes config.json and the shared file (kept when it is there) into local_dir (argv 4); counts downloads
 print -r -- "#!/bin/sh
-[ \"\$1\" = -I ] && shift; shift 2; echo \"\$1 \$2\" >> $T/dl.log; case \"\$3\" in /*) ;; *) echo \"relative local_dir \$3\" >&2; exit 9 ;; esac; mkdir -p \"\$3\"; echo '{}' > \"\$3/config.json\"; exit 0" > $T/tools/mlx-audio/bin/python
+[ \"\$1\" = -I ] && shift; shift 2; [ -f $T/refuse ] && { echo 'Traceback (most recent call last):' >&2; echo \"httpx.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://x.co/f?Signature=abc'\" >&2; exit 1; }; echo \"\$1 \$2\" >> $T/dl.log; case \"\$3\" in /*) ;; *) echo \"relative local_dir \$3\" >&2; exit 9 ;; esac; mkdir -p \"\$3/speech_tokenizer\"; echo '{}' > \"\$3/config.json\"; f=\"\$3/speech_tokenizer/model.safetensors\"; [ -f \"\$f\" ] || { echo same > \"\$f\"; echo \"\$1\" >> $T/shared.log; }; exit 0" > $T/tools/mlx-audio/bin/python
 # fake engine: writes <output_path>/<prefix>_000.wav and records its args
 print -r -- "#!/bin/sh
 echo \"\$*\" >> $T/gen.log; out=; pre=
 while [ \$# -gt 0 ]; do case \$1 in --output_path) out=\$2 ;; --file_prefix) pre=\$2 ;; esac; shift; done
 printf 'RIFFfake' > \"\$out/\${pre}_000.wav\"" > $T/tools/mlx-audio/bin/mlx_audio.tts.generate
 print -r -- "#!/bin/sh
-echo \"\$*\" >> $T/lc.log; [ \"\$1\" = print ] && [ -f $T/loaded ] && exit 0; [ \"\$1\" = bootstrap ] && touch $T/loaded; [ \"\$1\" = print ] && exit 1; exit 0" > $F/launchctl
+echo \"\$*\" >> $T/lc.log; [ \"\$1\" = print ] && [ -f $T/leaving ] && { rm -f $T/leaving $T/loaded; exit 0; }; [ \"\$1\" = print ] && [ -f $T/loaded ] && exit 0; [ \"\$1\" = bootout ] && touch $T/leaving; [ \"\$1\" = bootstrap ] && touch $T/loaded; [ \"\$1\" = print ] && exit 1; exit 0" > $F/launchctl
 print -r -- "#!/bin/sh
 for a; do o=\$a; done; cp \"\$4\" \"\$o\" 2>/dev/null || printf 'x' > \"\$o\"" > $F/ffmpeg
 chmod +x $F/* $T/tools/mlx-audio/bin/*
@@ -42,13 +42,28 @@ V=$H/.local/share/alta/voice
 t "not Apple silicon: WARN, nothing installed, exit 0" eval 'out=$(env $ENVS ALTA_LV_PLATFORM=Linux/x86_64 zsh $ROOT/scripts/install.sh) && [[ $out == *WARN*"Apple silicon"* && ! -e $T/installed ]]'
 t "dry run writes nothing" eval 'out=$(inst --dry-run) && [[ $out == *"would run"* && ! -e $T/installed && ! -d $H/.local ]]'
 t "check fails before install" not chk
+touch $T/refuse
+t "a download refused: the reason is said, without the signed part of the address" eval 'out=$(inst --no-service); [[ $? -eq 1 && $out == *"FAIL model base"*"429 Too Many Requests"* && $out != *Signature* ]]'
+rm -f $T/refuse; rm -f $T/installed $T/uv.log $T/dl.log
 t "install: engine pinned, base + custom downloaded at their commits, design not" eval 'inst && grep -q "mlx-audio\[server\]==0.6.9" $T/uv.log && [[ $(wc -l < $T/dl.log) -eq 2 ]] && grep -q "0.6B-Base-8bit 50f45ef" $T/dl.log && ! grep -q VoiceDesign $T/dl.log'
+t "install: the file the models share is downloaded with the first one only, and is in both" eval '[[ $(wc -l < $T/shared.log) -eq 1 ]] && grep -q "0.6B-Base-8bit" $T/shared.log && [[ $(cat $H/.local/share/alta/models/tts/*/speech_tokenizer/model.safetensors | grep -c same) -eq 2 ]] && [[ -z $(find $H/.local/share/alta/models/tts -name "*.copy") ]]'
 t "install: SOURCE.md, the command linked, LaunchAgent on 127.0.0.1 loaded" eval 'grep -q "huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit/tree/50f45ef0047cde7e84c2ef04326acb8ada2436a7" $H/.local/share/alta/models/tts/SOURCE.md && [[ -L $H/.local/bin/local-voice ]] && grep -q "<string>127.0.0.1</string>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && grep -q "<key>WorkingDirectory</key>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && [[ -d $H/.local/share/alta/voice-server ]] && [[ -f $T/loaded ]]'
 t "install: a first voice, preset ryan, in French (onboarding language)" eval 'grep -q "\"detail\": \"ryan\"" $V/voice.json && grep -q "\"lang\": \"fr\"" $V/voice.json && grep -q "voice ryan" $T/gen.log && grep -q "c.est avec cette voix" $V/voice.json'
 t "install: local-tts voice block written (it had none)" eval 'grep -q "\"made_by\": \"local-voice\"" $H/.config/local-tts/config.json'
+t "install: the models get the names of the languages, never a code; the block names them all" eval 'grep -q -- "--lang_code french" $T/gen.log && ! grep -q -- "--lang_code fr " $T/gen.log && grep -q "\"lang_code\": \"french\"" $H/.config/local-tts/config.json && grep -q "\"lang_code\": \"english\"" $H/.config/local-tts/config.json'
+t "install: the preset says its sentence in each language once, and the block has each one's reference" eval '[[ $(ls $H/.local/share/alta/voices/ryan/*.wav | wc -l) -eq 5 ]] && grep -q "I.m your Daemon" $H/.local/share/alta/voices/ryan/en.txt && grep -q "voices/ryan/en.wav" $H/.config/local-tts/config.json && n=$(wc -l < $T/gen.log) && lv languages && [[ $(wc -l < $T/gen.log) -eq $n ]]'
+: > $T/dl.log; : > $T/uv.log
+rm $H/.local/share/alta/models/tts/*Base*/.revision
+t "a model downloaded: its size, time and speed are said" eval 'out=$(inst) && [[ $out == *"downloaded the voice model base: "*" MB in "*" s ("*" MB/s)"* ]]'
 : > $T/dl.log; : > $T/uv.log
 t "install again: nothing downloaded, the voice kept" eval 'out=$(inst) && [[ ! -s $T/dl.log && ! -s $T/uv.log && $out == *"KEEP voice"* ]]'
+: > $T/lc.log
+t "another port: the server is stopped, waited for (launchd holds it a moment), and loaded again" eval 'out=$(env $ENVS LOCAL_VOICE_PORT=2 zsh $ROOT/scripts/install.sh) && [[ $out == *"WRITE LaunchAgent"* && $out == *"LOAD server"* && -f $T/loaded ]] && grep -q "^bootstrap " $T/lc.log'
+inst >/dev/null
 t "check passes (install-only), WARN design" eval 'out=$(chk --install-only) && [[ $out == *"WARN  model design"* ]]'
+mv $H/.local/share/alta/voices $T/voices
+t "a voice of an earlier version: check fails until install makes the other languages" eval 'out=$(chk --install-only); [[ $? -ne 0 && $out == *"does not speak english yet"* ]] && inst >/dev/null && chk --install-only'
+t "a block with one language: check fails until install writes it again" eval 'sed -i.bak "s/\"languages\"/\"old\"/" $H/.config/local-tts/config.json && ! chk --install-only && inst >/dev/null && chk --install-only'
 t "design without its model: clear refusal" eval 'out=$(lv design "warm" 2>&1); [[ $? -ne 0 && $out == *"--with-design"* ]]'
 inst --with-design >/dev/null
 t "design: the old voice archived, the new one saved" eval 'lv design "a warm calm voice" && grep -q "\"mode\": \"design\"" $V/voice.json && ls $H/.local/share/archive/*/voice/reference.*.wav >/dev/null'
@@ -58,6 +73,9 @@ print 'rec' > $T/me.m4a
 t "clone: a recording becomes the voice, with the reference sentence" eval 'lv clone $T/me.m4a && grep -q "\"mode\": \"clone\"" $V/voice.json && grep -q "Je suis ton Daemon" $V/voice.json'
 t "unknown preset refused" not lv preset nobody
 t "say: no server, the engine speaks with the saved reference" eval 'lv say "Bonjour" $T/l.wav && [[ -f $T/l.wav ]] && tail -1 $T/gen.log | grep -q -- "--ref_audio $V/reference.wav"'
+lv preset ryan --lang en >/dev/null
+t "say: the language of the voice, or the one asked for, even when it is the owner's" eval 'lv say "Hello" $T/l.wav && tail -1 $T/gen.log | grep -q -- "--lang_code english" && lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--lang_code french"'
+t "say in another language: the preset's reference in that language" eval 'lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--ref_audio $H/.local/share/alta/voices/ryan/fr.wav"'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "local-voice selftest: $pass passed, $failn failed"
 (( failn == 0 ))

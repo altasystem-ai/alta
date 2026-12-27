@@ -32,7 +32,7 @@
 .kn-disputed { padding: 6px 10px; border-left: 2px solid var(--aui-color-warn); background: var(--aui-color-surface); }
 .kn-warn { margin: 0; padding: 8px 12px; font-size: 13.5px; border-left: 2px solid var(--aui-color-bad); background: var(--aui-color-surface); }
 .kn-held { font-size: 13.5px; }
-.kn-held ul { margin: 0; padding-left: 18px; }
+.kn-held ul { list-style: disc; margin: 0; padding-left: 18px; }
 .kn-acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .kn-done { margin: 0; font-size: 14px; }
 .kn-edit textarea, .kn-panel textarea {
@@ -42,7 +42,8 @@
 
 .kn-docs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .kn-panel { margin-top: 16px; max-width: 680px; }
-.kn-meaning { margin-top: 4px; }
+.kn-docs > .spaces-hint { margin: 14px 0 0; }
+.kn-meaning { margin-top: 6px; }
 .kn-meaning-title { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
 .kn-link-button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .kn-link-button:disabled { cursor: default; opacity: .6; }
@@ -81,6 +82,8 @@
 .kn-md h4 { font-size: 16.5px; }
 .kn-md h5 { font-size: 15px; }
 .kn-md p, .kn-md ul, .kn-md ol { margin: 0 0 12px; }
+.kn-md ul { list-style: disc; padding-left: 22px; }
+.kn-md ol { list-style: decimal; padding-left: 22px; }
 .kn-md blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid var(--aui-color-line-strong); color: var(--aui-color-ink-soft); }
 .kn-md pre { margin: 0 0 12px; padding: 10px 12px; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); overflow-x: auto; font-size: 13px; }
 .kn-block-body > p.kn-muted { margin: 0; font-size: 13.5px; }

@@ -32,7 +32,7 @@ describe("the tabs of the page of an instance", () => {
     const search = viewOf(mk, "search")!;
     const sec = <K extends string>(v: typeof ads, kind: K) => v.sections.find(x => x.kind === kind) as Extract<typeof v.sections[number], { kind: K }>;
 
-    expect(sectionDocuments(rows, CHART, sec(ads, "documents").kinds).map(r => r.id)).toEqual(["d-20261214-r2f6ad"]);
+    expect(sectionDocuments(rows, CHART, sec(ads, "documents").kinds).map(r => r.id)).toEqual(["d-20261214-r2f6ad", "d-20261208-p5m1sv"]);
     expect(sectionDocuments(rows, CHART, sec(search, "documents").kinds).map(r => r.kind)).toEqual(["marketing-machine.seo-audit", "marketing-machine.ai-visibility"]);
     expect(sectionDecisions(queue, SPACE, CHART, sec(ads, "decisions").flows).map(d => d.id)).toEqual(["step:wk51-bakery-ads:golive"]);
     expect(sectionDecisions(queue, SPACE, CHART, sec(search, "decisions").flows).map(d => d.id)).toEqual(["step:wk51-bakery-seo:choose"]);

@@ -1319,19 +1319,18 @@
        "id": "each-agent-says",
        "kind": "action",
        "title": {
-        "en": "Make your group and say hello",
-        "fr": "Crée ton groupe et dis bonjour"
+        "en": "Make your group, one topic per agent",
+        "fr": "Crée ton groupe, un sujet par agent"
        },
        "hint": {
-        "en": "In Telegram: a new group with your bot, Topics on, the bot an admin with Manage Topics. Write hello in it, then Continue: the game finds the group and you, and each agent says hello in its own topic",
-        "fr": "Dans Telegram : un nouveau groupe avec ton bot, les sujets activés, le bot admin avec « Gérer les sujets ». Écris bonjour dedans, puis Continuer : le jeu trouve le groupe et toi, et chaque agent se présente dans son fil"
+        "en": "In Telegram: a new group with your bot. The card says what is left to do, one thing at a time, and ticks it by itself; then each agent gets its own topic",
+        "fr": "Dans Telegram : un nouveau groupe avec ton bot. La carte dit ce qu'il reste à faire, une chose à la fois, et le coche toute seule ; ensuite chaque agent a son propre sujet"
        },
        "ask": null,
        "human": "device",
        "run": {
-        "do": "setup.alta-apply",
+        "do": "channel.topics",
         "args": {
-         "part": "agents",
          "channel": "telegram"
         }
        },
@@ -1707,6 +1706,66 @@
        "hint": {
         "en": "Inngest and its worker, on this machine only. Its state goes in the memory's database server, in a database of its own",
         "fr": "Inngest et son worker, sur cette machine seulement. Son état va dans le serveur de base de données de la mémoire, dans une base à lui"
+       }
+      }
+     ]
+    },
+    {
+     "id": "upkeep",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "Keep my memory in order",
+      "fr": "Entretiens ma mémoire"
+     },
+     "summary": {
+      "en": "A model on this machine sorts and links what I remember.",
+      "fr": "Un modèle sur cette machine trie et relie ce que je retiens."
+     },
+     "quote": {
+      "en": "“I remember already. This is how I put things together.”",
+      "fr": "« Je me souviens déjà. C'est comme ça que je fais les liens. »"
+     },
+     "why": {
+      "en": "The download is large and goes on in the background: you can play on while it runs.",
+      "fr": "Le téléchargement est gros et continue en arrière-plan : tu peux jouer pendant ce temps."
+     },
+     "requires": [
+      "core.settle"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "ask": {
+      "en": "Help me set up the upkeep of the memory.",
+      "fr": "Aide-moi à installer l'entretien de la mémoire."
+     },
+     "uid": "core.upkeep",
+     "support": {
+      "platforms": [
+       {
+        "os": "macos"
+       }
+      ]
+     },
+     "from": {
+      "chart": "memory-upkeep",
+      "parts": [
+       "upkeep"
+      ],
+      "ready": true
+     },
+     "steps": [
+      {
+       "id": "part-upkeep",
+       "title": {
+        "en": "The memory's model",
+        "fr": "Le modèle de la mémoire"
+       },
+       "hint": {
+        "en": "5.2 GB to download, in the background",
+        "fr": "5,2 Go à télécharger, en arrière-plan"
        }
       }
      ]
@@ -2322,6 +2381,7 @@
       "parts": [
        "base",
        "machine",
+       "hermes",
        "mind"
       ],
       "needs": [
@@ -2329,8 +2389,6 @@
       ],
       "values": [
        "agent",
-       "apps",
-       "remote",
        "name"
       ]
      },
@@ -2387,36 +2445,14 @@
        }
       },
       {
-       "id": "value-apps",
-       "title": {
-        "en": "Google Chrome and Obsidian",
-        "fr": "Google Chrome et Obsidian"
-       },
-       "hint": {
-        "en": "For the web and for notes",
-        "fr": "Pour le web et pour les notes"
-       }
-      },
-      {
-       "id": "value-remote",
-       "title": {
-        "en": "Tailscale",
-        "fr": "Tailscale"
-       },
-       "hint": {
-        "en": "To reach this machine from elsewhere. It asks for an account",
-        "fr": "Pour joindre cette machine d'ailleurs. Il demande un compte"
-       }
-      },
-      {
        "id": "part-machine",
        "title": {
-        "en": "Bring in OpenClaw and its tools",
-        "fr": "Fais venir OpenClaw et ses outils"
+        "en": "Bring in OpenClaw",
+        "fr": "Fais venir OpenClaw"
        },
        "hint": {
-        "en": "The apps, the command line tools and folders your Daemon lives with. Nothing to type",
-        "fr": "Les apps, les outils en ligne de commande et les dossiers de ton Daemon. Rien à taper"
+        "en": "The program your Daemon lives in, and its folders. Nothing to type",
+        "fr": "Le programme où vit ton Daemon, et ses dossiers. Rien à taper"
        }
       },
       {
@@ -2573,8 +2609,10 @@
      "from": {
       "chart": "alta-os",
       "parts": [
+       "tools",
        "memory",
        "agents",
+       "rules",
        "alert",
        "map",
        "modules"
@@ -2582,10 +2620,13 @@
       "needs": [
        "channel",
        "embeddings",
+       "rerank",
        "database",
        "alert"
       ],
       "values": [
+       "apps",
+       "remote",
        "memory",
        "slug",
        "display-name",
@@ -2595,6 +2636,39 @@
       "ready": true
      },
      "steps": [
+      {
+       "id": "value-apps",
+       "title": {
+        "en": "Google Chrome and Obsidian",
+        "fr": "Google Chrome et Obsidian"
+       },
+       "hint": {
+        "en": "For the web and for notes",
+        "fr": "Pour le web et pour les notes"
+       }
+      },
+      {
+       "id": "value-remote",
+       "title": {
+        "en": "Tailscale",
+        "fr": "Tailscale"
+       },
+       "hint": {
+        "en": "To reach this machine from elsewhere. It asks for an account",
+        "fr": "Pour joindre cette machine d'ailleurs. Il demande un compte"
+       }
+      },
+      {
+       "id": "part-tools",
+       "title": {
+        "en": "Give it its tools",
+        "fr": "Donne-lui ses outils"
+       },
+       "hint": {
+        "en": "The apps and the command line tools the memory and the team use",
+        "fr": "Les apps et les outils en ligne de commande dont se servent la mémoire et l'équipe"
+       }
+      },
       {
        "id": "value-memory",
        "title": {
@@ -2611,6 +2685,17 @@
        "title": {
         "en": "Choose how its memory is indexed",
         "fr": "Choisis comment sa mémoire est indexée"
+       }
+      },
+      {
+       "id": "need-rerank",
+       "title": {
+        "en": "Choose who ranks what it finds",
+        "fr": "Choisis qui classe ce qu'elle trouve"
+       },
+       "hint": {
+        "en": "Voyage AI can put the best results first. Each search and the excerpts to rank are sent to it",
+        "fr": "Voyage AI peut mettre les meilleurs résultats en tête. Chaque recherche et les extraits à classer lui sont envoyés"
        }
       },
       {
@@ -2844,8 +2929,8 @@
       "fr": "« Jusqu'ici je parlais avec une voix d'emprunt. Choisis la mienne. »"
      },
      "why": {
-      "en": "The voice is generated on your Mac by an open model. A recording of your voice never leaves it. The same voice then speaks in the game, your brief podcast and Talk mode.",
-      "fr": "La voix est générée sur ton Mac par un modèle ouvert. Un enregistrement de ta voix n'en sort jamais. La même voix parle ensuite dans le jeu, ton podcast du brief et le mode Talk."
+      "en": "The voice is generated on your Mac by an open model. A recording of your voice never leaves it. The same voice then speaks in the game, your audio briefs and Talk mode.",
+      "fr": "La voix est générée sur ton Mac par un modèle ouvert. Un enregistrement de ta voix n'en sort jamais. La même voix parle ensuite dans le jeu, tes points audio et le mode Talk."
      },
      "requires": [
       "core.wake"

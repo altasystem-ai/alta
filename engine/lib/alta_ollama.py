@@ -12,14 +12,22 @@ Ollama's own system service (ollama.service, its installer's), unchanged here.
 
 Before any pull: wait_ready() polls GET /api/version (bounded). pull() retries a failed `ollama pull` when the failure
 is about the connection (refused, reset, EOF, the server not answering), with a growing pause, and says its percentage.
+A download can stay on a bad connection for its whole length (640 MB at 250 KB/s for 13 min, then 5.2 GB in 76 s from the
+same server, VM of 2026-12-25). Ollama changes a connection only when nothing comes at all; its own advice is to stop the
+pull and start it again, which keeps what is downloaded. So pull() does it: under ALTA_PULL_SLOW for ALTA_PULL_SLOW_AFTER,
+a new connection, at most NEW_CONNECTIONS times, each after twice the wait (a slow line loses a few seconds, no more).
+server/exec/model-pull.mjs does the same with the same numbers.
 
 Test knobs: ALTA_OLLAMA_URL (default http://127.0.0.1:11434), ALTA_OLLAMA_WAIT (s, 90), ALTA_OLLAMA_POLL (s, 1),
-ALTA_OLLAMA_RETRIES (attempts, 3), ALTA_OLLAMA_RETRY_SLEEP (s, 5: first pause, doubled each time), ALTA_PULL_POLL.
+ALTA_OLLAMA_RETRIES (attempts, 3), ALTA_OLLAMA_RETRY_SLEEP (s, 5: first pause, doubled each time), ALTA_PULL_POLL,
+ALTA_PULL_SLOW (KB/s, 2000), ALTA_PULL_SLOW_AFTER (s, 30).
 Command line (the mind step's background download): python3 alta_ollama.py pull MODEL LOG [OLLAMA_BIN]
 Python 3.9 compatible.
 """
 import datetime
+import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -37,7 +45,8 @@ JOB = "ai.altasystem.ollama"
 BREW_JOBS = ("homebrew.mxcl.ollama", "sh.brew.ollama")   # Homebrew's `brew services` labels, old and new
 CONNECTION = re.compile(r"connection refused|connection reset|could not connect|couldn't connect|dial tcp|"
                         r"\bEOF\b|broken pipe|server closed|no such host|i/o timeout|timed out|"
-                        r"is it running|connect: |forcibly closed", re.I)
+                        r"is it running|connect: |forcibly closed|context canceled", re.I)
+NEW_CONNECTIONS = 4
 
 
 def _f(name, default):
@@ -202,29 +211,53 @@ def pull_percent(path):
             tail = f.read().decode("utf-8", "replace")
     except OSError:
         return None
-    found = re.findall(r"(\d{1,3})%", tail)
+    found = re.findall(r"(\d{1,3})(?:\.\d+)?%", tail)
     return min(100, int(found[-1])) if found else None
+
+
+def pull_rate(path, start=0):
+    """The speed in the last line `ollama pull` wrote in its log since `start`, in KB/s, or None when it shows none (the
+    manifest, the check of what came)."""
+    lines = [ln for ln in re.split(r"[\r\n]+", _tail(path, start)) if re.search(r"\w", re.sub(r"\x1b\[[?0-9;]*[A-Za-z]", "", ln))]
+    # The line being written may be cut short: the one before it is whole.
+    for ln in reversed(lines[-2:]):
+        m = re.search(r"([\d.]+) ([KMGT]?)B/s", ln)
+        if m:
+            return float(m[1]) * {"": 0.001, "K": 1, "M": 1e3, "G": 1e6, "T": 1e9}[m[2]]
+    return None
+
+
+def _stop(p):
+    p.terminate()
+    try:
+        p.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
 
 
 def _tail(path, start):
     try:
         with open(path, "rb") as f:
-            f.seek(start)
-            return f.read()[-4096:].decode("utf-8", "replace")
+            f.seek(0, os.SEEK_END)
+            f.seek(max(start, f.tell() - 4096))
+            return f.read().decode("utf-8", "replace")
     except OSError:
         return ""
 
 
 def pull(ob, model, log, say=None, env=None):
     """`ollama pull MODEL`, its output appended to log; waits for /api/version first, and retries (ALTA_OLLAMA_RETRIES
-    attempts, pause ALTA_OLLAMA_RETRY_SLEEP doubled each time) when the failure is about the connection. Says
-    "downloading the local model MODEL: N%" as it moves. (rc, last error line)."""
+    attempts, pause ALTA_OLLAMA_RETRY_SLEEP doubled each time) when the failure is about the connection. A
+    download that stays slow gets a new connection. Says "downloading the local model MODEL: N%" as it moves.
+    (rc, last error line)."""
     attempts = max(1, int(_f("ALTA_OLLAMA_RETRIES", 3)))
     pause = _f("ALTA_OLLAMA_RETRY_SLEEP", 5)
     every = _f("ALTA_PULL_POLL", 3)
     os.makedirs(os.path.dirname(log) or ".", exist_ok=True)
-    rc, err = 1, ""
-    for i in range(attempts):
+    slow, slow_after, renewed = _f("ALTA_PULL_SLOW", 2000), _f("ALTA_PULL_SLOW_AFTER", 30), 0
+    rc, err, i, last = 1, "", 0, None
+    while i < attempts:
         if not wait_ready(say=say):
             rc, err = 1, f"Ollama does not answer on {url()}"
             if i + 1 < attempts:
@@ -232,6 +265,7 @@ def pull(ob, model, log, say=None, env=None):
                     say(f"Ollama does not answer yet: trying again in {pause:g} s (attempt {i + 2} of {attempts})")
                 time.sleep(pause)
                 pause *= 2
+                i += 1
                 continue
             return rc, err
         start = os.path.getsize(log) if os.path.exists(log) else 0
@@ -241,13 +275,25 @@ def pull(ob, model, log, say=None, env=None):
                                      env=dict(env or os.environ, OLLAMA_HOST="127.0.0.1:11434"))
         except OSError as e:
             return 127, str(e)
-        last = None
+        since, cut = time.monotonic(), False
         while p.poll() is None:
+            rate = pull_rate(log, start)
+            if rate is None or rate >= slow:
+                since = time.monotonic()
+            elif renewed < NEW_CONNECTIONS and time.monotonic() - since >= slow_after * 2 ** renewed:
+                _stop(p)
+                renewed, cut = renewed + 1, True
+                if say:
+                    say(f"{model} comes slowly ({rate:.0f} KB/s): new connection, what is downloaded is kept")
+                time.sleep(min(2, slow_after))   # Ollama writes down how far each part is
+                break
             pct = pull_percent(log)
             if say and pct is not None and pct != last and pct < 100:
                 say(f"downloading the local model {model}: {pct}%")
                 last = pct
             time.sleep(every)
+        if cut:
+            continue
         rc = p.returncode
         if rc == 0:
             return 0, ""
@@ -262,7 +308,29 @@ def pull(ob, model, log, say=None, env=None):
                 f"(attempt {i + 2} of {attempts})")
         time.sleep(pause)
         pause *= 2
+        i += 1
     return rc, err
+
+
+def speed(model, tokens=4000, timeout=120):
+    """(tokens read a second, tokens written a second) of `model` on this machine, or None when it did not say. One
+    request of about `tokens` tokens nobody asked before (Ollama keeps what it has read), with the context OpenClaw asks
+    for, so the model stays loaded as the agent uses it. A short request says too much: 23 to 35 tokens a second measured
+    with 1200 tokens, 12 in the conversations that followed (VM of 16 GB, 2026-12-25). Not over after `timeout` seconds: the most it can be."""
+    words = " ".join(str(random.randrange(10000, 99999)) for _ in range(max(1, tokens // 6)))   # a digit is a token, and the space
+    body = json.dumps({"model": model, "stream": False, "think": False, "options": {"num_ctx": 32768, "num_predict": 24},
+                       "messages": [{"role": "user", "content": f"{words}\nCount from 1 to 10."}]}).encode()
+    req = urllib.request.Request(url() + "/api/chat", data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            j = json.loads(r.read(1 << 20).decode("utf-8", "replace"))
+        read = j["prompt_eval_count"] / (j["prompt_eval_duration"] / 1e9)
+        return read, j["eval_count"] / (j["eval_duration"] / 1e9)
+    except (TimeoutError, urllib.error.URLError) as e:
+        late = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+        return (tokens / timeout, tokens / timeout) if late else None
+    except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError):
+        return None
 
 
 def ollama_bin():

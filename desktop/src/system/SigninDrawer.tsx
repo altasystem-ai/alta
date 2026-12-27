@@ -2,7 +2,8 @@
 // that is. The document's `renew` names the sign-in's own action, the one the install's step runs, so no chart is
 // involved: an account's tool (`signin.cli`) is the UI library's <alta-signin> (its link, its code, its token field,
 // its proof); any other action (a connector's access, a site in the agent's browser) its plan card, the run and its
-// progress. Nothing runs before the owner agrees on the card. Closing reads the sign-ins again and the page reloads.
+// progress. What the action needs typed (a Google account's address) is on its card (`asks`): its fields come above the
+// card, which follows them. Nothing runs before the owner agrees on the card. Closing reads the sign-ins again and the page reloads.
 import { useEffect, useRef } from "react";
 import { createRunStore, type AltaClient, type SystemSource, type Text } from "@altasystem/ui-core";
 import type { SigninPlace } from "./signin-proof";
@@ -17,6 +18,9 @@ export interface SigninOpen {
   at?: SigninPlace;
 }
 
+
+/** A pause in the typing: the card is planned again with what was typed. */
+const PLAN_AFTER_TYPING_MS = 600;
 
 type El = HTMLElement & Record<string, unknown>;
 
@@ -44,7 +48,30 @@ export function SigninDrawer({ open, lang, client, source, onClose }: { open: Si
     const progress = make("alta-run-progress", "progress");
     for (const e of [card, progress]) e.store = store;
     at.replaceChildren(card, progress);
-    return () => { store.stop(); at.replaceChildren(); };
+    let form: El | undefined, valid = false, timer: ReturnType<typeof setTimeout> | undefined;
+    const plan = (wait: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!valid) return;
+        if (store.get().state === "planning") { plan(300); return; } // the values of the plan going are older
+        store.send({ type: "plan" });
+      }, wait);
+    };
+    const off = store.subscribe(s => {
+      const asks = s.active === "main" ? s.plan?.card.asks : undefined;
+      if (form || !asks?.length) return;
+      form = make("alta-values-form", "values");
+      form.setAttribute("submit", "none");
+      form.schema = asks;
+      const values = (e: Event) => store.send({ type: "values", values: (e as CustomEvent<{ values: Record<string, unknown> }>).detail.values });
+      form.addEventListener("alta-values-valid", e => { valid = (e as CustomEvent<{ valid: boolean }>).detail.valid; });
+      form.addEventListener("alta-values-change", e => { values(e); plan(PLAN_AFTER_TYPING_MS); });
+      form.addEventListener("alta-values-submit", e => { values(e); valid = true; plan(0); });
+      card.form = form;
+      at.prepend(form);
+      (card as unknown as { requestRender(): void }).requestRender();
+    });
+    return () => { clearTimeout(timer); off(); store.stop(); at.replaceChildren(); };
   }, [key, lang, client, source, place?.connection, place?.signin]);
   const title = t(lang, open.renew ? "signin.renew" : "signin.connect", { title: textIn(open.title, lang) });
   return (

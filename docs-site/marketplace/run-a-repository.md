@@ -77,6 +77,8 @@ One chart of the index, as machines read it: every version with its digest, its 
 
 Three fields are computed, never copied from the author. `locality` is recomputed from what the chart names (its services and its needs, at the worst case of the providers a need may take), and `localityCheck: "linted"` says so. `risk` is computed from what the chart asks for. `audit` comes from `moderation.json`. Keep older versions with `--previous <old index.json>`.
 
+A folder of `charts/`, or a checkout, may hold an Agent Plugin alone: a `plugin.json` and no `chart.json`. The index lists it as a chart, marked `plugin`, with what is taken of it and what is left out. Its folder or pointer has the plugin's name, and its publisher is the plugin's author. When the plugin leaves the version of a package open, write that version in its pointer: `"versions": { "npm:some-package": "1.2.3" }`. From its second version, the pointer also says what changed, in `changes`.
+
 </Step>
 
 <Step title="Sign and serve" id="serve">

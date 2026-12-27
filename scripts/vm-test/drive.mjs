@@ -8,7 +8,7 @@
 //   node scripts/vm-test/drive.mjs --vm alta-run8 [--mind local|claude] [--name Nova] [--until settle|wake] [--out DIR]
 //
 // The VM: scripts/vm-test/README.md (a clone of a blank image, logged in, the app installed from the DMG). --mind
-// claude needs the owner's test token (scripts/vm-test/claude-test-token.sh); it goes to the VM's Claude Code only.
+// claude needs the VM's Claude Code signed in with the test token (install-app.sh --claude).
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

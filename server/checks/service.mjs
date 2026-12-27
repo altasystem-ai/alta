@@ -1,6 +1,6 @@
 // service: a local service runs.
 //   { url }  it answers on 127.0.0.1 only (an HTTP status under 500);
-//   { id }   it is in the services registry (~/.local/state/alta/services/<id>.json, docs/standards/alta-chart-0.1.md
+//   { id }   it is in the services registry (~/.local/state/alta/services/<id>.json, docs/standards/alta-chart-extensions-0.2.md
 //            §9), and answers on its port when the registry names one: by its protocol, `http` (default) an HTTP
 //            request, `tcp` a plain connection that sends nothing (a queue or a database that does not speak HTTP).
 // Read only; the result never carries what the service answered.

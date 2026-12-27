@@ -42,7 +42,7 @@ export function ProjectContextTab({ lang, source, space, project, agents }: {
       <div className="project-context-col">
         <section className="instance-section" data-part="instructions" aria-labelledby="ctx-instructions">
           <div className="project-section-head">
-            <h2 className="threads-section" id="ctx-instructions">{t(lang, "ctx.instructions")}</h2>
+            <h2 className="spaces-section" id="ctx-instructions">{t(lang, "ctx.instructions")}</h2>
             {!editing && <button type="button" className="spaces-link" data-part="edit" onClick={() => { setDraft(context.instructions); setEditing(true); }}>{t(lang, context.instructions ? "act.edit" : "act.write")}</button>}
           </div>
           <p className="instance-small">{t(lang, "ctx.instructionsLead")}</p>
@@ -60,7 +60,7 @@ export function ProjectContextTab({ lang, source, space, project, agents }: {
         </section>
         <section className="instance-section" data-part="files" aria-labelledby="ctx-files">
           <div className="project-section-head">
-            <h2 className="threads-section" id="ctx-files">{t(lang, "ctx.files")}</h2>
+            <h2 className="spaces-section" id="ctx-files">{t(lang, "ctx.files")}</h2>
             {!picking && <button type="button" className="spaces-link" data-part="add-file" disabled={full} onClick={() => setPicking(true)}>{t(lang, "act.add")}</button>}
           </div>
           <p className="instance-small">{t(lang, "ctx.filesLead")}{full ? ` ${t(lang, "ctx.filesFull", { max: CONTEXT_FILES_MAX })}` : ""}</p>
@@ -84,7 +84,7 @@ export function ProjectContextTab({ lang, source, space, project, agents }: {
       <div className="project-context-col">
         <section className="instance-section" data-part="agents" aria-labelledby="ctx-agents">
           <div className="project-section-head">
-            <h2 className="threads-section" id="ctx-agents">{t(lang, "ctx.agents")}</h2>
+            <h2 className="spaces-section" id="ctx-agents">{t(lang, "ctx.agents")}</h2>
             {others.length > 0 && (
               <Pick className="spaces-link" part="add-agent" label={t(lang, "ctx.agentAdd")} onPick={k => void change({ agents: [...context.agents, k] })}
                 options={others.map(a => ({ id: agentKey(a), label: <><Avatar name={textIn(a.title, lang)} size={20} /><span>{textIn(a.title, lang)}</span></> }))}>

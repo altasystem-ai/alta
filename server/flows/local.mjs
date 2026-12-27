@@ -6,11 +6,15 @@
 import { join, resolve } from "node:path";
 import { answerOf, answerProblem, doStep, F, keepAnswer, R, settled } from "./execute.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
-import { chartAgentIds, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
+import { chartAgentIds, heldElsewhere, holdRun, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
 import { flowWaitLines, waitingBlocks } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
 
 const now = () => new Date().toISOString();
+/** The longest a timer waits (beyond, it would fire at once): the loop then looks again. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** How often a run another process moves is looked at again, to go on with it if that process stops. */
+const HELD_LOOK_MS = 10_000;
 
 /** Problems that keep a flow folder from running here: the flow's rules, then the scripts the owner has not approved. */
 export function flowProblems(folder) {
@@ -56,6 +60,8 @@ export function heldByBlocks(flow, run, keys = []) {
 export function createLocalEngine({ agents } = {}) {
   const loops = new Map();
   const controllers = new Map();
+  /** How to make a loop that waits look at its run again, by run. */
+  const nudges = new Map();
   // A service's `limit.atOnce` (alta-flow-0.1 §4): how many of its steps run now, over every run of the flow this
   // engine holds, and who waits for a place. Kept per flow and service: a service's id is the flow's own.
   const busy = new Map();
@@ -65,62 +71,74 @@ export function createLocalEngine({ agents } = {}) {
   const whenFree = at => new Promise(res => freed.set(at, [...(freed.get(at) ?? []), res]));
 
   function loop(id) {
-    if (loops.has(id)) return loops.get(id);
+    // A loop that goes on looks at its run again: an answer may have made steps ready beside one that is running.
+    if (loops.has(id)) { nudges.get(id)?.(); return loops.get(id); }
+    // The run leaves the table in the same breath as its loop ends: an answer given right after starts a new loop.
+    let over = false;
     const p = (async () => {
-      const { flow, dir: flowDir } = runFlow(id);
-      const dir = runDir(id);
-      const inflight = new Map();
-      const ctl = new AbortController();
-      controllers.set(id, ctl);
-      let run;
-      for (;;) {
-        run = loadRun(id);
-        if (["done", "failed", "cancelled"].includes(run.state)) break;
-        // A step that requires blocks of its space starts only once they hold (alta-knowledge-0.1 §7).
-        run = heldByBlocks(flow, run, R.ready(flow, run).filter(k => !inflight.has(k)));
-        let started = false;
-        let wait = null;
-        const held = new Set();   // services with a ready step and no place left
-        for (const key of R.ready(flow, run)) {
-          if (inflight.has(key)) continue;
-          const r = run.steps[key];
-          if (r.tries > 0) {
-            const ms = R.retryAfter(flow, run, key) ?? 0;
-            const since = Date.parse(r.endedAt ?? 0);
-            if (Date.now() < since + ms) { wait = Math.min(wait ?? Infinity, since + ms - Date.now()); continue; }
+      let letGo = () => {};
+      try {
+        letGo = holdRun(id);
+        const { flow, dir: flowDir } = runFlow(id);
+        const dir = runDir(id);
+        const inflight = new Map();
+        const ctl = new AbortController();
+        controllers.set(id, ctl);
+        let run;
+        for (;;) {
+          run = loadRun(id);
+          if (["done", "failed", "cancelled"].includes(run.state)) break;
+          // A step that requires blocks of its space starts only once they hold (alta-knowledge-0.1 §7).
+          run = heldByBlocks(flow, run, R.ready(flow, run).filter(k => !inflight.has(k)));
+          let started = false;
+          let wait = null;
+          const held = new Set();   // services with a ready step and no place left
+          for (const key of R.ready(flow, run)) {
+            if (inflight.has(key)) continue;
+            const r = run.steps[key];
+            if (r.tries > 0 || r.until) {
+              const ms = R.retryAfter(flow, run, key) ?? 0;
+              const since = Date.parse(r.endedAt ?? 0);
+              if (Date.now() < since + ms) { wait = Math.min(wait ?? Infinity, since + ms - Date.now()); continue; }
+            }
+            const spot = place(flow, flow.steps.find(s => s.id === r.step));
+            if (spot && (busy.get(spot.at) ?? 0) >= spot.n) { held.add(spot.at); continue; }
+            run = saveRun(R.begin(flow, run, key, now()));
+            started = true;
+            if (run.steps[key].state === "asking") continue;
+            const snapshot = run;
+            if (spot) busy.set(spot.at, (busy.get(spot.at) ?? 0) + 1);
+            inflight.set(key, doStep({ flow, flowDir, dir, run: snapshot, key, agents, signal: ctl.signal })
+              .finally(() => { if (spot) leave(spot.at); })
+              .then(outcome => ({ key, outcome })));
           }
-          const spot = place(flow, flow.steps.find(s => s.id === r.step));
-          if (spot && (busy.get(spot.at) ?? 0) >= spot.n) { held.add(spot.at); continue; }
-          run = saveRun(R.begin(flow, run, key, now()));
-          started = true;
-          if (run.steps[key].state === "asking") continue;
-          const snapshot = run;
-          if (spot) busy.set(spot.at, (busy.get(spot.at) ?? 0) + 1);
-          inflight.set(key, doStep({ flow, flowDir, dir, run: snapshot, key, agents, signal: ctl.signal })
-            .finally(() => { if (spot) leave(spot.at); })
-            .then(outcome => ({ key, outcome })));
+          // What moves the run next, whichever comes first: a step that ends, a place free for a step held by its
+          // service's limit (in this run, or in another run of the flow), the wait of a retry, an answer, a cancel.
+          if (inflight.size || held.size || wait !== null) {
+            let timer;
+            const next = await Promise.race([
+              ...inflight.values(),
+              ...[...held].map(at => whenFree(at).then(() => null)),
+              new Promise(res => { nudges.set(id, () => res(null)); if (wait !== null) timer = setTimeout(() => res(null), Math.min(MAX_TIMER_MS, Math.max(10, wait))); }),
+            ]);
+            clearTimeout(timer);
+            if (!next) continue;
+            inflight.delete(next.key);
+            saveRun(settled(flow, loadRun(id), next.key, next.outcome, now(), dir));
+            continue;
+          }
+          if (!started) break;
         }
-        // A step held by its service's limit starts when a place is free: in this run, or in another run of the flow.
-        const places = [...held].map(at => whenFree(at).then(() => null));
-        if (places.length && !inflight.size) {
-          const stop = new Promise(res => ctl.signal.addEventListener("abort", () => res(null), { once: true }));
-          await Promise.race([...places, stop, ...(wait !== null ? [new Promise(res => setTimeout(res, Math.max(10, wait)))] : [])]);
-          continue;
-        }
-        if (inflight.size) {
-          const first = await Promise.race([...inflight.values(), ...places]);
-          if (!first) continue;
-          const { key, outcome } = first;
-          inflight.delete(key);
-          saveRun(settled(flow, loadRun(id), key, outcome, now(), dir));
-          continue;
-        }
-        if (wait !== null) { await new Promise(res => setTimeout(res, Math.max(10, wait))); continue; }
-        if (!started) break;
-      }
-      controllers.delete(id);
-    })().finally(() => loops.delete(id));
-    loops.set(id, p);
+      } catch (e) {
+        // What the loop cannot go on with (its copy of the flow gone or unreadable, a full disk) stops this run, with
+        // its reason, never the server: the other runs go on, and this one can be taken up again.
+        const why = String(e?.message ?? e);
+        console.error(`flows: the run ${id} stopped: ${why}`);
+        controllers.get(id)?.abort();
+        try { const run = loadRun(id); if (run) saveRun(R.stop(run, why, now())); } catch { /* it cannot be written either: said above */ }
+      } finally { over = true; letGo(); controllers.delete(id); nudges.delete(id); loops.delete(id); }
+    })();
+    if (!over) loops.set(id, p);
     return p;
   }
 
@@ -131,7 +149,7 @@ export function createLocalEngine({ agents } = {}) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));
       const { flow } = readFlowFolder(folder);
-      const missing = secretProblems(flow);
+      const missing = secretProblems(flow, space ?? flowSpace(flow, folder));
       if (missing.length) throw new Error(missing.join("\n"));
       // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
       // The run's space: the one given, else the space of the instance that added the flow (RFC 0020 §7).
@@ -159,7 +177,8 @@ export function createLocalEngine({ agents } = {}) {
       const step = flow.steps.find(s => s.id === r.step);
       const problem = answerProblem(step, answer);
       if (problem) throw new Error(problem);
-      await keepAnswer({ flow, run, key, dir: runDir(id), answer });
+      // No wait from the run read to the run saved: a step that ends meanwhile would lose its outcome.
+      keepAnswer({ flow, run, key, dir: runDir(id), answer });
       const next = saveRun(settled(flow, run, key, answerOf(step, answer), now(), runDir(id)));
       loop(id);
       return next;
@@ -178,19 +197,29 @@ export function createLocalEngine({ agents } = {}) {
     cancel(id) {
       const run = loadRun(id);
       if (!run) throw new Error(`no run ${id}`);
+      const next = saveRun(R.cancel(run, now()));
       controllers.get(id)?.abort();
-      return saveRun(R.cancel(run, now()));
+      nudges.get(id)?.();
+      return next;
     },
     get: id => loadRun(id),
     list: () => listRuns(),
-    /** Picks up the runs a stopped process left: a running step goes back to waiting, then the loop goes on. */
-    resume() {
-      for (const run of listRuns()) {
-        if (["done", "failed", "cancelled"].includes(run.state) || (run.engine ?? "local") !== "local") continue;
+    /**
+     * Picks up the runs a stopped process left: a running step goes back to waiting, then the loop goes on. A run
+     * another process moves (a terminal, a server about to stop) is left to it, and looked at again until it lets go.
+     */
+    resume(ids = listRuns().map(r => r.id)) {
+      const held = [];
+      for (const id of ids) {
+        const run = loadRun(id);
+        if (!run || ["done", "failed", "cancelled"].includes(run.state) || (run.engine ?? "local") !== "local") continue;
+        if (heldElsewhere(id)) { held.push(id); continue; }
+        if (loops.has(id)) continue;   // moved here since (an answer)
         const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "running" ? { ...x, state: "waiting" } : x]));
         saveRun({ ...run, steps });
-        loop(run.id);
+        loop(id);
       }
+      if (held.length) setTimeout(() => this.resume(held), HELD_LOOK_MS).unref();
     },
     /** The runs with a step held for blocks look at the profile again (a block changed). */
     wakeHeld() {

@@ -1,13 +1,13 @@
 # Opening the repository: the documents
 
-Everything written to prepare the code for an open-source release. Nothing here is applied yet: decisions are the
-owner's, settings are proposals, Read the first section first.
+Everything written to prepare the code for an open-source release. The owner answered the decisions on 2026-12-06; the
+GitHub settings are still proposals. Read the first section first.
 
 ## 1. Decisions
 
-- [DECISIONS.md](DECISIONS.md): the eleven questions only the owner answers (how the repository becomes public, what
+- [DECISIONS.md](DECISIONS.md): the questions only the owner answers (how the repository becomes public, what
   stays private, licence, DCO or CLA, name, chart ids, signing, paid charts, governance, telemetry, what to do before
-  opening). Each has a recommendation, the options, and an empty answer line.
+  opening). Each has a recommendation, the options, and the owner's answer.
 
 ## 2. Audit
 
@@ -18,9 +18,9 @@ The secrets and openness audits run before the opening are kept by the maintaine
 
 - [OPEN-PRIVATE-SPLIT.md](OPEN-PRIVATE-SPLIT.md): what is open, what stays private, and what breaks if the cloud
   control plane moves to its own repository.
-- [LICENSING.md](LICENSING.md): the licence options and the one-command switch (written, not run).
-- [NAMING.md](NAMING.md): the name of the format and candidate names (none verified).
-- [TELEMETRY.md](TELEMETRY.md): none.
+- [LICENSING.md](LICENSING.md): which folder is under which licence, and the analysis behind it.
+- [NAMING.md](NAMING.md): the names decided, and the candidates considered before (none verified).
+- [TELEMETRY.md](TELEMETRY.md): optional, off until the person says yes; the closed list of what is sent.
 
 ## 4. The format and its trust model
 

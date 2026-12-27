@@ -13,7 +13,7 @@ the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: eve
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
 
-An Agent Chart ([alta-chart-0.1](alta-chart-0.1.md)) installs agents and proves they are there. A **flow** says how
+An Agent Chart ([alta-chart-0.2](alta-chart-0.2.md)) installs agents and proves they are there. A **flow** says how
 one piece of work (a course, a video, a report) goes from its inputs to its outputs through several steps: who does
 each step (an agent, a script, a person), what it reads and writes, where someone says yes or no, and where a no sends
 the work back. A flow names no runtime and no engine:
@@ -49,7 +49,8 @@ the work back. A flow names no runtime and no engine:
   scripts/…            the programs of script steps (.mjs, .js, .py, .sh) and the files they import
 ```
 
-JSON, UTF-8, no comments; `"$comment"` is allowed on every object and ignored. Paths are relative, with `/`, never `..`.
+JSON, UTF-8, no comments; `"$comment"` is allowed, and ignored, on the flow, an input, a
+trigger, a service, a step, an event of `emits` and a `phone`; nowhere else. Paths are relative, with `/`, never `..`.
 
 ## 3. The flow
 
@@ -117,7 +118,7 @@ A flow, or an agent step, may wait for blocks of the profile of its space ([alta
 Requires { blocks: { <block>: "proposed" | "confirmed" } }   1 to 8; proposed means at least proposed
 ```
 
-The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-0.1 §9): its id, or `<chart id>/<id>`
+The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-extensions-0.2 §9): its id, or `<chart id>/<id>`
 for a chart block. A flow with `requires` names its `chart`; a step's `requires` is on an agent step only
 (`flow.requires`). A flow whose requirement does not hold does not start: a person's start is refused with one line
 per block ("Waits for the block offer to be confirmed." / « Attend que le bloc offer soit confirmé. »); a start by an
@@ -142,7 +143,7 @@ ended.
 ```
 
 - `event` is a name of the catalog, a `custom.<name>`, or an event a chart declares, `chart.<chart id>.<name>`
-  (alta-chart-0.1 §9); `when` and `from` name facts that event carries (any short key for a `custom.` or a chart's
+  (alta-chart-extensions-0.2 §9); `when` and `from` name facts that event carries (any short key for a `custom.` or a chart's
   event: the flow's file does not know which charts a machine has).
 - `inputs` gives the run its inputs: a value written in the flow, or `{ "from": "<fact>" }` to take a fact of the
   event. A `file` input takes a path from the event only (never a path written in the flow); the file is copied into
@@ -160,7 +161,8 @@ ended.
 - **`key`: one count per value.** With `"key": "customer"`, each customer has its own `quiet`, its own `limit` and
   its own `batch`. The key is a fact of the event.
 - **`schedule`: a time instead of an event.** `{ "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { … } }`
-  starts a run at 8:00 from Monday to Friday. Five cron fields (numbers, names, `*`, lists, ranges, steps); the
+  starts a run at 8:00 from Monday to Friday. Five cron fields (numbers, names, `*`, lists, ranges, steps); a value a
+  field cannot hold and a time zone there is not are refused, since such a flow would never start. The
   inputs are values written in the flow, so a flow that needs a file does not start at a time. The run's `cause`
   names the event `schedule`. None of `when`, `batch`, `quiet`, `limit`, `key` goes with it.
 - **The owner approves it.** A flow with `on` is approved as a flow with scripts is (§7), scripts or not, and any
@@ -190,6 +192,8 @@ Step {
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
   each?: <input of kind choices> | <name a step writes>   one instance per chosen item, or per item of a list
+  partial?: true                         a join (no `each`, right after a step with `each`): it goes on without the
+                                         items whose steps failed for good
   when?: { input, is: "given" | "absent" }   on an input with required: false
   reads?: <name>[]                       inputs, or what a step before it writes
   writes?: <name>[]                      each name is written by one step only
@@ -199,7 +203,7 @@ Step {
   needs?: RuntimeCapability[]            by agent: alta-runtime §2.1
   tools?: AltaTool[]                     by agent: alta-runtime §6, the tools it must be allowed for this step
   spends?: "none" | "model" | "service"
-  timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
+  timeout?: Duration                     90s, 30m, 2h, 7d, 24d at most (`retry.wait` too); default 1h for an agent or a script
   requires?: Requires                    by agent: the blocks it waits for before it starts (§3.2)
   phone?: Phone                          by agent: the one phone the agent drives during the step (§4.1)
 }
@@ -238,8 +242,9 @@ reads names and writes names; the engine never looks inside what they write.
   At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
   `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id;
   `file`, optional, a relative path of that folder (the rules of a file view, §12). A pick reads the same file
-  (§5.4), with its own bounds on top: 1 to 50 items, each with a title.
-  An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
+  (§5.4), with its own bounds on top: 1 to 50 items, each with a title, and no other key.
+  An item of a list no pick reads may carry other keys (an author, a year): they are the flow's own, read by its steps,
+  never by the engine.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
   what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes
@@ -252,13 +257,37 @@ reads names and writes names; the engine never looks inside what they write.
 - **Verdicts: the loop back.** A step with `verdict` says yes or no. On no, the step `back` (the same item) runs again,
   one round more, with the comment; it and every step after it go back to waiting and run again. After `max` rounds
   without a yes, that instance fails (below). A human `review` always has a verdict; `back` is never a review. A step that is sent back
-  sees every comment of the earlier rounds.
+  sees every comment of the earlier rounds. When `back` was skipped, nothing can be done again: the step that said no
+  fails, with its comment.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
+- **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
+  of the work went wrong: the instance goes back to `waiting` with `until`, and begins again by itself, at that time at
+  the latest. A limit may be lifted before the end it announced: one waiting step of the run asks again sooner, after an
+  eighth of the time left (ten minutes at least, two hours at most), and once an agent has worked the others begin at once. It is
+  not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on. The end is read in the
+  words of the agent's program, the same however the agent is reached: Claude Code ("resets 5:10pm (Asia/Bangkok)"), Codex
+  ("try again at Dec 27th, 2026 3:05 PM"), Antigravity and Gemini ("Resets in 3h32m36s"), a runtime's own sentence for any of
+  them ("retry in 4 hours (Dec 26, 2026, 6:42 PM GMT+7)"). A limit that says no end is asked again half an hour later.
+- **What a try cut short wrote is kept.** When an instance goes back to `waiting` with `until`, `cutAt` keeps when that try
+  began (the first of the round). The files written since stay: the next try is told of them (§5.1), and they count as what
+  the step wrote, so a step whose files were complete ends without writing them again. The steps already done never run again.
+- **An agent at its cap of the day.** When the engine holds a message back because the agent, or its space, reached its
+  cap of messages of the day (alta-activity-0.1 §3), the same holds, with `until` the start of the owner's next day. A
+  cap of 0 is lifted by no day: the step fails at once.
+- **A service out of reach.** When what an agent thinks with says that its service cannot be reached (the Internet is cut),
+  the same holds: the instance goes back to `waiting`, with `until` five minutes later, as many times as it takes. It is
+  said in `error`, and the run is stopped like any other.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
   With `each: "languages"`, one language that fails never stops the others.
+- **A join that goes on without what failed (`partial`, RFC 0061).** A step after every item waits for all of them, so
+  one item that fails for good holds it back. With `"partial": true` the join starts once every item is done or lost
+  (one of its steps failed for good, so nothing more of it can be done), as long as one is done; with none left, the
+  run fails as before. The items lost are not in what the join reads, and it is told which and why (§5.1, §5.2: `left`).
+  The run then ends `done`, and the failed instances stay in its state with their errors, for people to see. `partial`
+  is `true` only, on a step with no `each` that comes directly after a step with one (`flow.partial`).
 - **Saying an event.** A step with `emits` says each of its events once it is done (never when it fails, never for a
   skipped step; a step with `each` says them once per item). A fact is a value written in the flow, or
   `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input or the list of its `each`;
@@ -315,7 +344,8 @@ Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone*
   `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
   commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
   `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
-  (the media scan, so that the apps' pickers see it). What it
+  (the media scan, so that the apps' pickers see it). `NAME` keeps letters, digits, dots, dashes and underscores only;
+  when two files of the step come to one name, the second is numbered (`clip-2.mp4`). What it
   puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
   (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
   or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on
@@ -338,7 +368,10 @@ Read:  - <name>: <absolute path>  (files: <file>, <file>, … and <n> more)
        - <name>:                      a step of each item, read by a join: one line per item
          - <item>: <absolute path>  (files: …)
 Write your results as files in these folders (create them): - <name>: <absolute path>
+An earlier try of this step was cut short, not by the work. What it wrote is still there: check it, keep what is right as it is, and do only what is missing: - <name>: <absolute path>  (files: …)      after `cutAt` (§4)
+Left out, because one of their steps failed (go on without them, and say so): - <item>: <why>      a `partial` join
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
+This work was done again. What this step asked in the earlier rounds: - round <n>: <comment>      a step with `verdict`
 End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
 When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
 ```
@@ -350,21 +383,25 @@ An agent's tools read files, not folders: it reads what is listed.
 **One session per instance.** Each instance is sent in an agent session of its own, never the agent's main session:
 the session key `flow:<run id>:<step>[@<item>]:r<round>:a<attempt>` (the `session` of `send`, alta-runtime §3). An
 agent then never reads what another step, another run or an earlier attempt said to it, and two instances sent to
-the same agent at once never share a session. The key is the same when an engine replays the same attempt.
+the same agent at once never share a session. The key is the same when an engine replays the same attempt. The session
+works in the run's folder (`dir`, alta-runtime §3 and §6): an agent held to its own folder opens the run's files, and none
+of the owner's others.
 
 The last line of the answer is its outcome (§5.3). The agent is allowed the step's `tools`; a runtime that cannot give
 them, or lacks a capability of `needs`, cannot run the step.
 
 **Through Claude Code** (`ALTA_FLOW_AGENTS=claude`, no runtime needed). The engine runs `claude -p` in the run's
 folder, the message on standard input, its tools limited to the step's `tools` (`fs.read` → `Read`, `Glob`, `Grep`;
-`fs.write` → `Write`; `fs.edit` → `Edit`; `shell.run` → `Bash`; `web.fetch`, `web.search`). The agent is the one of
+`fs.write` → `Write`; `fs.edit` and `fs.patch` → `Edit`; `shell.run` → `Bash`; `web.fetch`, `web.search`; a step that
+lists none has `fs.read` and `fs.write`). The agent is the one of
 the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
 under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
 model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
 agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Only the step's tools
 exist in the session (`--tools`, and `--allowedTools` so that they run without a prompt); the file tools stay in the
 run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
-(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
+(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Its session is not kept
+(`--no-session-persistence`): what an agent read stays in the run's folder. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
 `LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*`, the `CLAUDE_*` that set
 Claude Code's login, provider and limits (`CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`,
@@ -387,13 +424,14 @@ runs Claude models only). A flow with no chart next to it sends the message alon
 ```
 { "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "space"?, "step", "item"?, "round",
   "inputs": { <choice and text inputs> }, "reads": { <name>: path | paths | { <item>: path } },
-  "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "dir" }
+  "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "left"?: { <item>: why }, "dir" }
 ```
 
 What a name of `reads` gives: a name another step writes is the **folder** that step wrote (`work/<name>[@<item>]/`;
 a join gets one folder per item); an input is its value: a `file` input the **file's own path**
 (`inputs/<name>/<file>`), a `files` input a list of paths, a `text` its text, a choice its id. A name left out (a
-skipped writer, an input not given) is absent.
+skipped writer, an input not given) is absent. `left` holds the items a `partial` join goes on without (§4), each with
+the error of the step that failed.
 
 `space` is the run's space (§6), absent for the machine scope.
 
@@ -401,7 +439,8 @@ Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`,
 `ALTA_SPACE` (the run's space, when it has one: `alta-event emit` and the SDK's `emit` take it), and
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
-may be the outcome (§5.3). Its output is kept in `logs/` of the run.
+may be the outcome (§5.3). Its output is kept in `logs/` of the run. Any other exit is a failure, and
+its reason, which people read, is the end of its standard error, else the last line of its output.
 
 ### 5.3 The outcome
 
@@ -413,9 +452,9 @@ its last round's files in place, to start from them; leaving them untouched is n
 
 **A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
 with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
-again, whatever its `retry`: asking again does not change a no. Its `error` is `<instance> refused: <why>`, and the run's
-(an agent's refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), and the
-event `agent.refused` says it (alta-event-0.1 §2).
+again, whatever its `retry`: asking again does not change a no. Its `error` is that reason (an agent's
+refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), the run's is
+`<instance> refused: <why>`, and the event `agent.refused` says it (alta-event-0.1 §2).
 
 ### 5.4 A human step
 
@@ -446,7 +485,7 @@ Run {
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
-  lists?: { <name>: { id, title? }[] }   the lists its steps wrote (§4), once written: the items, in their order
+  lists?: { <name>: { id, title?, file? }[] }   the lists its steps wrote (§4), once written: the items, in their order
   skills?: { name, skill, revision }[]   the skills the engine kept when the run ended done (§3): the name written,
                                          the skill's name in the store, the revision it became
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
@@ -458,6 +497,9 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
+  until?: string                         waiting for the agents' account, cap or service (§4)
+  cutAt?: string                         when the first try of the round cut short that way began: what it wrote since
+                                         is kept (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run
@@ -491,7 +533,7 @@ with steps still running is taken up once they end; a done or cancelled run neve
 run that failed, each one stopped while it ran) waits again with its tries back to 0; what was done stays done, so a
 paid step is not done twice, and what waits for a person still waits. The run goes on on the engine it started on.
 On Inngest, a failed run is a new `alta/flow.start` for the same run, whose function reads the run as it is; a run
-that waits for people is held by its function, so the command line leaves `answers/_retry.json` and sends
+that waits for people is held by its function, so the command line leaves `_retry.json` with the run's answers (§7) and sends
 `alta/flow.answer` with the key `_retry` (never a step's key), and the function takes the run up itself.
 
 **A corrected flow** (`alta-flow retry <run> --flow <folder | id>`): a run with a failed step (`retryProblem`) takes the
@@ -504,13 +546,21 @@ steps (same ids, same `each`), approved as it is now; the run's `flow.version` b
 `ALTA_FLOWS_HOME`, else `~/.local/state/alta/flows/`:
 
 ```
-runs/<run id>/run.json                 the Run, written whole and atomically
-runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway (but by
-                                       `retry --flow`, §6)
-runs/<run id>/flow.sha256.json         the sha256 of every file of that copy, written when the run takes it; before each
-                                       agent or script step the copy is checked against it, and a step of a copy changed
+ledger/<run id>/                       what the engines go by. An agent works in runs/<run id>/ and is never given this
+                                       folder, so it cannot answer for the owner nor change what was approved:
+ledger/<run id>/run.json               the Run, written whole and atomically
+ledger/<run id>/flow.json              the flow of the run
+ledger/<run id>/flow.sha256.json       the sha256 of every file of the run's copy of the flow, written when the run takes it; before
+                                       each agent or script step the copy is checked against it, and a step of a copy changed
                                        since (by hand, or by an agent writing in the run's folder) fails at once and is
                                        not tried again: what runs is only what the owner approved
+ledger/<run id>/holder.json            the process that moves the run on the local engine: another one leaves the run to it
+ledger/<run id>/answers/               a person's answer waiting for an engine that runs elsewhere, with the attempt it answers
+ledger/<run id>/outcomes/              what a step of a limited service gave (§8.2)
+ledger/<run id>/engine.json            what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
+runs/<run id>/run.json                 a copy of the Run, for the flow's scripts to read: no engine reads it
+runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway (but by
+                                       `retry --flow`, §6)
 runs/<run id>/flow/.chart/             its chart's chart.json and agents/, when the flow sits in its chart (<chart>/flows/<id>/,
                                        the chart's id the flow's `chart`) or its copy already holds them: who each agent is
 runs/<run id>/inputs/<name>/           the files given at start, copied (cloned where the disk can: APFS, Btrfs, XFS); every
@@ -518,30 +568,32 @@ runs/<run id>/inputs/<name>/           the files given at start, copied (cloned 
 runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent, mode 600: <step>[@<item>].r<round>.<script | agent>.<ms>.log
                                        (the message sent, the script's input or the agent's message, then the output, the reply or the error)
-runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
-runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
+spaces/<space>/<flow id>/              the same for the flows of a space other than default
+replaced/<key>/<random>/               the flow a part `flow.add` took the place of, kept for the undo of that part
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256), per flow
                                        version and per folder: approving a corrected copy elsewhere never takes the yes
                                        from the copy the machine serves; `add` of a folder approved as it is now keeps
                                        its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
+                                       (written by hand, or by a chart's sign-in `flow.secret`)
+spaces/<space>/secrets.env             the same for the flows of a space other than default: they never use another's
 ```
 
 **The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
 page's token, the host's key, the Inngest keys) is refused by the check (`flow.service-secret`), and the engine never
 gives one to a step, whatever the flow says.
 
-**Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
-environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the
+**Secrets are checked at start.** A script step whose service names a `secret` gets it from the
+`secrets.env` of its run's space (a line `NAME=value`, mode 600), else from the engine's environment. A run of a flow whose secret is in neither (the
 starting process's environment, or the file, which every engine reads) does not start: the command line, the API and
 the local engine refuse it with one line per missing secret, its service and where to put it. A secret that went
 missing after the start still fails its step with the same words.
 
 **The flows on the machine.** `alta-flow add <folder>` copies a flow's folder into `flows/<id>/` (it replaces the flow
-of the same id; symbolic links and dot files are left out; the ids `runs` and `uploads` are kept for the API's paths),
+of the same id; symbolic links and dot files are left out; the ids `runs`, `uploads` and `spaces` are kept for the API's paths),
 `alta-flow remove <id>` takes it off (its runs stay), `alta-flow list` lists them. Every command that takes a folder
 takes the id of a flow of the machine too. A run still copies the flow it starts with.
 
@@ -551,12 +603,12 @@ asks again (`flow.approve`). A flow from someone else is read before it is appro
 that starts on an event (`on`, §3.1) is approved the same way, even with no script.
 
 **A flow a chart ships.** A chart lists its flows in `flows` and adds each one with a part `flow.add`
-([alta-chart-0.1](alta-chart-0.1.md) §9): the part's plan card lists the flow's files with their sha256 and what
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §9): the part's plan card lists the flow's files with their sha256 and what
 starts it, and the owner's agreement there is the approval. The check `flow { id }` holds while the flow is on the
 machine, valid and approved as its files are now, and, for a flow an installed chart ships, while the machine's copy
 is the one the release's chart ships (the same files, by sha256, compared with the release's kept copy of the chart).
 So an upgrade that changes the flow runs its `flow.add` part again: the plan card shows the files as they are now,
-and the yes replaces the machine's copy and approves it. The Inngest worker follows the flows of the machine (§8.2):
+and the yes replaces the machine's copy and approves it; its undo puts the copy before back, approved if it was, and is refused when the machine's copy is no longer the one that part put there. The Inngest worker follows the flows of the machine (§8.2):
 the next run reads the new copy, without a restart.
 
 **A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the
@@ -635,13 +687,15 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   `retry`; a function that fails after a newer one took its run up leaves the run alone (its start event is not the
   one in `engine.json`). An answer still in `answers/` 3 minutes after it was given (Inngest did not answer then) is
   told again to the function that goes on. `ALTA_FLOW_WORKER_HEAL` sets how often, in seconds (60; 0 never);
-- the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
+- the service's function also keeps what a step gave in the run's ledger (`outcomes/<key>#<attempt>.json`), and the
   flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
   function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
 - Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
   restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
   what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it. A run that ends `failed` is
-  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
+  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed;
+- **the worker follows an update of Alta**: the app refreshes the copy the worker runs from; once the copy is whole, the
+  worker ends between two steps and its service starts it again on the new code (`runners/inngest/update.mjs`).
 
 - a flow that names events in `on` (§3.1) has one more function per trigger, `alta-flow-<id>-on-<n>`, triggered by
   the event `alta/<event name>` with the trigger's `when` as Inngest's own filter and its `batch` as Inngest's
@@ -689,7 +743,7 @@ a script that calls a sandbox as a service (§3).
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
 `approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
-`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run>`,
+`status [run [--watch]]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run> [--flow <folder | id>]`,
 `cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
 `alta flow` (the CLI, through the machine's server and the routes of §12) names a flow by its key: its id, or
@@ -707,18 +761,19 @@ prints names the flow by its key, so it can be typed as printed.
 
 ## 11. Validator
 
-`checkFlow(flow, { files?, agents? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
+`checkFlow(flow, { files?, agents?, blocks? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
 are in `packages/sdk/src/rules.ts` (errors page of the docs). `alta lint flow.json` reads it like any content file.
 A pick says what it keeps (`flow.pick`: `items` naming what an earlier step writes, `min` not above `max`, a
 `writes`; `items` and `pick` on a pick only); `agreeable` is on a review whose next steps spend no paid service
 (`flow.agreeable`).
-`flowWarnings`: no chart or folder given, a title without French, an agent or script step without timeout, no outputs.
+`flowWarnings`: no chart or folder given, a step's title without French, an agent or script step without timeout, no outputs.
 
 ## 12. Over HTTP: the flows API
 
 The server (`server/routes/flows.mjs`) serves the flows of the machine and their runs to a page, under `/api/flows`,
 behind its token and its exact Host and Origin checks. JSON; an error is `{ error, reason? }` with 404 (unknown flow or
-run), 400 (bad input, with `problems: string[]`), 403 (`turned off`), 409 (a state that does not allow it). Reading
+run), 400 (bad input, with `problems: string[]`), 403 (`turned off`), 409 (a state that does not allow it),
+413 (an upload too large), 502 (Inngest did not take it). Reading
 never needs a capability; every action needs **`flows`**, given when the server starts (`--allow-flows`).
 
 ```
@@ -738,11 +793,15 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          this flow yet (a few seconds after it is added or approved); nothing started
                                          or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
                                          its script steps need is not set on the machine (§7); nothing started
+                                         or { error: "waits for blocks", reason: "BlocksWaiting", lines, problems }: a
+                                         block of the space it requires is not confirmed; nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
-POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary }, with
+                                         `held` when the engine is stopped: the answer is kept;
                                          400 for a `by` in the body: who answered is the server's to say
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
-POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
+POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when no step failed, or while
+                                         other steps still run
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
                                          changed since: `files` are its digests now
 ```
@@ -755,8 +814,11 @@ FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { a
                                                    (with space, the instance whose flow it is)
 RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
-              asking }                             instances waiting for a person; space: the run's, a space other
+              asking,                              instances waiting for a person; space: the run's, a space other
                                                    than default (its flow's key is `<space>--<flow.id>`)
+              held? }                              instances answered, whose answer the engine has not taken yet (it is
+                                                   stopped, or busy): they wait for nobody, so neither `asking` nor an
+                                                   AskingRow counts them, and the run goes on once the engine takes it
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
                                                    oldest first; count: a pick, how many items are proposed; block: an
                                                    agent step held for a block of its space (§3.2, the key it waits

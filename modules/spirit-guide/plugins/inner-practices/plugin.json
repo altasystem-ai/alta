@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "inner-practices",
+  "version": "1.0.0",
+  "description": "The inner practices, day by day: meditation, yoga, qigong, Joe Dispenza's work, a daily routine, and the cycles of the moon with their dates.",
+  "author": { "name": "Alta System" },
+  "license": "FSL-1.1-ALv2",
+  "keywords": ["meditation", "yoga", "qigong", "moon", "routine"],
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "spiritual-routine": { "title": { "en": "The daily routine", "fr": "La routine quotidienne" } },
+        "meditation": { "title": { "en": "Meditation", "fr": "Méditation" } },
+        "yoga": { "title": { "en": "Yoga", "fr": "Yoga" } },
+        "qigong": { "title": { "en": "Qigong", "fr": "Qi gong" } },
+        "joe-dispenza": { "title": { "en": "Joe Dispenza's work", "fr": "Le travail de Joe Dispenza" } },
+        "lunar-cycles": { "title": { "en": "The cycles of the moon", "fr": "Les cycles de la lune" } }
+      }
+    }
+  }
+}

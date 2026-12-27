@@ -21,6 +21,7 @@ L=$H/.local/bin/tts-synth.sh
 # stub server: GET /v1/models; POST /v1/audio/speech logs the JSON body and returns a 0.3 s WAV.
 # The first POST after $T/fail-once appears fails with 500 (retry test).
 ffmpeg -hide_banner -loglevel error -f lavfi -i sine=frequency=440:sample_rate=16000 -t 0.3 $T/tone.wav
+ffmpeg -hide_banner -loglevel error -f lavfi -i sine=frequency=440:sample_rate=16000 -t 20 $T/long.wav
 cat > $T/stub.py <<'EOF'
 import http.server, json, os, sys
 T = sys.argv[1]
@@ -35,7 +36,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if os.path.exists(f"{T}/fail-once"):
             os.remove(f"{T}/fail-once"); self.send_response(500); self.end_headers(); return
         with open(f"{T}/requests.jsonl", "ab") as f: f.write(body + b"\n")   # one JSON value per request (pretty-printed)
-        w = open(f"{T}/tone.wav", "rb").read()
+        tone = "tone"
+        if os.path.exists(f"{T}/runs-on"):   # a model that missed the end: as long as the cap it was given ("once": the first time)
+            tone = "long"
+            if open(f"{T}/runs-on").read() == "once": os.remove(f"{T}/runs-on")
+        w = open(f"{T}/{tone}.wav", "rb").read()
         self.send_response(200); self.send_header("Content-Type", "audio/wav"); self.send_header("Content-Length", str(len(w))); self.end_headers(); self.wfile.write(w)
 s = http.server.HTTPServer(("127.0.0.1", 0), H)
 open(f"{T}/port", "w").write(str(s.server_address[1])); s.serve_forever()
@@ -73,10 +78,23 @@ t "environment overrides the config file" eval 'LOCAL_TTS_MODEL=envm LOCAL_TTS_L
 : > $T/requests.jsonl
 t "no config file at all and no model: exit 2" eval 'CFG=$T/none.json synth $T/in.txt $T/o/x.wav >/dev/null 2>&1; [[ $? -eq 2 ]]'
 t "LOCAL_TTS_BASE_URL alone with --model works without a config file" eval 'CFG=$T/none.json LOCAL_TTS_BASE_URL=http://127.0.0.1:$P/v1 synth $T/in.txt $T/o/nocfg.wav --model m2 >/dev/null && jq -s -e ".[0].model==\"m2\"" $T/requests.jsonl >/dev/null'
+jq '. + {languages:({en:"english",fr:"french",es:"spanish",de:"german",it:"italian",pt:"portuguese",ja:"japanese"} | map_values({lang_code:.}) | .fr += {ref_audio:"/x/fr.wav",ref_text:"bonjour"})}' $T/cfg.json > $T/cfg-langs.json
+said() { : > $T/requests.jsonl; print -r -- "$1" > $T/said.txt; CFG=$T/cfg-langs.json synth $T/said.txt $T/o/said.wav ${@:2} >/dev/null && jq -r -s '.[0].lang_code' $T/requests.jsonl; }
+t "a block that names the languages: each text in its own" eval '[[ $(said "Ton idée est belle. Qui garde la perceuse, et comment la rendre ?") == french && $(said "Your idea is good. Who keeps the drill, and how does it come back?") == english && $(said "Tu idea es buena. ¿Quién guarda el taladro y cómo vuelve?") == spanish && $(said "Deine Idee ist gut. Wer hat die Bohrmaschine und wie kommt sie zurück?") == german && $(said "La tua idea è bella. Chi tiene il trapano e come si restituisce?") == italian && $(said "A sua ideia é boa. Quem fica com a furadeira e como ela volta para você?") == portuguese && $(said "とてもいいアイデアです。") == japanese ]]'
+ref() { said "$@" >/dev/null; jq -r -s '.[0] | .ref_audio + " " + .ref_text' $T/requests.jsonl; }
+t "a language with its own reference voice: that one; the others, and a flag, keep theirs" eval '[[ $(ref "Ton idée est belle, et la suite aussi.") == "/x/fr.wav bonjour" && $(ref "Your idea is good, and so is the rest.") == "/x/ref.wav hello" && $(ref "Ton idée est belle, et la suite aussi." --ref-audio /x/me.wav) == "/x/me.wav hello" ]]'
+t "a text whose language is not clear: the block's own; --lang: the one asked for" eval '[[ $(said "Alta.") == xx && $(said "Ton idée est belle et la suite aussi." --lang yy) == yy ]]'
 : > $T/requests.jsonl
 t "a bad LOCAL_TTS_CONFIG_KEY is refused (exit 2)" eval 'KEY="a;b" synth $T/in.txt $T/o/x.wav >/dev/null 2>&1; [[ $? -eq 2 ]]'
 touch $T/fail-once
 t "a failed chunk is retried" eval 'out=$(synth $T/in.txt $T/o/retry.wav) && [[ $out == *"chunks=2"* && ! -e $T/fail-once ]]'
+: > $T/requests.jsonl
+t "the sound asked for is capped by the length of its text" eval 'synth $T/in.txt $T/o/cap.wav >/dev/null && jq -s -e ".[0].max_tokens == 84" $T/requests.jsonl >/dev/null'
+print -n once > $T/runs-on
+t "a voice that runs on after its text is made again" eval 'out=$(synth $T/in.txt $T/o/again.wav 2>$T/err) && [[ $out == *" duration="?"s chunks=2" ]] && grep -q "ran on past its text (attempt 1)" $T/err'
+print -n always > $T/runs-on
+t "one that always runs on fails, never kept" eval 'synth $T/in.txt $T/o/never.wav >/dev/null 2>$T/err; [[ $? -eq 1 && ! -e $T/o/never.wav ]] && grep -q "attempt 3" $T/err'
+rm -f $T/runs-on
 t "server down: exit 1 with the chunk error" eval 'CFG=$T/cfg-down.json synth $T/in.txt $T/o/down.wav >/dev/null 2>$T/err; [[ $? -eq 1 ]] && grep -q "synthesis failed on chunk 0" $T/err'
 print "selftest: $pass passed, $failn failed"
 (( failn == 0 ))

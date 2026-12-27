@@ -32,6 +32,7 @@ import { projectState } from "../spaces/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { kitCheck, kitGenerated, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
+import { readGit } from "../sessions/git.mjs";
 import { releaseChart } from "../lib/release-folder.mjs";
 
 /**
@@ -42,22 +43,23 @@ import { releaseChart } from "../lib/release-folder.mjs";
 /**
  * The permissions the team gives itself (`permissions.allow` and `permissions.deny` of its settings file in the
  * project), as the tool's own flags: a headless run in a folder the tool was never told to trust ignores the folder's
- * settings. Each rule is one argument, checked (a tool name, a pattern of plain words); a rule that is not is left out
- * and said in the run's log. No file, or none readable: no flag, the tool's own defaults.
+ * settings. Each rule is one argument, checked (a tool name, a pattern of plain words). A permission that is not is left
+ * out and said in the run's log; a prohibition that is not is in `refused`, and the run does not start: the team would
+ * do what its own settings forbid. No file: no flag, the tool's own defaults; one that does not read is refused too.
  */
 export function teamPermissions(run, path) {
-  const out = { args: [], dropped: [] };
+  const out = { args: [], dropped: [], refused: [] };
   if (!run?.permissions) return out;
   const file = projectFile(path, run.permissions.file);
   if (!file || !existsSync(file)) return out;
   let doc;
-  try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { out.dropped.push(`${run.permissions.file} is not JSON`); return out; }
+  try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { out.refused.push(`${run.permissions.file} is not JSON`); return out; }
   for (const [list, flag] of [["allow", run.permissions.allow], ["deny", run.permissions.deny]]) {
     const all = Array.isArray(doc?.permissions?.[list]) ? doc.permissions[list] : [];
     const kept = [];
     for (const r of all) {
       const why = K.permissionRuleProblem(r);
-      if (why || kept.length >= K.RUN_RULES_MAX) out.dropped.push(`${list}: ${String(r).slice(0, 60)}${why ? `: ${why}` : ": too many"}`);
+      if (why || kept.length >= K.RUN_RULES_MAX) (list === "deny" ? out.refused : out.dropped).push(`${list}: ${String(r).slice(0, 60)}${why ? `: ${why}` : ": too many"}`);
       else kept.push(r);
     }
     if (kept.length) out.args.push(flag, ...kept);
@@ -101,12 +103,12 @@ function listedTools(kit, path) {
 }
 
 /**
- * Whether the team is ready in the project: `{ ok: true, kit }` or `{ ok: false, why: { en, fr } }`. `check`: run the
- * kit's own check too (read only); the probe of a plan and the start of a run both do.
+ * Whether the team is ready in the project: `{ ok: true, kit }` or `{ ok: false, why: { en, fr } }`. Runs
+ * the kit's own check too (read only).
  * @param {any} a
- * @param {{ check?: boolean, signal?: AbortSignal }} [opts]
+ * @param {{ signal?: AbortSignal }} [opts]
  */
-export async function teamReady(a, { check = true, signal } = {}) {
+export async function teamReady(a, { signal } = {}) {
   const proj = projectOfArgs(a);
   if (!proj) return { ok: false, why: say(`There is no project ${a?.project} in the space ${spaceOf(a)}.`, `Il n'y a pas de projet ${a?.project} dans l'espace ${spaceOf(a)}.`) };
   const t = proj.title;
@@ -117,7 +119,7 @@ export async function teamReady(a, { check = true, signal } = {}) {
     const kit = kitOf(id);
     if (!kitMarker(proj.path, kit)) continue;
     if (!kitGenerated(proj.path, kit)) return { ok: false, proj, kit, why: say(`The development team is in ${t} but its files are not generated yet: run its install again (alta upgrade).`, `L'équipe de développement est dans ${t} mais ses fichiers ne sont pas encore générés : relancer son installation (alta upgrade).`) };
-    if (check && (await kitCheck(proj.path, kit, { signal })) !== true) return { ok: false, proj, kit, why: say(`The check of the development team does not pass in ${t}: run its install again (alta upgrade).`, `La vérification de l'équipe de développement ne passe pas dans ${t} : relancer son installation (alta upgrade).`) };
+    if ((await kitCheck(proj.path, kit, { signal })) !== true) return { ok: false, proj, kit, why: say(`The check of the development team does not pass in ${t}: run its install again (alta upgrade).`, `La vérification de l'équipe de développement ne passe pas dans ${t} : relancer son installation (alta upgrade).`) };
     return { ok: true, proj, kit };
   }
   return { ok: false, proj, why: say(`The development team's files are not in the folder of ${t}: run its install again (alta upgrade).`, `Les fichiers de l'équipe de développement ne sont pas dans le dossier de ${t} : relancer son installation (alta upgrade).`) };
@@ -142,8 +144,7 @@ export function bounded(s) {
 
 /** The git state of the folder: branch, how many files changed (not committed), the last commit's title, and HEAD. */
 async function gitState(path, signal) {
-  const git = bin("git");
-  const run = args => runProgram(git, ["-C", path, ...args], { signal, timeoutMs: 30000 });
+  const run = args => readGit(path, args, { signal, timeoutMs: 30000 });
   const [b, s, l, h] = [await run(["rev-parse", "--abbrev-ref", "HEAD"]), await run(["status", "--porcelain"]), await run(["log", "-1", "--format=%s"]), await run(["rev-parse", "HEAD"])];
   return {
     branch: b.code === 0 ? b.stdout.trim().split("\n")[0] || null : null,
@@ -233,6 +234,8 @@ export default {
     const [prog, ...words] = how.run.argv;
     const rules = teamPermissions(how.run, proj.path);
     for (const x of rules.dropped) log?.(`a permission of the team is not passed on (${x})`);
+    if (rules.refused.length) return { ok: false, error: `a prohibition of the team cannot be passed on (${rules.refused[0]})`.slice(0, 300),
+      message: say(`The team of ${t} was not started: a prohibition of its settings cannot be passed to ${toolName(how.tool)} (${rules.refused[0]}).`, `L'équipe de ${t} n'a pas été lancée : une interdiction de ses réglages ne peut pas être transmise à ${toolName(how.tool)} (${rules.refused[0]}).`) };
     const args = [...words, ...rules.args];
     log?.(`asking the team of ${proj.id} with ${how.tool}`);
     const startedAt = new Date().toISOString();

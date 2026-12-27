@@ -39,7 +39,7 @@ export type SystemTab = (typeof SYSTEM_TABS)[number];
 export const SYSTEM_GROUPS = ["todo", "installed", "available", "outside"] as const;
 export type SystemGroup = (typeof SYSTEM_GROUPS)[number];
 
-/** The mark of each value, drawn with the condition marks of alta.chart/0.1 §14 (one set of marks and colours). */
+/** The mark of each value, drawn with the condition marks of alta-chart-extensions-0.2 §14 (one set of marks and colours). */
 export const HEALTH_MARK = { healthy: "Ready", progressing: "Running", degraded: "Drifted", missing: "Failed", unknown: "Unknown" } as const;
 export const SYNC_MARK = { synced: "Ready", "out-of-sync": "Planned", unknown: "Unknown" } as const;
 
@@ -60,8 +60,11 @@ export interface CatalogChart {
   views?: OsView[];
   /** For each flow a section of `views` lists: its title, and the value that turns it on (alta-os-extension-0.1 §3). */
   viewFlows?: Record<string, { title?: Text; value?: string }>;
-  /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `due` until the next one takes it. */
-  update?: "due" | "pinned";
+  /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `asks` when
+   *  it asks for more than was agreed to (it waits for the owner's update), `due` until the next automatic one takes it. */
+  update?: "due" | "asks" | "pinned";
+  /** The server runs the steps of its new revision now. */
+  driven?: boolean;
 }
 /** A row as a catalog reads it (RFC 0019, core/charts/listing.ts): the card, the previews, what comes with it, why not here. */
 export type ListedChart = CatalogChart & Partial<ChartListing>;
@@ -148,11 +151,13 @@ const chartKey = (id: string) => `chart:${id}`;
 export const localId = (id: string) => id.split("/").slice(4).join("/") || id;
 /**
  * The object a todo's step names exactly, by its local id (alta.system/1 §6): `part-<id>` the part's own proof
- * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`. Any other step names no object.
+ * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`, `signin-<id>` the connection `signin-<id>`. Any other step names no object.
  */
 export function todoObject(step: string): { kind: ObjectKind; local: string } | undefined {
-  const m = /^(part|ready|need)-(.+)$/.exec(step);
+  const m = /^(part|ready|need|signin)-(.+)$/.exec(step);
   if (!m) return undefined;
+  // A sign-in of the provider table (`signin-need-<id>`) keeps an account several charts use: it names no object.
+  if (m[1] === "signin") return m[2].startsWith("need-") ? undefined : { kind: "connection", local: step };
   return m[1] === "need" ? { kind: "connection", local: m[2] } : { kind: "proof", local: `${m[1]}/${m[2]}` };
 }
 const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, ...(t.space && t.space !== "default" && t.space !== "machine" ? { space: t.space } : {}), ...(t.connection ? { connection: t.connection } : {}), label: t.title });

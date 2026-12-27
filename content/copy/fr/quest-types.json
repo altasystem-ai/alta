@@ -26,7 +26,5 @@
   "qt.turnedIn": "Rendue : +{xp} XP",
   "qt.count": "Rendue {n} fois",
   "qt.capped": "Rendue le nombre de fois permis",
-  "qt.noMachine": "Pas d'XP sans une étape prouvée par la machine.",
-  "qt.tracker.today": "Du jour",
   "ui.status.cooldown": "au repos"
 }

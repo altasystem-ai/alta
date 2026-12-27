@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-wave2-"));
 const ENV = sandboxEnv(HOME, { ALTA_EVENTS_HOME: join(HOME, "events") });
@@ -21,7 +22,7 @@ const charts = await import("../server/lib/charts.mjs" as any);
 const SPACES = [["default", "This machine"], ["bakery", "Bakery"], ["atelier", "Atelier"]];
 /** An instance of an example chart in a space: its release record where alta-spaces-0.1 §2 keeps it. */
 function install(example: string, space: string, at: string) {
-  const id = JSON.parse(readFileSync(join(ROOT, example, "chart.json"), "utf8")).id;
+  const id = chartAt(join(ROOT, example, "chart.json")).id;
   const folder = join(HOME, "charts", `${space}-${id}`);
   cpSync(join(ROOT, example), folder, { recursive: true });
   const dir = join(HOME, ".local/state/alta/spaces", space, "charts", id);

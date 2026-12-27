@@ -1,4 +1,4 @@
-// Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-0.1.md §14, §9), read only here:
+// Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-extensions-0.2.md §14, §9), read only here:
 //
 //   ~/.local/state/alta/charts/<id>/release.json     a chart of the machine scope: { chart, space: "machine", version,
 //                                                    digest, values, installedAt, conditions, folder }
@@ -13,6 +13,7 @@
 // `folder` of a release is the chart folder it was installed from: a folder of this checkout for Alta's own charts, the
 // unpacked copy under ~/.local/share/alta/charts/<id>/<version>/ for a downloaded one. Nothing here writes.
 
+import { readChart } from "./chart-file.mjs";
 import { folderSpace } from "../flows/store.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -23,10 +24,12 @@ import { core } from "./core.mjs";
 import { DEFAULT_SPACE, isProjectScope, projectScope, projectState, scopeParts, spaceOfScope, spaceState } from "../spaces/paths.mjs";
 import { spaceBindings } from "../spaces/store.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
+import { storedReadings } from "../system/signins.mjs";
 
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
 const SP = await core("spaces/spaces.ts");
+const SI = await core("system/signins.ts");
 
 export const STATE = () => join(HOME, ".local/state/alta");
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -84,6 +87,18 @@ export function release(id, space, home = HOME) {
   return scope ? readRecord(id, scope, home) : null;
 }
 
+/**
+ * Where the answers of a chart being added are kept until the owner confirms the add (alta-chart §14, "Before the
+ * agreement"): `adding.json`, next to where its release will be. It is no release: the chart is not installed.
+ */
+export const addingPath = (id, scope, home = HOME) => join(chartsDir(scope, home), id, "adding.json");
+/** What a chart being added is answered so far, `{ chart, version, folder, values, bindings?, talk?, at }`, or null. */
+export function adding(id, scope, home = HOME) {
+  if (!CHART_ID.test(String(id ?? "")) || !isScopeWord(scope)) return null;
+  const r = readJson(addingPath(id, scope, home));
+  return r && typeof r === "object" && r.chart === id ? r : null;
+}
+
 /** Every installed instance: [{ scope, id }], the machine scope first, then each space. */
 export function instances(home = HOME) {
   const out = [];
@@ -103,7 +118,7 @@ export function instanceFile(id, scope, home = HOME) {
   const record = readRecord(id, scope, home);
   if (!record) return null;
   const folder = releaseFolder(record);
-  const chart = folder ? readJson(join(folder, "chart.json")) : null;
+  const chart = folder ? readChart(folder) : null;
   return chart?.id === id ? { id, scope, record, chart, folder } : null;
 }
 
@@ -118,12 +133,32 @@ export function mainHolderOf(scope, home = HOME) {
 }
 /** The agents of an instance that are the machine's main agent (RFC 0032 §3), as its release recorded them at its consent. */
 export function onMainOf(id, scope, home = HOME) {
-  const r = scope && scope !== MACHINE ? readRecord(id, scope, home) : null;
+  const r = scope ? readRecord(id, scope, home) : null;
   return Array.isArray(r?.main) ? r.main.filter(a => typeof a === "string") : [];
 }
-/** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0032), else `runtimeName`. */
+/** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0032), the agent chosen for a plugin installed alone, else `runtimeName`. */
 export function agentRuntimeName(id, scope, agent, home = HOME) {
-  return onMainOf(id, scope, home).includes(agent) ? SP.MAIN_AGENT : SP.runtimeName(scope && SP.isScope(scope) ? scope : MACHINE, agent);
+  return onMainOf(id, scope, home).includes(agent) ? SP.hostOf(agent, readRecord(id, scope, home)?.values) : SP.runtimeName(scope && SP.isScope(scope) ? scope : MACHINE, agent);
+}
+
+/**
+ * The agents of this machine a plugin installed alone may go to beside the main one (alta-plugin-0.1 §8): those the
+ * installed charts made, by their name in the runtime: [{ name, title, chart, scope, agent }].
+ */
+export function hostAgents(home = HOME) {
+  return instances(home).flatMap(({ id, scope }) => {
+    const f = isProjectScope(scope) ? null : instanceFile(id, scope, home);
+    if (!f || f.record.removing) return [];
+    const main = onMainOf(id, scope, home);
+    return (f.chart.agents ?? []).filter(a => typeof a?.id === "string" && !main.includes(a.id)).map(a => ({ name: SP.runtimeName(scope, a.id), title: a.name, chart: id, scope, agent: a.id }));
+  });
+}
+/** The plugins installed alone that the agent of this runtime name has: [{ id, scope }]. */
+export function guestsOf(name, home = HOME) {
+  return instances(home).filter(({ id, scope }) => {
+    const r = readRecord(id, scope, home);
+    return !!r && !r.removing && onMainOf(id, scope, home).some(a => SP.hostOf(a, r.values) === name);
+  });
 }
 
 /** The installed chart ids (every scope, each id once). */
@@ -131,8 +166,15 @@ function releaseIds() {
   return [...new Set(instances().map(x => x.id))];
 }
 
+/** @type {() => any} */
+let runtime = () => undefined;
+/** The registry of the runtimes (server/runtimes/index.mjs), which reads this file, says here how the machine's is read. */
+export const runtimeReadBy = read => { runtime = read; };
+/** The manifest of the runtime recorded on this machine; undefined before one is: nothing is left out then. */
+export const machineManifest = () => runtime();
+
 /**
- * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
+ * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-extensions-0.2.md, "Needs"): their default mind and channel (the
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`). `space`:
  * the scope of the instance; in a space, its `bindings` come before the owner's defaults (rule 4, RFC 0020 §9).
@@ -145,10 +187,11 @@ export function ownerSetup({ picked, localOnly, except, space } = {}) {
   const own = space && space !== MACHINE ? spaceBindings(spaceOfScope(space)) : {};
   // The machine's default channel is the default space's (RFC 0040 §2): the answers file has no word for every channel.
   const channel = spaceBindings(DEFAULT_SPACE).channel;
-  return { owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
+  const provides = machineManifest()?.provides;
+  return { ...(provides ? { carried: provides } : {}), owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
-/** The engine's answers file, the owner profile (docs/standards/alta-chart-0.1.md §4a): what `bind` and `from` read. */
+/** The engine's answers file, the owner profile (docs/standards/alta-chart-extensions-0.2.md §4a): what `bind` and `from` read. */
 export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
 
 /**
@@ -222,6 +265,7 @@ export function machineKeys() {
  */
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
+  host = N.hostHolding(host, kept);
   if (chart?.kind !== "system") return N.bind(chart, ownerSetup({ picked: kept, except: chart?.id, space: r?.space }), host);
 
   const own = Object.values(kept).filter(x => typeof x === "string");
@@ -258,7 +302,17 @@ export function installedChart(id, space) {
   const folder = releaseFolder(r);
   const raw = releaseChart(r);
   if (!folder || raw?.id !== id) return null;
-  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder, release: r };
+  const chart = B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) });
+  return { chart: raw.kind === "system" ? B.withHeldChannels(chart, heldChannels()) : chart, raw, folder, release: r };
+}
+
+/** The channels the machine holds (their sign-in, as last read) that no installed chart is bound to. */
+function heldChannels() {
+  const readings = storedReadings();
+  const held = N.PROVIDERS.filter(p => SI.channelHeld(p.id, readings)).map(p => p.id);
+  if (!held.length) return held;
+  const bound = new Set(instances().flatMap(({ id, scope }) => Object.values(release(id, scope)?.bindings ?? {})));
+  return held.filter(id => !bound.has(id));
 }
 
 /**
@@ -273,7 +327,7 @@ export function shippingChart(flowId, space) {
     const r = readRecord(id, scope);
     const root = releaseFolder(r);
     if (!root) continue;
-    const raw = readJson(join(root, "chart.json"));
+    const raw = readChart(root);
     if (raw?.id !== id || !Array.isArray(raw.flows) || !raw.flows.includes(`flows/${flowId}`)) continue;
     const dir = inside(root, `flows/${flowId}`);
     if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir, ...(scope !== MACHINE ? { space: scope } : {}) };

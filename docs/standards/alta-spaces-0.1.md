@@ -20,7 +20,7 @@ to talk. The protocol never says what a space is for: its title is the owner's o
 never made another space has one space, `default`.
 
 **What a space keeps apart, and what it does not.** Each instance's files, its knowledge, its connections and Alta's
-own tools (knowledge, threads, decisions, events) are per space: Alta's own server holds every call to the space of
+own tools (knowledge, threads, events, projects) are per space: Alta's own server holds every call to the space of
 the instance's token (section 8, Alta's own server of an instance). The runtime's own tools are not narrowed by a
 space: installing a chart in a space changes nothing in the runtime's settings and adds nothing to an agent's tool
 policy beyond its chart's own ([alta-runtime-0.1](alta-runtime-0.1.md) §2.2a). On a runtime whose session tools reach
@@ -32,7 +32,7 @@ other agents and of the agents of other spaces through them, unless its chart de
 | Word | Meaning |
 |---|---|
 | space | a named partition of one machine; its id never changes |
-| scope | where a chart is installed: in a space (`space`), once per machine (`machine`), or once per project of a space (`project`) ([alta-chart-0.1](alta-chart-0.1.md) §3b) |
+| scope | where a chart is installed: in a space (`space`), once per machine (`machine`), or once per project of a space (`project`) ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §3b) |
 | project | a folder of the owner's, under git, that one space works on (section 9) |
 | instance | one install of a chart in one scope, written `<space or machine>/<chart>` |
 | role | a word a chart gives one of its agents in its space (`space.roles`): `lead`, or a word of the author's |
@@ -62,12 +62,10 @@ Space {
   createdAt: ISO date
   bindings?: { <need kind>: <provider id> }     the space's default provider per need kind
   talk?: Talk[]                                 its channel groups, 1 to 4
-  channels?: Channel[]                          what it uses each channel provider for, 1 to 8 (RFC 0031)
   sites?: { host, at: ISO date, expires?: ISO date }[]   the sites signed in to in the space's browser, 64 at most
   projects?: Project[]                          its projects, 1 to 32 (section 9)
 }
 Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
-Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "per-person" | "per-agent" }
 ```
 
 ```json
@@ -77,12 +75,11 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
     { "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
       "bindings": { "channel": "telegram" },
       "talk": [{ "id": "main", "title": "Atelier Nord", "provider": "telegram", "for": "all" }],
-      "channels": [{ "provider": "telegram", "uses": ["talk"], "layout": "per-person" }],
       "sites": [{ "host": "www.instagram.com", "at": "2026-12-14T10:40:00Z" }] }
   ] }
 ```
 
-- A binding names a need kind and a provider of that kind ([alta-chart-0.1](alta-chart-0.1.md) §4a). A group's
+- A binding names a need kind and a provider of that kind ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §4a). A group's
   provider is a channel provider. A site is one host, no wildcard.
 - **A site signed in to** (RFC 0038). When the step `browser.signin { site }` of an instance succeeds, the server
   writes the site in the instance's space (`setSite`): `at` when it was done, `expires` the latest expiry of the
@@ -93,7 +90,7 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
 - The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
   which the owner may change. `default` is never removed.
 - `alta lint` detects the file by its `format` and checks it (`checkSpaces`).
-- **A space's bindings.** `bind` (alta-chart-0.1 §4a, rule 4) reads the space's choice of a kind before the owner's
+- **A space's bindings.** `bind` (alta-chart-extensions-0.2 §4a, rule 4) reads the space's choice of a kind before the owner's
   default. The server writes `bindings.<kind>` when a need step of the instance that holds the role `lead` is
   answered (`setSpaceBinding`); `none` is never written.
 - **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
@@ -102,26 +99,14 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
   no DM pairing (the group's people are allowed by the group step), then the step `need-<need id>-group`
   (`channel.group`) routes the group to the instance's agent (the one whose `channel` is the need, else the first):
   a topic of its own, made once by the bot and named after the agent (`topic: "new"`). The adapter keeps the group
-  under `runtimeName(space, talk id)` (the bind's `args.group`, alta-runtime-0.1 §3): the first run finds it from the
-  /start the owner sends in it, a later instance uses it again. Its proof reads `channel { id, group, agent }`.
+  under `runtimeName(space, talk id)` (the bind's `args.group`, alta-runtime-0.1 §3): the first run finds it in
+  what the runtime's own log says of the groups the bot was added to, a later instance uses it again. Its proof reads `channel { id, group, agent }`.
 - **Adding a group.** `POST /api/spaces/<space>/talk { id, title, provider, for }` (capability `install`; `alta space
   talk <space> <id> --title "<title>" --provider <id> --for lead|members|all`) adds a group at the end of the space's
   `talk`: 404 for a space not on the machine, 400 for a group the file's check refuses, 409 `TalkExists`, `TalkFull`,
   and `TalkUnsupported` for a second group of one provider when the machine's runtime cannot keep several (its
   adapter does not take the step `channel.group` for that provider; `inbox` needs nothing to connect and always
   can). A group added later changes no release: an instance installed before keeps its `talk`.
-- **What a channel is used for, and its layout** (`channels`, RFC 0031). A space keeps, per channel provider, what it
-  uses it for: `talk` (where the agents talk with the owner), `read` (messages the agents read), or both; and, for a
-  provider that lists `layouts` ([alta-chart-0.1](alta-chart-0.1.md) §4a), how its agents are laid out: `per-person`
-  (one group per person, a topic per agent; the first, the default) or `per-agent` (a private chat per agent, one bot
-  each). `provider` is a channel provider of the table, each once; `uses` is 1 or 2 of the provider's `directions`,
-  each once; `layout` is only for a provider that has layouts, one of them. It keeps the choice and runs nothing:
-  connecting a bot, pairing, making the groups and topics stay the provider's sign-ins and executors. The machine's
-  document mirrors it in `spaces[].channels` and lists the connection ([alta-system-1](alta-system-1.md) §3b).
-- **Setting a channel's use.** `POST /api/spaces/<space>/channels/<provider> { uses, layout? }` (capability
-  `install`; `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]`) replaces the
-  provider's entry, or takes it out with `uses: []` (`--uses ,`): `200 { space: { id, channels } }`, 400 with the
-  file's problems (`spaces.channels`), 404 for a space not on the machine.
 - **Changing an instance's group.** Before its release is Ready, `POST /api/charts/answer { id, space, need, talk }`
   sends a channel need of the instance to another group of its space (the need step's "change"): 400 when the group is
   not in the space or its provider is not the one the need is bound to. After Ready the group stays; the instance is
@@ -129,13 +114,13 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
 
 ## 4. A chart's scope and roles
 
-A chart says its scope and the roles of its agents in its field `space` ([alta-chart-0.1](alta-chart-0.1.md) §3b):
+A chart says its scope and the roles of its agents in its field `space` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §3b):
 
 - A `system`, `runtime`, `package` or `skill` chart is always of the machine scope.
-- An `agent` or `team` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
+- An `agent`, `team` or `bundle` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
   a server the machine registers for every agent (`gbrain`): those are of the machine scope, so that a chart written
   before spaces stays valid. Every other kind is of the machine scope unless it says `"scope": "space"`
-  (`chartScope`).
+  or, for a `module` or a `content` chart, `"scope": "project"` (section 9) (`chartScope`).
 - An instance is `<space>/<chart>` (`atelier-nord/social-posts`), or `machine/<chart>` (`instanceId`,
   `parseInstanceId`). A space holds one instance of a chart id at most.
 - A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
@@ -152,8 +137,8 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   the main agent, or off it, is refused (`MainChanged`): it is removed, then added again. An instance of `default`
   recorded before the machine chart gave its main agent the role keeps its own agent; the document names the main
   agent as the holder.
-- A server of a chart with `mcp.<server>.share: "space"` is registered once for its space; another instance names it
-  in `space.uses` (`mcp:<server>`).
+- A server of a plugin the chart gives with `"share": "space"` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §10b) is registered
+  once for its space; another instance names it in `space.uses` (`mcp:<server>`).
 
 What the server checks of a space before an install, an upgrade or a removal, pure functions over the instances of the
 space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
@@ -186,6 +171,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 |---|---|
 | the machine scope, and the space `default` | the id as written (`writer`) |
 | any other space | `<space>--<id>` (`atelier-nord--writer`) |
+| a project, in any space, `default` included (its automations) | `<space>--<project>--<key>` |
 
 - A space id has no `--`, and an agent id, an automation key, an MCP server id, a role or a flow id never holds one
   (`chart.name-dash`): a runtime name says its space without doubt (`spaceOfRuntimeName`).
@@ -200,7 +186,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect`) the argument `space`; the server resolves the runtime
   names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
   alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
-  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`), and every
+  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, `skill { agent }`, `flow { id }`, and each check of an `all`), and every
   check of the plan that reads an instance's record names its space (`chart { id, space }`, `need { id, chart, space }`,
   `alta-mcp { chart, space }`: the consent's record, a value or a need answered, a chart required there), so that two
   instances' results never share a key. A chart writes only its ids, never a runtime name, and never `space`. The
@@ -222,7 +208,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 - **An event** ([alta-event-0.1](alta-event-0.1.md) §1) says the space it happened in, in its envelope, never in
   `data`.
 - **A chart** says its scope and roles, and may use the render marks `space` and `space_title`
-  ([alta-chart-0.1](alta-chart-0.1.md) §3b, §9).
+  ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §3b, §9).
 
 ## 7. On the owner's server
 
@@ -245,7 +231,6 @@ space other than `default` goes to `~/.local/share/archive/<date>/spaces/<space>
 ```
 POST /api/spaces                      { id, title }   201 { space }     capability install; 409 SpaceExists, SpacesFull
 POST /api/spaces/<space>/title        { title }       200 { space }     capability install
-POST /api/spaces/<space>/channels/<provider>  { uses, layout? }  200 { space: { id, channels } }  capability install
 POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only
 POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale, InstancesLeft
 ```
@@ -280,11 +265,10 @@ touched: `default` keeps bare names.
 |---|---|---|
 | `spaces.format` | the file: its `format`, an unknown key, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file |
 | `spaces.id` | a space id outside the grammar, reserved, holding `--`, ending with `-`, or listed twice | Choose another id |
-| `spaces.channels` | a space's `channels`: more than 8, an unknown key, a provider that is not a channel provider or listed twice, `uses` empty, holding a word twice or one the provider cannot do, a `layout` the provider does not have | Let the server write the file; `alta space channel` changes it |
 | `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), its context (its keys, instructions over 8000 characters, a file that is not a relative path of the folder or is hidden, more than 24 files, an agent not `<chart>/<agent>`, more than 16 agents, an entry twice, empty), more than 32 | Let the server write the file; `alta project` changes it |
 
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
-[alta-chart-0.1](alta-chart-0.1.md); `system.space` is on [alta-system-1](alta-system-1.md). Each rule has its fix
+[alta-chart-extensions-0.2](alta-chart-extensions-0.2.md); `system.space` is on [alta-system-1](alta-system-1.md). Each rule has its fix
 and its anchor on the errors page (`packages/sdk/src/rules.ts`).
 
 ## 8. Alta's own server of an instance
@@ -294,9 +278,9 @@ in `tools/`), `core/charts/mcp.ts` (`altaToolsOf`, `altaPart`, `altaAlive`), `co
 `altaUnits`). Tests: `tests/alta-mcp.test.ts`.
 
 Every tool Alta serves to agents (the events, alta-event-0.1 §7; the knowledge, alta-knowledge-0.1 §4; the threads,
-alta-thread-0.1) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
+alta-thread-0.1; the projects, section 9; the phone) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
 is registered once **per instance** whose agents allow one of its tools, by the generated part `alta`
-([alta-chart-0.1](alta-chart-0.1.md) §10a), under the instance's runtime name (§5), with a token of its own:
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §10a), under the instance's runtime name (§5), with a token of its own:
 
 ```
 ~/.local/state/alta/charts/<chart>/alta-token.json                  a chart of the machine scope
@@ -310,8 +294,10 @@ is registered once **per instance** whose agents allow one of its tools, by the 
   the spaces file, or a record taken away (`alta.disconnect`, the undo of `alta.connect`), stops its token at once. A
   chart of the machine scope gets one too: its calls carry no space, and the tools of a space refuse it.
 - **What is checked before a message is read**: the peer and the Host are this machine's loopback and the server's
-  port, no `Origin`, `Authorization: Bearer <token>` of an instance whose chart is installed (else 401), a JSON body of
-  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A demo server serves none.
+  port, no `Origin`, `Authorization: Bearer <token>` of an instance (else 401) whose chart is installed (else 403), a JSON body of
+  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A request is
+  answered with or without an `initialize` before it: an agent connected before a restart of the server, or before a
+  change of its chart's tools, goes on without connecting again. A demo server serves none.
 - **Which tools.** A tool is listed and answers only when an agent of the instance allows it (`mcp.alta.<tool>`, or
   the Alta tool it gives). Every argument is checked against the tool's schema; every text that leaves is cleaned of
   secrets.
@@ -336,7 +322,7 @@ is registered once **per instance** whose agents allow one of its tools, by the 
 
 A **project** is a folder of the owner's, under git, that one space works on (a site, an app, an API). A space lists
 its projects in the spaces file; a chart of scope `project` is installed once per project
-([alta-chart-0.1](alta-chart-0.1.md) §3b). Code: `core/projects/project.ts` (the type, `projectsProblems`,
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §3b). Code: `core/projects/project.ts` (the type, `projectsProblems`,
 `projectPathProblem`, `projectInstanceId`), `core/projects/kits.ts` (the kits), `core/projects/chart.ts` (the rules of a
 project chart); on the server `server/spaces/store.mjs` (the projects in the file, the path read on the disk),
 `server/projects/` (a project instance's scope, the kits on disk), `server/exec/project-kit.mjs`,
@@ -380,7 +366,7 @@ ProjectContext {             at least one of the three
 instructions, and the context files by their path in the session's folder (the project's) with their size. The
 files are named, never copied: the server reads a size, never a file's text, and the agent reads the files itself
 with its own tools. `agents` are agents of the space's instances the owner says work on the project: a page offers
-them first when a session starts there; a project chart still declares no agent. How the context reaches the agent
+them first when a session starts there; a project chart declares no agent. How the context reaches the agent
 is the verb `session.prompt`'s `context` ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5): the server sends it once,
 with the first turn of `POST /api/sessions { project }` ([runs-routes-checks](runs-routes-checks.md), "Sessions"). The
 context is in the spaces file and in that turn only: never in the machine's document, an event, a decision, the run

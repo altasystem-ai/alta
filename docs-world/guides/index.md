@@ -16,8 +16,8 @@ Packaging an agent, a module or a quest pack so others can install it? That is [
 |---|---|
 | [Create a quest pack](/guides/quests/create-pack) | Add quests to the game, or a branch of your own |
 | [Prove a step with a check](/guides/quests/prove-with-checks) | Let the machine say a step is done |
-| [Make a step that does it](/guides/quests/do-it-step) | Ask for what it needs, run it after a yes, prove the result |
-| [Make a step act](/guides/quests/run-actions) | Act on the machine, with the player's consent |
+| [Make a step that does it](/guides/quests/do-it-step) | Ask for what it needs, run it, prove the result |
+| [Make a step act](/guides/quests/run-actions) | Act on the machine, from a closed list of actions |
 | [A sign-in step](/guides/quests/sign-in-step) | Sign in to Claude or ChatGPT, prove it, connect OpenClaw |
 | [Daily and repeatable quests](/guides/quests/daily-repeatable) | Quests that come back |
 | [One step per system](/guides/quests/per-os) | macOS, Linux, Windows, hosted |
@@ -44,4 +44,4 @@ Packaging an agent, a module or a quest pack so others can install it? That is [
 | I want to… | |
 |---|---|
 | [Understand the ideas](/concepts/) | The world model, proof, consent, universes, platforms |
-| [Copy a recipe](https://docs.altasystem.ai/recipes/) | Short solutions: CI, editor schemas, a daily quest, a translation |
+| [Copy a recipe](/recipes/) | Short solutions: a daily quest, a translation, twenty quests from a table |

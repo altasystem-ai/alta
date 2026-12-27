@@ -20,7 +20,7 @@ import { DOCS_URL, ORIGIN, WORLD_URL, linkTarget, pathOf, spaceById, urlOf as sp
 export const LLMS_SITES = {
   docs: {
     title: "Alta OS docs", enOnly: /reference\/advanced\//,
-    summary: "Agent Charts are an open standard (`alta.chart/0.1`): one folder whose `chart.json` says what an agent needs. Alta OS is the engine that installs, proves and repairs charts on a machine: a Mac app today, a Linux server in alpha. The `alta` command (`npm install --global @altasystem/cli`, Node 20 or later) creates, lints, installs and publishes charts.",
+    summary: "Agent Charts are an open standard (`alta.chart/0.2`): one folder whose `chart.json` says what an agent needs. Alta OS is the engine that installs, proves and repairs charts on a machine: a Mac app today, a Linux server in alpha. The `alta` command (`npm install --global @altasystem/cli`, Node 20 or later) creates, lints, installs and publishes charts.",
     // A paragraph, or a list (an array). Each rule is a fact of the `alta` command (`alta help`, `alta help lint`…):
     // tests/docs-site.test.ts checks each against `alta help --json`.
     instructions: [
@@ -85,7 +85,6 @@ const front = md => {
   if (m) for (const line of m[1].split("\n")) { const kv = /^(\w+):\s*(.*)$/.exec(line); if (kv) data[kv[1]] = unquote(kv[2].trim()); }
   return { data, body: m ? md.slice(m[0].length) : md };
 };
-export const mdPath = rel => rel.replace(/(^|\/)index\.md$/, "$1index.md");
 export const urlOf = rel => `/${rel.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1")}`;
 
 /** The source files a space keeps out of its build: no Markdown twin is written for them. */

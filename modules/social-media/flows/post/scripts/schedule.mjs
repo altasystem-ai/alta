@@ -3,7 +3,8 @@
 // wait for the hour the owner kept (24 hours at most). Writes one list per network (`tiktok`, `instagram`, `youtube`,
 // `linkedin`: items.json, the steps that publish run once per item of it, on the item's phone) and `plan` (plan.json:
 // what was kept, what the cadence refused and why).
-import { join } from "node:path";
+import { mkdirSync, rmSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { LISTS, NETWORKS, accountKey, done, fail, fileIn, folder, localDay, postsOnMachine, readJson, step, writeJson } from "./lib.mjs";
 
 /** The most posts a day per account: the flow's input `per-day` lowers it, never raises it. */
@@ -27,8 +28,18 @@ const wait = when.getTime() - Date.now();
 if (wait > 24 * 3600_000) fail("The hour is more than a day away.");
 if (wait > 0) await new Promise(r => setTimeout(r, wait));
 
-// The cadence, counted once the hour has come: every post of the day of each account, published, going or failed
-// (a failed step may have posted), in every run of this flow on the machine but this one.
+// Several videos kept for the same hour wake their runs at the same minute: one run at a time counts the posts and
+// writes its lists, so that the next one sees them. A lock a stopped run left is taken over after a minute.
+const lock = join(dirname(dirname(input.dir)), ".social-media-post.lock");
+for (;;) {
+  try { mkdirSync(lock); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
+  try { if (Date.now() - statSync(lock).mtimeMs > 60_000) rmSync(lock, { recursive: true, force: true }); } catch { /* just released */ }
+  await new Promise(r => setTimeout(r, 100));
+}
+process.on("exit", () => rmSync(lock, { recursive: true, force: true }));
+
+// The cadence, counted once the hour has come: every post of the day of each account, published, going, planned or
+// failed (a failed step may have posted), in every run of this flow on the machine but this one.
 const today = localDay(Date.now());
 const others = postsOnMachine(input.dir, { space: input.space }).filter(p => p.run !== input.run && localDay(p.at) === today);
 const lists = Object.fromEntries(LISTS.map(l => [l, []]));

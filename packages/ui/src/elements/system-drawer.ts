@@ -8,7 +8,7 @@
 //   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/default/note-keeper/agent/keeper")
 import {
   HEALTH_MARK, SYNC_MARK, hasKey, itemOf, statusWord, systemReasonWords, textOf, type HealthStatus, type StringKey, type SyncStatus,
-  type SystemItem, type SystemReason as Reason, type SystemView, type Todo,
+  type SystemItem, type SystemObject, type SystemReason as Reason, type SystemView, type Todo,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { chartKindWord, wordOf } from "./system-list";
@@ -16,6 +16,13 @@ import { chartKindWord, wordOf } from "./system-list";
 export const SYSTEM_DRAWER_STATES = ["closed", "open"] as const;
 
 type Row = { key: string; label: string; value: string; note?: string; link?: string; mark?: SystemItem };
+
+/** Why the runs that made these objects failed, as they said it: one row per reason, under the first object it stopped. */
+function failedRows(objects: readonly SystemObject[], lang: string): Row[] {
+  const seen = new Set<string>();
+  return objects.filter(o => (o.reason === "ApplyFailed" || o.reason === "JobFailed") && o.message && !seen.has(o.message) && seen.add(o.message))
+    .map(o => ({ key: o.id, label: textOf(o.title, lang), value: o.message! }));
+}
 
 export class AltaSystemDrawer extends AltaElement {
   static component = "system-drawer";
@@ -123,8 +130,8 @@ export class AltaSystemDrawer extends AltaElement {
       this.text(state, this.t("system.notInstalled"));
     }
 
-    // Why: the reason in words and since when (with or without a reason). Never the state's `message`: a technical
-    // detail for the journal, not text for a person (alta-system-1 §1).
+    // Why: the reason in words and since when (with or without a reason). The `message` of a
+    // run that failed is in a section of its own ("Why it failed"), as the program said it (alta-system-1 §1).
     let why: HTMLElement | null = null;
     if (i.reason || i.since) {
       why = this.node("why", "div", "why");
@@ -180,6 +187,7 @@ export class AltaSystemDrawer extends AltaElement {
     if (i.release) details.push({ key: "policy", label: this.t("system.row.policy"), value: this.t(`system.policy.${v.repair}` as StringKey) });
     return [
       { id: "todo", label: this.t("system.group.todo"), rows: todo },
+      { id: "failed", label: this.t("system.failed"), rows: failedRows(i.release?.objects ?? [], lang) },
       { id: "contents", label: this.t("system.contents"), rows: contents },
       { id: "details", label: this.t("system.details"), rows: details },
     ];
@@ -211,6 +219,7 @@ export class AltaSystemDrawer extends AltaElement {
     }] : [];
     return [
       { id: "todo", label: this.t("system.group.todo"), rows: this.todoRows(i.todo, lang) },
+      { id: "failed", label: this.t("system.failed"), rows: failedRows([o], lang) },
       { id: "repaired", label: this.t("system.lastRepair"), rows: repaired },
       { id: "details", label: this.t("system.details"), rows },
     ];

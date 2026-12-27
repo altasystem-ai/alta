@@ -10,10 +10,11 @@
 // Telegram writes ~/.config/alta/alert.json (mode 600, atomically):
 //
 //   { "channel": "telegram-bot",
-//     "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
+//     "telegram-bot": { "chat_id": "<the owner's group, or conversation>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
 //
-// - the destination is the group the engine recorded when it found the owner's hello (`telegram_group` in
-//   ~/.config/alta/system.toml, the agents part, O7); without it the card is blocked;
+// - the destination is the owner's group with its topics (channel.topics, lib/paired.mjs `groupOn`: its General), else the
+//   group given to the installer in a terminal (`telegram_group` in ~/.config/alta/system.toml), else the owner's own
+//   conversation with the bot (who is paired); without any the card is blocked;
 // - the bot token is never in the file, never read here: `token_source` names the item where Alta keeps it (the login
 //   keychain on macOS, the Secret Service on Linux; written by channel.connect and the engine's agents part when the
 //   owner gave the token). The probe asks only whether the item exists (its attributes, never its value); without it
@@ -28,6 +29,7 @@ import { HOME } from "../lib/paths.mjs";
 import { alertPath, readAlert, writeAlert } from "../lib/alert.mjs";
 import { parseTopString, systemTomlPath } from "../lib/target.mjs";
 import { argsProblems } from "./args.mjs";
+import { groupOn, whoOn } from "../lib/paired.mjs";
 import { core } from "../lib/core.mjs";
 
 const N = await core("charts/needs.ts");
@@ -54,8 +56,12 @@ export function secretKept({ service, account }, platform = process.platform) {
   return r.status === 0;
 }
 
-/** The owner's Telegram group the engine recorded (system.toml `telegram_group`), or null. */
-export function telegramGroup(home = HOME) {
+/** Where the owner reads the bot: their group, else their own conversation with it; null when nobody is paired. */
+export function telegramChat(home = HOME) {
+  return groupOn("telegram", home) ?? typedGroup(home) ?? whoOn("telegram", home) ?? null;
+}
+/** The group given to the installer in a terminal (system.toml `telegram_group`), or null. */
+function typedGroup(home) {
   try {
     const g = parseTopString(readFileSync(systemTomlPath(home), "utf8"), "telegram_group");
     return typeof g === "string" && GROUP.test(g) ? g : null;
@@ -75,19 +81,19 @@ const tokenRef = k => `keychain:${k.service}/${k.account}`;
 export const FORMS = {
   telegram: {
     channel: "telegram-bot",
-    read: () => ({ group: telegramGroup(), token: secretKept(TELEGRAM_TOKEN) }),
+    read: () => ({ group: telegramChat(), token: secretKept(TELEGRAM_TOKEN) }),
     blocked: r => !r.group
-      ? t("The Telegram group is not known yet: the agents have to come in with Telegram first.", "Le groupe Telegram n'est pas encore connu : les agents doivent d'abord venir avec Telegram.")
+      ? t("Nobody is paired on the Telegram bot yet: Telegram has to be connected first.", "Personne n'est encore appairé sur le bot Telegram : Telegram doit d'abord être connecté.")
       : !r.token
         ? t("Alta does not keep the bot's token yet: the Telegram bot has to be connected first, with its token pasted in Alta.", "Alta ne garde pas encore le jeton du bot : le bot Telegram doit d'abord être branché, avec son jeton collé dans Alta.")
         : null,
     conf: r => r.group ? { channel: "telegram-bot", "telegram-bot": { chat_id: r.group, token_source: tokenRef(TELEGRAM_TOKEN) } } : null,
     title: t("Alerts on Telegram, even when the agents are stopped", "Les alertes sur Telegram, même quand les agents sont arrêtés"),
     body: t(
-      "When something needs the owner (a repair to allow, a repair that gave up), the guard writes in the Telegram group by itself, without the agents' runtime. The bot's token stays where Alta keeps it: the file only says where to find it.",
-      "Quand quelque chose demande le propriétaire (une réparation à autoriser, une réparation abandonnée), le gardien écrit dans le groupe Telegram tout seul, sans le moteur des agents. Le jeton du bot reste là où Alta le garde : le fichier dit seulement où le trouver."),
-    what: t("Telegram, the owner's group", "Telegram, le groupe du propriétaire"),
-    writes: "~/.config/alta/alert.json (mode 600): the channel and the owner's group, a reference to the bot token, never the token",
+      "When something needs the owner (a repair to allow, a repair that gave up), the guard writes on Telegram by itself, without the agents' runtime. The bot's token stays where Alta keeps it: the file only says where to find it.",
+      "Quand quelque chose demande le propriétaire (une réparation à autoriser, une réparation abandonnée), le gardien écrit sur Telegram tout seul, sans le moteur des agents. Le jeton du bot reste là où Alta le garde : le fichier dit seulement où le trouver."),
+    what: t("Telegram, where the owner reads the bot", "Telegram, là où le propriétaire lit le bot"),
+    writes: "~/.config/alta/alert.json (mode 600): the channel and where the owner reads the bot, a reference to the bot token, never the token",
   },
 };
 

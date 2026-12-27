@@ -63,8 +63,8 @@ export const S = {
   ev: undefined as unknown as ReturnType<typeof evaluate>,
   mapKey: "",
   gameKey: "",
-  /** Where the avatar walks to, and the thing to open on arrival. */
-  target: null as { x: number; y: number; open?: Placed } | null,
+  /** Where the avatar walks to. */
+  target: null as { x: number; y: number } | null,
   hover: null as Placed | null,
   mouse: { x: -1, y: -1 },
   userZoom: 1,

@@ -31,9 +31,9 @@ alta knowledge show <space> | search <space> <words…> [--from <n>] | confirm <
 
 | Name | | Description |
 |---|---|---|
-| `show|search|confirm|reindex` | **required** | show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt, 20 at a time (it says how many there are, and the command for the next 20). confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1). |
+| `show\|search\|confirm\|reindex` | **required** | show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt, 20 at a time (it says how many there are, and the command for the next 20). confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1). |
 | `space` | **required** | The space's id (default, when the machine has one space). |
-| `words…|block` | *optional* | search: the words. confirm: the block's key: its id, or <chart id>/`<id>` for a chart's own block. |
+| `words…\|block` | *optional* | search: the words. confirm: the block's key: its id, or `<chart id>/<id>` for a chart's own block. |
 
 </div>
 
@@ -76,7 +76,7 @@ alta knowledge show <space> | search <space> <words…> [--from <n>] | confirm <
 alta knowledge show default
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">Search its documents</p>
 
@@ -84,7 +84,7 @@ alta knowledge show default
 alta knowledge search default brunch box
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">The next 20</p>
 
@@ -92,7 +92,7 @@ alta knowledge search default brunch box
 alta knowledge search default brunch box --from 20
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">Confirm what an agent proposed</p>
 
@@ -100,7 +100,7 @@ alta knowledge search default brunch box --from 20
 alta knowledge confirm default offer
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">Rebuild the index</p>
 
@@ -108,7 +108,7 @@ alta knowledge confirm default offer
 alta knowledge reindex default
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 </template>
 </ToolTabs>

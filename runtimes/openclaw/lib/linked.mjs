@@ -31,6 +31,12 @@ export function liveOf(json, channel) {
   return said.length ? said.filter(Boolean).length : null;
 }
 
+/** The number a WhatsApp account is linked to, its owner's own ("+" and digits); null when the status does not say. */
+export function selfOf(json) {
+  const e164 = json?.channelAccounts?.whatsapp?.find?.(a => a?.linked === true && a.self)?.self.e164;
+  return typeof e164 === "string" && /^\+\d{6,15}$/.test(e164) ? e164 : null;
+}
+
 const REFUSED = /invalid_auth|not_authed|token_revoked|account_inactive|unauthori[sz]ed|invalid token/i;
 
 /**

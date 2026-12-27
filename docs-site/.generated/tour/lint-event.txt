@@ -1,0 +1,9 @@
+FAIL support-desk (chart)
+     runs on: openclaw, hermes (without channel.send, fs.read, fs.write)
+     error: extensions.ai.altasystem.engine.flows[0]: A flow the chart ships is malformed: its folder is not flows/<flow id>, its flow.json is missing or not valid, it names another chart, no part flow.add adds it, it names an event of the chart that events does not declare, or an agent step needs a tool its agent's permissions.tools refuses. [chart.flows]
+       detail: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events
+       fix: In the extension ai.altasystem.engine, list the folder in flows, keep a valid flow.json in it, add a part { "do": "flow.add", "args": { "flow": "<flow id>" }, "last": true }, and give each agent the tools its steps need.
+       docs: https://docs.altasystem.ai/reference/errors#chart-flows
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 1 error, 0 warnings, 2 skipped (no schema)

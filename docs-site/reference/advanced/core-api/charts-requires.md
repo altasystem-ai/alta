@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/requires.ts"><code>core/charts/requires.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: an entry with a `when` counts only while that value has one of these answers (the briefs sent to a reMarkable require its connector, those sent to an iPad the iPad's). Pure.
+The charts a chart requires (alta-chart-extensions-0.2 §7, `requires.charts`), for the values chosen: an entry with a `when` counts only while that value has one of these answers (the briefs sent to a reMarkable require its connector, those sent to an iPad the iPad's). Pure.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

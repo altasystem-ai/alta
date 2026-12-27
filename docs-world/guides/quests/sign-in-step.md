@@ -114,7 +114,7 @@ The tool runs its own sign-in in a Terminal window of the player's Mac, and open
 ![The plan card: a Terminal window that runs the tool's own sign-in](/shots/signin-practice-tool-browser.png)
 
 - Nothing passes through the game: the player types in the tool's own window.
-- On a Mac with a screen, the other templates also offer **Use a Terminal window on this Mac instead**. In a hosted world or on a server, only the page is offered.
+- On a Mac with a screen, the other templates also offer **In a Terminal window instead**. In a hosted world or on a server, only the page is offered.
 
 ## The proof {#proof}
 
@@ -123,8 +123,6 @@ Every template proves the sign-in with a `signin` check of the same tool. It run
 ```json [quests.json]
 "check": { "type": "signin", "tool": "gh" }
 ```
-
-`mind` (`claude` or `codex`) is still read, for packs written before `tool`.
 
 ## What the game guarantees {#guarantees}
 

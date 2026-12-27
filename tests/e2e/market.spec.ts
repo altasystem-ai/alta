@@ -8,6 +8,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { join } from "node:path";
 import { api, expect, openGame, test } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const FIXTURE = join(process.cwd(), "examples", "charts-repo");
 
 test.beforeAll(() => {
@@ -44,9 +47,9 @@ test("list, search and filters read GET /api/market", async ({ page, request }) 
   await search.fill("");
   await expect(cards).toHaveCount(3);
 
-  await win.locator('select[data-part="locality"]').selectOption("local");
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toHaveAttribute("data-chart", "night-reading");
+  await win.locator('select[data-part="locality"]').selectOption("cloud");
+  await expect(cards).toHaveCount(2);
+  await expect(win.locator('[data-chart="night-reading"]')).toHaveCount(0);
   await win.locator('select[data-part="locality"]').selectOption("");
   await win.locator('select[data-part="tier"]').selectOption("verified");
   await expect(cards).toHaveCount(2);
@@ -148,5 +151,37 @@ test("in French, at a narrow width", async ({ page, request }) => {
   await expect(win.locator("[data-why]")).toHaveText("Sa relecture n'est pas finie : rien ne s'installe tant qu'une relecture est en cours.");
   await expect(win.locator('[data-section="services"]')).toContainText("compte payant");
   await lang(request, "en");
+  expect(errors).toEqual([]);
+});
+
+test("a plugin is marked, filtered, and its page says what it brings and what is left out", async ({ page, request }) => {
+  await lang(request, "en");
+  // The example repository, with one of its charts listed as an Agent Plugin: what `alta repo index` writes of one.
+  const plugin = { skills: ["say-weather"], servers: ["forecast"], left: [{ what: "hooks", name: "hooks.json", msg: { en: "Its hooks are not run.", fr: "Ses hooks ne sont pas lancés." } }] };
+  const mark = (c: any) => (c.id === "sky-notes" ? { ...c, kind: "skill", ...(c.version ? { plugin: true } : {}), versions: c.versions.map((v: any) => ({ ...v, plugin })) } : c);
+  const asked: (string | null)[] = [];
+  await page.route(/\/api\/market(\?|$)/, async route => {
+    const url = new URL(route.request().url()), only = url.searchParams.get("plugin");
+    asked.push(only);
+    url.searchParams.delete("plugin");
+    const r = await route.fetch({ url: url.href }), body = await r.json();
+    await route.fulfill({ response: r, json: { ...body, charts: body.charts.map(mark).filter((c: any) => only === null || !!c.plugin === (only === "1")) } });
+  });
+  await page.route("**/api/market/chart*", async route => { const r = await route.fetch(); await route.fulfill({ response: r, json: mark(await r.json()) }); });
+  const errors = await openGame(page, "demo");
+  await page.keyboard.press("h");
+  const win = page.locator("#window [data-market]"), cards = win.locator(".mktCard");
+  await expect(cards).toHaveCount(3);
+  await expect(win.locator('.mktCard [data-part="plugin"]')).toHaveText(["Plugin"]);
+  await win.locator('select[data-part="type"]').selectOption("chart");
+  await expect(cards).toHaveCount(2);
+  await win.locator('select[data-part="type"]').selectOption("plugin");
+  await expect(cards).toHaveCount(1);
+  expect(asked.slice(-2)).toEqual(["0", "1"]);
+  await cards.first().click();
+  const p = win.locator('.mktPage[data-chart="sky-notes"]');
+  await expect(p.locator('[data-part="plugin"]')).toHaveText("Plugin");
+  await expect(p.locator('[data-section="plugin-taken"] li')).toHaveText(["Skills: say-weather", "MCP servers: forecast"]);
+  await expect(p.locator('[data-section="plugin-left"] li')).toHaveText(["Its hooks are not run."]);
   expect(errors).toEqual([]);
 });

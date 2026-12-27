@@ -73,7 +73,7 @@
     --aui-blur: 0px;
     --aui-target: 44px;
 
-    /* semantic: one colour per chart condition (alta.chart/0.1 §14) */
+    /* semantic: one colour per chart condition (alta-chart-extensions-0.2 §14) */
     --aui-condition-unknown: var(--aui-color-muted);
     --aui-condition-unsupported: var(--aui-color-muted);
     --aui-condition-blocked: var(--aui-color-muted);

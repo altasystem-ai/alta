@@ -18,7 +18,8 @@ import { Steps } from "./SessionView";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick, StateMark } from "./parts";
 import { useSessionRows } from "./source";
-import { t } from "./strings";
+import { failedWords, t } from "./strings";
+import { Working } from "./Working";
 
 function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSource; id: string; onRemove?: () => void }) {
   const { live, missing, error, lost, sent, busy, refused, send, answer } = useSession(source, id, lang);
@@ -43,7 +44,8 @@ function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSour
     const words = text;
     if (!words.trim() || busy === "send") return;
     setText("");
-    if (!(await send(words))) setText(words);
+    // Refused: the words come back, before what was typed meanwhile.
+    if (!(await send(words))) setText(t => (t.trim() ? `${words}\n\n${t}` : words));
   };
   const hint = running ? t(lang, "hint.running") : t(lang, "reply", { name });
   return (
@@ -65,9 +67,10 @@ function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSour
         {sessionTail(live.items).map(p => p.kind === "owner" ? <p key={p.item.id} className="session-bubble session-tile-owner">{p.item.text}</p>
           : p.kind === "steps" ? <Steps key={p.id} lang={lang} steps={p.steps} />
           : p.item.text ? <div key={p.item.id} data-part="agent-text"><Markdown text={p.item.text} /></div> : null)}
+        {running && <Working lang={lang} items={live.items} name={name} />}
         {live.ask && <AskCard lang={lang} ask={live.ask} name={name} busy={busy === "answer"} onAnswer={o => void answer(live.ask!, o)} />}
         {sent.map((words, i) => <p key={i} className="session-bubble session-tile-owner" data-part="sent">{words}</p>)}
-        {live.error && <p className="session-refused" role="alert" data-part="turn-error">{t(lang, "turn.error", { error: live.error })}</p>}
+        {live.failed && <p className="session-refused" role="alert" data-part="turn-error">{failedWords(live.failed, lang)}</p>}
         {lost && <p className="session-lost" role="status" data-part="lost">{t(lang, "stream.lost")}</p>}
         {refused && <p className="session-refused" role="alert" data-part="refused">{refused}</p>}
       </div>

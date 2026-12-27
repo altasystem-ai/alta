@@ -12,7 +12,7 @@ import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 
 /** Rules whose summary lists several causes: the validator's message says which one it is. An app adds its own
  *  (`registerSpecific`). */
-const SPECIFIC: RegExp[] = [/^(step\.(input|inputs|proven-by|run-|manual|human|words)|check\.|step\.per-os)/];
+const SPECIFIC: RegExp[] = [/^(chart\.core|external\.signin)$/, /^(step\.(input|inputs|proven-by|run-|manual|human|words)|check\.|step\.per-os)/];
 export function registerSpecific(re: RegExp): void { if (!SPECIFIC.some(x => String(x) === String(re))) SPECIFIC.push(re); }
 
 export interface ProblemContext {

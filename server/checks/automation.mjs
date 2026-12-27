@@ -7,7 +7,8 @@
 // (case ignored). Of several matches, those whose owner label names the step's chart (`env.chart`) come first.
 // What the runtime cannot tell is "unverifiable", never pass nor fail (the proof's health is then `unknown`): its
 // automations "unknown", or a state "unknown" when `enabled` is asked. An automation not in the list it gives is not
-// there: fail. Read afresh each time: a proof right after an apply must see what the apply did.
+// there: fail. Read afresh each time (once in a round of the guard, checks/run.mjs): a proof right after an apply must see
+// what the apply did.
 
 import { boundRuntime, observe } from "../runtimes/index.mjs";
 

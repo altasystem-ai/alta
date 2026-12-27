@@ -15,6 +15,7 @@ import { isGeneratedStepId } from "../charts/plan-ids";
 import { checkFragment, checkGame, FROM_ITEM_WORDS, FROM_WORDS, type Branch, type Game, type QuestFragment, type Skill } from "../quests/standard";
 import { checkScene, type Cutscene } from "../cinematics/cinematics";
 import { checkPack, type UniversePack } from "../universe/pack";
+import { withAsked } from "../charts/asked";
 import { needsOf } from "../charts/needs";
 import { renderable } from "../quests/renderable";
 import type { AgentRole, EntityKind } from "../worldmodel/types";
@@ -69,7 +70,7 @@ export const worldOf = (c: Pick<Chart, "extensions"> | null | undefined): WorldE
 /** Every step id the install plan of a chart may generate, on some machine; undefined when the chart cannot be planned. */
 export function generatedStepIds(c: Chart): Set<string> | undefined {
   try {
-    const f = { chart: c.id, parts: (c.parts ?? []).map(p => p.id), needs: Object.keys(needsOf(c)), values: Object.keys(c.values ?? {}), signins: Object.keys(c.signins ?? {}), ready: true as const };
+    const f = { chart: c.id, parts: (c.parts ?? []).map(p => p.id), needs: Object.keys(needsOf(c)), values: Object.keys(c.values ?? {}), signins: Object.keys(withAsked(c).signins ?? {}), ready: true as const };
     return new Set(renderable(c, f, true).keys());
   } catch { return undefined; }
 }
@@ -130,7 +131,7 @@ export function worldProblems(w: Record<string, unknown>, chart: Record<string, 
       for (const [sid, s] of Object.entries(w.words)) {
         if (sid === "$comment") continue;
         const at = `words.${sid}`;
-        if (!isGeneratedStepId(sid)) { say("world.words", at, `${sid} is not a step the install plan generates (consent, need-<id>, value-<id>, signin-<id>, part-<id>, requires-<chart>, ready-<n>)`); continue; }
+        if (!isGeneratedStepId(sid)) { say("world.words", at, `${sid} is not a step the install plan generates (consent, need-<id>, value-<id>, signin-<id>, part-<id>, place-<agent>, requires-<chart>, ready-<n>)`); continue; }
         if (known && !known.has(sid)) { say("world.words", at, `${sid}: this chart's install plan has no such step`); continue; }
         if (!isObj(s)) { say("world.words", at, "the words of the step: { title?, hint?, ask?, choices?, inputs? }"); continue; }
         const extra = Object.keys(s).filter(k => k === "id" || !(FROM_WORDS as readonly string[]).includes(k));

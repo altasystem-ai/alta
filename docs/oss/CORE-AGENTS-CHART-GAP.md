@@ -1,7 +1,7 @@
 # The core agents and the chart protocol: what is declared, what is not yet
 
 The chart `core-agents` (`agents/chart.json`) describes Alta's four internal agents: Guardian, Operator, Reviewer and
-Architect. The goal is that they use the chart protocol (`docs/standards/alta-chart-0.1.md`) end to end, like any
+Architect. The goal is that they use the chart protocol (`docs/standards/alta-chart-0.2.md`) end to end, like any
 team chart an author would write. This page lists, row by row, where they stand, which files and which engine code
 are involved, and a decision for each row:
 
@@ -112,8 +112,8 @@ its own, not `outside`; its ready proofs show the agents the part `agents` of `a
   `~/.local/bin` link entry.
 - **What the chart cannot say**: the approvals also allow programs outside the agent's folder (`/usr/bin/git` with
   argument patterns, engine checks, `python3 depmap.py`, wildcard `selftest|check|--help` entries). The standard
-  allows only a file of the agent's own folder in `bin`, with no argument pattern. The Reviewer has 34 entries, the
-  Architect 24, none of which the chart can express today.
+  allows only a file of the agent's own folder in `bin`, with no argument pattern. The Reviewer has 36 entries, the
+  Architect 26, none of which the chart can express today.
 - **Change proposed**: either the standard grows an origin-`alta` entry `{ bin, argPattern }` for programs outside
   the folder, or `exec-approvals.json` stays the engine's file and the chart declares only the agent's own programs
   (today's state, now tested).

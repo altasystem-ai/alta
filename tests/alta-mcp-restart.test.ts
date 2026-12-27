@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOT, sandboxEnv } from "./helpers/server";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-restart-"));
 const ENV = sandboxEnv(HOME);
@@ -43,7 +44,7 @@ function start(args: string[], home = HOME) {
 }
 
 const team = () => ({
-  ...JSON.parse(readFileSync(join(SOCIAL, "chart.json"), "utf8")), id: "desk", space: undefined, mcp: undefined,
+  ...chartAt(join(SOCIAL, "chart.json")), id: "desk", space: undefined, mcp: undefined,
   agents: [{ id: "writer", name: { en: "Writer", fr: "Rédaction" }, files: ["SOUL.md"], permissions: { tools: { allow: ["fs.read", "mcp.alta.event_emit"], deny: [] } } }],
   parts: [{ id: "writer", do: "agent.create", args: { agent: "writer" }, undo: "archive", proof: [{ type: "agent", id: "writer" }] }],
 });
@@ -54,7 +55,7 @@ function setup() {
     { id: "default", title: "This machine", createdAt: "2026-12-14T10:00:00Z" }, { id: "essai", title: "Essai", createdAt: "2026-12-14T10:00:00Z" }] }));
   const folder = join(HOME, "charts", "essai-desk");
   cpSync(SOCIAL, folder, { recursive: true });
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(team()));
+  writeShape(folder, team());
   const dir = join(HOME, ".local/state/alta/spaces/essai/charts/desk");
   mkdirSync(dir, { recursive: true });
   const ready = { state: "Ready", since: "2026-12-14T10:00:00Z" };
@@ -79,6 +80,13 @@ async function agentReaches(url: string, token: string): Promise<string[] | stri
     const list = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })).json() as any;
     return list.result.tools.map((t: any) => t.name);
   } catch (e) { return `unreachable: ${(e as Error).message}`; }
+}
+
+/** A call of a client that is connected already: no handshake before it. */
+async function callConnected(url: string, token: string) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "event_emit", arguments: { name: "custom.post.ready" } } }) });
+  return ((await r.json()) as any).result;
 }
 
 describe("the kept port (server/lib/port.mjs)", () => {
@@ -150,6 +158,11 @@ describe("an instance's Alta server across restarts of the owner's server", { ti
     const check = (port: number) => runCheck({ type: "alta-mcp", chart: "desk" }, { home: HOME, space: "essai", port });
     expect((await check(again.port)).status).toBe("pass");
     await again.stop();
+
+    // An agent connected before the restart sends no handshake again: its next call is answered all the same.
+    const third = await start(["--port", "kept"]);
+    expect(await callConnected(url, token)).toMatchObject({ isError: false });
+    await third.stop();
 
     // A server on another port (the app before: a free port at each launch): the entry is dead, and it is said.
     const other = await start(["--port", "0"]);

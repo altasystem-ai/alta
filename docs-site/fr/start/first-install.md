@@ -21,7 +21,7 @@ description: "Installer Alta OS, lire le plan du chart du démarrage rapide, l'i
 
 Télécharger l'app depuis la [version Alta OS 0.2.24](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24), la faire glisser dans Applications et l'ouvrir.
 
-L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation : 20 minutes à 1 heure.
+L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation pour toute l'installation : 20 minutes à 1 heure. L'app s'ouvre quand tout ce qu'il lui faut est là ; un dernier téléchargement, un modèle qui trie la mémoire, continue en arrière-plan. L'app peut être quittée entre-temps : l'installation reprend toute seule quand elle est rouverte.
 
 Garder l'app ouverte : `alta` installe les charts par elle. Pour vérifier que `alta` la trouve :
 
@@ -67,7 +67,7 @@ alta install ./morning-brief --yes
 ```text
 release morning-brief 0.1.0, revision 1: recorded
   part-bind-need-mind: already there
-  part-agent: Create the agent morning-brief
+  part-agent-morning-brief: Create the agent morning-brief
       openclaw agents add morning-brief --workspace ~/.openclaw/workspace-morning-brief --non-interactive --json
       done
 proofs:
@@ -90,13 +90,13 @@ openclaw agent --agent morning-brief --message "Who are you?"
 
 Dans la sortie de `alta status`, la ligne à lire est celle de la release. Quand tout va bien, elle dit `morning-brief 0.1.0, revision 1: As wanted, Works` : les premiers mots répondent à « est-il comme installé ? », le dernier à « est-ce qu'il marche ? ».
 
-La seconde commande pose une question à l'agent par OpenClaw, le runtime que l'installation d'Alta OS a posé. L'app compte aussi le nouveau chart : **Système**, page **Vue d'ensemble**, sous **Ce qui tourne**.
+La seconde commande pose une question à l'agent par OpenClaw, le runtime que l'installation d'Alta OS a posé. L'app compte aussi le nouveau chart : **Réglages**, onglet **À faire**, sous **Ce qui tourne**.
 
 </Step>
 
 <Step title="Le mettre à jour" id="upgrade-it">
 
-Modifier `morning-brief/agents/morning-brief/SOUL.md`, puis monter `"version"` à `0.1.1` dans `chart.json`. [`alta upgrade`](/fr/reference/cli/upgrade) fait une nouvelle révision de la release :
+Modifier `morning-brief/AGENTS.md`, puis monter `"version"` à `0.1.1` dans `chart.json`. [`alta upgrade`](/fr/reference/cli/upgrade) fait une nouvelle révision de la release :
 
 ```sh [Terminal]
 alta upgrade ./morning-brief --yes
@@ -140,7 +140,7 @@ La dernière ligne est `release morning-brief: uninstalled, its record archived`
 | `no server of this machine is running` | Ouvrir l'app Alta OS, puis relancer la commande. |
 | `a folder morning-brief/ with a chart.json is here` | Ajouter `./` devant le dossier : `alta install ./morning-brief`. |
 | `morning-brief requires alta-os, not installed here` | Terminer l'installation dans l'app Alta OS. |
-| `the id morning-brief is taken by a chart of Alta OS itself` | Changer `"id"` dans `chart.json`, puis relancer la commande. Rien n'a été copié. |
+| `alta-os is Alta OS itself: … a folder does not replace it` | Alta OS ne change qu'avec ses propres mises à jour. Tout autre chart qu'il apporte peut être remplacé par un dossier. Rien n'a été copié. |
 | `not installed: fix the problems first` | Le dossier ne passe pas `alta lint` : corriger ce qu'il signale. Rien n'a été copié. |
 | `morning-brief 0.1.0 is installed here (revision 1)` | Le chart est déjà installé. `alta upgrade ./morning-brief` fait une nouvelle révision. |
 | `is recorded here (revision 1) but does not work yet` | Une partie ne s'est pas bien terminée. `alta status --todo` dit ce qui reste ; ensuite `alta upgrade morning-brief --yes` relance les parties. |

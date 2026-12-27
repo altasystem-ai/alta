@@ -57,6 +57,10 @@ not by any of these licences.
    truncate-utf8-bytes 1.0.2                           WTFPL           desktop build tooling
    sanitize-filename, utf8-byte-length, type-fest      dual licences   one permissive option each
 
+   Drawn into the desktop page's own files (desktop/ui-dist, the graph of the memory): three 0.188.0 (MIT, Copyright
+   2010-2026 three.js authors); d3-force-3d 3.0.9, d3-binarytree 1.0.4, d3-octree 1.1.2 (MIT, Copyright (c) 2017 Vasco
+   Asturiano); d3-dispatch, d3-quadtree, d3-timer (ISC, Copyright 2010-2026 Mike Bostock).
+
    Not counted here: the programs the engine installs on a person's machine at run time (Homebrew, OpenClaw,
    Ollama and the others its install plan names), which are not shipped in this repository.
 

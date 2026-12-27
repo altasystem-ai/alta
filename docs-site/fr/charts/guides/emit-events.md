@@ -22,9 +22,9 @@ Un **événement** dit que quelque chose est arrivé : une commande a été pay�
 
 <Step title="Déclarer les événements" id="declare">
 
-Dans `chart.json`, lister chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
+Dans `chart.json`, les événements vont dans l'extension du moteur : `"requires": ["ai.altasystem.engine"]` à la racine, et `events` dans `extensions["ai.altasystem.engine"]`. Lister chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
 
-```json [chart.json : events]
+```json [chart.json : extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready",
     "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" },
@@ -44,7 +44,7 @@ La ligne du chart dit `ok   studio (chart)`. Un nom de quatre mots ou avec une m
 
 <Step title="Dire un événement" id="say">
 
-Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Le code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que le chart déclare, le garde et le transmet. Chacune des façons ci-dessous refuse un événement que le chart ne déclare pas et un fait qu'il ne liste pas : ce qui est déclaré est ce que reçoivent ceux qui écoutent.
+Une fois le chart installé, un agent, une automatisation ou un programme du chart dit l'événement. Le code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que le chart déclare, le garde et le transmet. Chacune des façons ci-dessous refuse un événement que le chart ne déclare pas et un fait qu'il ne liste pas : ce qui est déclaré est ce que reçoivent ceux qui écoutent.
 
 **Depuis Node**, avec `emit` du SDK :
 
@@ -77,18 +77,19 @@ flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/
 
 Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
 
-**Depuis un agent**, avec un outil, pas un shell. Ajouter l'outil `mcp.alta.event_emit` à la liste `allow` de l'agent dans `chart.json`, à côté des outils qu'il a déjà, et dire à l'agent quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
+**Depuis un agent**, avec un outil, pas un shell. Seul Alta OS a l'outil `mcp.alta.event_emit` : il se donne donc dans la même extension, par l'id de l'agent. Dire à l'agent quand s'en servir dans ses instructions :
 
-```json [chart.json : un agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```json [chart.json : extensions → ai.altasystem.engine → agents]
+"agents": { "editor": { "tools": ["mcp.alta.event_emit"] } }
 ```
 
-L'outil prend le nom complet de l'événement et ses faits. Il est servi par le serveur MCP d'Alta pour l'instance du chart : aucun chart ne déclare ce serveur. Un chart dont les agents ont droit à l'un de ses outils reçoit une partie faite pour lui, `alta`, qui relie les agents à l'installation, avec sa carte de plan et sa preuve. `alta template studio` liste cette partie.
+L'outil prend le nom complet de l'événement et ses faits. Il est servi par le serveur MCP d'Alta pour l'instance du chart : aucun chart ne déclare ce serveur. Un chart dont les agents ont l'un de ses outils reçoit une étape pour lui, `alta`, qui relie les agents à l'installation. `alta template studio` la liste.
 
 **Depuis un flow**, sans code : lister l'événement dans le `emits` d'une étape, et l'étape le dit quand elle est terminée.
 
 ```json [flow.json : une étape]
-{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+{ "id": "publish", "title": { "en": "Publish the draft", "fr": "Publier le brouillon" },
+  "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
   "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
 ```
 
@@ -133,7 +134,7 @@ Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un é
 ]
 ```
 
-Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
+Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />, son rythme <ErrorRef id="flow.on-pace" />, son horaire <ErrorRef id="flow.on-schedule" />.
 
 </Step>
 
@@ -141,7 +142,7 @@ Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
 
 ## Démarrer un flow sur ce que dit le moteur {#engine-events}
 
-Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). `flows-inngest event names` les liste avec leurs faits. Aucun programme ni aucun agent ne peut les dire : la machine refuse.
+Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). Il dit aussi ce que le runtime des agents fait de lui-même : un tour qui a échoué (`agent.turn.failed`), un agent qui a confié un travail à un autre (`agent.messaged`), une commande qui attend une autorisation (`approval.asked`, `approval.closed`), une automatisation qui a tourné ou échoué (`automation.done`, `automation.failed`), une compétence qu'un agent a apprise (`skill.learned`). `flows-inngest event names` les liste avec leurs faits. `emit`, le serveur de la machine et l'outil des agents refusent de les dire.
 
 Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi changer :
 
@@ -154,7 +155,8 @@ Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci con
   { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
 ],
 "steps": [
-  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+  { "id": "analyse", "title": { "en": "Analyse the refusal", "fr": "Analyser le refus" },
+    "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
 ]
 ```
 

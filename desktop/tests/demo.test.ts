@@ -40,7 +40,7 @@ describe("the demo", () => {
   it("a run goes through its card's phases, then its step is proven", async () => {
     const c = demoClient();
     const p = await c.plan({ quest: "core.wake", step: "part-machine" } as never);
-    expect(p.card.phases?.map(x => x.id)).toEqual(["download", "tools", "folders"]);
+    expect(p.card.phases?.map(x => x.id)).toEqual(["folders", "download"]);
     let view = await c.agree(p.planId, { executor: p.executor });
     for (let i = 0; i < 10 && view.state === "running"; i++) {
       expect(view.progress?.phase).toBeTruthy();

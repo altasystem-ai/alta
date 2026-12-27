@@ -10,7 +10,7 @@ outline: [2,3]
 
 The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.do`) and a chart's parts (`do`, and their undo) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). Version 0.3 of the steps format widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises coherent (tested on the whole table).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -23,7 +23,7 @@ type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "pr
 ### `CAPABILITIES` <Badge type="info" text="const" />
 
 The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
-loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
+loop may run a repair the owner granted (docs/standards/alta-chart-extensions-0.2.md §13); without it, every repair is asked.
 
 ```ts
 const CAPABILITIES: readonly Capability[]
@@ -73,11 +73,12 @@ const SECRET_VIAS: readonly SecretVia[]
 
 ### `CONNECTOR_SERVICES` <Badge type="info" text="const" />
 
-What `connector.connect` adds to the Google connection, read only, beside mail and calendar: Search Console, or
-Search Console and Google Analytics (`alta-google connect --search-console [--analytics]`). Absent: mail and calendar.
+What `connector.connect` adds to the Google connection beside mail and calendar: Search Console, or Search Console
+and Google Analytics, read only (`alta-google connect --search-console [--analytics]`), or `send`, sending mail from
+the account (`--send`, the scope gmail.send). Absent: mail and calendar.
 
 ```ts
-const CONNECTOR_SERVICES = ["search-console", "search-console-analytics"] as const
+const CONNECTOR_SERVICES = ["search-console", "search-console-analytics", "send"] as const
 ```
 
 ### `TRANSCRIPTION_PROVIDERS` <Badge type="info" text="const" />
@@ -107,6 +108,14 @@ The phases of an executor: one list, or one per value of one of its closed argum
 type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
 ```
 
+### `LOCKS` <Badge type="info" text="const" />
+
+What a run may hold while it goes (`lock`).
+
+```ts
+const LOCKS = ["all", "machine", "runtime", "programs", "project", "none"] as const
+```
+
 ### `ExecutorInfo` <Badge type="info" text="interface" />
 
 ```ts
@@ -116,6 +125,8 @@ interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
+  /** It only brings files on the machine: a line of a guide's install may start it before its turn (`ahead`, RFC 0072). */
+  ahead?: true;
   /** Writes to the runtime or Alta (false: only the engine's own folder, or nothing). */
   writes: boolean;
   /**
@@ -169,7 +180,7 @@ interface ExecutorInfo {
    */
   repair?: "auto";
   /**
-   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-0.1.md §8, "External services and
+   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-extensions-0.2.md §8, "External services and
    * locality"): "install" when it only downloads once, "run" when it talks to an online service each time it is used
    * or so that what it connects works. Absent: it stays on the machine.
    */
@@ -186,12 +197,15 @@ interface ExecutorInfo {
    */
   spends?: "model";
   /**
-   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
-   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
-   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
-   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"): only what it changes, so
+   * the app does several things at once. Absent ("machine"): the runtime's setup and the machine's programs, and, when
+   * its `where` names a space or a project, that target too. "runtime": the runtime's own setup (a channel, an agent, a
+   * skill). "programs": the machine's package manager. `{ only: "tool" }`: one thing of its own, the value of that
+   * argument (the sign-in of one tool), or that name when no argument has it (the voice). "project": only the project its
+   * `where` names (a project's team in its own folder); needs a `project` argument. "all": everything (a clean start).
+   * "none": nothing, for an action that writes nothing. A wait for a person never holds any of these (`ctx.person`).
    */
-  lock?: "machine" | "project";
+  lock?: (typeof LOCKS)[number] | { only: string };
 }
 ```
 
@@ -200,7 +214,7 @@ interface ExecutorInfo {
 Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs).
 
 ```ts
-const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const
+const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const
 ```
 
 ### `WORKFLOWS` <Badge type="info" text="const" />
@@ -213,8 +227,7 @@ const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "p
 
 ### `MAIN_NAME_PATTERN` <Badge type="info" text="const" />
 
-The six parts of the Alta install (engine/STEPS.md). 
- The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
+The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  with "-" (an argument of the runtime's command, never read as an option).
 
 ```ts
@@ -223,8 +236,10 @@ const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$"
 
 ### `ALTA_PARTS` <Badge type="info" text="const" />
 
+The eight parts of the Alta install (engine/STEPS.md).
+
 ```ts
-const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const
+const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const
 ```
 
 ### `CONFIG_PATHS` <Badge type="info" text="const" />

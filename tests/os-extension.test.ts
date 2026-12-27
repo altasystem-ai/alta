@@ -2,13 +2,13 @@
 // an instance. Its validator against the chart (kinds, flows, values it declares), its texts and counts, an unknown
 // kind of section, what `osViewsOf` serves (nothing for a chart whose extension breaks a rule), the SDK's rules, schema
 // and pages for it, and the charts of the repository that carry it.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { extensionProblems } from "../core/charts/extensions";
 import { OS_EXTENSION, osProblems, osViewsOf } from "../core/os/extension";
 import { explain, ruleInfo, SCHEMAS, validateSchema } from "../packages/sdk/src/index";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const T = (en: string, fr = en) => ({ en, fr });
@@ -112,11 +112,11 @@ describe("the extension alta.os", () => {
 
   it("the charts of the repository that carry it pass, and their views are served", () => {
     for (const dir of ["modules/marketing-machine", "examples/space/marketing"]) {
-      const c = JSON.parse(readFileSync(join(ROOT, dir, "chart.json"), "utf8")) as Chart;
+      const c = chartAt(join(ROOT, dir, "chart.json")) as Chart;
       expect(chartProblems(c).filter(p => p.rule.startsWith("os.") || p.rule.startsWith("chart.extension")), dir).toEqual([]);
       expect(osViewsOf(c)?.length, dir).toBeGreaterThan(0);
     }
-    const mk = osViewsOf(JSON.parse(readFileSync(join(ROOT, "modules/marketing-machine/chart.json"), "utf8")))!;
+    const mk = osViewsOf(chartAt(join(ROOT, "modules/marketing-machine/chart.json")))!;
     expect(mk.map(v => [v.id, v.title.fr])).toEqual([["content", "Contenus"], ["search", "Référencement"], ["ads", "Publicité"]]);
   });
 });

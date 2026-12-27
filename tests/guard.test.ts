@@ -1,4 +1,4 @@
-// The guard loop and the owner's grants (docs/standards/alta-chart-0.1.md §13), in a temporary home with the fakes:
+// The guard loop and the owner's grants (docs/standards/alta-chart-extensions-0.2.md §13), in a temporary home with the fakes:
 // a round reads the alive proofs, asks while nothing is granted or the machine switch is off, runs only a granted
 // repair, counts success only when the proof passes again, and writes the Guardian's ledger. Then the machine's
 // policy (RFC 0004 §5, lot 2c): under `auto` (the default) a `safe` repair runs with no grant, the other classes are
@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/world/cli";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -20,7 +21,7 @@ Object.assign(process.env, env);
 function installAltaOs() {
   const d = join(HOME, ".local/state/alta/charts/alta-os");
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "engine/chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
 }
 const TARGET = "m-test01";
@@ -36,8 +37,8 @@ const NEED_REPAIRS = [["need-claude-again", false, false], ["need-ollama-pull", 
 
 describe("the guard loop, under ask", () => {
   const T = Date.parse("2026-12-06T03:00:00Z");
-  // Every proof fails but the database's and OpenClaw's: these cases are about the Ollama repairs (the database has its own, tests/needs-database.test.ts).
-  const fail = async (c: any) => ({ status: c?.type === "database" || c?.id === "openclaw" ? "pass" : "fail" });
+  // Every proof fails but the database's, the disk's, the memory's, OpenClaw's and the agent's instructions': these cases are about the Ollama repairs (the database has its own, tests/needs-database.test.ts).
+  const fail = async (c: any) => ({ status: ["database", "instructions", "disk"].includes(c?.type) || ["openclaw", "memory"].includes(c?.id) ? "pass" : "fail" });
   const pass = async () => ({ status: "pass" });
   const ran: string[] = [];
   const run = async (r: { id: string }) => { ran.push(r.id); return { ok: true }; };
@@ -94,7 +95,7 @@ describe("the guard loop, under ask", () => {
     G.setPaused(false);
     G.revokeRepair("alta-os", "restart-ollama");
     expect(G.readGrants().grants).toEqual([]);
-    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["restart-ollama", true, false], ["restart-openclaw", true, false], ...NEED_REPAIRS]);
+    expect(G.repairsOf("alta-os").map((r: any) => [r.repair, r.grantable, r.granted])).toEqual([["clean-disk", true, false], ["restart-ollama", true, false], ["restart-memory", true, false], ["settings-openclaw", true, false], ["restart-openclaw", true, false], ["rollback-openclaw", true, false], ["link-runtime", true, false], ["restore-instructions", true, false], ["follow-automations", true, false], ...NEED_REPAIRS]);
   });
   it("a grant whose repair changed in a new version is void", () => {
     G.grantRepair("alta-os", "restart-ollama");
@@ -102,13 +103,14 @@ describe("the guard loop, under ask", () => {
     const g = JSON.parse(readFileSync(f, "utf8"));
     g.grants[0].digest = "0".repeat(64);
     writeFileSync(f, JSON.stringify(g));
-    expect(G.repairsOf("alta-os")[0]).toMatchObject({ granted: false, void: true });
+    expect(G.repairsOf("alta-os").find((r: any) => r.repair === "restart-ollama")).toMatchObject({ granted: false, void: true });
     G.revokeRepair("alta-os", "restart-ollama");
   });
   it("a grants file that fails its check is never used, and never overwritten", () => {
     const f = join(HOME, ".config/alta/grants.json");
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [{ id: "g_bad1", chart: "alta-os", repair: "x", kind: "automation.rerun", digest: "0".repeat(64), grantedAt: "2026-12-05T09:00:00Z" }] }));
-    expect(G.readGrants()).toMatchObject({ grants: [], broken: true });
+    // What the owner had paused is not known: nothing repairs by itself.
+    expect(G.readGrants()).toMatchObject({ grants: [], broken: true, paused: true });
     expect(() => G.setPaused(true)).toThrow(/left as is/);
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [] }));
   });
@@ -118,8 +120,8 @@ describe("the guard loop, under auto (the default)", () => {
   // A new day, a clean guard state and ledger; nothing granted.
   const T = Date.parse("2026-12-08T03:00:00Z");
   const M = 60_000;
-  // Every proof fails but the database's and OpenClaw's: these cases are about the Ollama repairs (the database has its own, tests/needs-database.test.ts).
-  const fail = async (c: any) => ({ status: c?.type === "database" || c?.id === "openclaw" ? "pass" : "fail" });
+  // Every proof fails but the database's, the disk's, the memory's, OpenClaw's and the agent's instructions': these cases are about the Ollama repairs (the database has its own, tests/needs-database.test.ts).
+  const fail = async (c: any) => ({ status: ["database", "instructions", "disk"].includes(c?.type) || ["openclaw", "memory"].includes(c?.id) ? "pass" : "fail" });
   const pass = async () => ({ status: "pass" });
   const ran: string[] = [];
   const run = async (r: { id: string }) => { ran.push(r.id); return { ok: true }; };
@@ -286,6 +288,20 @@ describe("the guard loop, under auto (the default)", () => {
     expect(systemDoc().repair).toBe("ask");
   });
 
+  it("the owner asks for it again: the guard runs it at its next round, and flapping counts from there", async () => {
+    systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
+    const count = () => ran.filter(r => r === "restart-ollama").length, before = count();
+    expect(row(await round(T + 65 * M), "ollama-up")).toMatchObject({ decision: "ask" });
+    expect(count()).toBe(before);
+    guard.ledger({ marker: "DONE", chart: "alta-os", repair: "restart-ollama", result: "again" }, T + 66 * M);
+    expect(row(await round(T + 70 * M), "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
+    expect(guardState().objects[proofObject("ollama-up")].reason).toBeUndefined();
+    expect(guardState().incidents.filter((i: any) => i.proof === "ollama-up")).toEqual([]);
+    // Once: the attempts of the incident count again from this run.
+    await round(T + 75 * M); await round(T + 80 * M);
+    expect(row(await round(T + 85 * M), "ollama-up")).toMatchObject({ decision: "give-up" });
+  });
+
   it("a policy that cannot be read is ask: one WARN line in the journal, not repeated while unchanged", async () => {
     const policyLines = () => ledger().filter(l => l.reason === "policy");
     systemToml(`target = "${TARGET}"\nrepair = "off"\n`);
@@ -351,16 +367,16 @@ describe("through the server and alta repairs", () => {
     const values = { name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" };
     const t = await post("/api/charts/template", { id: "alta-os", values });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
-    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["restart-ollama", true, false], ["restart-openclaw", true, false], ...NEED_REPAIRS]);
+    expect(t.body.repairs.map((r: any) => [r.id, r.grantable, r.allowed])).toEqual([["clean-disk", true, false], ["restart-ollama", true, false], ["restart-memory", true, false], ["settings-openclaw", true, false], ["restart-openclaw", true, false], ["rollback-openclaw", true, false], ["link-runtime", true, false], ["restore-instructions", true, false], ["follow-automations", true, false], ...NEED_REPAIRS]);
     // The machine says ask (above): nothing runs by itself, the boxes are the owner's override.
     expect(t.body.repairPolicy).toBe("ask");
-    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["restart-ollama", "safe", false, "policy"], ["restart-openclaw", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"], ["need-ollama-pull", "safe", false, "policy"], ["need-ollama-restart", "safe", false, "policy"], ["need-postgres-own-restart", "safe", false, "policy"]]);
+    expect(t.body.repairs.map((r: any) => [r.id, r.class, r.alone, r.asked])).toEqual([["clean-disk", "safe", false, "policy"], ["restart-ollama", "safe", false, "policy"], ["restart-memory", "safe", false, "policy"], ["settings-openclaw", "safe", false, "policy"], ["restart-openclaw", "safe", false, "policy"], ["rollback-openclaw", "safe", false, "policy"], ["link-runtime", "safe", false, "policy"], ["restore-instructions", "safe", false, "policy"], ["follow-automations", "safe", false, "policy"], ["need-claude-again", "person", false, "policy"], ["need-ollama-pull", "safe", false, "policy"], ["need-ollama-restart", "safe", false, "policy"], ["need-postgres-own-restart", "safe", false, "policy"]]);
     // Under auto (the default): the safe repairs run by itself and are reported; the consent step says so.
     systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
     const a0 = await post("/api/charts/template", { id: "alta-os", values });
     expect(a0.body.repairPolicy).toBe("auto");
-    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["restart-openclaw", true, null], ["need-claude-again", false, "person"], ["need-ollama-pull", true, null], ["need-ollama-restart", true, null], ["need-postgres-own-restart", true, null]]);
-    expect(a0.body.plan.install.steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
+    expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["clean-disk", true, null], ["restart-ollama", true, null], ["restart-memory", true, null], ["settings-openclaw", true, null], ["restart-openclaw", true, null], ["rollback-openclaw", true, null], ["link-runtime", true, null], ["restore-instructions", true, null], ["follow-automations", true, null], ["need-claude-again", false, "person"], ["need-ollama-pull", true, null], ["need-ollama-restart", true, null], ["need-postgres-own-restart", true, null]]);
+    expect(a0.body.plan.install.steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama");
     systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
     const a = await post("/api/charts/install", { id: "alta-os", values, grants: ["restart-ollama"] });
@@ -378,10 +394,17 @@ describe("through the server and alta repairs", () => {
     expect(r.out).toMatch(/automatic repairs are off on this machine: allow_repair = true/);
     expect((await cli("repairs", "grant", "alta-os", "nope")).code).toBe(1);
     expect((await cli("repairs", "revoke", "alta-os", "need-ollama-pull")).code).toBe(0);
+    r = await cli("repairs", "again", "alta-os", "restart-ollama");
+    expect(r.code, r.err).toBe(0);
+    expect(ledger().at(-1)).toMatchObject({ result: "again", chart: "alta-os", repair: "restart-ollama" });
+    expect((await cli("repairs", "again", "alta-os", "nope")).code).toBe(1);
     expect((await cli("repairs", "pause")).out).toMatch(/paused/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).paused).toBe(true);
     expect((await cli("repairs", "resume")).code).toBe(0);
-    expect((await cli("repairs", "log")).code).toBe(0);
+    r = await cli("repairs", "log");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain("alta-os restart-ollama");
+    expect(r.out).not.toContain("undefined");
     expect((await cli("repairs", "grant", "alta-os")).code).toBe(2);
     const j = JSON.parse((await cli("repairs", "list", "--json")).out);
     expect(j).toMatchObject({ allowRepair: { value: false }, paused: false, policy: { value: "ask" } });
@@ -475,6 +498,6 @@ describe("through the server and alta repairs", () => {
     installAltaOs();
     const r = spawnSync(process.execPath, [join(ROOT, "server/server.mjs"), "--guard-once"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 30000 });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toMatch(/guard: \d+ proof\(s\), automatic repairs off \(--allow-repair\)/);
+    expect(r.stdout).toMatch(/guard: \d+ proof\(s\), automatic repairs off \(--allow-repair\); \d{4}-\S+Z, \d+ s/);
   });
 });

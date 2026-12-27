@@ -1,12 +1,12 @@
 ---
-title: "Pin a commit and fill source"
+title: "Pin a chart to a commit"
 type: guide
 description: "Get the address, the commit and the digest of a community chart from its git repository, without sending anything."
 ---
 
-# Pin a commit and fill source
+# Pin a chart to a commit
 
-By the end of this recipe, the `source` block of your chart names the exact commit the store installs, with its address and its digest, all three read from git. You need the `alta` command ([Install the CLI](/start/install)) and the chart's folder in a git repository whose remote has a public `https://` address.
+By the end of this recipe, you have the pointer that names the exact commit the store installs, with its address and its digest, all three read from git. You need the `alta` command ([Install the CLI](/start/install)) and the chart's folder in a git repository whose remote has a public `https://` address.
 
 ## Solution
 
@@ -22,12 +22,14 @@ alta publish morning-brief
 (drawn from the CLI)
 ```
 
-The first line says `ready to publish`. Paste the `source` block into `chart.json`, next to `"origin": "community"`, then commit and push again. On a tagged commit the block also holds `ref`:
+The first line says `ready to publish`. Copy the pointer into a file of the charts repository, `sources/morning-brief.json`. On a tagged commit it also holds `ref`:
 
-<!-- example: examples/chart-community/reading-log/chart.json#/source -->
-```json [chart.json]
-(drawn from the example)
+<!-- example: docs-site/.generated/marketplace/pointer.json -->
+```json [sources/morning-brief.json]
+(drawn from the CLI)
 ```
+
+Nothing goes in `chart.json`: a chart does not say where it comes from.
 
 ## How it works
 
@@ -51,7 +53,7 @@ The first line is then `not ready (dry run: nothing sent)`, followed by one `pro
 
 ## Variants
 
-- **A tag.** Tag the commit (`git tag v0.2.0 && git push --tags`) before `alta publish`: the block gets `"ref": "v0.2.0"`.
+- **A tag.** Tag the commit (`git tag v0.2.0 && git push --tags`) before `alta publish`: the pointer gets `"ref": "v0.2.0"`.
 - **A folder in a bigger repository.** Run it on the folder: the digest covers that folder only, and the output names it.
 - **For a script.** `alta publish morning-brief --json` prints the report as JSON (`alta.publish/1`).
 

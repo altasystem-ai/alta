@@ -32,8 +32,12 @@ export const TABLE = {
   host: "host.mjs",             // the server runs in this mode (the renderer answers it when it knows the host)
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19):
+  instructions: "instructions.mjs", // the engine's rules are in the main agent's instructions file (engine alta-instructions)
+  automations: "automations.mjs", // the engine's own automations against its templates
+  disk: "disk.mjs",             // the owner's disk has room left
+  // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19):
   flow: "flow.mjs",
+  "flow-secret": "flow-secret.mjs", // a secret a flow's service names is set (never its value)
   mcp: "mcp.mjs",               // an MCP server is registered in the runtime, on (answered by the runtime)             // a flow is on the machine, approved as it is now
   agent: "agent.mjs",           // an agent is in the runtime's list
   chart: "chart.mjs",           // a chart is installed (its release record), at a version in a range
@@ -50,6 +54,10 @@ export const TABLE = {
   all: "all.mjs",
   // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
   embeddings: "embeddings.mjs",
+  // The memory is there and can work: its program, its brain, its models (RFC 0077).
+  memory: "memory.mjs",
+  // Who ranks what the memory's search finds (RFC 0066).
+  rerank: "rerank.mjs",
   // The database a need is bound to answers and lets Alta in (RFC 0015).
   database: "database.mjs",
   // An instance's Alta server is connected: a token held, the runtime holds the server (RFC 0020 §6).

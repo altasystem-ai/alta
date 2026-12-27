@@ -29,7 +29,7 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.press("Enter");
     await expect(said).toHaveText("Step 2 of 10 done: Read what waking it asks for.", { timeout: 5000 });
     // Each setup: the focus waits on its primary action; Enter agrees; the run goes; the proof passes; the chain moves.
-    for (const [title, n] of [["Prepare your Mac", 3], ["Bring in OpenClaw and its tools", 4]] as const) {
+    for (const [title, n] of [["Prepare your Mac", 3], ["Bring in OpenClaw", 4]] as const) {
       await expect(current(page)).toHaveText(title);
       await expect.poll(() => focused(page), { timeout: 8000 }).toMatch(/^action:/);
       await page.keyboard.press("Enter");
@@ -106,6 +106,65 @@ test("Change: a done need reopens its choice; on a Ready release the new provide
   expect(await sent("/api/charts/change")).toEqual([{ id: "alta-os", need: "mind", provider: "codex", revision: 1 }]);
   // A Ready release is never answered in place.
   expect(await sent("/api/charts/answer")).toEqual([]);
+});
+
+test("a done value reopened to change it stays open when the page draws the quest from a read made before the answer", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  // The page draws its own steps (a game): the name is answered, the page's own read of the machine comes later.
+  await page.evaluate(() => {
+    const chain = document.querySelector("alta-step-chain") as any;
+    const steps = (done: boolean) => [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done },
+      { id: "after", title: "The team", kind: "value", choices: [{ id: "a", label: "A" }], done: false },
+    ];
+    (window as any).__draw = (done: boolean) => chain.show({ id: "late", title: "Late" }, steps(done));
+    (window as any).__draw(false);
+    chain.addEventListener("alta-step-change", (e: any) => { (window as any).__changed = e.detail.answer; });
+  });
+  const who = page.locator('alta-step-chain [data-part="step"][data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await expect(who).toHaveAttribute("data-state", "done");
+  await who.locator('[data-part="change"]').click();
+  await field.fill("Ada");
+  await page.evaluate(() => (window as any).__draw(false));
+  await page.evaluate(() => (window as any).__draw(true));
+  await expect(field).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Ada");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__changed)).toBe("Ada");
+  await expect(field).toBeHidden();
+});
+
+test("a done value reopened stays open when the word on its first answer comes after the page drew it done", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  // The page reads the machine again before it hands the server's word over (a game): the step is drawn done first.
+  await page.evaluate(() => {
+    const chain = document.querySelector("alta-step-chain") as any, w = window as any;
+    const steps = (done: boolean) => [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done },
+      { id: "after", title: "The team", kind: "value", choices: [{ id: "a", label: "A" }], done: false },
+    ];
+    w.__sent = [];
+    chain.client = { chartAnswer: (a: any) => { w.__sent.push(a.answer); return new Promise(ok => { w.__word = () => ok({ ok: true }); }); } };
+    w.__draw = (done: boolean) => chain.show({ id: "late", title: "Late" }, steps(done));
+    w.__draw(false);
+  });
+  const who = page.locator('alta-step-chain [data-part="step"][data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__sent)).toEqual(["Alta Owner"]);
+  await page.evaluate(() => (window as any).__draw(true));
+  await who.locator('[data-part="change"]').click();
+  await field.fill("Ada");
+  await page.evaluate(async () => { (window as any).__word(); await new Promise(r => setTimeout(r, 50)); });
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue("Ada");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__sent)).toEqual(["Alta Owner", "Ada"]);
+  await page.evaluate(() => (window as any).__word());
+  await expect(field).toBeHidden();
 });
 
 test("the heads: done steps are buttons that unfold to read; Up and Down move between them", async ({ page }) => {
@@ -204,3 +263,31 @@ for (const theme of ["galaxy", "alta&scheme=dark"]) {
     }
   });
 }
+
+test("an answer reopened by Change keeps the focus: Enter never agrees to the plan of the next step", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  await page.evaluate(() => {
+    type Chain = HTMLElement & { client: Record<string, unknown>; clientOf: Record<string, (...a: unknown[]) => Promise<unknown>>; show(q: object, steps: object[]): void };
+    const w = window as unknown as { sent: string[]; value?: string };
+    w.sent = [];
+    const chain = document.querySelector("alta-step-chain") as Chain, client = chain.clientOf;
+    const draw = () => chain.show({ id: "q", title: "Q" }, [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done: !!w.value, value: w.value, answer: w.value },
+      { id: "team", title: "The team", kind: "part", run: { do: "setup.agents", args: {} }, done: false },
+    ]);
+    chain.client = { ...client,
+      plan: async (t: unknown) => { await new Promise(r => setTimeout(r, 900)); return client.plan(t); },
+      agree: async (...a: unknown[]) => { w.sent.push("agreed"); return client.agree(...a); },
+      chartAnswer: async (a: { answer: string }) => { w.sent.push(a.answer); w.value = a.answer; draw(); return { ok: true }; } };
+    draw();
+  });
+  const who = page.locator('alta-step-chain [data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await who.locator('[data-part="change"]').click();
+  await expect(field).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Ada Owner", { delay: 150 });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sent: string[] }).sent)).toEqual(["Alta Owner", "Ada Owner"]);
+});

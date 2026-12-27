@@ -19,7 +19,7 @@ describe("checkFix: what to do, by the check's type", () => {
       [{ type: "skill", name: "mail-calendar" }, /mail-calendar skill/],
       [{ type: "account", service: "google" }, /No account is connected/],
       [{ type: "signin", tool: "rmapi" }, /sign-in step/],
-      [{ type: "mystery" }, /Do the step above again/],
+      [{ type: "mystery" }, /Do the step again/],
     ];
     for (const [c, re] of cases) {
       const f = checkFix(c as never, { status: "fail", detail: "x" })!;

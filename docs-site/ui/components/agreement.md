@@ -19,6 +19,7 @@ The closed list `data-state` takes on the element.
 - <span id="state-ready"></span>`ready`
 - <span id="state-invalid"></span>`invalid`
 - <span id="state-agreeing"></span>`agreeing`
+- <span id="state-queued"></span>`queued`
 - <span id="state-agreed"></span>`agreed`
 - <span id="state-declined"></span>`declined`
 - <span id="state-refused"></span>`refused`
@@ -51,7 +52,7 @@ Every node you can style, as `[data-part="…"]`.
 
 ## Slots
 
-Children with `slot="…"` replace or add to these places.
+Children with `data-slot="…"` replace or add to these places.
 
 `before-action` · `legal`
 

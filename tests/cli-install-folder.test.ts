@@ -1,7 +1,7 @@
 // `alta install <folder>` (tools/cli/src/local.ts), in a temporary home with the fakes: a chart written by `alta chart
 // new` is linted, copied to ~/.local/share/alta/charts/local/<id>/ and installed through the machine's server; an
-// upgrade from the folder copies the new version again; an id the server reads from another folder (a chart of Alta OS,
-// of ALTA_CHARTS) is refused before anything is copied; `local` is a reserved repository name; `alta install <id>`
+// upgrade from the folder copies the new version again; the copy is read in place of any chart
+// of that id until `alta chart drop`, except a module where the server runs a checkout; `local` is a reserved repository name; `alta install <id>`
 // with a folder of that name here says how to install it.
 import { releaseFile } from "./helpers/releases";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -83,7 +83,6 @@ describe("alta install <folder>, through the server", () => {
     const plan = await alta("install", "./morning-brief", "--server", base);
     expect(plan.code, plan.out + plan.err).toBe(0);
     expect(plan.out).toMatch(new RegExp(`copied morning-brief 0\\.1\\.0 from \\./morning-brief to ${join(local, "morning-brief").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-    expect(plan.out).toMatch(/alta lint: \d+ warnings?/);
     expect(plan.out).toMatch(/morning-brief 0\.1\.0 \(agent\)/);
     expect(plan.out).toMatch(/Nothing installed \(only the copy above was made\)/);
     expect(existsSync(join(local, "morning-brief", "chart.json"))).toBe(true);
@@ -104,6 +103,13 @@ describe("alta install <folder>, through the server", () => {
 
   it("upgrade from the folder: the new version is copied again, the copy before goes to the archive", async () => {
     setChart(join(work, "morning-brief"), { version: "0.2.0" });
+    // Only looked at: no copy stays, or the automatic updates of the server would take it without a yes.
+    const look = await alta("upgrade", "./morning-brief", "--server", base);
+    expect(look.code, look.out + look.err).toBe(0);
+    expect(look.out).toMatch(/upgrade morning-brief: revision 1 \(0\.1\.0\) → revision 2 \(0\.2\.0\)/);
+    expect(look.out).toMatch(/Nothing changed\. Run it again with --yes to upgrade/);
+    expect(look.err).toMatch(/just made was taken back: the one before it is read again/);
+    expect(JSON.parse(readFileSync(join(local, "morning-brief", "chart.json"), "utf8")).version).toBe("0.1.0");
     const up = await alta("upgrade", "./morning-brief", "--server", base, "--yes");
     expect(up.code, up.out + up.err).toBe(0);
     expect(up.out).toMatch(/copied morning-brief 0\.2\.0 .*\(the copy before went to .*local-morning-brief\./);
@@ -119,31 +125,62 @@ describe("alta install <folder>, through the server", () => {
     expect(r.out).toMatch(/Nothing changed/);
   });
 
-  it("refuses an id the server reads from another folder, before copying anything", async () => {
-    // A chart of ALTA_CHARTS (the folder is named after the id, as alta lint wants).
-    const mine = (id: string) => { const d = join(work, "shadow", id); cpSync(join(work, "morning-brief"), d, { recursive: true }); setChart(d, { id }); return `./shadow/${id}`; };
-    const a = await alta("install", mine("teaser-editor"), "--server", base);
-    expect(a.code, a.out + a.err).toBe(1);
-    expect(a.err).toMatch(/the id teaser-editor is taken by a chart of a folder of ALTA_CHARTS: .*Change "id" in chart\.json.*Nothing was copied/);
-    expect(existsSync(join(local, "teaser-editor"))).toBe(false);
-    // A chart of Alta OS itself.
-    const b = await alta("install", mine("briefing"), "--server", base);
-    expect(b.code, b.out + b.err).toBe(1);
-    expect(b.err).toMatch(/the id briefing is taken by a chart of Alta OS itself \(its modules\/ folder\)/);
-    expect(existsSync(join(local, "briefing"))).toBe(false);
-    // A chart pulled from a repository.
+  it("replaces the chart of ALTA_CHARTS or of a repository; refuses a module of a checkout before copying", async () => {
+    // (the folder is named after the id, as alta lint wants)
+    const mine = async (id: string) => { expect((await alta("chart", "new", `mine/${id}`, "--kind", "agent")).code).toBe(0); return `./mine/${id}`; };
+    const from = async (id: string) => (await (await fetch(base + "/api/charts/template", { method: "POST", headers: H, body: JSON.stringify({ id, partial: true }) })).json()).from;
     const pulled = join(home, ".local/share/alta/charts/acme/evening-brief");
-    cpSync(join(work, "morning-brief"), pulled, { recursive: true });
-    setChart(pulled, { id: "evening-brief" });
-    const c = await alta("install", mine("evening-brief"), "--server", base);
-    expect(c.code, c.out + c.err).toBe(1);
-    expect(c.err).toMatch(/the id evening-brief is taken by a chart pulled from the repository acme/);
-    expect(existsSync(join(local, "evening-brief"))).toBe(false);
+    expect((await alta("chart", "new", "theirs/evening-brief", "--kind", "agent")).code).toBe(0);
+    cpSync(join(work, "theirs/evening-brief"), pulled, { recursive: true });
+    for (const [id, was, words] of [["teaser-editor", "ALTA_CHARTS", /in place of the one of a folder of ALTA_CHARTS/], ["evening-brief", "acme", /in place of the one pulled from acme/]] as const) {
+      expect(await from(id)).toBe(was);
+      const a = await alta("install", await mine(id), "--server", base);
+      expect(a.code, a.out + a.err).toBe(0);
+      expect(a.out).toMatch(words);
+      expect(await from(id)).toBe("local");
+      const d = await alta("chart", "drop", id);
+      expect(d.code, d.err).toBe(0);
+      expect(await from(id)).toBe(was);
+    }
+    // This server runs from a checkout: the engine runs its modules from there.
+    const b = await alta("install", await mine("briefing"), "--server", base);
+    expect(b.code, b.out + b.err).toBe(1);
+    expect(b.err).toMatch(/runs its modules from its own checkout of Alta OS: change modules\/briefing\/ there\. Nothing was copied/);
+    expect(existsSync(join(local, "briefing"))).toBe(false);
+  });
+
+  it("a refusal leaves no copy: the chart is read as before, an earlier copy comes back", async () => {
+    const from = async (id: string) => (await (await fetch(base + "/api/charts/template", { method: "POST", headers: H, body: JSON.stringify({ id, partial: true }) })).json()).from;
+    // Not installed here: an upgrade is refused, the chart of ALTA_CHARTS is still the one read.
+    const no = await alta("upgrade", "./mine/teaser-editor", "--server", base, "--yes");
+    expect(no.code, no.out + no.err).toBe(1);
+    expect(no.out).toMatch(/copied teaser-editor/);
+    expect(no.err).toMatch(/teaser-editor is not installed.*alta install \.\/mine\/teaser-editor/);
+    expect(no.err).toMatch(/the copy of teaser-editor just made was taken back: nothing was kept/);
+    expect([existsSync(join(local, "teaser-editor")), await from("teaser-editor")]).toEqual([false, "ALTA_CHARTS"]);
+    // Refused by the server at the record: a value it does not take.
+    writeFileSync(join(work, "bad.json"), JSON.stringify({ nothing: "x" }));
+    const bad = await alta("install", "./mine/teaser-editor", "--server", base, "--yes", "--values", "bad.json");
+    expect(bad.code, bad.out + bad.err).toBe(1);
+    expect([existsSync(join(local, "teaser-editor")), await from("teaser-editor")]).toEqual([false, "ALTA_CHARTS"]);
+    // Installed at 0.2.0 from the folder: an install of 0.3.0 is refused, the copy of 0.2.0 comes back.
+    setChart(join(work, "morning-brief"), { version: "0.3.0" });
+    const again = await alta("install", "./morning-brief", "--server", base, "--yes");
+    expect(again.code, again.out + again.err).toBe(1);
+    expect(again.err).toMatch(/taken back: the one before it is read again/);
+    expect(JSON.parse(readFileSync(join(local, "morning-brief", "chart.json"), "utf8")).version).toBe("0.2.0");
+    setChart(join(work, "morning-brief"), { version: "0.2.0" });
+    // A plugin alone: the chart the server made of it is taken back too.
+    cpSync(join(ROOT, "modules/doctor/plugins/traditional-medicine"), join(work, "traditional-medicine"), { recursive: true });
+    const plugin = await alta("upgrade", "./traditional-medicine", "--server", base, "--yes");
+    expect(plugin.code, plugin.out + plugin.err).toBe(1);
+    expect(plugin.err).toMatch(/just made was taken back: nothing was kept/);
+    expect(existsSync(join(local, plugin.out.match(/made into the chart ([a-z0-9-]+)/)![1]))).toBe(false);
   });
 
   it("stops on a lint error, copies nothing", async () => {
     mkdirSync(join(work, "broken"));
-    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: "broken-chart", version: "x" }));
+    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/0.2", name: "broken-chart", version: "x" }));
     const r = await alta("install", "./broken", "--server", base);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/FAIL/);

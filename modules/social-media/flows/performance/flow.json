@@ -2,7 +2,7 @@
   "$comment": "Each morning: the figures of the own videos. Instagram and Facebook through Meta's Graph API and YouTube through YouTube Analytics, read only, a token each; TikTok and a LinkedIn page from the statistics screens of their app, by an agent that may look and move but never type (no covers); the first 3 seconds of each video transcribed on this machine. The agent compares the hooks and says what to do next.",
   "schema": "alta.flow/0.1",
   "id": "performance",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": {
     "en": "Read the figures of the videos",
     "fr": "Lire les chiffres des vidéos"

@@ -5,13 +5,13 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Request } from "@playwright/test";
-import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, openInRail, pick, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
+import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, openInRail, pick, proven, railStep, readCalls, resetSave, stepState, test, nameMain } from "./fixtures";
 
 const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const STEPS = join(HOME, ".local/state/alta/steps");
 const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/alta-os/release.json"), "utf8")); } catch { return null; } };
 const memoryInputs = () => { try { return JSON.parse(readFileSync(join(STEPS, "memory.json"), "utf8")).inputs ?? null; } catch { return null; } };
-const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-host-found.json", ".fake-database.json"];
+const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-host-found.json", ".fake-database.json"];
 const PASSWORD = "pg-e2e-Never_kept.0123456789";
 
 function clean() {
@@ -20,14 +20,14 @@ function clean() {
   for (const f of FAKES) rmSync(join(HOME, f), { force: true });
 }
 
-/** A Mac after "Wake your Daemon" (machine and mind applied), with a Postgres of the owner's that asks for a password. */
+/** A Mac after "Wake your Daemon" and its tools (machine, mind and tools applied), with a Postgres of the owner's that asks for a password. */
 function homeWithPostgres() {
   clean();
   mkdirSync(STEPS, { recursive: true });
-  for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }]] as const)
+  for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }], ["tools", {}]] as const)
     writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude" }));
-  writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
+  nameMain(HOME, "Nova");
   writeFileSync(join(HOME, ".fake-claude-login"), "");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));

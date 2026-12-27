@@ -9,7 +9,7 @@ Per-module mapping: `architect/views.yaml` (owner OS repo). Why decisions sit in
 |---|---|---|
 | Senses (eyes, ears, skin) | perceive | devices and collectors: recorders, cameras, tablets and wearables (the owner's devices: owner addendum), `data-collection-sort`, data receivers, network collect, ai-news / model watch |
 | Thalamus | relay and filter what reaches awareness | Gateway channel routing, smart DND (Alta Notification) |
-| Hippocampus | episodic memory, consolidation in sleep | short-term memory (daily notes) + Memory Dreaming 03:00 |
+| Hippocampus | episodic memory, consolidation in sleep | short-term memory (daily notes) + night consolidation 02:30 |
 | Neocortex | long-term semantic memory | gbrain, knowledge_base, library |
 | Basal ganglia | habits, cached action values | **decision cache** |
 | Prefrontal cortex | deliberation, planning, re-evaluation | main agent reasoning; renewal tests (model-based check) |
@@ -20,13 +20,13 @@ Per-module mapping: `architect/views.yaml` (owner OS repo). Why decisions sit in
 | Liver | detox, storage, planning (TCM: Liver plans) | backups (3-2-1), heavy-job queue 01-03 |
 | Kidneys | filter, reserves | retention pass, archive before purge, budget/credit policy |
 | Heart / circulation | move resources everywhere | Gateway, sessions_send, Alta Protocol fleet (jobs to other machines) |
-| Mouth / voice | speak | briefings, podcast (TTS), Talk, Alta app |
+| Mouth / voice | speak | briefings, audio briefs (TTS), Talk, Alta app |
 | Hands | act on the world | node commands, exec, the Alta app on the phone |
 | Prefrontal "executive" + conscience | review, rules | Reviewer (merge gate, reviews), Architect (rules registry, conventions) |
-| Sleep | consolidate, repair | night window: Dreaming, Alta Protocol builds, backups, unattended Workboard cards (R-042, no night shift) |
+| Sleep | consolidate, repair | night window: consolidation, Alta Protocol builds, backups, unattended Workboard cards (R-042, no night shift) |
 
 ## Wiring (how the organs connect)
-- Senses → thalamus (routing, DND) → hippocampus (daily notes) → sleep (Dreaming) → neocortex (gbrain).
+- Senses → thalamus (routing, DND) → hippocampus (daily notes) → sleep (night consolidation) → neocortex (gbrain).
 - Basal ganglia (decision cache) answer "which option" without deliberation; the prefrontal cortex (main agent, renewal
   tests) re-evaluates only on expiry or surprise.
 - Cerebellum (self-tuning) corrects limits from the night's error; brainstem (pulse, RAM brake) keeps vitals.

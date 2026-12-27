@@ -20,10 +20,10 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 and is announced in the changelog.
 
 A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
-talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1)) never names
+talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.2](alta-chart-0.2)) never names
 one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner
-chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
-the same way, with no change to any chart.
+chose turns that into the runtime's own commands. There are two adapters, `openclaw` and `hermes`. Every other adapter
+plugs in the same way, with no change to any chart.
 
 ## 1. Words
 
@@ -51,7 +51,8 @@ Runtime {
   hosts: { platforms: Platform[], hosted: "ok" | "no" }    where it runs: the `Support` of platform.md
   local: boolean                        true: it runs on the machine and needs no online service of its own
   capabilities: { <capability>: "native" | "assisted" | "none" }   every capability of the closed list, none left out
-  provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a it can use
+  provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a Alta proposes with it
+  places?: string[]                     the channels of `provides` where it gives each agent a place of its own (RFC 0087)
   repairs: RepairKind[]                 the repair kinds it carries out (alta-chart §13)
   tools: {                              how it gives the Alta tools (section 6)
     map: { <Alta tool>: Unit | Unit[] } the runtime's own units that give each tool; a tool left out: the runtime has none
@@ -76,7 +77,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `runtime.version` | `adapter` is not semver, or `runtime` is not a range |
 | `runtime.hosts` | `hosts` is not a `Support` block (platform.md) |
 | `runtime.capabilities` | a capability missing, unknown, or a level that is not `native`, `assisted` or `none` |
-| `runtime.provides` | a provider that is not of its kind in `PROVIDERS` |
+| `runtime.provides` | a provider that is not of its kind in `PROVIDERS`, or a place on a channel it does not provide |
 | `runtime.repairs` | a repair kind that is not in `REPAIR_KINDS` |
 | `runtime.home` | `home` is not a folder (absolute or under `~/`, no `..`); `profile.home` has no `{profile}` or is not such a folder; `profile.env` is not a variable name (`^[A-Z][A-Z0-9_]{1,63}$`) |
 | `runtime.tools` | `map` names a tool that is not an Alta tool, a unit that is not a word, or `always` a tool that is not inner (section 6) |
@@ -98,12 +99,17 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `exec.allowlist` | let an agent run only the programs of a list, and refuse every other |
 | `mind.choice` | let each agent think with its own mind |
 | `mind.local` | think with a model on the machine |
-| `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
+| `transcription` | transcribe voice notes and the words of a video with a program of the machine (`bind { kind: "transcription" }`) |
+| `voice` | say an agent's answers aloud on its channel, with the voice it is given (`RenderInput.voice`) |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
 | `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit (the verbs `accounts` and `account.set`, section 3.4; RFC 0039) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
+
+A need is only ever bound to a provider the machine's runtime `provides` (alta-chart §4a, rule 1): a channel or a browser it
+does not is not proposed, a mind it does not is greyed. A provider that never goes through the runtime (the local inbox, a
+database, the search of the memory) is always proposed.
 
 ### 2.2 The adapter `openclaw` (today)
 
@@ -112,8 +118,9 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `runtime` | `>=2026.11.0` |
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
-| `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
-| `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
+| `places` | `telegram` (a topic of the owner's group), `whatsapp` (a group of the owner's community), `slack`, `discord` (a channel) |
+| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
@@ -179,13 +186,13 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and fourteen it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-four it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
-`account.set` (section 3.4), which go with the capability `accounts`; and the seven session verbs (section 3.5), all of
-them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
-unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
+`account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+unchanged): today an adapter is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
 `apply` (after the owner's yes) and `check` (reads, returns proofs).
@@ -197,13 +204,13 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `runtime.install` | yes | `{ version?: Range }` | plan: `PlanCard`; apply: `Result`; check: `Proof[]` |
 | `runtime.update` | yes | `{ version: Range }` | same |
 | `agent.render` | yes | `RenderInput` (below) | same |
-| `agent.remove` | yes | `{ chart, agent, archive?, main?, skills?, automations? }`: with `main: true` (`agent: "main"`, RFC 0032), the runtime takes back from its main agent the skills (`skills`: ids) and automations (`automations`: keys) a `RenderInput` with `main: true` gave it, puts those skill folders in the archive, and leaves the main agent and the rest of its config as they are. `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
+| `agent.remove` | yes | `{ chart, agent, archive?, main?, host?, skills?, automations? }`: with `host` (alta-plugin-0.1 §8), the runtime takes the skills (`skills`: ids) back from that agent, writes its tools again as `host.tools`, and never removes the agent; with `main: true` (`agent: "main"`, RFC 0032), the runtime takes back from its main agent the skills (`skills`: ids) and automations (`automations`: keys) a `RenderInput` with `main: true` gave it, puts those skill folders in the archive, and leaves the main agent and the rest of its config as they are. `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind or a channel, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group, agent? }` reads that group, and with `agent` that agent's route in it. An adapter that cannot keep several groups of one provider answers `unsupported`. A site of a browser need bound to `agent-chrome` (RFC 0038): `{ kind: "browser", provider: "agent-chrome", args: { site } }` signs the owner in to the site in the agent's own browser profile (OpenClaw: `browser.signin`), its proof `browser { site }`; an adapter without a browser profile of its own answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
-| `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
+| `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail, reason? }`; `reason: "outdated"` on a `fail`: what is there works and waits for the version Alta ships |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
-| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
+| `send` | yes | `{ agent, text, session?, dir?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `dir`: with `session`, the absolute folder the turn works in, a flow's run: the file tools of an agent held to its own folder (§6) open that folder in this session, and no other; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
 | `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
 | `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
@@ -224,6 +231,8 @@ RenderInput {
   files: { path, text }[]                       its chart files, render marks replaced by the release's `render` values
                                                 (alta-chart §9, "Render marks"), paths relative to its workspace
   model?: string                                the model id its mind resolves to (below); absent, the runtime's default
+  modelDefault?: true                           with `model`: the runtime's own default model wins when it is one of the
+                                                same provider (below)
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
                                                 when the chart gives the agent no permissions (the runtime's default);
                                                 a tool of a server the chart declares or uses is written with the
@@ -236,11 +245,17 @@ RenderInput {
                                                 `agents[].skills`), each `{ id: slug, dir }`, copied into the agent's
                                                 own skills (OpenClaw: <workspace>/skills/<id>/; Hermes:
                                                 <profile>/skills/<id>/)
+  voice?: { program, args: string[] }           the voice the agent answers with (its entry's `voice`, a speech need, once
+                                                bound): the absolute path of a program and its first arguments. The
+                                                runtime adds `-` and the path of an audio file: the program says aloud in
+                                                that file the text of its standard input, and exits 0. Absent, the agent
+                                                writes only, and a voice given before is taken away
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
-                                                trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
-                                                zone. One the engine does not create (no schedule: a runtime's own block,
-                                                §7) is not in the list
+                                                trimmed, 16000 characters at most after what the engine puts
+                                                before it; a daily HH:MM is a cron in the owner's zone. One the
+                                                engine does not create (no schedule: a runtime's own block, §7)
+                                                is not in the list
   alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
                                                 alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
                                                 the adapter writes it for every unit of the server `alta` (below)
@@ -250,6 +265,11 @@ RenderInput {
                                                 it, and writes nothing else: no file (`files` is empty), no model, no
                                                 identity, no tool policy, no channel; the rest of the main agent's config
                                                 stays byte for byte as it was
+  host?: { owner, tools?, alta?, instanceAgents }  the agent is there already, made by another chart (`agent`: its runtime
+                                                name; never `main`), and gets a plugin installed alone (alta-plugin-0.1
+                                                §8): the adapter gives it `skills`, and writes its tools again as
+                                                `host.tools` with the plugin's own (`tools.allow`) added, when `host`
+                                                has `tools`; nothing else of it is written (`files` is empty)
   instanceAgents?: string[]                     the runtime names of every agent of the instance, this one included:
                                                 the only agents the runtime may let it send to or start (its multi
                                                 tools); an adapter writes that limit for every agent it renders, so no
@@ -271,13 +291,16 @@ message came from, and an automation that names its own route keeps it. `to` is 
 the channel, as the pairing answered it (below); the server keeps it (`~/.local/state/alta/paired.json`, mode 600,
 never in the machine's document, a log or the run journal) and adds it, so a runtime changed later is told the same.
 Only the bind part of a chart of kind `system` passes it, for its channel need, after the pairing. Without `to` the
-adapter refuses (nobody paired yet). Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
-`{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`); an adapter that cannot set
-it refuses the input.
+adapter refuses (nobody paired yet), except on WhatsApp: nobody is paired there, the owner is the number linked, so the
+adapter reads that number from the runtime and sends to its chat with itself. Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
+`{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`, WhatsApp `self.e164` of
+`openclaw channels status --channel whatsapp --json`); for Hermes: `TELEGRAM_HOME_CHANNEL` in its `.env`, the Telegram user id;
+an adapter that cannot set it refuses the input.
 
 **The pairing answers who** (RFC 0041). `bind { kind: "channel", provider, args: { code } }` in `apply` answers
 `Result` with `who`: the address of the sender whose request carried the code, as the channel names it (OpenClaw: the
-request's `id` in `openclaw pairing list <channel> --json`, the value it adds to the channel's `allowFrom`). The
+request's `id` in `openclaw pairing list <channel> --json`, the value it adds to the channel's `allowFrom`; Hermes: the user its
+store `telegram-approved.json` gained). The
 server keeps it and leaves it out of the run's result. An adapter that cannot tell answers without `who`.
 
 **`RenderInput.model`** is resolved by the server for every form of a chart's `agents[].model` (RFC 0028 §5):
@@ -291,6 +314,13 @@ server keeps it and leaves it out of the run's result. An adapter that cannot te
 | `"need:<id>"`, bound to `local` | `ollama/<the model of the machine>` (the rule of the engine's part `mind`) |
 | `"need:<id>"`, not bound (an optional need left out) | absent: the runtime's default |
 | `{ "decision": … }` | absent |
+
+**The model the machine is set on comes first.** A need that pins no model and asks for no tier but the default one,
+`strong`, gives `modelDefault: true` beside `model`. The adapter then compares the runtime's default model with `model`:
+of the same provider, the agent thinks with the runtime's default (with no model of its own where the runtime can do
+so, and it follows a later change of that setting; else the default's name, at each render); of another provider, or
+with no default set, the agent gets `model`. A `light`, `mid` or `strongest` need keeps its tier's model. An agent
+already on the runtime gets the model of its last render too.
 
 The bindings are the release's, so a change of provider on the chart's page reaches the agent at its next render,
 without a new install.
@@ -308,7 +338,7 @@ McpInput {
                                                 (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
                                                 `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
-                                                a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
+                                                a server the runtime starts: npm `npx -y --prefer-offline <package>@<version>`, PyPI
                                                 `uvx <package>==<version>`; the absolute path found on the machine,
                                                 else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
@@ -332,7 +362,11 @@ with `url`, saved at that address; read from the config only (the server is neve
 `url` with `openclaw mcp show <name> --json` (headers and env values hidden by OpenClaw). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
 characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
 `agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
-`openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
+`openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`, with the entry saved: the undo of a change of the chart's own server
+puts that entry back. Hermes: `hermes [-p <agent>] config set mcp_servers.<name> <json>` in the profile of each agent of
+`agents` (absent: every agent), with the tools its chart allows (`tools.include`), the secrets in the `.env` of those profiles (the running
+gateway reads both within a minute), `config unset`; its record is `~/.hermes/alta-mcp.json`; a server it did not register is
+refused, never replaced.
 
 **Alta's own server of an instance** (alta-spaces-0.1 §8) reaches the adapter as any server: `alta.connect` sends
 `mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
@@ -349,9 +383,9 @@ adapter of the server's process: the server reads agent files synchronously.
 **The runtime's main agent.** `agent.render { chart?, agent: "main", name }`, with no `files`, gives the runtime's own
 main agent its name and changes nothing else: the agent already exists, the verb never creates nor removes it. The
 executor `agent.render-main { name }` routes to it: the part `main` a system chart's field `main` generates
-([alta-chart-0.1](alta-chart-0.1) §9, "The main agent"), its `name` resolved from the release's values like any
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9, "The main agent"), its `name` resolved from the release's values like any
 part's arguments. The adapter's `plan` says what it writes, its `apply` reads the name before and its `undo` puts it back; the proof is
-`identity`. A runtime with no name for its main agent refuses it in `validate` (Hermes).
+`identity`. A runtime with no name for its main agent refuses it in `validate`. Hermes: the sentence of `~/.hermes/SOUL.md` that says who the agent is.
 
 A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills, owner?: Owner }` with `files` and
 `tools` absent: the adapter changes nothing else. When a chart's part installs the skill, the step names the chart and
@@ -399,7 +433,7 @@ observe {} → Observe {
                                lastRun?: { at: ISO date, ok: boolean | "unknown" }, next?: ISO date } ]
   skills:      "unknown" | [ { id, agent?, owner?: Owner, present: boolean, version?: string } ]
 }
-Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
+Owner { chart: "<chart id>", revision: number, space?: "<space id>", project?: "<project id>" }
 ```
 
 - **A closed answer.** These keys and no other (`OBSERVE_KINDS`, [`core/runtimes/observe.ts`](/reference/advanced/core-api/runtimes-observe)). A runtime that cannot
@@ -407,14 +441,15 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
   runtime's own names, one word each (`OBJECT_NAME`); dates are ISO 8601 with their zone; one entry per object (an
   automation's or a skill's `agent` and its name; an agent's name). A skill with no `agent` is one the runtime's main
   agent holds (installed for every agent); a skill an agent can use, its own folder's included (one a chart gave it,
-  [alta-chart-0.1](alta-chart-0.1) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
+  [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
   cannot read one agent's skills answers `"unknown"` for the whole list.
 - **Everything the runtime holds.** It lists every agent, automation and skill on its target, from a chart or not. The
   input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and
   never reads a release record: the server compares.
 - **The owner label.** Each agent, automation or skill a chart created carries `Owner`: the chart's id and the release
   revision it was last written for, and the space of the instance (`space`, a space id of
-  [alta-spaces-0.1](alta-spaces-0.1); absent for the machine scope). A label with no `space` is read as the release
+  [alta-spaces-0.1](alta-spaces-0.1); absent for the machine scope), and its project when the instance is one of a
+  project (`project`, always with `space`). A label with no `space` is read as the release
   of that chart in `default` or the machine scope, whichever exists. The server gives it, from the release record: `owner` in `RenderInput` (the agent
   and its automations), in `automation.set` (the chart that declares that key) and in a skill install (the chart whose
   part runs it). The adapter writes it when it
@@ -457,7 +492,13 @@ The conformance charts say what `observe` shows once their agents are rendered (
 
 Rules, for every adapter:
 
+- **Not read is not empty.** An `apply` or an `undo` that writes from what the runtime holds (a list of routes, who may
+  write, a server's entry) tells "never set" from "did not answer" (a lock, a command cut short, nothing printed), and
+  on the second one writes nothing and answers `{ ok: false, error }`.
 - **Idempotent.** `apply` twice is `apply` once. `plan` after `apply` says there is nothing to do.
+- **An agent keeps what it wrote.** `agent.render` of an agent the runtime already has (a new revision, a changed value)
+  writes only what the chart gives it: a file or a skill it replaces goes to the archive first, and everything else in
+  the agent's folders (its memory, its notes, a skill it was given since) stays where it is.
 - **Nothing is lost.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`. When the
   runtime's own command deletes something along (OpenClaw's `agents delete` deletes the agent's workspace, its state
   and its conversations), the adapter copies what the agent wrote (its working folder) into the archive first: into
@@ -536,8 +577,8 @@ next only when one reaches its limit; Alta keeps the owner's order and how the f
 
 | Verb | Writes | Input | Output |
 |---|---|---|---|
-| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider with no login is left out |
-| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
+| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider the agents reach only through the runtime's own logins is listed even with none (an empty list: not connected, whatever another program's sign-in says); another provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider, account? }` (with `account`: that login signed in again, same id), `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
 
 ```
 RuntimeAccount {
@@ -556,17 +597,17 @@ OpenClaw: every command names `--agent main` (with several agents OpenClaw asks 
 is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
 `openclaw models status --json`, one after the other; a route through another program's own sign-in
 (`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
-account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+account `<provider>:route-<runtime>`, never put in OpenClaw's order; removing it signs that program out on the machine (`claude auth logout`, `codex logout`), and it is signed in again by that program's own sign-in. Claude and ChatGPT are listed even with no login (an empty list), Gemini, whose key Alta's own key store may hold, only with one. `add` opens a Terminal
 window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
-account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>` (the login's own id to sign it in again);
 `order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
-`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+`openclaw models auth logout <id> --yes`; the plan of removing the last login of an AI says that the agents using it stop until another is added. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
 auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
 when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
 the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
 maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
 The server reads `accounts` once at its start, on the owner's "Check the sign-ins", and when a run that changed an
-account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says. A login with no
+account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says, and one it lists with none is not. A login with no
 email nor name is named by its profile (`google:account-2` → `account-2`). `claude setup-token` cancelled or failed
 ends the Terminal window there, the Gateway untouched. A token or a key is asked by the window itself, typed hidden,
 before anything stops, then given to `paste-token` / `paste-api-key` on their standard input: the Gateway is stopped
@@ -605,6 +646,9 @@ RuntimeSession {
   title?: string                            the runtime's title, one line
   at?: ISO date                             its last activity
   cwd?: string                              its folder, absolute, when the runtime keeps one
+  work?: true                               opened by `send` with a `session` (a flow's step, a turn of a thread): the
+                                            agents' work, not a conversation with the owner. The server lists it only
+                                            while it waits for the owner or a page has it open
 }
 ```
 
@@ -653,7 +697,11 @@ Rules every adapter follows:
   owner's next text and sends it when the turn ends.
 - **Errors** are `{ error, code }`, `error` one line in the runtime's own words: `BadInput`; `SessionClosed` (the
   session is not held, or its program ended: the server opens it again with `session.load` before the next turn);
-  `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time).
+  `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time);
+  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends), or with `retryAt`
+  when the program does not say when it ends: a time to try again, never shown as the end. A runtime that
+  says a failed turn as words of the agent (OpenClaw: `[OpenClaw interruption] <why>`, then `end_turn`) is read as this
+  error: those words are never handed on, live or replayed.
 - **Nothing of a text is logged** by an adapter, and no session id, title or text goes in an argv.
 
 What the server makes of ACP for a page ([`core/sessions/session.ts`](/reference/advanced/core-api/sessions-session), `reduceUpdate`, `askOf`, `modesOf`):
@@ -689,6 +737,307 @@ ended when the session is closed, the list answered or the server stops. Read in
 
 Not tried on a real OpenClaw yet: the tests run on the fake bridge of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
 
+Hermes (`runtimes/hermes/lib/sessions.mjs`): its own ACP program, `hermes [-p <agent>] acp`, a constant argv; one process per
+held session, and one per agent for the list, which stays a minute after its last answer. Seen on Hermes Agent 1.0.8
+(`runtimes/hermes/README.md`, "Conversations"):
+
+- A program serves one agent, and a session's id does not say whose it is: a session's `id` here is
+  `hermes:<agent>:<Hermes' id>`. `session.list` gives those of the main agent and of every agent Alta made, in one page.
+- The list holds the sessions opened through ACP: not a channel's, nor a turn of `send`.
+- Hermes names a session by the first line it is sent: a title that is the frame of a context is no title.
+- Its modes are what the agent may edit without asking.
+
+### 3.6 Automations: the four automation verbs
+
+Proposal: RFC "Automations" (`rfcs/0045-automations.md`). An **automation** is what an agent does on its own, at a
+time the runtime keeps: the runtime starts it. A page shows the automations of a space, the times they run and their
+runs, and an owner makes one outside any chart, through the routes `/api/automations` of the server
+([runs-routes-checks](runs-routes-checks), "Automations").
+
+These verbs are called by the server only: never by a chart, a step or an agent. They have one mode. An adapter
+answers all four or none: with one missing, the server answers `support: "none"` and calls none of them. They go with
+no capability of the manifest. `automation.set` (§3) is not one of them: it is unchanged and takes any automation.
+
+| Verb | Input | Output |
+|---|---|---|
+| `automation.list` | `{}` | `{ automations: RuntimeAutomation[] }`: every automation of the runtime, from a chart or not |
+| `automation.runs` | `{ key, n? }` (`n`: 1 to 100, 20 when absent) | `{ runs: RuntimeRun[] }`, the newest first |
+| `automation.write` | `{ key?, agent, title, when, text, deliver?, owner?: Owner }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 33000 characters at most, an instruction of 16000 at most and what the server puts before it) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed. `key` and `owner`: a chart's own automation, below |
+| `automation.remove` | `{ key, owner?: Owner }` | `{}`: the automation is gone; the sessions of its past runs stay in the runtime |
+
+```
+When = { cron: string, tz?: string }        five fields: minute hour day-of-month month day-of-week; numbers, *, lists,
+                                            ranges and steps; Sunday is 0 or 7; day-of-month and day-of-week both
+                                            given: either one. `tz`: an IANA zone; absent, the machine's
+     | { every: string }                    a number (1 to 9999) and m, h or d: "30m", "2h", "1d"
+     | { at: string }                       one time, ISO with its zone
+RuntimeAutomation {
+  key: string                               the name `observe` gives the same automation (§3.2)
+  agent?: string                            the runtime name of its agent; absent: the server lists no row for it
+  owner?: { chart, revision, space?, project? }   the owner label (§3.2), when a chart made it
+  fixed?: true                              something declares it (a chart, the engine's install, a part of the
+                                            runtime): `automation.write` and `automation.remove` refuse it
+                                            without its `owner`
+  title?: string                            one line
+  when?: When                               absent when something else than the clock starts it
+  text?: string                             what the agent is told each time
+  state: "on" | "off" | "unknown"
+  next?: ISO date                           its next run, only when it is on
+  lastRun?: { at: ISO date, status: "ok" | "failed" | "skipped" | "unknown", ms?: number }
+  running?: true                            a run is going
+  deliver?: boolean                         whether the result is sent to the agent's channel
+}
+RuntimeRun {
+  at: ISO date
+  status: "ok" | "failed" | "skipped" | "unknown"
+  ms?: number                               how long it took
+  summary?: string                          one line, 300 characters at most: the runtime's words
+  session?: string                          the runtime's id of the session the run was in (§3.5)
+}
+```
+
+A failure is `{ error, code }`: `BadInput`, `NoAutomation` (no automation of that key), `ChartOwned`
+(`automation.write` with a `key` and `automation.remove` on an automation that is `fixed`: its text and its
+times are whoever declares it's), `RuntimeSilent` (the runtime did not answer), `RuntimeRefused` (it answered no, with its own
+line). The server checks what a runtime answers field by field ([`core/automations/automation.ts`](/reference/advanced/core-api/automations-automation)) and drops what is
+not of its form.
+
+**With `owner`** (RFC 0047), the server writes the automation a chart declares for a role of its project or for the
+machine's main agent (`agent: "main"`), under the `key` it gives (`<space>--<project>--<key>`; `<key>`, or
+`<space>--<key>` in a space other than `default`). An automation with that key that is not there is made, on; one whose label is of the
+same `chart`, `space` and `project` (any `revision`) is changed and keeps its state; any other is `ChartOwned`. The label
+is written with it. `automation.remove` with `owner` follows the same rule, takes the label away, and answers `{}` when
+the automation is already gone.
+
+**OpenClaw.** `runtimes/openclaw/lib/automations.mjs`, over its scheduler: `openclaw cron list --all --json`,
+`cron runs <id> --limit <n> --json`, `cron add`, `cron edit <id>`, `cron rm <id>`. A job is named by its declaration
+key when it has one no other job bears, else by its id. A new automation is made under the declaration key
+`alta-<10 hex>`, in an isolated session (`--session isolated`), announced (`--announce`) or not (`--no-deliver`); one
+time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way. A job
+with a declaration key that is not one of these is `fixed`: a chart's, the engine's install's (`alta:<module>:<name>`)
+or a part of OpenClaw's (`memory-core:…`). The session of a run is
+the job's (`agent:<agent>:cron:<job>`): the `:run:<id>` OpenClaw adds for one run names no session of its list.
+
+Played on a real OpenClaw 2026.12.16 (list, a week, make in a project, change, off and on, run, remove); the tests run
+on the fake scheduler of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
+
+### 3.7 Listening: `events` and `limits.set`
+
+Proposal: RFC "The engine listens to the runtime" (`rfcs/0048-listen-to-the-runtime.md`). By these two verbs the engine
+learns what the runtime does on its own, and the owner's cap of messages ([alta-activity-0.1](alta-activity-0.1) §3)
+holds inside the runtime too. They are called by the server only, have one mode and go with no capability of the
+manifest. An adapter answers both or none; with one missing the server calls neither. Both are called often: they read
+and write files, and run no program.
+
+| Verb | Input | Output |
+|---|---|---|
+| `events` | `{ after? }` (the `seq` of the last fact read; absent: all that is kept) | `{ events: RuntimeEvent[], last }`, oldest first, 500 at most; `last`: the `seq` of the last one given, else `after`. `"unknown"`: the runtime was never linked |
+| `limits.set` | `{ limits: RuntimeLimits }` | `{}` |
+
+```
+RuntimeEvent {
+  seq: integer                              only grows; the number the next call gives as `after`
+  at: ISO date
+  name: "turn.failed"                       agent, reason: "limit" | "signed-out" | "error", ms?
+      | "approval.asked" | "approval.closed"   agent, approval (its id), session? (the runtime's id, §3.5)
+      | "automation.ended"                  automation (its key, §3.6), agent?, status: "done" | "failed" | "skipped", ms?
+      | "skill.changed"                     agent, skill (its name), removed?: true
+      | "agent.messaged"                    agent (who receives), from (who gives)
+      | "agent.capped"                      agent, from, over: "agent" | "space", cap, used
+}
+RuntimeLimits {
+  day: YYYY-MM-DD, tz: <IANA zone>          the owner's day the counts are of
+  perAgent, perSpace: integer               the owner's caps
+  spaces: { <agent>: <space> }              the agents the engine installed, by runtime name
+  rest: <space>                             the space of any other agent
+  used: { agents: { <agent>: n }, spaces: { <space>: n } }   the messages of `day`, those of the facts up to `seq` in
+  seq: integer                              the last fact counted in `used`
+}
+```
+
+- A turn is `turn.failed` once the runtime gave up: a retry or a fallback that worked says nothing. `limit`: the account
+  has no more use left, or too many requests; `signed-out`: the sign-in ended. A turn that went well is never a fact.
+- A fact holds no word of a conversation, no command, no text of an error, no address of a person.
+- The runtime counts `used` and the `agent.messaged` it wrote after `seq`, of the owner's day now. When the count has
+  reached a cap, the message is not sent, the agent is told why, and `agent.capped` is written. Only a message **from an
+  agent** is held: never the owner's own, nor what an automation starts. With no limits given, nothing is held.
+
+The server ([`server/runtimes/listen.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/listen.mjs), [`core/runtimes/listen.ts`](/reference/advanced/core-api/runtimes-listen), [`core/activity/runtime.ts`](/reference/advanced/core-api/activity-runtime)) calls `events` every 3 seconds, and at each round
+of the guard when no server runs. It keeps the last `seq` per runtime in `~/.local/state/alta/runtime-events.json`, says
+each fact once as an event of the machine ([alta-event-0.1](alta-event-0.1) §2, source `runtime`, id
+`<runtime>.<seq>`; a `skill.changed` is kept in the store first, §3.8), gives `limits.set` when something in it changed, reads the accounts again (§3.4) after a `limit` or a
+`signed-out`, and shows a session of the list `waiting` between its `approval.asked` and its `approval.closed` (one hour
+at most). A fact of an agent whose space is gone is dropped.
+
+**The link.** What writes the facts down inside the runtime is the adapter's own. The check
+`runtime { id, state: "linked" }` passes when it is there, in the version the adapter ships, and loaded; it fails when
+it is absent, and when it is in another version, then with `reason: "outdated"`: what is there works and an update is due,
+which is no breakdown (alta-chart §13). It is `unverifiable` when the runtime does not run or is not there. The repair
+`runtime.link` puts it there. No other check of the adapter fails because of that version: a channel that works stays
+connected while its update is due.
+
+**OpenClaw.** The plugin `alta-link` (`runtimes/openclaw/plugin/`), put in by
+`openclaw plugins install <folder> --force --accept-capabilities`: the Gateway loads it while it runs. It listens to the
+Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`) and of skills (`skill_changed`), and answers `before_tool_call` for the tools
+by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
+conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
+one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
+It also serves the tool `alta_memory`, the unit of `memory.use` on OpenClaw, whose own agents keep a note only by writing
+files: it reads, keeps and forgets short notes in `MEMORY.md` of the agent's own workspace and nothing else, so an agent
+remembers without `fs.write`. OpenClaw puts that file before the agent at the start of a conversation. The tool is optional in
+OpenClaw (only an agent whose list names it has it) and always visible to that agent, never behind OpenClaw's tool search.
+
+For `channel.topics` on WhatsApp it makes the community and its groups (`plugin/community.mjs`, the Gateway method
+`alta-link.whatsapp.groups`) on the connection OpenClaw's WhatsApp plugin keeps open (`runtime.channel.runtimeContexts`,
+capability `connection-controller`): WhatsApp takes one connection per linked device, so a second one is never opened. A
+plugin put in or replaced while the Gateway runs does not see that connection (each load has its own `runtimeContexts`), so
+the adapter restarts the Gateway: before the QR code when access to the messages is given, when it replaces the plugin while
+the messages are read or the groups exist, and when the plugin says it sees no connection though a phone is linked.
+
+For `channel.read` it listens to that same connection (`plugin/messages.mjs`): the recent past the phone sends once, when it
+is linked, then each message. It keeps them in `<OpenClaw's home>/alta/whatsapp/messages.db` (mode 600) while
+`alta/whatsapp-read.json` says `on`, a year at most, and gives them to the agent `main` alone, by the tool
+`whatsapp_messages`, whose result OpenClaw marks as coming from the network. Never kept: a view-once message, a status, a
+channel, the owner's own chat, the agents' groups, a discussion left aside. A message deleted in WhatsApp, or that disappears
+there, is deleted.
+
+It also holds a WhatsApp message to anyone but the owner (`plugin/outbound.mjs`): the number is the owner's, and OpenClaw
+lets an agent start a message to any group, found by a part of its name. A message leaves only to a number of
+`channels.whatsapp.allowFrom` (the linked number, which OpenClaw adds) or to a group named in `channels.whatsapp.groups` under
+`groupPolicy: "allowlist"`. `message_sending` holds every text (a reply, an automation, `openclaw message send`);
+`before_tool_call` on `message` holds an agent's files, polls and reactions too, and a target given by a name, and on `exec`
+the plain commands that send those. A check that fails holds the message. Of a message it reads the channel and the address,
+and keeps none of its words. Not held: a poll, a reaction or a document sent from a terminal out of an agent, and a program
+written to go around it. The check `channel { id: "whatsapp" }` reads this part in the plugin that is in OpenClaw,
+whatever its version: it fails when the plugin is absent, and is `unverifiable` when no running Gateway has it loaded.
+The other channels do not depend on the plugin.
+
+Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
+failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.
+
+**Hermes.** The plugin `alta-link` (`runtimes/hermes/plugin/`), one copy per profile (`<profile>/plugins/alta-link/`), put in by
+`agent.render` and by the repair, and turned on with `hermes -p <agent> plugins enable alta-link`: a gateway that runs loads
+it at once. It listens to Hermes' hooks `on_session_end` (a turn, or a job's run), `on_skill_lifecycle`,
+`on_human_input_request` and `on_human_input_resolved`, and answers `pre_tool_call` for `message_agent` and `delegate_task`.
+Every profile writes to one folder, `~/.hermes/alta/`: the same files as OpenClaw's, with one `link/<agent>.json` per
+profile. A job that ends before any turn (its script, a model missing) says nothing.
+
+The plugin also gives the capability `multi-agent`: Hermes' own `message_agent` exists in one chat of its desktop app only,
+so the plugin has a tool `agent_send { agent, message }` (toolset `alta`, the unit of `agent.send`), which gives a message to
+an agent of `instanceAgents` as the verb `send` does and answers what it replied. An agent that waits for another cannot be
+written to by it.
+
+Played on a real Hermes Agent 1.0.8 on Linux: the repair, a team of two agents rendered by the adapter that wrote to each
+other, the third message of the day held back by a cap of two, an account at its limit, a job that went well and one that
+failed. Not played: Hermes on a Mac, a command that waits for a yes, a sign-in that ended.
+
+### 3.8 What an agent learns: `skill.learned`
+
+Proposal: RFC "Skills the agents learn come into the store" (`rfcs/0049-learned-skills-come-up.md`). A runtime whose
+agents write skills for themselves says where they are. Called by the server only, one mode, no capability; it goes with
+`events`, whose fact `skill.changed` says when to call it.
+
+| Verb | Input | Output |
+|---|---|---|
+| `skill.learned` | `{ agent, skill }` (the runtime name of the agent, the skill's name), or `{}` for all of them | `{ skills: { agent, skill, dir }[] }`: `dir`, the skill's folder on this machine. Not there: an empty list. A failure: `{ error, code }` |
+
+Only what an agent learned is given: never a skill a chart, a module or the owner put there. The server keeps each folder
+in the store of the machine's skills ([alta-skill-0.1](alta-skill-0.1) §3): each change after a fact, and once all those
+learned before it listened (asked again every ten minutes while the runtime does not answer).
+
+**OpenClaw.** What its Skill Workshop holds: `<OpenClaw's home>/agents/<agent>/agent/workshop-skills/<name>/`. One skill is
+read on disk; all of them are those its own feed of changes names (`openclaw skills workshop changes --json`), since a
+module of the engine may have copied a skill in the same folder. An agent whose folder was moved (`agentDir`) is not read.
+
+Played on a real OpenClaw 2026.12.17 on Linux: a skill learned before the link, one learned after, a change to it, an
+earlier version given back to its agent, and the last one given to another agent.
+
+**Hermes.** A skill is in `<profile>/skills/<name>/` or `<profile>/skills/<category>/<name>/`. One skill is read there; all of
+them are those `<profile>/skills/.usage.json` says an agent made (`created_by`: `agent` or `learn`), the archived ones aside.
+Played on a real Hermes Agent 1.0.8 on Linux: a skill an agent wrote, and a change to it.
+
+### 3.9 Back to a version that worked: `runtime.keep`
+
+Proposal: RFC "A runtime that a new version broke goes back to the one that worked"
+(`rfcs/0050-back-to-a-runtime-that-worked.md`). Called by the guard only, one mode, no capability, after the proof whose
+repairs name `runtime.rollback` passed.
+
+| Verb | Input | Output |
+|---|---|---|
+| `runtime.keep` | `{}` | `{ ok: true, kept: boolean, version? }`: `kept`, whether a copy was made now. A failure: `{ ok: false, error }`; the copy before stays |
+
+The adapter copies the runtime's data once a day while it works, and at a new version. It keeps the last copy of the
+version that works and the last one of the version before it. The repair `runtime.rollback` then:
+
+1. refuses, changing nothing, when no earlier version is known to have worked, when the present one worked for more than
+   a day, or when an update is under way;
+2. asks the runtime whether the earlier version reads the data as it is;
+3. stops the runtime and, only if it does not, puts the copy in the place of the data, which is moved aside;
+4. puts the version back, starts the runtime, and waits until it answers.
+
+A step that fails before the start puts the data back as it was. So does the next run, when the machine stopped in the
+middle. What a version cannot answer is all this covers: a runtime that answers while an agent does not is not undone.
+
+**OpenClaw.** Copies in `~/.local/state/alta/runtime/openclaw/` (mode 700): `openclaw backup create
+--no-include-workspace --verify`, unpacked by `openclaw backup restore`. The way back is OpenClaw's own, `openclaw update
+--tag <version> --yes --no-restart`, whose `--dry-run` says whether the version reads the data; only `openclaw.json` and the
+databases are swapped, all from one moment, and what was there goes to `aside/<time>/`. An `openclaw` command that no
+longer runs is put back with npm, in the prefix it was in. OpenClaw's automatic updates, when on, are turned off after a
+return. What was said since the copy is no longer shown, and WhatsApp may have to be linked again.
+
+Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
+by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
+
+**Settings that can no longer be read** (RFC 0074). The repair `runtime.settings`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the runtime reads its settings, or when it does not say;
+2. asks the runtime itself which of the earlier copies it accepts, the latest first; refuses when it accepts none;
+3. keeps the broken file aside, puts the copy in its place in one move, restarts the runtime and waits until it answers.
+
+The settings are never read by the engine, shown or logged. OpenClaw: `openclaw config validate --json` on `openclaw.json`,
+then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gateway at each good start),
+`openclaw.json.bak` and the copies of `runtime.keep`; a copy with no `gateway.mode` is an empty shell and is passed over.
+
+Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
+answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
+
+**A channel that gave up** (RFC 0076). A channel is set up, signed in, and may still not run. The check `channel` says so
+with `fail` and the reason `stopped`; it is `unverifiable` while the channel's service cannot be reached from the machine,
+or while the channel tries again by itself. The repair `channel.reconnect { channel }`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the channel runs or its service cannot be reached, and when somebody stopped the
+   channel, signed it out, or another session took its place;
+2. starts each account that gave up, with what it holds: nothing is signed in, paired or changed in the settings;
+3. waits until it is connected. One that is not is a failed repair.
+
+OpenClaw: `openclaw channels status --channel <id> --probe --json` gives, per account, `running`, `restartPending`,
+`terminalDisconnect`, `healthState`, `reconnectAttempts` and `lastDisconnect.loggedOut`; then `openclaw gateway call
+channels.start --params {"channel","accountId"} --json`. Its WhatsApp gives up after 12 tries, about 15 minutes, and is not
+started again by its own health monitor. Any other stop is left alone: that monitor starts it again, or somebody
+stopped it.
+
+Played on a real OpenClaw 2026.12.20 on Linux, with a WhatsApp account made up and no network: 12 tries in four minutes,
+given up, read as stopped, nothing tried while the service is out of reach, then started again and trying. Not played:
+the connection that comes back, a Mac.
+
+### 3.10 The public skills: `skill.find` and `skill.read`
+
+Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
+capability: nothing is installed. Used by [alta-agent-draft-0.1](alta-agent-draft-0.1) §2.
+
+| Verb | Input | Output |
+|---|---|---|
+| `skill.find` | `{ words }`, 80 characters at most | `{ from: string, skills: { ref, title, summary }[] }`: `from`, the registry's name; 8 skills at most. Or `{ error, code }` |
+| `skill.read` | `{ ref }`, a `ref` of `skill.find` | `{ ref, version, by, page, check: { ok, words }, files: string[], texts?: { path, text }[] }`. Or `{ error, code }` |
+
+`check` is what the registry says of that version: `ok` only when it found it clean. `files` names every file; `texts` holds
+those of text (`.md`, `.txt`, `.json`, `.yaml`, `.csv`), absent when there are more than 40 or over 512 KB. A text whose
+digest is not the one the registry checked is an error, never a text. The caller decides what becomes of a skill: the
+adapter only reads.
+
+**OpenClaw.** ClawHub: `openclaw skills search <words> --json`, `openclaw skills verify <ref> --json`, then each text from
+`https://clawhub.ai`, of the version that was verified, its SHA-256 compared. **Hermes**: neither.
+
 ## 4. Routing
 
 The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks). Those that
@@ -704,19 +1053,22 @@ written in the dispatcher).
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
 | `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine, `dir` the folder of its revision in the store. The adapter copies it into the agent's own skills (`main` too) |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
-| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
+| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent). For an automation no part creates with its agent (`chart` in the step: a project instance's, or one of the main agent), `automation.enable` is `automation.write` and `automation.disable` is `automation.remove`, with the `owner` label (§3.6) |
 | `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model. A channel, with `primary`: the runtime's destination for automatic messages, the server adding `args.to`, RFC 0041) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
-| `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create a group); without `chat` and none kept, the run finds the group from that /start, the runtime's own reader of the bot's messages paused meanwhile, and keeps its address in its own map. The person who sent /start may write in the group. The run says the fix when the bot cannot read the group or make topics there |
-| `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
+| `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group and adds the bot (a bot cannot create a group); without `chat` and none kept, the adapter finds the group in what the runtime's own log says of the groups the bot was added to, never by reading the bot's messages in its place, and keeps its address in its own map. The owner (`owner`, the account that paired) may write in the group. The run says the fix when the bot cannot read the group or make topics there |
+| `channel.topics { channel, agents? }` | `bind { kind: "channel", provider, args: { topics: true, names, owner?, kept? } }`: the owner's own group, one topic per agent and General for the main agent. `names`: the agents' display names by runtime name; `owner`: the account that paired; `kept: true` only adds the topics missing in a group in place (an agent created later). The plan answers `todo` ([runs-routes-checks](runs-routes-checks#todo)) while the group is not ready; the apply answers the group's id (`chat`), which the server keeps for the owner's alerts and never shows. Applied again, it makes nothing twice. On `whatsapp`, a place is a group of a community, which the runtime makes itself on the link it holds (no `todo`, no `chat`); `agents`, runtime names separated by commas, says which agents get one, and each item of the plan has its `id` |
+| `channel.rooms { channel, server?, lang? }` | `bind { kind: "channel", provider, args: { rooms: true, who, server?, lang?, kept? } }`: a channel of its own for each agent on the owner's server, by the bot already connected; `who` is the person paired, added by the server; `kept: true` only adds the channels missing on a server already set up (an agent created later). A runtime that cannot answers a validation problem |
+| `channel.read { channel, state, except? }` | `bind { kind: "channel", provider, args: { read: true, state, except? } }`: the owner's own messages on the channel kept on this machine for the main agent (`on`), or no more and the copies deleted (`off`). Who may write to the agents, and to whom they may write, do not change. The plan's `items` are the discussions read and its `kept` those left aside, each with an `id` that is no address; `except` holds such ids, or `none` |
+| `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the programs and the model are (`program`, `hear` for a video, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
-| checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
+| check `file` on an agent's file (`agent:<id>/<path>`) | `locate`, then the server looks whether the file exists |
 
-The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
+The checks `runtime { id, state?: "installed" \| "alive" \| "linked" }` and the others answer through the adapter; they keep
 their fields. `agent { id, server? }`: with `server` (an MCP server's runtime name, 30 characters at most), the
 agent's switches also let it reach a tool of that server; the proof that an agent of one instance never reaches
 another instance's Alta server. A check the bound adapter does not answer is `unverifiable`, never `pass`.
@@ -748,7 +1100,8 @@ brief will run on OpenClaw" / « Point du matin tournera sur OpenClaw ».
    `requires.runtime.<id>` (alta-chart §7), and that `degrade` does not block (section 5.3).
 2. **None**: `Blocked`, reason `RuntimeLacks` (a runtime exists but lacks a capability; the sentence names it) or
    `RuntimeMissing` (no runtime fits at all).
-3. **The machine's runtime** (the one already installed, `owner.runtime`) is a candidate: bound, no question. When the
+3. **The machine's runtime** (the one already installed, `owner.runtime`; before that, the runtime whose chart the installed
+   system chart requires for the values chosen, `requires.charts` with `when`) is a candidate: bound, no question. When the
    machine has a runtime that is not a candidate, the chart is `Blocked` with that runtime's reason (`RuntimeLacks` when
    it lacks a capability, else `RuntimeMissing`): one runtime per target, a chart never brings a second one there.
 4. **Otherwise** the first by `prefer`, then by the registry's order; its runtime chart is installed first, as a
@@ -775,6 +1128,7 @@ consent step.
 | two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
 | a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
 | a part `transcription.connect` | `transcription` |
+| an agent with a `voice` | `voice` (optional when the need is) |
 | an agent that allows `phone.see` or `phone.act` | `phones` |
 | an MCP server of the chart's `mcp` (alta-chart §10a) | `mcp` |
 
@@ -787,7 +1141,7 @@ consent step.
 | `native` | installed as written |
 | `assisted` | installed; the consent step says "done by Alta for OpenClaw" |
 | `none`, and every source is optional | installed **without** that part, automation or need: the release's reason is `RuntimeDegraded`, the consent step lists what is left out |
-| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs schedules; Hermes cannot run them.") |
+| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs a phone driven by an agent; Hermes cannot reach a phone.") |
 
 The answer is `{ state: "ok" | "degraded" | "blocked", caps: [{ cap, level, result, sources }], leftOut, reasons }`:
 `assisted` keeps the state `ok`, `leftOut` lists the fields of the chart installed without (`automations[0]`), and
@@ -844,7 +1198,7 @@ runtime's own.
 | `media.see` | look at an image or a video | | | | | | |
 | `media.make` | make an image or a video | | ✓ | | | | |
 | `speech.say` | turn text into speech | | | | | | |
-| `memory.use` | keep and search its own memory | | | | ✓ | | |
+| `memory.use` | keep and search its own memory | | | | ✓ | | `alta_memory` |
 | `todo.use` | keep its own to-do list | | | | ✓ | | |
 | `owner.ask` | ask the owner a question in the turn | | | | ✓ | | |
 | `skills.read` | list and read its skills | | | | ✓ | | |
@@ -856,7 +1210,7 @@ runtime's own.
 | `project.read` | read one thing of a project of its space (backlog, decisions, reports, questions, models, git), read only, bounded | | | | | | |
 | `phone.see` | see the screen of the phone its step lends it ([alta-flow-0.1](alta-flow-0.1) §4, `phone`; RFC 0036) | ✓ | | | | | |
 | `phone.act` | do one act on that screen (tap, type a text the owner agreed, scroll, go back), within the step's apps and acts | ✓ | ✓ | | | | |
-| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
+| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each), or `mcp.<server>.*`, every tool of a server but Alta's own | | | | | | `{server}__{tool}` |
 
 **Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list`, `project.read`, `phone.see` and `phone.act` are
 served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools), each with its
@@ -865,7 +1219,7 @@ with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta_
 `mcp__alta__knowledge_read`). At `agent.render` the adapter writes every unit of the server `alta` with the
 instance's own server, `RenderInput.alta` (`altaUnits(units, manifest, alta)`, the same in `runtimes/lib/tools.mjs`):
 `alta__knowledge_read` becomes `alta-3f9a0c71e2__knowledge_read`, so an agent's switches name only its own instance's
-server. A runtime that does not map them narrows them (rule 3): Hermes, whose adapter registers no MCP server.
+server. A runtime that does not map them narrows them (rule 3): Hermes, for `project.*` and `phone.*`.
 
 **Phones** (RFC 0036). An agent never drives a phone through the runtime's own units: OpenClaw's `nodes` and `mobile_ui`
 (its tool group `group:nodes`) give a node's raw commands, with OpenClaw's own confirmation only, and are the units of
@@ -881,6 +1235,14 @@ other in silence (lower case, cut at 64) and keeps `openclaw` and `crestodian` f
 `^[a-z][a-z0-9-]{0,63}$`, never those two, and fails when OpenClaw answers another id than the one asked. An MCP tool
 is `<server>__<tool>`, the server's part cut to 30 and the whole name to 64, OpenClaw's policy matching the cut name:
 the adapter refuses a unit beyond those bounds.
+
+**An agent's own folder.** `fs.read`, `fs.write`, `fs.edit` and `fs.patch` are about the agent's own folder, and in a turn
+that gives one (`send`, `dir`: the run of a flow) that folder instead. Holding them there takes a setting of the runtime:
+on OpenClaw the adapter writes `fs.workspaceOnly` for every agent whose chart gives tools without `shell.run`, so its
+file tools refuse another agent's folder, the owner's files and OpenClaw's own settings, by a path or by a link. An agent
+with `shell.run` is not held: a program opens any file of the account. Nor is the machine's main agent, whose tools are
+the owner's. Hermes: its adapter sets no such limit today. An agent works on files of another place through a flow or a
+thread, which put them in the folder it is given.
 
 **Multi tools on OpenClaw.** For every agent it renders the adapter writes, beside `allow` and `deny`,
 `agentToAgent.send` (the other agents of `instanceAgents` when the agent allows a multi tool, else none) and
@@ -945,7 +1307,8 @@ An adapter is delivered as a chart: `runtime-<id>`, kind `runtime`, origin `alta
 
 The release record (alta-chart §14) keeps `runtime: { id, version, adapter, target }`: the runtime bound, the version
 `detect` read at install, the adapter's version, and the target it is installed on (`local`). A release on several
-targets will keep one such record per target; its conditions are per target too. An upgrade, a rollback and the guard read it back. An adapter's new version
+targets will keep one such record per target; its conditions are per target too. The system chart whose value chooses the
+runtime (`requires.charts` with a `when`) is bound to it at that answer, before anything is installed. An upgrade, a rollback and the guard read it back. An adapter's new version
 that changes a capability from `native` to `none` makes the release `Blocked` (`RuntimeLacks`) or degraded at its next
 check, never silently.
 

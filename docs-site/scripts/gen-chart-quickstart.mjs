@@ -27,8 +27,8 @@ export function alta(args, cwd, env = {}) {
   return { out: out.split(realpathSync(cwd)).join(".").split(cwd).join("."), code };
 }
 
-/** The step "break it": the part names an action that is not in the closed list. */
-export const breakIt = text => text.replace('"do": "agent.create"', '"do": "shell.run"');
+/** The step "break it": a field with a letter missing. */
+export const breakIt = text => text.replace('"instructions"', '"instuctions"');
 
 /**
  * A sandboxed server (temporary home, fake programs) that offers the charts of `charts`; resolves once it listens, with
@@ -90,8 +90,8 @@ export async function generate() {
       ".generated/chart-quickstart/install.txt": install.out,
     };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

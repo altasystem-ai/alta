@@ -4,6 +4,7 @@
 // frame for the review. The video is marked as made with AI.
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { motionArgs, templateProblems, valuesProblems } from "./motion.mjs";
 import {
   done, fail, ffmpegTools, fileIn, folder, fontFile, inside, musicFiles, needFilters, readJson, renderedProblem, run, settingsOf, step, writeJson,
@@ -18,7 +19,7 @@ needFilters(ffmpeg, ["drawtext", "drawbox", "xfade", "loudnorm"]);
 let values;
 try { values = readJson(fileIn(input.reads.values, "values.json") ?? fail("values.json is missing: the agent filled in no template.")); } catch { fail("values.json is not JSON."); }
 const id = typeof values?.template === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(values.template) ? values.template : "";
-const tfile = new URL(`../templates/${id || "none"}.json`, import.meta.url).pathname;
+const tfile = fileURLToPath(new URL(`../templates/${id || "none"}.json`, import.meta.url));
 const template = id && existsSync(tfile) ? readJson(tfile) : undefined;
 if (template && templateProblems(template).length) fail(`The template ${id} is not valid.`);
 const music = settings.music ? musicFiles(settings.music) : [];

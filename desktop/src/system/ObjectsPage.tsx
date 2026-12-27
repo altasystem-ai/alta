@@ -1,4 +1,4 @@
-// System › every object (#system/objects, from the overview's "See everything, object by object"): what runs on this
+// Settings › every object (#system/objects, from the overview's "See everything, object by object"): what runs on this
 // Mac, by chart and by object (agents, skills, automations, connections, proofs),
 // each with its two states (in sync? does it work?), and what runs outside any chart. The UI library's
 // <alta-system-list> draws it; here, only Alta Company's words around it and what an action does: it opens Setup over
@@ -47,7 +47,6 @@ export function ObjectsPage({ session, lang, go }: { session: Session; lang: Lan
 
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "system.objects") })}</p>
       <h1>{tr(lang, "system.title")}</h1>
       <p className="lead">{tr(lang, "system.lead")}</p>
       {example && <p className="notice" role="note">{tr(lang, "system.demo")}</p>}

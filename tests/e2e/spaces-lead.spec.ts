@@ -2,7 +2,7 @@
 // lead with its directing off; the tab Team shows it first, with the way to turn its directing on; the catalog of the
 // space offers the lead's chart as the main agent's directing, with what it gives and takes back. In English and French.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -43,12 +43,12 @@ test("This machine: the main agent is its lead, its directing off, turned on fro
 
   // In French.
   await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-  await page.locator(".lang button", { hasText: "FR" }).click();
+  await speak(page, "fr");
   await expect(card(page, "default").locator('[data-part="lead"]')).toContainText("agent principal de cette machine · direction désactivée");
   await card(page, "default").locator(".spaces-card-title a").click();
   await expect(page.locator('[data-part="main-lead"] [data-part="directing-on"]')).toContainText("Activer la direction");
   await page.locator('[data-part="main-lead"] [data-part="directing-on"]').click();
   await expect(page.locator('.space-add-list > li[data-chart="team-lead"] [data-part="role"]')).toHaveText("Direction par l'agent principal");
-  await page.locator(".lang button", { hasText: "EN" }).click();
+  await speak(page, "en");
   expect(errors).toEqual([]);
 });

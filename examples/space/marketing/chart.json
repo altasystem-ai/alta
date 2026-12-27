@@ -1,168 +1,140 @@
 {
-  "$comment": "An example of the knowledge of a space (alta-knowledge-0.1): see docs/standards/alta-knowledge-0.1.md. Its tab on the page of an instance: extensions[\"alta.os\"] (alta-os-extension-0.1).",
-  "schema": "alta.chart/0.1",
-  "id": "marketing",
+  "schema": "alta.chart/0.2",
+  "name": "marketing",
   "version": "0.1.0",
-  "kind": "agent",
-  "space": {
-    "requires": [
-      "lead"
-    ]
-  },
-  "title": {
+  "displayName": {
     "en": "Marketing of a space",
     "fr": "Marketing d'un espace"
   },
-  "summary": {
+  "description": {
     "en": "A member of a space: it reads what the space sells and how it speaks, and writes campaign plans.",
     "fr": "Un membre d'un espace : il lit ce que l'espace vend et sa façon de parler, et écrit des plans de campagne."
   },
-  "author": "someone",
-  "license": "MIT",
-  "categories": [
-    "work"
-  ],
-  "price": "free",
-  "origin": "community",
-  "locality": "local",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
+  "author": {
+    "name": "someone"
   },
-  "capabilities": [
-    "install"
-  ],
+  "license": "MIT",
+  "agents": {
+    "marketer": {
+      "instructions": [
+        "agents/marketer/SOUL.md",
+        "agents/marketer/IDENTITY.md",
+        "agents/marketer/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Marketer",
+        "fr": "Marketeur"
+      },
+      "description": {
+        "en": "Plans the campaigns of the space from its confirmed profile.",
+        "fr": "Prépare les campagnes de l'espace à partir de son profil confirmé."
+      },
+      "tools": [
+        "fs.write"
+      ]
+    }
+  },
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
     }
   },
-  "agents": [
-    {
-      "id": "marketer",
-      "name": {
-        "en": "Marketer",
-        "fr": "Marketeur"
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "$comment": "An example of the knowledge of a space (alta-knowledge-0.1): see docs/standards/alta-knowledge-0.1.md. Its tab on the page of an instance: extensions[\"alta.os\"] (alta-os-extension-0.1).",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
       },
-      "summary": {
-        "en": "Plans the campaigns of the space from its confirmed profile.",
-        "fr": "Prépare les campagnes de l'espace à partir de son profil confirmé."
+      "space": {
+        "requires": [
+          "lead"
+        ]
       },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
+      "knowledge": {
+        "reads": [
+          "offer",
+          "voice"
+        ],
+        "blocks": [
+          {
+            "id": "channels",
+            "scope": "chart",
+            "title": {
+              "en": "Where it posts",
+              "fr": "Où il publie"
+            }
+          }
+        ],
+        "writes": [
+          {
+            "kind": "campaign-plan",
+            "fresh": "30d",
+            "title": {
+              "en": "Campaign plan",
+              "fr": "Plan de campagne"
+            }
+          }
+        ]
+      },
+      "flows": [
+        "flows/campaign"
       ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
+      "agents": {
+        "marketer": {
+          "tools": [
             "knowledge.read",
             "knowledge.search",
             "knowledge.write",
             "knowledge.propose"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse"
           ]
         }
-      }
-    }
-  ],
-  "knowledge": {
-    "reads": [
-      "offer",
-      "voice"
-    ],
-    "blocks": [
-      {
-        "id": "channels",
-        "scope": "chart",
-        "title": {
-          "en": "Where it posts",
-          "fr": "Où il publie"
-        }
-      }
-    ],
-    "writes": [
-      {
-        "kind": "campaign-plan",
-        "fresh": "30d",
-        "title": {
-          "en": "Campaign plan",
-          "fr": "Plan de campagne"
-        }
-      }
-    ]
-  },
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "marketer"
       },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
+      "parts": [
         {
-          "type": "agent",
-          "id": "marketer"
+          "id": "flow",
+          "do": "flow.add",
+          "args": {
+            "flow": "campaign"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "campaign"
+            }
+          ],
+          "last": true
         }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "flow",
+            "id": "campaign"
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "work"
       ]
     },
-    {
-      "id": "flow",
-      "do": "flow.add",
-      "args": {
-        "flow": "campaign"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "campaign"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "marketer"
-      },
-      {
-        "type": "flow",
-        "id": "campaign"
-      }
-    ]
-  },
-  "source": {
-    "git": "https://git.example.org/someone/marketing",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "flows": [
-    "flows/campaign"
-  ],
-  "extensions": {
     "alta.os": {
       "views": [
         {

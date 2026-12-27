@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/decisions/agreements.ts"><code>core/decisions/agreements.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): the owner's yes, given once, to one human `review` of one flow of one chart instance, within a count per window and until a date. It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged: alta-chart-0.1 §13) and adds a space, a count and an end. The server writes `~/.config/alta/agreements.json` after the owner's gesture; this module says what the file may hold (`checkAgreements`), what an agreement may never answer (`agreementProblems`) and whether it may answer now (`agreementDue`). Pure: the flow, its approval, the uses and the time are parameters.
+Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): the owner's yes, given once, to one human `review` of one flow of one chart instance, within a count per window and until a date. It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged: alta-chart-extensions-0.2 §13) and adds a space, a count and an end. The server writes `~/.config/alta/agreements.json` after the owner's gesture; this module says what the file may hold (`checkAgreements`), what an agreement may never answer (`agreementProblems`) and whether it may answer now (`agreementDue`). Pure: the flow, its approval, the uses and the time are parameters.
 
 **Standards that cite this file**: [alta.decisions/0.1: the owner's queue of decisions, standing agreements, and a budget of messages](/reference/advanced/specs/alta-decisions-0.1)
 
@@ -18,14 +18,6 @@ Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md �
 
 ```ts
 const AGREEMENTS_SCHEMA = "alta.agreements/0.1"
-```
-
-### `AGREEMENT_ANSWERS` <Badge type="info" text="const" />
-
-The only answer an agreement gives.
-
-```ts
-const AGREEMENT_ANSWERS = ["yes"] as const
 ```
 
 ### `AGREEMENT_WINDOWS` <Badge type="info" text="const" />
@@ -119,8 +111,8 @@ An item an agreement is asked to answer: its kind and, for a step, where it is.
 interface AgreementItem {
   kind: DecisionKind;
   space?: string; chart?: string; flow?: string; step?: string;
-  /** The step instance's round (1 the first time; more after a no sent the work back). */
-  round?: number;
+  /** The step is asked again after a no (`askedAgain` of core/flows/run.ts). */
+  again?: boolean;
 }
 ```
 
@@ -141,7 +133,7 @@ interface AgreementCase {
 
 ### `agreementProblems` <Badge type="info" text="function" />
 
-Why an agreement may not answer this item (empty: it may), at the give and at each use. The list of alta-chart-0.1
+Why an agreement may not answer this item (empty: it may), at the give and at each use. The list of alta-chart-extensions-0.2
 §13 ("What can never run under a grant") holds as it is; this adds what is a flow's own (NEVER_UNDER_AGREEMENT).
 
 ```ts

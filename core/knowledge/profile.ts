@@ -146,7 +146,6 @@ const confirmedRev = (b: Block): number => b.confirmed?.rev ?? b.rev;
 
 /** At least: `proposed` holds for a proposed or confirmed block, `confirmed` for a confirmed one. */
 export type BlockNeed = "proposed" | "confirmed";
-export const BLOCK_NEEDS: readonly BlockNeed[] = ["proposed", "confirmed"];
 
 /**
  * Whether a flow's or a step's `requires.blocks` holds (§7): every block named is at least in the state it needs. `keyOf`

@@ -35,6 +35,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-going` | l'élément | présent ou absent |
 | `data-density` | l'élément | `brief` |
 | `data-done` | `row` | présent ou absent |
+| `data-state` | `todo-item` | `done`, `now`, `later` |
 | `data-chip` | `chip` | `size`, `duration`, `resource` |
 
 ## Événements
@@ -50,11 +51,11 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `problems` · `problem` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal`
+`title` · `note` · `skeleton` · `rows` · `row` · `row-mark` · `row-name` · `row-what` · `kept` · `kept-title` · `foot` · `cost` · `chip` · `blocked` · `stale` · `already` · `missing` · `unavailable` · `off` · `error` · `problems` · `problem` · `install-first` · `retry` · `details-toggle` · `details` · `body` · `writes` · `command` · `copy` · `undo` · `lead` · `facts` · `notice` · `other-way` · `terminal` · `todo` · `todo-item` · `todo-title` · `todo-text` · `todo-acts` · `todo-link` · `todo-next` · `todo-back` · `todo-look`
 
 ## Emplacements
 
-Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+Des enfants avec `data-slot="…"` remplacent ou complètent ces endroits.
 
 `before-rows` · `after-cost` · `actions`
 

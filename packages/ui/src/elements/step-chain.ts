@@ -70,7 +70,7 @@ const PRIMARY = [
 
 export class AltaStepChain extends AltaElement {
   static component = "step-chain";
-  static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
+  static get observedAttributes() { return ["lang", "density", "voice", "line", "no-title"]; }
   private _quest?: ChainQuestInput;
   private watching?: { id: string; h?: unknown; off: () => void };
   private lastNeed = "";
@@ -106,6 +106,9 @@ export class AltaStepChain extends AltaElement {
   show(quest: { id: string; title?: Text }, steps: ChainStep[]) {
     const same = this.external && this._quest?.id === quest.id;
     this.external = true;
+    // A done step reopened to change its answer stays so while the person is in it: what the page draws may have been
+    // read before its first answer was kept (not done, then done again), and would fold the field under their hands.
+    if (same && this.changing && this.changing === this.chain.get().open) steps = steps.map(x => (x.id === this.changing && !x.done ? { ...x, done: true } : x));
     // A step the page had proven and no longer proves (what it reads changed) is to do again from the start: its body
     // is made again, so its run is a new one (never the earlier run's "done").
     const proven = this.shownDone;
@@ -133,6 +136,10 @@ export class AltaStepChain extends AltaElement {
   }
   /** The steps the page said were done when it last drew this quest (`show`). */
   private shownDone = new Set<string>();
+  /** The done step last reopened by its Change button; being changed while it is the open one. */
+  private changing?: string;
+  /** The last move of the focus asked for: an older one still waiting for its step gives up. */
+  private focusTurn = 0;
   /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
   needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */
@@ -231,8 +238,9 @@ export class AltaStepChain extends AltaElement {
    */
   focusCurrent() {
     const until = Date.now() + 4000;
-    const from = document.activeElement;
+    const from = document.activeElement, turn = ++this.focusTurn;
     const tryIt = () => {
+      if (turn !== this.focusTurn) return;
       const now = document.activeElement;
       if (now && now !== from && now !== document.body) return;
       const id = this.chain.get().current;
@@ -258,6 +266,15 @@ export class AltaStepChain extends AltaElement {
     else h = this.bodyFor?.(step, this._quest?.id ?? "") ?? this.make(step);
     this.hosted.set(step.id, h);
     return h;
+  }
+
+  /** Draws a step again in another way, in its place. */
+  private redraw(step: ChainStep) {
+    const old = this.hosted.get(step.id);
+    if (!old) return;
+    old.stop();
+    this.hosted.set(step.id, this.make(step));
+    this.requestRender();
   }
 
   /**
@@ -334,14 +351,18 @@ export class AltaStepChain extends AltaElement {
         // when pressed). The plan follows the fields: made at once when the first values are right (defaults, answers), and
         // made again a moment after each change while they are right (Enter makes it at once). A plan never acts:
         // the player still agrees on the card.
-        const asks = !!step.inputs?.length;
+        // Fields that may all be left empty wait for the plan, which says those this machine needs (`fill`): an account
+        // already connected is not asked for again.
+        const inputs = (step.inputs ?? []) as { id: string; required?: boolean }[];
+        const later = inputs.length > 0 && inputs.every(i => i.required === false);
+        const asks = inputs.length > 0 && !later;
         const store = createRunStore({ client, target: { quest, step: step.id }, auto: !asks, proof: step.proof });
         const nodes: HTMLElement[] = [];
         let form: (HTMLElement & { schema?: unknown; answers?: unknown; host?: unknown; secrets?: Record<string, object> }) | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        if (asks) {
+        if (inputs.length) {
           form = el("alta-values-form", "values", { submit: "none" });
-          form.schema = step.inputs; form.answers = this.answers; form.host = this.hostOf;
+          form.hidden = later; form.schema = later ? [] : inputs; form.answers = this.answers; form.host = this.hostOf;
           let valid = false;
           const values = (e: Event) => store.send({ type: "values", values: (e as CustomEvent).detail.values });
           const plan = (wait: number) => {
@@ -360,17 +381,32 @@ export class AltaStepChain extends AltaElement {
           });
           nodes.push(form);
         }
-        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown }>("alta-plan-card", "plan", { "no-title": "" });
+        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown; executor?: string }>("alta-plan-card", "plan", { "no-title": "", ...(this.hasAttribute("no-title") ? { details: "none" } : {}) });
         // The step's own words: the verb of its button and its one sentence (before the executor's card's).
-        card.cta = step.cta; card.lead = step.lead; card.heading = step.title;
+        card.cta = step.cta; card.lead = step.lead; card.heading = step.title; card.executor = step.run?.do;
         // Read when the agreement is drawn: the form's secret fields exist once it rendered.
-        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
+        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); if (!later) card.form = f; }
+        // One press on a screen of its own: the missing program is installed, then the step goes on.
+        let through = false;
+        card.addEventListener("alta-install-first", () => { through = this.hasAttribute("no-title"); });
         const progress = el<HTMLElement & { store?: unknown }>("alta-run-progress", "progress");
         const proof = el<HTMLElement & { store?: unknown }>("alta-proof-badge", "proof", { recheck: "" });
         card.store = store; progress.store = store; proof.store = store;
         const extra = this.planExtra?.(step, store, card) ?? null;
         nodes.push(card, ...(extra?.nodes ?? []), progress, proof);
+        let known = !later;
         const off = store.subscribe((s: RunS) => {
+          if (!known && form && s.active === "main" && s.plan && s.state !== "missing" && s.state !== "planning") {
+            known = true;
+            const fill = s.plan.card.fill, shown = fill ? inputs.filter(i => fill.includes(i.id)).map(i => ({ ...i, required: true })) : inputs;
+            if (shown.length) { form.schema = shown; (form as unknown as { values: object }).values = {}; form.hidden = false; card.form = form; (card as unknown as { requestRender(): void }).requestRender(); }
+          }
+          if (through && s.active === "install" && (s.state === "planned" || s.state === "already")) queueMicrotask(() => store.send({ type: "agree" }));
+          else if (through && s.active === "main" && s.state !== "missing" && s.state !== "planning") {
+            through = false;
+            // One account there already is shown before it is used, never replaced by itself.
+            if (s.state === "planned") queueMicrotask(() => store.send({ type: "agree" }));
+          }
           if (s.state !== "done") return;
           const saves = (step.inputs as { saves?: string; id: string }[] | undefined)?.find(i => i.saves);
           const v = saves && "quest" in s.target ? s.target.values?.[saves.id] : undefined;
@@ -391,7 +427,16 @@ export class AltaStepChain extends AltaElement {
         });
         const s = el<HTMLElement & { stores?: unknown }>("alta-signin", "signin", { tool: String(a.tool), signin: step.id });
         s.stores = stores;
-        const off = stores.signin.subscribe((x: SigninS) => { if (x.state === "done") this.finish(step.id); });
+        let missing = false;
+        const off = stores.signin.subscribe((x: SigninS) => {
+          if (x.state === "done") { this.finish(step.id); return; }
+          if (x.run.state === "missing") missing = true;
+          // Its program was missing and is there now: an account it already has is shown first, never asked for again.
+          else if (missing && x.run.active === "main" && x.state === "ready") {
+            missing = false;
+            if (step.account && client.trySignin) queueMicrotask(() => this.redraw({ ...step, held: step.account }));
+          }
+        });
         return {
           nodes: [s], stop() { off(); stores.stop(); },
           need: () => signinNeed(stores.signin.get()), watch: fn => stores.signin.subscribe(fn), run: () => stores.run.get(),
@@ -620,8 +665,9 @@ export class AltaStepChain extends AltaElement {
     if (step) {
       this.data("step", step.id, box);
       this.data("kind", step.kind, box);
-      const title = this.node("brief-title", "h2", "brief-title");
-      this.text(title, textOf(step.title, lang));
+      // `no-title`: the page says the step's title itself.
+      const title = this.hasAttribute("no-title") ? null : this.node("brief-title", "h2", "brief-title");
+      if (title) this.text(title, textOf(step.title, lang));
       let lead: HTMLElement | null = null;
       // Its one sentence: the guide's line for it, else its own `lead` (before its form, its plan, its run).
       const said = step.why ?? step.lead;
@@ -667,9 +713,11 @@ export class AltaStepChain extends AltaElement {
     if (!step?.done || !step.change) return;
     if (s.open === id) { this.chain.send({ type: "fold" }); return; }
     this.emit("alta-step-open", { step: id });
+    this.changing = id;
     this.chain.send({ type: "open", id });
-    const until = Date.now() + 2000;
+    const until = Date.now() + 2000, turn = ++this.focusTurn;
     const tryIt = () => {
+      if (turn !== this.focusTurn) return;
       const t = this.nodes.get(`body-${id}`)?.querySelector<HTMLElement>('[data-part="choice"][tabindex="0"], [data-part="control"]');
       if (t) t.focus(); else if (Date.now() < until) setTimeout(tryIt, 40);
     };
@@ -678,13 +726,14 @@ export class AltaStepChain extends AltaElement {
 
   /**
    * Sends a chart's answer (RFC 0003 §7): the consent, a need's provider or a value. Kept: a step not done yet is
-   * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). Refused:
-   * said in `note`, nothing kept.
+   * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). A first
+   * answer whose step the page drew done before the server's word came back here has nothing left to do: a field
+   * reopened meanwhile stays open. Refused: said in `note`, nothing kept.
    */
   private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement, change?: { box: HTMLElement; back(): void }) {
     const r = step.release;
     if (!r) return;
-    const client = this.clientOf;
+    const client = this.clientOf, first = !this.chain.get().steps.find(x => x.id === step.id)?.done;
     delete note.dataset.refused;
     if (change) { change.box.hidden = true; change.box.replaceChildren(); }
     note.textContent = this.t("chain.sending");
@@ -715,6 +764,7 @@ export class AltaStepChain extends AltaElement {
       return;
     }
     note.textContent = "";
+    if (first && this.chain.get().steps.find(x => x.id === step.id)?.done) return;
     this.kept(step, answer, shown);
   }
 

@@ -10,6 +10,7 @@ import { expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import fixture from "./fixtures/system/observed.json";
+import { writeShape } from "./helpers/charts";
 
 const env = sandboxEnv();
 const HOME = env.ALTA_USER_HOME;
@@ -27,7 +28,7 @@ const setTarget = (line: string | null) => {
 };
 
 const CHART = {
-  schema: "alta.chart/0.1", id: "morning-brief", version: "1.2.0", kind: "agent",
+  schema: "alta.chart/engine", id: "morning-brief", version: "1.2.0", kind: "agent",
   title: { en: "Morning brief", fr: "Point du matin" }, summary: { en: "A brief.", fr: "Un point." },
   author: "someone", license: "MIT", price: "free", origin: "community",
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],
@@ -46,9 +47,7 @@ const CHART = {
 
 function install() {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
-  mkdirSync(join(folder, "skills/summarize"), { recursive: true });
-  writeFileSync(join(folder, "skills/summarize/SKILL.md"), "---\nname: Summarize notes\ndescription: Summarizes.\n---\n# Summarize\n");
+  writeShape(folder, CHART);
   const d = join(HOME, ".local/state/alta/charts/morning-brief");
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "morning-brief", version: "1.2.0", revision: 3, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: { "part-bind-need-mind": { state: "Ready", since: "2026-12-01T08:00:00Z" } }, folder, render: {}, bindings: { mind: "claude" }, pinned: true, pinReason: "keep" }));

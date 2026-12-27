@@ -51,6 +51,8 @@ export interface ChainStep {
   saves?: string;
   /** An account already connected on the machine: shown, then kept or changed, before the step is done (./held.ts). */
   held?: HeldAccount;
+  /** The account a sign-in connects: read again once its missing program is installed, as nobody could know before. */
+  account?: HeldAccount;
   /** Another chart or quest to install first (require). */
   require?: { name: Text; quest?: string };
   /**

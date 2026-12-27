@@ -7,16 +7,17 @@ through engine/scripts/install/alta-step (the JSON contract of engine/STEPS.md);
 run: plan, apply and check without --part are refused (exit 64).
 
 Parts (engine/STEPS.md; --steps narrows a part to some of its ids, a group id such as S3 covers its sub-steps)
-  machine   H1-H6, R5, R6 (lib/alta_machine.py: name, power, packages, apps, PATH, folders, OpenClaw app and CLI),
-            then S4 Engine links, S1 workshop skills, S2 LaunchAgents lint
+  machine   H1, H2, H5, H6, R6 (lib/alta_machine.py: name, power, PATH, folders, OpenClaw CLI),
+            then S4 Engine links, S1 workshop skills, S2 LaunchAgents: lint, and an installed one brought to this version
   mind      R2 model, R3 Claude Code, R4 its sign-in, R7 provider, R8 main agent, R9 Gateway, R10 inference (apply
             only), R11 Telegram, R13 1Password (on a saved yes)
-  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / autopilot, X data add-ons asked with
+  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / rerank, X data add-ons asked with
             --with supabase (next to the brain), G1 gbrain in the Gateway
   agents    owner phase O1-O8 and M1, then agent steps 1-8 for each core agent (--agent, --step narrow it; no --steps)
   map       S5 galaxy (alta-map collect, the system map the game reads) and S5 pulse
   modules   W packages and workflows chosen with --with (modules/<id>/chart.json), M2 boards,
             M3 module automations, Y1 "Daemon · rhythm" on once, Y2 every automation on once + the install marker
+  upkeep    S6 the memory's chat model (local embeddings: qwen3:8b, the largest download, so it comes last), S7 gbrain autopilot
   The order above is the install order; a part never runs another one (alta-step refuses an apply whose required
   parts were not applied).
 
@@ -32,14 +33,19 @@ Modes
             machine-library steps (tests/test_bootstrap_machine.py) and the Linux platform (tests/test_platform_linux.py)
             are tests of their own in engine/tests/run.sh
   automation-update KEY   apply the template alta:<module>:<slug> (alta:agent-<id>:<slug> for a core agent's) to its
-            live job with `automations edit` (same id, enabled state kept); owner or main only, never run automatically
+            live job with `automations edit` (same id, enabled state kept), after the exec
+            entries its core agent lacks are added to the approvals (step 4: none removed, the floor unchanged);
+            owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
+  automations check|allowed|repair --json   the engine's own jobs against their templates: check reads, repair applies a newer
+            template to the jobs nobody changed; a core agent that lacks an exec entry waits for the owner's apply
   automation-check   the step-6 and M3 template check alone, read-only (run by alta-os-check --live)
   seed-core --slug S --os-repo PATH   O3's local part only: owner core repo from templates/owner-os-repo, missing
             files only, one local commit; no network, no config (replaces the retired alta-owner-init)
 
 Options
-  --part P           the part to run (required for plan, apply and check): machine, mind, memory, agents, map, modules
+  --part P           the part to run (required for plan, apply and check): machine, mind, tools, memory, agents, map, modules,
+                     upkeep
   --steps IDS        only these ids of the part (comma-separated; see Parts); not for agents
   --agent ID         per-agent steps for this core agent only (operator, reviewer, guardian, architect)
   --step N           per-agent step N only (1-8); owner phase steps O1-O8 always run first in plan and apply
@@ -68,8 +74,8 @@ Options
   --plan --apply --check --self-test   same as the modes above
   --answers FILE     owner answers as JSON (or TOML when FILE ends in .toml), asked in chat by the onboarding agent:
                      slug, group, company, display_name, language, timezone, default_model, telegram (-100... or
-                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"), database ("own" or
-                     "existing"). No secret ever: a key naming a token or password is refused
+                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"), rerank ("none" or
+                     "voyage"), database ("own" or "existing"). No secret ever: a key naming a token or password is refused
   --channel C        telegram (default) or none: none records telegram = "skip" (O7), so O8 and every step 5 SKIP
   --database D       own or existing: where the brain keeps its data (S3 postgres; the need database of the chart
                      alta-os). own = a Postgres that is Alta's own, beside any other. existing = the Postgres already
@@ -86,6 +92,12 @@ Options
                      ALTA_EMBEDDINGS or answers embeddings. Unset: a brain already on ollama:* or on a cloud model with
                      its key stays as it is; otherwise apply asks on the terminal (default ollama) and a
                      non-interactive run takes that default
+  --rerank R         none or voyage: who ranks what the brain's search finds (S3 rerank; the need rerank of the chart
+                     alta-os). voyage = Voyage AI puts the best results first: each search and the excerpts found are
+                     sent to it, paid by the key's account; its key must be set first (`alta-memory-key set voyage`),
+                     and the brain must be indexed by a cloud API. none = the brain's own order, nothing sent. Also
+                     ALTA_RERANK or answers rerank. Unset: voyage for a brain indexed by Voyage AI, else as it is now,
+                     else none. Nothing is ever indexed again for it; the key stays when it is turned off
   --secrets-stdin    standard input holds JSON lines {"name": N, "value": V} (what alta-step --secrets-stdin hands
                      over): TELEGRAM_BOT_TOKEN (O8 topics). Read once, then
                      standard input is closed; memory only, never printed, logged, in an argv or a child's environment
@@ -97,7 +109,8 @@ question it cannot ask becomes a "need" (with --json) and a FAIL line.
 
 System phase (first, needs no owner value; known issues in alta-system/install docs/known-issues.md): S1 creates
 <runtime home>/agents/main/agent/workshop-skills/ before the first skills mirror (X6) · S2 renders every engine LaunchAgent
-template with absolute paths and checks it with plutil -lint, read-only (X1) · S3 gbrain on the Postgres the owner's
+template with absolute paths, checks it with plutil -lint (X1) and gives an installed service whose settings are not
+this version's its new file (the old one archived, the service loaded again once no automation runs) · S3 gbrain on the Postgres the owner's
 need `database` is bound to (RFC 0015; no Docker in the default install). The address file (alta-database) says which
 once it is set up; before that, --database own|existing, and with none: Alta's own when no Postgres answers on the
 loopback, a NEED when one does. own: the server and pgvector (Homebrew postgresql@N and pgvector, N = the lowest major
@@ -112,7 +125,7 @@ it; the brain via gbrain init with GBRAIN_DATABASE_URL by environment (never arg
 --json` effective_engine postgres AND a redacted database_url on that Postgres, database gbrain (never ~/.gbrain/config.json)
 AND vector present AND `gbrain doctor --alert` green, anything else is a NEED; then one shared
 `gbrain serve --http` per system: installs and loads ai.altasystem.gbrain-mcp when the Gateway has no stdio gbrain
-entry, never edits that entry and never mints or reads a token (G1, G9); then, after the gate, `gbrain autopilot --install
+entry, never edits that entry and never mints or reads a token (G1, G9). S7 (part upkeep), after the same gate and the chat model of S6: `gbrain autopilot --install
 --target macos --no-inject --yes` when com.gbrain.autopilot is missing (E11, module gbrain-local: gbrain writes and loads
 its own plist, no Alta copy; the daemon takes its database URL from ~/.gbrain/config.json, which bootstrap never reads;
 no brain repo = NEED gbrain_repo). A rerun keeps a running Postgres and an existing
@@ -168,8 +181,9 @@ created with workboard.boards.upsert when missing, never upserted when present; 
 templates/automations/<module>/<slug>.{json,message.md,trigger.js} (same format as step 6, agent {{main_agent}}).
 Automation identity (step 6 and M3): declarationKey alta:<module>:<slug> (core agents: alta:agent-<id>:<slug>), passed
 to cron.add through `automations add --declaration-key`; a job created before keys matches by name. Missing: created
-disabled. Present: never overwritten; a differing agent is a FAIL, a differing message, trigger, schedule or toolsAllow
-a WARN (automation-update applies it). check: missing FAIL; disabled WARN until the install marker
+disabled. Present as Alta last wrote it (fingerprints in ~/.local/state/alta/bootstrap/automations.json): a newer template
+replaces it. Changed since: never overwritten; a differing agent is a FAIL, a differing message, trigger, schedule or
+toolsAllow a WARN (automation-update applies it). check: missing FAIL; disabled WARN until the install marker
 ~/.local/state/alta/bootstrap/installed exists (written by the install's last step, after enabling all), then OK
 (paused by the owner).
 Never: overwrite or delete live state (a differing value is reported and stops apply), print, log or store a token,
@@ -189,11 +203,13 @@ ALTA_BOOTSTRAP_TZ (stand-ins for id -F, the macOS locale and /etc/localtime), AL
 /usr/sbin/lsof), ALTA_BOOTSTRAP_PG_WAIT / ALTA_BOOTSTRAP_PG_POLL (seconds, default 60 / 1: wait for Postgres after
 brew services start or stop), ALTA_OLLAMA_URL / ALTA_OLLAMA_WAIT / ALTA_OLLAMA_POLL / ALTA_OLLAMA_RETRIES /
 ALTA_OLLAMA_RETRY_SLEEP (S3 embeddings: the server probed, default http://127.0.0.1:11434, 90 s, 1 s, 3 attempts, 5 s
-doubled; lib/alta_ollama.py), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
+doubled; lib/alta_ollama.py), ALTA_RETRY_PAUSES (seconds, default 5,20,45: the pauses before an install that failed to download is tried again),
+ALTA_GBRAIN_URL / ALTA_GBRAIN_WAIT (the memory's server and the seconds it is waited for, default 180; lib/alta_brain_server.py), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
 (default /Applications/Docker.app), ALTA_BOOTSTRAP_OPEN (default /usr/bin/open), ALTA_BOOTSTRAP_DOCKER_WAIT /
 ALTA_BOOTSTRAP_DOCKER_POLL (seconds, default 600 / 5), ALTA_BOOTSTRAP_SUPABASE_REPO (git URL of the Supabase release,
 default https://github.com/supabase/supabase).
 """
+import contextlib
 import datetime
 import glob
 import hashlib
@@ -205,33 +221,36 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-try:
-    import tomllib
-except ImportError:  # /usr/bin/python3 is 3.9: install.sh installs python@3.13
-    tomllib = None
-
 ENGINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (tomllib): re-runs this script under one when started by an older one
+alta_python.require(__file__, "alta-bootstrap")
+import tomllib  # noqa: E402
 import alta_owner  # noqa: E402  linked_files / ENGINE_MARKER: one definition of a linked command (folder layout)
 import alta_platform as P  # noqa: E402  user services (launchd on macOS, systemd --user on Linux) and other OS calls
+import alta_brain_server as BS  # noqa: E402  whether the memory's shared server answers
+import alta_own_work as OW  # noqa: E402  the engine's automations paused while the AI of this computer is too slow
 import alta_ollama as OL  # noqa: E402  the one `ollama serve` of a machine (Alta's LaunchAgent on macOS), pulls that retry
 import alta_runtime as RT  # noqa: E402  where the runtime lives (<runtime home>: ALTA_RUNTIME_HOME, else its manifest)
 AGENTS_ROOT = alta_owner.agents_root(ENGINE)     # Alta OS: <root>/agents next to <root>/engine
 MODULES_ROOT = alta_owner.modules_root(ENGINE)   # Alta OS: <root>/modules (<id>/chart.json, one per module or package)
 import alta_platforms  # noqa: E402  the platforms table of every module and core agent (from its chart's support)
 import alta_chart  # noqa: E402  Agent Charts: the one format of what the engine installs (modules, packages, core agents)
-# The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... autopilot.
-PARTS = {"machine": ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+# The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... embeddings.
+PARTS = {"machine": ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],
          "mind": ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
+         "tools": ["H3", "H4", "R5"],
          "memory": ["R1", "S3", "X", "G1"],
          "agents": [],
          "map": ["S5"],
-         "modules": ["W", "M2", "M3", "Y1", "Y2"]}
+         "modules": ["W", "M2", "M3", "Y1", "Y2"],
+         "upkeep": ["S6", "S7"]}
 HOME = os.path.expanduser("~")
 CORE_AGENTS = ["operator", "reviewer", "guardian", "architect"]   # R-050: the five core agents, each with an Engine template
 RESERVED_SLUGS = {"alta", "altasystem"}
@@ -254,6 +273,8 @@ GBRAIN_MCP_URL = "http://127.0.0.1:3131/mcp"
 OLLAMA_JOB = "ai.altasystem.ollama"                         # S3 embeddings (gbrain-local): ollama serve on loopback
 OLLAMA_EMBED, OLLAMA_CHAT = "qwen3-embedding:0.6b", "qwen3:8b"   # gbrain-local module page (1024d, same width as voyage-4)
 EMBED_CHOICES = ("ollama", "openai", "voyage")   # the words of the need embeddings' providers (core/charts/needs.ts)
+RERANK_CHOICES = ("none", "voyage")   # the words of the need rerank's providers (core/charts/needs.ts)
+RERANK_KEY = "search.reranker.enabled"   # gbrain's own switch; its ranking model by default is Voyage AI's
 # S3 embeddings with a cloud API: the model gbrain is migrated to, and its width (gbrain's recipes)
 CLOUD_EMBED = {"openai": ("text-embedding-3-small", 1536), "voyage": ("voyage-4", 1024)}
 # gbrain chat routes set to the local model (gbrain-local "Switch" step 1; models.tier.subagent stays unset)
@@ -327,7 +348,7 @@ ANSWERS = {}   # --answers FILE: owner values given by the onboarding agent (cha
 NEEDS = []     # stops that need the owner or the onboarding agent (--json "need")
 ASKS = []      # plan: owner values apply would record, with their defaults (--json "ask")
 ANSWER_KEYS = {"slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel",
-               "embeddings", "database"}
+               "embeddings", "rerank", "database"}
 CHANNELS = ("telegram", "none")
 
 
@@ -373,6 +394,8 @@ def load_answers(path):
         return f"answers file {path}: channel must be one of {', '.join(CHANNELS)}"
     if out.get("embeddings") not in (None,) + EMBED_CHOICES:
         return f"answers file {path}: embeddings must be one of {', '.join(EMBED_CHOICES)}"
+    if out.get("rerank") not in (None,) + RERANK_CHOICES:
+        return f"answers file {path}: rerank must be one of {', '.join(RERANK_CHOICES)}"
     if out.get("database") not in (None, "own", "existing"):
         return f"answers file {path}: database must be one of own, existing"
     return out
@@ -389,14 +412,55 @@ class StepFail(Exception):
 # ------------------------------------------------------------------ small helpers
 def run(argv, check=False, input_text=None, env=None, cwd=None, timeout=120):
     try:
-        p = subprocess.run(argv, input=input_text, capture_output=True, text=True, env=env, cwd=cwd, timeout=timeout)
+        p = subprocess.Popen(argv, stdin=None if input_text is None else subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, env=env, cwd=cwd)
     except FileNotFoundError:
         return 127, "", f"{argv[0]}: not found"
+    try:
+        out, err = p.communicate(input_text, timeout=timeout)
     except subprocess.TimeoutExpired:
+        P.kill_tree(p.pid)   # what it started too: a download left alive would write beside the next try's
+        p.wait()
         return 124, "", f"{argv[0]}: timed out after {timeout}s"
     if check and p.returncode != 0:
-        raise StepFail(f"{' '.join(argv[:4])}... exit {p.returncode}: {(p.stderr or p.stdout).strip()[:200]}")
-    return p.returncode, p.stdout, p.stderr
+        raise StepFail(f"{' '.join(argv[:4])}... exit {p.returncode}: {(err or out).strip()[:200]}")
+    return p.returncode, out, err
+
+
+DOWNLOADING = re.compile(r"^(downloading .*\d{1,3}%|downloaded .*\bMB/s\))$")
+
+
+def run_script(argv, env=None, cwd=None, silent=None):
+    """A module's install script, as run(). It may download for as long as it takes: it is stopped, with everything it
+    started, only after SILENT seconds without a word (default 1800). Its lines "downloading <what>: N%", and "downloaded
+    <what>: N MB in N s (N MB/s)", are said as they come: the page's progress, and the speed kept in the run's log."""
+    silent = silent or float(os.environ.get("ALTA_SCRIPT_SILENT_S") or 1800)
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=env, cwd=cwd, bufsize=1)
+    except FileNotFoundError:
+        return 127, "", f"{argv[0]}: not found"
+    said, heard = {"out": [], "err": []}, [time.monotonic()]
+
+    def listen(stream, kind):
+        for line in stream:
+            heard[0] = time.monotonic()
+            if DOWNLOADING.match(line.strip()):
+                print("  " + line.strip(), flush=True)
+            else:
+                said[kind].append(line)
+    readers = [threading.Thread(target=listen, args=a, daemon=True) for a in ((p.stdout, "out"), (p.stderr, "err"))]
+    for r in readers:
+        r.start()
+    while p.poll() is None:
+        if time.monotonic() - heard[0] > silent:
+            P.kill_tree(p.pid)
+            p.wait()
+            return 124, "".join(said["out"]), f"{argv[0]}: stopped after {silent:g}s without a word"
+        time.sleep(0.2)
+    for r in readers:
+        r.join(5)   # a service it left running may keep the pipe open
+    return p.returncode, "".join(said["out"]), "".join(said["err"])
 
 
 def glab_bin():
@@ -533,8 +597,6 @@ def ask(prompt, default=None, opts=None):
 
 
 def read_toml(path):
-    if tomllib is None:
-        raise SystemExit("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13")
     with open(path, "rb") as f:
         return tomllib.load(f)
 
@@ -544,10 +606,20 @@ def expand(p):
 
 
 def write_private(path, text):
+    """The file is whole at every moment: written next to it (0600), then renamed over it. An install cut short leaves
+    the file before, never an empty or a cut one. A link keeps pointing at its file, which is the one replaced."""
+    path = os.path.realpath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(text)
+    fd, tmp = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
 
 
 def engine_version():
@@ -848,15 +920,17 @@ def owner_phase(opts, ctx):
         return False
     if not owner_value("O6 timezone", "timezone", "Your time zone (IANA name)", os_timezone(), TZ_RE, opts, ctx):
         return False
+    # The core agents and their Telegram group are OpenClaw's: with another runtime, no model for them, no O7, no O8
+    team = RT.current() == RT.DEFAULT
     # O6 model: a fresh machine has no decision cache, so the core agents' model comes from here (default: the model
     # chosen in `openclaw onboard`); skipped when the decision cache answers for every core agent
     # The model was already chosen (Alta window or `openclaw onboard` in install.sh): the Gateway's default is that
     # answer, recorded without asking again (clean M4 Pro run 2026-12-02: the Terminal asked for it a second time).
-    if not models_from_cache() and not ANSWERS.get("default_model") and opts["mode"] == "apply":
+    if team and not models_from_cache() and not ANSWERS.get("default_model") and opts["mode"] == "apply":
         dm = os_default_model()
         if dm:
             ANSWERS["default_model"] = dm
-    if not models_from_cache() and not owner_value(
+    if team and not models_from_cache() and not owner_value(
             "O6 model", "default_model", "Model for your core agents (provider/model)", os_default_model(),
             MODEL_RE.pattern, opts, ctx):
         return False
@@ -869,6 +943,8 @@ def owner_phase(opts, ctx):
         return False
 
     # O7 Telegram group (or skip), O8 one forum topic per core agent
+    if not team:
+        return True
     begin("O7")
     if not telegram_group_step(opts, ctx):
         return False
@@ -877,115 +953,73 @@ def owner_phase(opts, ctx):
 
 # ------------------------------------------------------------------ M1 main workspace (card 0db1d253, Architect ruling 2026-11-27)
 def main_workspace_dir():
-    return expand(os.environ.get("ALTA_MAIN_WORKSPACE") or RT.runtime_path("workspace"))
+    import alta_instructions
+    return alta_instructions.workspace()
 
 
 def main_workspace_templates():
-    return sorted(glob.glob(os.path.join(ENGINE, "templates", "main-workspace", "*.md")))
-
-
-def openclaw_template(name):
-    """OpenClaw's own starter file `name` (docs/reference/templates/<name> of the installed openclaw package, the file it
-    seeds a new workspace with), without its YAML header; None when it is not found. ALTA_OPENCLAW_TEMPLATES names
-    the templates folder instead (tests)."""
-    folder = os.environ.get("ALTA_OPENCLAW_TEMPLATES")
-    if not folder:
-        exe = shutil.which(oc_bin())
-        if not exe:
-            return None
-        d = os.path.dirname(os.path.realpath(exe))
-        for _ in range(6):
-            try:
-                if json.load(open(os.path.join(d, "package.json"), encoding="utf-8")).get("name") == "openclaw":
-                    break
-            except (OSError, ValueError):
-                pass
-            d = os.path.dirname(d)
-        else:
-            return None
-        folder = os.path.join(d, "docs", "reference", "templates")
-    try:
-        text = open(os.path.join(folder, name), encoding="utf-8").read()
-    except OSError:
-        return None
-    m = re.match(r"\A---\n.*?\n---\n", text, re.S)
-    return (text[m.end():] if m else text).lstrip("\n") or None
+    import alta_instructions
+    return [p for _, p in alta_instructions.templates(ENGINE)]
 
 
 def main_workspace_values(ctx):
-    cfg = ctx.get("cfg") or {}
-    name = cfg.get("display_name") or (ctx.get("pending") or {}).get("display_name") \
-        or (ctx.get("slug") or "").capitalize() or None
-    return {"owner_name": name, "OWNER_NAME": name}
+    import alta_instructions
+    cfg = dict(ctx.get("cfg") or {})
+    cfg["display_name"] = cfg.get("display_name") or (ctx.get("pending") or {}).get("display_name")
+    return alta_instructions.owner_values(cfg, ctx.get("slug"))
 
 
 def main_workspace_step(opts, ctx):
     """Write every templates/main-workspace/<module>.md into the main workspace AGENTS.md between
-    <!-- alta-engine:<module> BEGIN ref=<ref> --> and <!-- alta-engine:<module> END -->. Missing block: append; block
-    different: replace only the block; an unmarked section with the same heading: insert nothing, NEED "convert by
-    hand"; outside the markers nothing changes. plan and check only read; a re-run is a no-op."""
+    <!-- alta-engine:<module> BEGIN ref=<ref> --> and <!-- alta-engine:<module> END --> (lib/alta_instructions.py, the
+    same plan the repair `instructions.restore` runs). Missing block: append; block different: replace only the block;
+    an unmarked section with the same heading: insert nothing, NEED "convert by hand"; outside the markers nothing
+    changes. plan and check only read; a re-run is a no-op."""
     import alta_blocks
-    tpls = main_workspace_templates()
-    if not tpls:
+    import alta_instructions
+    if not alta_instructions.templates(ENGINE):
         return True
-    path = os.path.join(main_workspace_dir(), "AGENTS.md")
+    path = alta_instructions.agents_file()
     created = not os.path.isfile(path)
     if created:
+        # A runtime that ships no starter file: a title, then the blocks.
         # OpenClaw seeds the workspace at the main agent's first run (or at `openclaw onboard`, which the mind part skips
         # when the model already answers): here, before it, the file is created from OpenClaw's own template, which
         # OpenClaw then keeps (it never writes over an AGENTS.md), so the blocks are never left out of an install.
-        text = openclaw_template("AGENTS.md")
+        text = alta_instructions.runtime_template("AGENTS.md")
         if text is None:
             R.line("FAIL", "M1 main workspace", f"{short(path)} absent and OpenClaw's AGENTS.md template not found "
                                                "(docs/reference/templates of the openclaw package): update OpenClaw, "
                                                "then apply the agents part again")
             return opts["mode"] != "apply"
         R.line("DIFF", "M1 main workspace", f"create {short(path)} from OpenClaw's own AGENTS.md template "
-                                           "(OpenClaw seeds it only at the main agent's first run)")
+                                           "(OpenClaw seeds it only at the main agent's first run)"
+               if RT.current() == RT.DEFAULT else f"create {short(path)}")
     else:
         text = open(path, encoding="utf-8").read()
-    vals = main_workspace_values(ctx)
-    new, ok = text, True
-    for tpl in tpls:
-        module = os.path.splitext(os.path.basename(tpl))[0]
-        w = f"M1 {module}"
-        detect, body, missing = alta_blocks.render(open(tpl, encoding="utf-8").read(), vals)
-        if missing:
-            R.line("FAIL", w, f"no value for {', '.join('{{' + m + '}}' for m in missing)} in {short(tpl)}")
+    new, results = alta_instructions.plan(text, ENGINE, main_workspace_values(ctx))
+    ok = True
+    for r in results:
+        module, action, detail, w = r["module"], r["action"], r["detail"], f"M1 {r['module']}"
+        if action == "values":
+            R.line("FAIL", w, f"{detail} in {short(r['template'])}")
             ok = False
-            continue
-        action, out, detail = alta_blocks.plan(new, module, body, detect)
-        if action == "ok":
+        elif action == "ok":
             R.line("OK", w, f"block current in {short(path)}")
         elif action in ("append", "replace"):
             R.line("DIFF", w, f"{action} block in {short(path)} ({detail}; outside the markers untouched)")
-            new = out
         elif action == "unmarked":
             need(f"main_workspace_{module}", f"{short(path)} has an {detail.split(':')[0]} for module {module}: convert it "
                  f"by hand into the managed block (markers {alta_blocks.begin_line(module, '<ref>')} ... "
-                 f"{alta_blocks.end_line(module)}), then re-run", template=short(tpl))
+                 f"{alta_blocks.end_line(module)}), then re-run", template=short(r["template"]))
             R.line("WARN", w, f"{detail}; nothing inserted")
         else:
             R.line("FAIL", w, f"{short(path)}: {detail}; fix the markers by hand")
             ok = False
     if (new != text or created) and opts["mode"] == "apply":
-        bak = None
-        if created:
-            os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-            mode = 0o600   # OpenClaw's own mode for the files it creates in a workspace
-        else:
-            d = os.path.join(HOME, ".local", "share", "archive", datetime.date.today().isoformat(), "bootstrap")
-            os.makedirs(d, exist_ok=True)
-            bak = os.path.join(d, f"AGENTS-{datetime.datetime.now().strftime('%H%M%S')}.md")
-            write_private(bak, text)
-            mode = os.stat(path).st_mode & 0o777
-        tmp = path + ".alta-bootstrap.tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(new)
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        bak = alta_instructions.write(path, new, text if not created else None)
         R.line("OK", "M1 main workspace", f"{short(path)} updated (previous copy {short(bak)})" if bak
-               else f"{short(path)} created from OpenClaw's template, with the blocks")
+               else f"{short(path)} created, with the blocks")
     return ok or opts["mode"] != "apply"
 
 
@@ -1159,34 +1193,32 @@ def telegram_group_step(opts, ctx):
             record({"telegram": "skip"}, ctx)
             R.line("OK", "O7 telegram", "recorded skip (agents without topics; Telegram can be added later)")
         return True
-    fresh = False
     if telegram_skipped(cfg) and channel == "telegram":
-        fresh = True   # a group recorded before the skip is not trusted: the quest finds the group from the hello
         # the owner adds Telegram now (the channel quest): the skip of the first install is lifted
         if opts["mode"] != "apply":
             R.line("DIFF", "O7 telegram", "lift the earlier skip: Telegram is the channel now")
             ctx.setdefault("pending", {})["telegram"] = None
-            cfg = dict(cfg)
-            cfg.pop("telegram", None)
-        else:   # lifted once the group is known (a failed try keeps the skip, and finds the group again next time)
-            cfg = dict(cfg)
-            cfg.pop("telegram", None)
+            cfg = {k: v for k, v in cfg.items() if k != "telegram"}
+        else:
+            drop_config_keys(["telegram"], ctx)
+            R.line("OK", "O7 telegram", "lifted the earlier skip: Telegram is the channel now")
+            cfg = ctx.get("cfg") or {}
     if telegram_skipped(cfg):
         R.line("SKIP", "O7 telegram", "Telegram skipped at install: agents run without topics "
                                       f"(to add it: remove telegram = \"skip\" from {config_path()}, re-run install.sh)")
         return True
-    if cfg.get("telegram_group") and not fresh:
+    if cfg.get("telegram_group"):
         R.line("OK", "O7 telegram", f"group {cfg['telegram_group']}")
         return True
     val = os.environ.get("ALTA_TELEGRAM_GROUP") or ANSWERS.get("telegram") \
         or ("skip" if os.environ.get("ALTA_TELEGRAM") == "skip" else None)
     if not val and channel == "telegram":
-        # the channel quest: the group and its owner are found from the owner's own hello in it, never typed
-        if opts["mode"] != "apply":
-            R.line("DIFF", "O7 telegram", "find your group from your hello in it (at apply), and you in it")
-            pending(ctx, "telegram_group", "<found at apply>")
-            return True
-        return tg_find_step(opts, ctx)
+        # the group is made with the owner on the channel's own page of Alta OS (executor channel.topics), one topic per
+        # agent, whenever they want one: the agents come in without it and answer in the bot's own conversation meanwhile.
+        # Nothing here waits for it, and a group not made is no failure.
+        R.line("SKIP", "O7 telegram", "no group yet: the agents answer in the bot's own conversation "
+                                      "(Alta OS > Channels > Telegram makes a group with one topic per agent)")
+        return True
     if not val and opts["mode"] == "apply":
         val = (ask("Telegram group chat id (-100..., from install.sh), or 'skip'", opts=opts) or "").strip() or None
     if not val:
@@ -1208,141 +1240,15 @@ def telegram_group_step(opts, ctx):
         R.line("DIFF", "O7 telegram", f"record {shown}")
         pending(ctx, key, val)
         return True
-    if fresh and telegram_skipped(ctx.get("cfg")):
-        drop_config_keys(["telegram"], ctx)
-    if key in (ctx.get("cfg") or {}):
+    before = (ctx.get("cfg") or {}).get(key)
+    if before is not None:
         replace_config_values({key: val})
         ctx["cfg"] = load_config()
+        if key == "telegram_group":
+            forget_topics(before, val, ctx)
     else:
         record({key: val}, ctx)
     R.line("OK", "O7 telegram", f"recorded {shown}")
-    return True
-
-
-TG_EDIT = "tap the group's name at the top, then Edit (on Android, the pencil)"
-
-
-def tg_runtime_polling(on):
-    """Pauses (on=False) or restores the runtime's own Telegram polling: one reader of the bot's updates at a time.
-    Returns True when it was polling (so the caller restores it)."""
-    if on:
-        run([oc_bin(), "config", "set", "channels.telegram.enabled", "true", "--strict-json"])
-        return True
-    cur, _ = oc_json(["config", "get", "channels.telegram.enabled"])
-    if cur is not True:
-        return False
-    run([oc_bin(), "config", "set", "channels.telegram.enabled", "false", "--strict-json"])
-    time.sleep(float(os.environ.get("ALTA_TG_RELOAD_SLEEP", "3")))   # the hot reload stops its poller
-    return True
-
-
-def tg_find_group(token):
-    """The group the owner says hello in, and the owner: (found dict, None) or (None, the missing setting named with its
-    fix, in setup order). Waits up to ALTA_TG_FIND_WAIT s (180) for the hello. A group that became a supergroup when
-    Topics were turned on is followed to its new id."""
-    me, err = tg_api(token, "getMe")
-    if not me:
-        return None, f"Telegram refused the bot token ({err}): copy it again from BotFather"
-    tg_keep(token)
-    bot, bot_id = me.get("username") or "your bot", me.get("id")
-    wait = float(os.environ.get("ALTA_TG_FIND_WAIT", "180"))
-    R.line("NOTE", "O7 telegram", f"waiting for your hello in your group with @{bot} (up to {wait:g} s)")
-    deadline, offset, moved, gid, sender = time.time() + wait, None, {}, None, None
-    while time.time() < deadline and not (gid and sender):
-        params = {"timeout": str(int(max(0, min(10, deadline - time.time())))),
-                  "allowed_updates": '["message","my_chat_member"]'}
-        if offset is not None:
-            params["offset"] = str(offset)
-        res, err = tg_api(token, "getUpdates", params)
-        if res is None:
-            if "409" in str(err) or "onflict" in str(err):   # the runtime's poller still running: it stops at the reload
-                time.sleep(1)
-                continue
-            return None, f"Telegram did not answer ({err}): check the connection, then try again"
-        for u in res or []:
-            offset = max(offset or 0, int(u.get("update_id", 0)) + 1)
-            m = u.get("message") or {}
-            if m.get("migrate_to_chat_id"):
-                moved[(m.get("chat") or {}).get("id")] = m["migrate_to_chat_id"]
-            c = m.get("chat") or (u.get("my_chat_member") or {}).get("chat") or {}
-            if c.get("type") in ("group", "supergroup"):
-                gid = c.get("id")
-                f = m.get("from") or {}
-                if m and not f.get("is_bot") and isinstance(f.get("id"), int) and not m.get("migrate_to_chat_id"):
-                    sender = (c.get("id"), f)
-    if not gid:
-        return None, (f"no message from a group yet: add @{bot} to your group, write hello in it, then try again")
-    for _ in range(3):
-        gid = moved.get(gid, gid)
-    chat, _ = tg_api(token, "getChat", {"chat_id": gid})
-    mem, _ = tg_api(token, "getChatMember", {"chat_id": gid, "user_id": bot_id})
-    chat, mem = chat or {}, mem or {}
-    title = re.sub(r"[\x00-\x1f\x7f]", "", str(chat.get("title") or ""))[:80]
-    where = f' "{title}"' if title else " your group"
-    if not chat or mem.get("status") in (None, "left", "kicked"):
-        return None, f"@{bot} is not in{where} any more: add it to the group again, then try again"
-    if not chat.get("is_forum"):
-        return None, f"Topics are off in{where}: {TG_EDIT}, switch on Topics, then try again"
-    if mem.get("status") in ("member", "restricted"):
-        return None, (f"@{bot} is in{where} but not an admin: {TG_EDIT}, then Administrators, Add Admin, @{bot}, "
-                      "keep Manage Topics on, Save; then try again")
-    if mem.get("status") == "administrator" and not mem.get("can_manage_topics"):
-        return None, (f"@{bot} is an admin of{where} without Manage Topics: {TG_EDIT}, then Administrators, @{bot}, "
-                      "switch on Manage Topics, Save; then try again")
-    if not sender or moved.get(sender[0], sender[0]) != gid:
-        return None, f"no hello from you in{where} yet: write hello in the group, then try again"
-    f = sender[1]
-    name = re.sub(r"[\x00-\x1f\x7f]", "", " ".join(x for x in (f.get("first_name"), f.get("last_name")) if x))[:80]
-    return {"group": str(gid), "title": title, "owner": str(f["id"]), "name": name,
-            "username": str(f.get("username") or "")[:32], "bot": bot}, None
-
-
-def tg_find_step(opts, ctx):
-    """O7, channel quest: the group found from the owner's hello, recorded with the owner's Telegram id; the group is
-    allowed in the runtime with no @mention needed, and the owner allowed to talk in it."""
-    token = tg_token(opts)
-    if not token:
-        need("telegram_bot_token", "the Telegram bot token for this one run (never typed in a chat)",
-             answer="the token on standard input (--secrets-stdin), or the owner's own Terminal (hidden prompt)")
-        R.line("FAIL", "O7 telegram", "needs the bot token: give it once in the first Telegram step")
-        return False
-    was = tg_runtime_polling(False)
-    try:
-        found, why = tg_find_group(token)
-    finally:
-        if was:
-            tg_runtime_polling(True)
-    if not found:
-        R.line("FAIL", "O7 telegram", why)
-        return False
-    if telegram_skipped(ctx.get("cfg")):
-        drop_config_keys(["telegram"], ctx)
-        R.line("OK", "O7 telegram", "lifted the earlier skip: Telegram is the channel now")
-    found_keys = {"telegram_group": found["group"], "telegram_owner": found["owner"]}
-    have_keys = ctx.get("cfg") or {}
-    if any(k in have_keys for k in found_keys):
-        replace_config_values({k: v for k, v in found_keys.items() if k in have_keys})
-    if any(k not in have_keys for k in found_keys):
-        write_config({k: v for k, v in found_keys.items() if k not in have_keys}, config_path())
-    ctx["cfg"] = load_config()
-    for aid in CORE_AGENTS:   # topics of another group are not this group's
-        a = ((ctx["cfg"].get("agents") or {}).get(aid) or {})
-        if a.get("telegram_topic") and str(have_keys.get("telegram_group")) != found["group"]:
-            write_agent_key(aid, "telegram_topic", "")
-    ctx["cfg"] = load_config()
-    who = found["name"] + (f" @{found['username']}" if found["username"] else "")
-    R.line("OK", "O7 telegram", f"found your group \"{found['title']}\" ({found['group']}); you: {who} "
-                                f"(Telegram id {found['owner']})")
-    g = found["group"]
-    have, _ = oc_json(["config", "get", f"channels.telegram.groups.{g}"])
-    if not have:
-        run([oc_bin(), "config", "set", f"channels.telegram.groups.{g}", '{"requireMention": false}', "--strict-json"])
-    have, _ = oc_json(["config", "get", "channels.telegram.groupAllowFrom"])
-    allow = [str(x) for x in have] if isinstance(have, list) else []
-    if found["owner"] not in allow:
-        run([oc_bin(), "config", "set", "channels.telegram.groupAllowFrom", json.dumps(allow + [found["owner"]]),
-             "--strict-json"])
-    R.line("OK", "O7 telegram", f"group {g} allowed (no @mention needed), you may talk to your agents in it")
     return True
 
 
@@ -1398,7 +1304,8 @@ def tg_api(token, method, params=None):
 
 
 def write_agent_key(aid, key, value):
-    """key = value under [agents.<aid>] in system.toml (table appended when absent); keeps every other line."""
+    """key = value under [agents.<aid>] in system.toml (table appended when absent, a key already there replaced: twice
+    the same key is a file that no longer parses); keeps every other line."""
     p = config_path()
     lines = open(p, encoding="utf-8").read().splitlines(True)
     hdr = f"[agents.{aid}]"
@@ -1408,8 +1315,20 @@ def write_agent_key(aid, key, value):
             lines[-1] += "\n"
         lines += ["\n", hdr + "\n", f"{key} = {toml_value(value)}\n"]
     else:
-        lines.insert(at + 1, f"{key} = {toml_value(value)}\n")
+        end = next((i for i in range(at + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+        had = next((i for i in range(at + 1, end) if re.match(rf"\s*{re.escape(key)}\s*=", lines[i])), None)
+        lines[at + 1 if had is None else had:at + 1 if had is None else had + 1] = [f"{key} = {toml_value(value)}\n"]
     write_private(p, "".join(lines))
+
+
+def forget_topics(before, group, ctx):
+    """The topics recorded for another group are not this group's: O8 creates them again there."""
+    if before is None or str(before) == str(group):
+        return
+    for aid in CORE_AGENTS:
+        if ((ctx["cfg"].get("agents") or {}).get(aid) or {}).get("telegram_topic"):
+            write_agent_key(aid, "telegram_topic", "")
+    ctx["cfg"] = load_config()
 
 
 def topics_step(opts, ctx):
@@ -1421,6 +1340,9 @@ def topics_step(opts, ctx):
         R.line("SKIP", "O8 topics", "Telegram skipped: no topics")
         return True
     gid = cfg.get("telegram_group") or pend.get("telegram_group")
+    if not gid:
+        R.line("SKIP", "O8 topics", "no Telegram group given to this install: no topics here")
+        return True
     todo = []
     for aid in CORE_AGENTS:
         a = (cfg.get("agents") or {}).get(aid) or {}
@@ -1726,6 +1648,7 @@ def repair_switch_step(cfg, apply):
 def placeholder_values(aid, ctx):
     cfg = ctx.get("cfg") or {}
     a = (cfg.get("agents") or {}).get(aid, {})
+    group = None if telegram_skipped(cfg) else cfg.get("telegram_group")
     vals = {"owner_slug": ctx.get("slug"), "template_ref": engine_ref() or cfg.get("engine_version") or "untagged",
             "home": HOME, "os_repo": expand(cfg.get("os_repo", f"~/alta_system/{ctx.get('group')}/core")),
             "engine": ENGINE, "agents": AGENTS_ROOT, "language": cfg.get("language"), "timezone": cfg.get("timezone"),
@@ -1734,13 +1657,16 @@ def placeholder_values(aid, ctx):
             # so agents rendered before the workflows step agree with the record it writes (no check drift after apply)
             "workflows": expand(cfg.get("workflows") if cfg.get("workflows") and not stale_path("workflows", cfg["workflows"])
                                 else default_workflows_path()),
-            "telegram_group": "none" if telegram_skipped(cfg) else cfg.get("telegram_group"),
-            "telegram_topic": "none" if telegram_skipped(cfg) else a.get("telegram_topic"),
+            # no group given to this install (Telegram skipped, or connected with the owner's own conversation only): the
+            # automations are the same in both, and their message goes through the main agent
+            "telegram_group": group or "none",
+            "telegram_topic": a.get("telegram_topic") if group else "none",
             "agent_name": a.get("display_name") or f"{aid.capitalize()} (core)", "agent_emoji": a.get("emoji") or DEFAULT_EMOJI.get(aid),
             "model_primary": decision_choice(f"{aid}-model", cfg),
             "model_long_review": decision_choice(f"{aid}-long-review-model", cfg),
             # automation templates (step 6, M3): the owner's display name (O4) and the main agent id (default main)
             "owner_name": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
+            "owner": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
             "main_agent": cfg.get("main_agent") or "main"}
     # owner values the stage scrubbed into {{OWNER_*}} (scripts/engine-flip/alta-engine-stage step 2); the rest stays a comment WARN
     vals.update(OWNER_HOME=HOME, OWNER_SLUG=ctx.get("slug"), OWNER_NAME=(ctx.get("slug") or "").capitalize() or None,
@@ -2220,9 +2146,12 @@ def step5_topic(aid, ctx, opts):
     if telegram_off(ctx):
         R.line("SKIP", f"{aid} 5 topic", "Telegram skipped at install: no topic binding")
         return "ok"
-    gid = cfg.get("telegram_group")
+    gid = cfg.get("telegram_group") or (ctx.get("pending") or {}).get("telegram_group")
+    if not gid:
+        R.line("SKIP", f"{aid} 5 topic", "no Telegram group given to this install: no topic binding")
+        return "ok"
     topic = ((cfg.get("agents") or {}).get(aid) or {}).get("telegram_topic")
-    if not gid or not topic or str(topic).startswith("<") or str(gid).startswith("<"):
+    if not topic or str(topic).startswith("<") or str(gid).startswith("<"):
         R.line("DIFF" if opts["mode"] != "apply" else "FAIL", f"{aid} 5 topic",
                f"bind the topic O8 creates for {aid}" if opts["mode"] != "apply" else
                f"no recorded topic for {aid} (O8 did not run?): see {config_path()}")
@@ -2511,8 +2440,9 @@ def agents_phase(opts, ctx):
 #                                                   run once after the agents as "M3 automations", agent {{main_agent}}
 # Identity: cron.add takes declarationKey (`automations add --declaration-key`, cron-cli; a second add with the same key
 # RECONCILES the job, so bootstrap adds only when no job has the key or the name). Jobs created before keys match by name.
-# Missing: created disabled. Present: never overwritten (drift = WARN; `alta-bootstrap automation-update <key>` applies
-# the template, by the owner or main only). check: missing FAIL, disabled WARN before the install marker, OK after
+# Missing: created disabled. Present, as Alta last wrote it (AUTOMATIONS_KEPT): an apply replaces it by a newer template.
+# Present and changed since: never overwritten (drift = WARN; `alta-bootstrap automation-update <key>` applies the
+# template, by the owner or main only). check: missing FAIL, disabled WARN before the install marker, OK after
 # (the install turned it on, so off means the owner paused it).
 MODULE_AUTOMATIONS = os.path.join(ENGINE, "templates", "automations")
 INSTALL_MARKER = os.path.join(STATE_DIR, "installed")   # written by the install's last step (owner or main), after enabling
@@ -2599,6 +2529,38 @@ def automation_drift(j, msg, trig, live):
     return d
 
 
+# What Alta last wrote in each of its jobs ({key: fingerprint}): a job that still says it was changed by nobody, so a
+# newer template may replace it. A job with no fingerprint, or another one, is its owner's: never touched alone.
+AUTOMATIONS_KEPT = os.path.join(STATE_DIR, "automations.json")
+
+
+def job_fingerprint(live):
+    """The fields `automation_drift` compares, as the live job has them."""
+    p, s = live.get("payload") or {}, live.get("schedule") or {}
+    said = [live.get("agentId"), (p.get("message") or "").strip(), ((live.get("trigger") or {}).get("script") or "").strip(),
+            {k: str(s[k]) for k in ("kind", "expr", "everyMs", "tz") if s.get(k) is not None}, sorted(p.get("toolsAllow") or [])]
+    return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()
+
+
+def jobs_kept():
+    try:
+        d = json.load(open(AUTOMATIONS_KEPT))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def keep_job(key, live):
+    d, fp = jobs_kept(), job_fingerprint(live)
+    if d.get(key) != fp:
+        d[key] = fp
+        write_private(AUTOMATIONS_KEPT, json.dumps(d, indent=1, sort_keys=True) + "\n")
+
+
+def job_untouched(key, live):
+    return jobs_kept().get(key) == job_fingerprint(live)
+
+
 def installed():
     return os.path.exists(INSTALL_MARKER)
 
@@ -2622,8 +2584,19 @@ def report_live_job(w, key, j, msg, trig, cur, how, opts, miss=()):
         R.line("WARN", w, f"'{name}' not compared with its template: owner values missing ({', '.join(sorted(miss))}, "
                "~/.config/alta/system.toml)")
         return status
-    d = automation_drift(j, msg, trig, full_job(cur))
-    if d:
+    live = full_job(cur)
+    d = automation_drift(j, msg, trig, live)
+    if not d and opts["mode"] == "apply":
+        keep_job(key, live)
+    elif d and job_untouched(key, live):   # Alta's own text, older than the template: replaced, its state kept
+        R.line("DIFF", w, f"'{name}' has an older text of Alta ({', '.join(d)}): the template replaces it")
+        if opts["mode"] == "apply":
+            why = apply_template(key, j, msg, trig, cur)[1]
+            if why:
+                R.line("FAIL", w, why)
+                return "fail"
+            R.line("OK", w, f"'{name}' updated from its template, {on} as before")
+    elif d:
         R.line("WARN", w, f"'{name}' differs from its template ({', '.join(d)}): kept as it is; "
                f"`alta-bootstrap automation-update {key}` applies the template (owner or main)")
     return status
@@ -2660,7 +2633,9 @@ def automations_pass(w, tpls, vals, jobs, opts):
         for key, j, argv in todo:
             rc, out, err = run([oc_bin()] + argv)
             jobs, _ = list_jobs()
-            if find_job(jobs, key, j["name"])[0]:
+            made = find_job(jobs, key, j["name"])[0]
+            if made:
+                keep_job(key, full_job(made))
                 R.line("OK", w, f"created '{j['name']}' disabled ({key})")
             else:
                 R.line("FAIL", w, f"'{j['name']}' not listed after add (exit {rc}: {oc_why(out, err)[:120]})")
@@ -2835,9 +2810,36 @@ def automation_check():
     return 1 if R.fails else 0
 
 
+def apply_template(key, j, msg, trig, cur):
+    """The template on its live job through `automations edit` (same id, enabled state kept), read back and kept as
+    Alta's own (keep_job): (the job after, None), or (None, why)."""
+    tmpdir = tempfile.mkdtemp(prefix="alta-bootstrap-auto-")
+    try:
+        tp = None
+        if trig is not None:
+            tp = os.path.join(tmpdir, "trigger.js")
+            open(tp, "w").write(trig)
+        argv = ["automations", "edit", cur["id"]] + automation_fields(j, msg, tp, edit=True)
+        if trig is None and (cur.get("trigger") or {}).get("script"):
+            argv.append("--clear-trigger")
+        rc, out, err = run([oc_bin()] + argv)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    if rc != 0:
+        return None, f"automations edit {cur['id']} exit {rc}: {oc_why(out, err)[:200]}"
+    jobs, _ = list_jobs()
+    after, _ = find_job(jobs, key, j["name"])
+    live = full_job(after) if after else None
+    left = automation_drift(j, msg, trig, live) if live else ["gone"]
+    if left:
+        return None, f"'{j['name']}' still differs after the edit: {', '.join(left)}"
+    keep_job(key, live)
+    return after, None
+
+
 def automation_update(key):
     """`alta-bootstrap automation-update <key>`: apply the template to the live job through `automations edit`
-    (same id, enabled state kept). Run by the owner or main only: core agents have no exec right on alta-bootstrap
+    (same id, enabled state kept), a core agent's exec approvals first (step 4). Run by the owner or main only: core agents have no exec right on alta-bootstrap
     (their allowlists hold their own *-act wrapper), and a run tagged with another agent id is refused."""
     caller = os.environ.get("OPENCLAW_AGENT_ID") or os.environ.get("OPENCLAW_AGENT")
     if caller and caller != "main":
@@ -2864,34 +2866,102 @@ def automation_update(key):
     if cur.get("agentId") not in (None, j["agentId"]):
         print(f"FAIL '{j['name']}' runs as agent {cur.get('agentId')}, the template says {j['agentId']}: fix by hand", file=sys.stderr)
         return 1
-    d = automation_drift(j, msg, trig, full_job(cur))
+    # The commands a new template runs come with the approvals of the same version, before the job runs them: a trigger
+    # whose option its agent's allowlist lacks is refused at every pass ("allowlist miss"). Entries are only added.
+    if j["agentId"] in CORE_AGENTS and step4_approvals(j["agentId"], ctx, {"mode": "apply"}, {}) != "ok":
+        print(f"FAIL {key} left as it is: the exec approvals of {j['agentId']} are not those its template needs", file=sys.stderr)
+        return 1
+    live = full_job(cur)
+    d = automation_drift(j, msg, trig, live)
     if not d:
+        keep_job(key, live)
         print(f"OK {key} ('{j['name']}', {cur['id']}) already matches its template")
         return 0
-    tmpdir = tempfile.mkdtemp(prefix="alta-bootstrap-auto-")
-    try:
-        tp = None
-        if trig is not None:
-            tp = os.path.join(tmpdir, "trigger.js")
-            open(tp, "w").write(trig)
-        argv = ["automations", "edit", cur["id"]] + automation_fields(j, msg, tp, edit=True)
-        if trig is None and (cur.get("trigger") or {}).get("script"):
-            argv.append("--clear-trigger")
-        rc, out, err = run([oc_bin()] + argv)
-    finally:
-        shutil.rmtree(tmpdir, ignore_errors=True)
-    if rc != 0:
-        print(f"FAIL automations edit {cur['id']} exit {rc}: {oc_why(out, err)[:200]}", file=sys.stderr)
-        return 1
-    jobs, _ = list_jobs()
-    after, _ = find_job(jobs, key, j["name"])
-    left = automation_drift(j, msg, trig, full_job(after)) if after else ["gone"]
-    if left:
-        print(f"FAIL '{j['name']}' still differs after the edit: {', '.join(left)}", file=sys.stderr)
+    after, why = apply_template(key, j, msg, trig, cur)
+    if why:
+        print(f"FAIL {why}", file=sys.stderr)
         return 1
     print(f"OK {key} ('{j['name']}', {cur['id']}, matched by {how}): {', '.join(d)} updated from the template; "
           f"{'enabled' if after.get('enabled') else 'disabled'} as before")
     return 0
+
+
+def exec_entries_lacking(aid, ctx, approvals):
+    """The exec entries of a core agent's chart that the approvals store does not hold; [] for an agent not installed."""
+    cur = ((approvals.get("file") or {}).get("agents") or {}).get(aid)
+    t, _ = agent_toml(aid, placeholder_values(aid, ctx))
+    if not cur or t is None:
+        return []
+    have = [{k: e[k] for k in ("pattern", "argPattern") if k in e} for e in cur.get("allowlist") or []]
+    return [e for e in resolved_allowlist(aid, t)[1] if e not in have]
+
+
+def automations_follow(mode):
+    """`alta-bootstrap automations check|repair --json`: Alta's own automations follow the engine's templates after an
+    update. One JSON object (alta.automations/1): `due` the jobs nobody changed whose template is newer (repair applies
+    it), `waits` the core agents whose chart asks for commands their approvals lack, with the jobs held back until the
+    owner applies the agents part again (step 4 adds the entries, step 6 the texts), `kept` the jobs changed by hand.
+    `allowed` reads the approvals alone and answers `waits` (agent, commands).
+    `resume` the jobs Alta paused for a slow AI of this computer (lib/alta_own_work.py) once the AI is another one: repair
+    turns them on. Never adds an exec entry, never creates a job, never turns another one on or off."""
+    out = {"schema": "alta.automations/1", "mode": mode, "status": "ok", "due": [], "waits": [], "resume": [], "kept": [], "done": []}
+
+    def end(status, error=None):
+        out["status"] = status
+        if error:
+            out["error"] = str(error)[:200]
+        print(json.dumps(out))
+        return {"ok": 0, "due": 1}.get(status, 2)
+    caller = os.environ.get("OPENCLAW_AGENT_ID") or os.environ.get("OPENCLAW_AGENT")
+    if mode == "repair" and caller and caller != "main":
+        return end("error", f"for the owner or main, not agent {caller}")
+    if mode == "repair" and take_lock("automations"):
+        return end("error", "another apply runs")
+    ctx = config_ctx()
+    approvals, err = oc_json(["approvals", "get"])
+    if not isinstance(approvals, dict):
+        return end("error", f"cannot read the approvals store: {err}")
+    if mode == "allowed":       # the approvals alone: the step of the agents reads it, no job is listed
+        out["waits"] = [{"agent": aid, "commands": n} for aid in CORE_AGENTS for n in [len(exec_entries_lacking(aid, ctx, approvals))] if n]
+        return end("ok")
+    jobs, err = list_jobs()
+    if jobs is None:
+        return end("error", f"cannot list automations: {err}")
+    lacking = {aid: n for aid in CORE_AGENTS for n in [len(exec_entries_lacking(aid, ctx, approvals))] if n}
+    held = {aid: [] for aid in lacking}
+    todo = [(agent_automation_key(aid, p), p, placeholder_values(aid, ctx)) for aid in CORE_AGENTS for p in automation_templates(aid)]
+    todo += [(key, p, module_values(ctx)) for key, p in module_automation_templates()]
+    for key, p, vals in todo:
+        j, msg, trig, miss = render_automation(p, vals)
+        cur, _ = find_job(jobs, key, j["name"])
+        if not cur or miss or cur.get("agentId") not in (None, j["agentId"]):
+            continue
+        live = full_job(cur)
+        if not automation_drift(j, msg, trig, live):
+            continue
+        if not job_untouched(key, live):
+            out["kept"].append(key)
+        elif j["agentId"] in lacking:
+            held[j["agentId"]].append(key)
+        elif mode == "check":
+            out["due"].append(key)
+        else:
+            why = apply_template(key, j, msg, trig, cur)[1]
+            out["due" if why else "done"].append(key)
+            if why:
+                out["error"] = why[:200]
+    out["waits"] = [{"agent": aid, "commands": lacking[aid], "automations": held[aid]} for aid in lacking]
+    slow = OW.paused()
+    if slow is not None:
+        model, _ = oc_json(["config", "get", "agents.defaults.model.primary"])
+        if isinstance(model, str) and "/" in model and not model.startswith("ollama/"):
+            off = [j for j in jobs if j.get("declarationKey") in slow and not j.get("enabled")]
+            for j in off:
+                back = mode == "repair" and run([oc_bin(), "automations", "enable", str(j["id"])])[0] == 0
+                out["done" if back else "resume"].append(j["declarationKey"])
+            if mode == "repair" and not out["resume"]:
+                OW.over()
+    return end("due" if out["due"] or out["resume"] else "ok")
 
 
 # ------------------------------------------------------------------ system phase (S1-S4; S5 after the owner phase), known issues X6, X1, G1/G9
@@ -2979,7 +3049,7 @@ def render_plist(path):
 def workflow_launchagent(argv):
     """Scoped workflow installer using the bootstrap renderer and S5 install/load path.
 
-    Existing owner plists are never overwritten. --no-load stages only (tests/offline
+    An installed one that is not the template's is replaced as S2 does (its old file archived). --no-load stages only (tests/offline
     deployment); normal installation verifies launchd registration.
     """
     label = "ai.altasystem.external-drive-ingest"
@@ -2994,9 +3064,15 @@ def workflow_launchagent(argv):
         return 1
     dst = os.path.join(LA_DIR, label + ".plist")
     if os.path.lexists(dst):
-        if os.path.islink(dst) or open(dst, encoding="utf-8").read() != text:
-            print("FAIL " + dst + " differs: preserved; reconcile owner changes before installation")
+        if os.path.islink(dst):
+            print("FAIL " + dst + " is a link: preserved; reconcile owner changes before installation")
             return 1
+        if not service_same(dst, text):
+            if mode != "apply" or no_load:
+                print("DIFF replace " + dst)
+                return int(mode != "plan")
+            if service_replace("external-drive-ingest", label, dst, text) == "fail":
+                return 1
     elif mode != "apply":
         print("DIFF install " + dst)
         return int(mode == "check")
@@ -3022,22 +3098,123 @@ def workflow_launchagent(argv):
     return 0
 
 
+def service_same(path, text):
+    """The service file at `path` says what `text` says: same settings, whatever the comments, the spaces and the
+    environment variables the owner added."""
+    import plistlib
+    try:
+        with open(path, "rb") as f:
+            return plistlib.load(f) == plistlib.loads(service_text(path, text).encode("utf-8"))
+    except Exception:  # noqa: BLE001 - a file launchd could not read either
+        return False
+
+
+def service_text(path, text):
+    """The template's text, with the environment variables the owner added in the file at `path` (a drive import's
+    ALTA_MEDIA_LIBRARY): the one part of an installed service that is the owner's."""
+    import plistlib
+    try:
+        with open(path, "rb") as f:
+            mine = plistlib.load(f).get("EnvironmentVariables") or {}
+        d = plistlib.loads(text.encode("utf-8"))
+    except Exception:  # noqa: BLE001 - no file, or one launchd could not read either
+        return text
+    env = d.get("EnvironmentVariables") or {}
+    added = {k: v for k, v in mine.items() if k not in env}
+    if not added:
+        return text
+    d["EnvironmentVariables"] = {**env, **added}
+    return plistlib.dumps(d, sort_keys=False).decode("utf-8")
+
+
+def service_in_use(label):
+    """(why the service must not be stopped now, whether waiting can help): one of its rounds or an automation runs.
+    (None, False) when it can be."""
+    if P.service_round(label):
+        return "it is in the middle of a round", True
+    if not shutil.which(oc_bin()):
+        return None, False
+    jobs, err = list_jobs()
+    if jobs is None:
+        return f"cannot tell whether an automation runs ({err})", False
+    busy = [str(j.get("name") or j.get("id")) for j in jobs if ((j.get("state") or {}).get("runningAtMs") or 0) > 0]
+    return ("an automation runs: " + ", ".join(busy[:3]), True) if busy else (None, False)
+
+
+def service_replace(w, label, dst, text):
+    """Give an installed service the settings of its template: wait for a quiet moment (ALTA_SERVICE_QUIET_WAIT s, 300),
+    archive the old file, stop the service, write the new file and load it. One that was not loaded, or that the owner
+    paused, stays so. When the new one does not load, the old one is put back."""
+    deadline = time.time() + float(os.environ.get("ALTA_SERVICE_QUIET_WAIT") or 300)
+    loaded = P.service_status(label)
+    while loaded:   # one that is not loaded stops nothing
+        why, passes = service_in_use(label)
+        if not why:
+            break
+        if not passes or time.time() >= deadline:
+            R.line("WARN", w, f"{label} keeps its old settings for now: {why}; run this again later")
+            return "ok"
+        time.sleep(min(5, max(0.1, deadline - time.time())))
+    arch = os.path.join(HOME, ".local", "share", "archive", time.strftime("%Y-%m-%d"), "services",
+                        f"{label}.{time.strftime('%H%M%S')}.plist")
+    os.makedirs(os.path.dirname(arch), exist_ok=True)
+    shutil.copyfile(dst, arch)
+    os.chmod(arch, 0o600)
+    if loaded:
+        P.service_unload(label)
+        if P.service_status(label):
+            R.line("FAIL", w, f"{label} did not stop: it still runs its old settings")
+            return "fail"
+    tmp = dst + ".tmp"
+    text = service_text(dst, text)
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    shutil.copymode(dst, tmp)
+    os.replace(tmp, dst)
+    if loaded:
+        rc, out, err = P.service_bootstrap(dst)
+        if not P.service_status(label):
+            shutil.copyfile(arch, dst)
+            P.service_bootstrap(dst)
+            R.line("FAIL", w, f"{label} did not load with its new settings (exit {rc}: {(err or out).strip()[:120]}): "
+                   + ("the old ones are back" if P.service_status(label) else f"it is stopped; the old ones are in {short(dst)}"))
+            return "fail"
+    R.line("OK", w, f"{label} has the settings of this version" + ("" if loaded else " (not loaded: left so)")
+           + f"; the old file is in {short(arch)}")
+    return "ok"
+
+
 def s2_launchagents(opts, ctx):
-    """X1, read-only: every LaunchAgent template of this engine renders to absolute paths and passes plutil -lint.
-    Installing one is the job of the step that needs it (S3 for the shared gbrain serve)."""
+    """X1: every LaunchAgent template of this engine renders to absolute paths and passes plutil -lint. Installing one is
+    the job of the step that needs it (S3 for the shared gbrain serve); one already installed whose settings are not the
+    template's is replaced here (its old file archived, the environment variables the owner added kept), then loaded
+    again. One that has them is not touched."""
+    w = "S2 launchagents"
     tpls = plist_templates()
     if not tpls:
-        R.line("OK", "S2 launchagents", "no LaunchAgent template in this engine")
+        R.line("OK", w, "no LaunchAgent template in this engine")
         return "ok"
-    bad = []
+    bad, old = [], []
     for p in tpls:
-        _, problems = render_plist(p)
+        text, problems = render_plist(p)
         bad += [f"{os.path.basename(p)}: {x}" for x in problems]
+        dst = os.path.join(LA_DIR, os.path.basename(p))
+        if os.path.islink(dst):
+            R.line("WARN", w, f"{short(dst)} is a link: kept as it is")
+        elif os.path.exists(dst) and not service_same(dst, text):
+            old.append((os.path.basename(p)[:-len(".plist")], dst, text))
     if bad:
-        R.line("FAIL", "S2 launchagents", "; ".join(bad))
+        R.line("FAIL", w, "; ".join(bad))
         return "fail"
-    R.line("OK", "S2 launchagents", f"{len(tpls)} templates render to absolute paths and pass plutil -lint")
-    return "ok"
+    R.line("OK", w, f"{len(tpls)} templates render to absolute paths and pass plutil -lint")
+    if not old:
+        return "ok"
+    for label, dst, _ in old:
+        R.line("DIFF", w, f"replace {short(dst)}: its settings are not those of this version (the old file is archived, the service starts again)")
+    if opts["mode"] != "apply":
+        return "diff"
+    done = [service_replace(w, *x) for x in old]
+    return "fail" if "fail" in done else "ok"
 
 
 # ------------------------------------------------------------------ add-on supabase: Docker Desktop, stack, prep (G5-G8)
@@ -3520,7 +3697,7 @@ def sb_prep(opts, ctx):
 
 def sb_autostart(opts, ctx):
     """E9, add-on supabase only: ai.altasystem.docker-autostart (open -g -a Docker at login) from the engine template,
-    installed missing-only (an existing plist is never replaced) and loaded, once Docker Desktop is there."""
+    installed when missing and loaded, once Docker Desktop is there (S2 replaces an older one)."""
     w = "supabase autostart"
     apply = opts["mode"] == "apply"
     tpl = os.path.join(ENGINE, "launchagents", DOCKER_AUTOSTART + ".plist")
@@ -3539,8 +3716,8 @@ def sb_autostart(opts, ctx):
         return "ok" if S3.get("docker") == "planned" else ("fail" if apply else "diff")
     status = "ok"
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is (never replaced)")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         R.line("DIFF", w, f"install {short(dst)} (open -g -a Docker at login; absolute paths, {LINT_OK})")
         status = "diff"
@@ -3611,9 +3788,12 @@ def pg_distro():
 
 def pg_formula():
     """The postgresql@N formula pgvector ships the extension for (lowest of its build dependencies in `brew info
-    --json=v2 pgvector`), PG_FALLBACK when brew is missing or does not answer. Read once per run."""
+    --json=v2 pgvector`), PG_FALLBACK when brew is missing or does not answer. A cluster Alta already made keeps its own
+    major, whatever pgvector is built for today: another major's server refuses its data. Read once per run."""
     if "formula" not in PG_CHOICE and pg_distro():
         PG_CHOICE["formula"] = f"postgresql@{P.pg_major() or 16}"
+    if "formula" not in PG_CHOICE and (made := own_cluster_major()):
+        PG_CHOICE["formula"] = f"postgresql@{made}"
     if "formula" not in PG_CHOICE:
         f = PG_FALLBACK
         b = brew_bin()
@@ -3847,6 +4027,16 @@ def own_data_dir():
     return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share"), "alta", "postgres")
 
 
+def own_cluster_major():
+    """The major version of Alta's own cluster (its PG_VERSION file), or None when there is no cluster yet."""
+    try:
+        with open(os.path.join(own_data_dir(), "PG_VERSION"), encoding="utf-8") as f:
+            v = f.read().strip()
+    except OSError:
+        return None
+    return int(v) if v.isdigit() else None
+
+
 def own_initdb(data):
     """initdb an EMPTY cluster as the owner: UTF8, trust on the loopback for the owner, peer on the socket. (rc, out, err)."""
     if pg_distro():
@@ -3938,7 +4128,8 @@ def s3_postgres_own(opts, port):
             if not os.access(brew, os.X_OK):
                 return blocked("need", f"Homebrew not found (install.sh installs it first): cannot install "
                                f"{' '.join(missing)}, then re-run", answer="re-run once brew works")
-            rc, out, err = run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800)
+            rc, out, err = P.tried_again(lambda: run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800),
+                                         lambda r: r[0] in (0, 124, 127), lambda text: print(f"  {text}", flush=True))
             if rc != 0 or [f for f in (pgf, "pgvector") if not formula_installed(f)]:
                 tail = ((err or out).strip().splitlines() or [""])[-1]
                 return blocked("need", f"brew install {' '.join(missing)} failed (exit {rc}: {tail[:200]}), then re-run",
@@ -3975,9 +4166,13 @@ def s3_postgres_own(opts, port):
         os.makedirs(os.path.dirname(own_service_plist(data, PG_PORT)["StandardOutPath"]), exist_ok=True)
         with open(dst, "w", encoding="utf-8") as f:
             f.write(text)
-        rc, out, err = (0, "", "") if loaded and same else P.service_bootstrap(dst)
-        if loaded:
+        if loaded and same:
+            rc, out, err = 0, "", ""
             svc_restart(PG_SERVICE)
+        else:
+            if loaded:   # a restart would run the command the service manager read at the load, not the new one
+                svc_unload(PG_SERVICE)
+            rc, out, err = P.service_bootstrap(dst)
         if not pg_wait():
             return blocked("fail", f"{PG_SERVICE} (exit {rc}: {(err or out).strip()[:120]}): Postgres does not answer on "
                            f"{PG_HOST}:{PG_PORT} within {os.environ.get('ALTA_BOOTSTRAP_PG_WAIT', '60')}s; look in "
@@ -4128,10 +4323,20 @@ def brain_configured(prog):
     return bool(st.get("config_file_engine") or st.get("database_url"))
 
 
+def init_model(opts, prog):
+    """The options that create a brain on the cloud model chosen, its key already set. Without them gbrain picks by the
+    keys it finds, Voyage AI first: with a Voyage key set only to rank, the notes would be indexed there."""
+    choice = opts.get("embeddings") or os.environ.get("ALTA_EMBEDDINGS") or ANSWERS.get("embeddings")
+    if choice not in CLOUD_EMBED or not key_ready(prog, choice):
+        return []
+    model, dim = CLOUD_EMBED[choice]
+    return ["--embedding-model", f"{choice}:{model}", "--embedding-dimensions", str(dim)]
+
+
 def s3_brain(opts, ctx):
     """The brain on the native Postgres: created EMPTY when there is none (a restore of an owner's brain is a later,
     separate step with the owner's go, never S3) by gbrain init --non-interactive with GBRAIN_DATABASE_URL (the env
-    form of --url: never in argv), then the gate: engine postgres on 127.0.0.1:5432/gbrain (redacted URL of `gbrain
+    form of --url: never in argv) and the embedding model chosen (init_model), then the gate: engine postgres on 127.0.0.1:5432/gbrain (redacted URL of `gbrain
     engine status --json`), vector present, gbrain doctor --alert green. An existing brain is never re-initialised:
     one elsewhere is a NEED."""
     w = "S3 brain"
@@ -4139,11 +4344,11 @@ def s3_brain(opts, ctx):
     prog = gbrain_prog()
     if not prog:
         return "ok"   # S2 / the serve step report the missing or broken template
-    if not os.access(prog, os.X_OK):
-        R.line("WARN", w, f"gbrain not installed at {short(prog)} (install.sh step 6): the brain and the shared serve "
-               "wait for it")
+    if not os.access(prog, os.X_OK):   # a memory without its program is no memory: never "ok"
+        R.line("FAIL" if apply else "DIFF", w, f"gbrain is not installed at {short(prog)} (R1 installs it): the brain and "
+               "the shared serve wait for it")
         S3["brain"] = "nogbrain"
-        return "ok"
+        return "fail" if apply else "diff"
     if not brain_configured(prog):
         R.line("DIFF", w, f"create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL={pg_shown()} by "
                "environment")
@@ -4152,7 +4357,7 @@ def s3_brain(opts, ctx):
             return "diff"
         env = gbrain_env(prog)
         env["GBRAIN_DATABASE_URL"] = pg_target()
-        rc, out, err = run([prog, "init", "--non-interactive", "--json"], env=env, timeout=900, cwd=HOME)
+        rc, out, err = run([prog, "init", "--non-interactive", "--json", *init_model(opts, prog)], env=env, timeout=900, cwd=HOME)
         if rc != 0:
             R.line("FAIL", w, f"gbrain init failed (exit {rc}): {(err or out).strip()[-200:]}")
             return "fail"
@@ -4206,13 +4411,12 @@ def s3_gbrain_serve(opts, ctx):
         R.line("FAIL", w, f"{GBRAIN_MCP}.plist: " + "; ".join(problems))
         return "fail"
     if S3.get("brain") == "nogbrain":
-        R.line("WARN", w, "gbrain not installed: the shared serve waits for it")
-        return "ok"
+        return "diff"   # plan, check: the brain step says it
     dst = os.path.join(LA_DIR, GBRAIN_MCP + ".plist")
     status = "ok"
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         R.line("DIFF", w, f"install {short(dst)} (absolute paths, {LINT_OK})")
         status = "diff"
@@ -4265,6 +4469,18 @@ def ollama_models(ob):
     return {ln.split()[0] for ln in lines[1:] if ln.strip()}
 
 
+def ollama_pull(ob, model, w):
+    """`ollama pull MODEL`, its percentage said as it moves; waits for the server and retries a lost one. False after a
+    FAIL line."""
+    rc, err = OL.pull(ob, model, os.path.join(P.logs_dir(), "alta-ollama-pull.log"),
+                      say=lambda text: print(f"  {text}", flush=True), env=ollama_env())
+    if rc == 0 and model in (ollama_models(ob) or set()):
+        return True
+    R.line("FAIL", w, f"ollama pull {model} failed (exit {rc}{': ' + redact(err[:160]) if err else ''}); "
+           f"if it stalls: gbrain-local-pull.sh {model}, then re-run")
+    return False
+
+
 def gbrain_get(prog, key):
     rc, out, _ = run([prog, "config", "get", key], env=gbrain_env(prog), cwd=HOME, timeout=60)
     vals = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
@@ -4283,7 +4499,7 @@ def key_ready(prog, provider):
 
 
 def chat_routes_to_set(prog):
-    """Chat routes S3 embeddings may point at the local model: unset ones and ones naming a provider with no ready key.
+    """Chat routes S6 may point at the local model: unset ones and ones naming a provider with no ready key.
     A working route (its provider ready) is never changed: {{OWNER_NAME}}'s decision covers the embedding provider only
     (Telegram {{OWNER_MSG_REF}}, recorded on c64f6970)."""
     ready = providers_ready(prog)
@@ -4411,9 +4627,8 @@ def s3_cloud_embeddings(opts, prog, cur, choice, how):
 def s3_embeddings(opts, ctx):
     """S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970; the need embeddings of the chart alta-os): the brain's
     embedding provider. ollama: the gbrain-local module on loopback: LaunchAgent ai.altasystem.ollama from the Engine
-    template (written only when missing, then loaded), qwen3-embedding:0.6b and qwen3:8b pulled, gbrain's unset or
-    keyless chat routes set to ollama:qwen3:8b (a working cloud chat route is kept), the brain migrated to
-    ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve restarted (it reads
+    template (written only when missing, then loaded), qwen3-embedding:0.6b pulled (the chat model is much larger and only
+    serves the maintenance: part upkeep, S6), the brain migrated to ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve restarted (it reads
     the config once). openai, voyage: s3_cloud_embeddings. Runs only after the brain gate."""
     w = "S3 embeddings"
     apply = opts["mode"] == "apply"
@@ -4424,6 +4639,7 @@ def s3_embeddings(opts, ctx):
         return "ok"   # the brain step reports gbrain missing
     cur = gbrain_get(prog, "embedding_model")
     choice, how = embeddings_choice(opts, prog, cur)
+    S3["embeddings"] = choice
     if choice not in EMBED_CHOICES:
         R.line("FAIL", w, f"{choice!r} is not a choice: {', '.join(EMBED_CHOICES)}")
         return "fail"
@@ -4449,12 +4665,11 @@ def s3_embeddings(opts, ctx):
     loaded = ollama_loaded()
     foreign = OL.foreign_jobs()   # macOS: Homebrew's own Ollama job, a second owner of the port (retired below)
     models = ollama_models(ob)
-    miss = [m for m in (OLLAMA_EMBED, OLLAMA_CHAT) if models is None or m not in models]
-    chat_off = chat_routes_to_set(prog)
+    miss = models is None or OLLAMA_EMBED not in models
     embed_off = cur != f"ollama:{OLLAMA_EMBED}"
-    if present and loaded and not foreign and models is not None and not miss and not chat_off and not embed_off:
-        R.line("OK", w, f"local Ollama: {job} loaded, {OLLAMA_EMBED} + {OLLAMA_CHAT} present, gbrain embeds with "
-               f"ollama:{OLLAMA_EMBED}, chat routes on ollama:{OLLAMA_CHAT} ({how})")
+    if present and loaded and not foreign and models is not None and not miss and not embed_off:
+        R.line("OK", w, f"local Ollama: {job} loaded, {OLLAMA_EMBED} present, gbrain embeds with "
+               f"ollama:{OLLAMA_EMBED} ({how})")
         return "ok"
     for j in foreign:
         R.line("DIFF", w, f"stop Homebrew's Ollama service {j} and archive its plist (one Ollama per Mac: {OLLAMA_JOB})")
@@ -4463,10 +4678,7 @@ def s3_embeddings(opts, ctx):
     elif not loaded:
         R.line("DIFF", w, f"start {job}" if sysd else f"load {OLLAMA_JOB} ({short(dst)} kept as it is)")
     if miss:
-        R.line("DIFF", w, f"pull {', '.join(miss)} (ollama pull; a few GB the first time)")
-    if chat_off:
-        R.line("DIFF", w, f"set {len(chat_off)} unset or keyless gbrain chat routes to ollama:{OLLAMA_CHAT} (working "
-               "routes kept)")
+        R.line("DIFF", w, f"pull {OLLAMA_EMBED} (ollama pull, about 640 MB)")
     if embed_off:
         if gbrain_get(prog, "embedding_disabled") == "true":
             R.line("DIFF", w, f"turn embeddings on with ollama:{OLLAMA_EMBED} (the brain was set up keyless, "
@@ -4514,24 +4726,72 @@ def s3_embeddings(opts, ctx):
         R.line("FAIL", w, "Ollama answers on 127.0.0.1:11434 but `ollama list` does not: "
                f"{short(os.path.join(P.logs_dir(), 'ollama'))}/")
         return "fail"
-    pull_log = os.path.join(P.logs_dir(), "alta-ollama-pull.log")
-    for m in (OLLAMA_EMBED, OLLAMA_CHAT):
-        if m in models:
-            continue
-        rc, err = OL.pull(ob, m, pull_log, say=say, env=ollama_env())   # waits for the server, retries a lost one
-        if rc != 0 or m not in (ollama_models(ob) or set()):
-            R.line("FAIL", w, f"ollama pull {m} failed (exit {rc}{': ' + redact(err[:160]) if err else ''}); "
-                   f"if it stalls: gbrain-local-pull.sh {m}, then re-run")
-            return "fail"
-    for k in chat_off:
-        run([prog, "config", "set", k, f"ollama:{OLLAMA_CHAT}"], env=gbrain_env(prog), cwd=HOME, timeout=60)
-    left = [k for k in chat_off if gbrain_get(prog, k) != f"ollama:{OLLAMA_CHAT}"]
-    if left:
-        R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
+    if OLLAMA_EMBED not in models and not ollama_pull(ob, OLLAMA_EMBED, w):
         return "fail"
     if not switch_embeddings(prog, w, f"ollama:{OLLAMA_EMBED}", 1024, "0", "local Ollama"):
         return "fail"
-    R.line("OK", w, f"local Ollama: {OLLAMA_EMBED} + {OLLAMA_CHAT}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
+    R.line("OK", w, f"local Ollama: {OLLAMA_EMBED}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
+    return "ok"
+
+
+def rerank_choice(opts, prog, now):
+    """(choice, how) for S3 rerank: given (--rerank, ALTA_RERANK, answers), else Voyage AI when it indexes the brain (one
+    service, one key), else what the brain does now, else none."""
+    v = opts.get("rerank") or os.environ.get("ALTA_RERANK") or ANSWERS.get("rerank")
+    if v:
+        return v, "given"
+    if S3.get("embeddings") == "voyage":
+        return "voyage", "indexed by Voyage AI"
+    if S3.get("embeddings") == "openai" and now == "true" and key_ready(prog, "voyage"):
+        return "voyage", "kept"
+    return "none", "default"
+
+
+def s3_rerank(opts, ctx):
+    """S3 rerank (RFC 0066; the need rerank of the chart alta-os): who ranks what the brain's search finds. voyage:
+    Voyage AI, its key set first (alta-memory-key set voyage; never read or written here). none: the brain's own order.
+    Always written, on or off: gbrain's own default is on whatever indexes the brain, and a switch of embeddings never
+    turns it on. Nothing is indexed again; the shared serve is restarted, since it reads gbrain's config once."""
+    w = "S3 rerank"
+    apply = opts["mode"] == "apply"
+    if S3.get("brain") == "blocked":
+        return "fail" if apply else "diff"
+    prog = gbrain_prog()
+    if not prog or S3.get("brain") == "nogbrain":
+        return "ok"   # the brain step reports gbrain missing
+    now = gbrain_get(prog, RERANK_KEY)
+    choice, how = rerank_choice(opts, prog, now)
+    if choice not in RERANK_CHOICES:
+        R.line("FAIL", w, f"{choice!r} is not a choice: {', '.join(RERANK_CHOICES)}")
+        return "fail"
+    if choice == "voyage" and S3.get("embeddings") == "ollama":
+        R.line("FAIL" if apply else "DIFF", w, "Voyage AI ranks a brain indexed by a cloud API only: --embeddings openai "
+               "or voyage, or --rerank none")
+        return "fail" if apply else "diff"
+    if choice == "voyage" and not key_ready(prog, "voyage"):
+        need("voyage_key", "ranking by Voyage AI chosen but no voyage key is set for the memory: alta-memory-key set "
+             "voyage (the key on its standard input), or keep the memory's own order: --rerank none",
+             answer="alta-memory-key set voyage, or rerank = none")
+        return "ok"
+    want = "true" if choice == "voyage" else "false"
+    said = "Voyage AI ranks what the search finds, its key is set" if choice == "voyage" else "the brain's own order, no search sent to rank"
+    if now == want:
+        R.line("OK", w, f"{said} ({how})")
+        return "ok"
+    R.line("DIFF", w, f"set {RERANK_KEY} = {want}: {said}; nothing is indexed again")
+    if not apply:
+        return "diff"
+    if S3.get("brain") != "ok":
+        R.line("FAIL", w, "no gated brain: the ranking is not set")
+        return "fail"
+    rc, out, err = run([prog, "config", "set", RERANK_KEY, want], env=gbrain_env(prog), cwd=HOME, timeout=60)
+    if gbrain_get(prog, RERANK_KEY) != want:
+        R.line("FAIL", w, f"gbrain config set {RERANK_KEY} {want} failed (exit {rc}): {redact((err or out).strip()[-200:])}")
+        return "fail"
+    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+    if svc_loaded(mcp):
+        svc_restart(mcp)
+    R.line("OK", w, f"{said} ({how})")
     return "ok"
 
 
@@ -4552,23 +4812,110 @@ def autopilot_start():
     return P.service_bootstrap(autopilot_file())
 
 
-def s3_gbrain_autopilot(opts, ctx):
+def upkeep_gate(w, opts):
+    """The part upkeep works on the brain the part memory set up, never on another one: (gbrain, None) when it is there,
+    else (None, status). Reads only."""
+    apply = opts["mode"] == "apply"
+    prog = gbrain_prog()
+    if not prog:
+        return None, "ok"   # S2 reports the missing or broken template
+    if not os.access(prog, os.X_OK):
+        R.line("FAIL" if apply else "DIFF", w, "gbrain is not installed: the memory's upkeep works on it (part memory)")
+        return None, "fail" if apply else "diff"
+    if not brain_configured(prog):
+        R.line("FAIL" if apply else "DIFF", w, "no brain yet: it comes with the part memory")
+        return None, "fail" if apply else "diff"
+    addr = db_address()
+    if addr:
+        pg_use(addr)
+    ok, text = brain_gate(gbrain_status(prog))
+    if not ok:
+        need("gbrain_postgres", text, answer=f"re-run once gbrain engine status reports postgres on "
+             f"{PG_HOST}:{PG_PORT}/{PG_DB}")
+        return None, "fail" if apply else "diff"
+    return prog, None
+
+
+def s6_memory_model(opts, ctx):
+    """S6 (part upkeep): the chat model of a brain with local embeddings. gbrain uses it for its own maintenance only
+    (facts taken out of the pages, the night's synthesis): searching, reading and remembering do without. It takes no
+    sign-in to Claude or ChatGPT, only an API key, so the owner's mind cannot stand in for it. qwen3:8b is pulled
+    (5.2 GB), then gbrain's unset or keyless chat routes point at it (a working cloud chat route is kept) and the shared
+    serve is restarted (it reads the config once), and waited for: the upkeep starts on a memory that answers. Embeddings in the cloud: nothing to download, the routes are the owner's."""
+    w = "S6 memory model"
+    apply = opts["mode"] == "apply"
+    prog, status = upkeep_gate(w, opts)
+    if not prog:
+        return status
+    cur = gbrain_get(prog, "embedding_model")
+    if not cur.startswith("ollama:"):
+        R.line("OK", w, f"no local model: gbrain works with {cur or 'no embeddings model'}")
+        return "ok"
+    ob = ollama_bin()
+    if not ob or not os.access(ob, os.X_OK):
+        need("ollama", f"ollama is not installed (install.sh installs it: {P.pkg_hint('ollama')}), then re-run",
+             answer=f"{P.pkg_hint('ollama')}, then re-run")
+        return "fail" if apply else "diff"
+    models = ollama_models(ob)
+    routes = chat_routes_to_set(prog)
+    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+
+    def answers():
+        """The part ends with a memory that answers: its server was just restarted, or was left starting by an earlier run."""
+        if not apply or not svc_loaded(mcp) or BS.wait(say=lambda text: print(f"  {text}", flush=True)):
+            return True
+        R.line("FAIL", w, BS.NO_ANSWER)
+        return False
+    if models is not None and OLLAMA_CHAT in models and not routes:
+        if not answers():
+            return "fail"
+        R.line("OK", w, f"{OLLAMA_CHAT} present, chat routes on ollama:{OLLAMA_CHAT}")
+        return "ok"
+    if models is None or OLLAMA_CHAT not in models:
+        R.line("DIFF", w, f"pull {OLLAMA_CHAT} (ollama pull, 5.2 GB)")
+    if routes:
+        R.line("DIFF", w, f"set {len(routes)} unset or keyless gbrain chat routes to ollama:{OLLAMA_CHAT} (working "
+               "routes kept)")
+    if not apply:
+        return "diff"
+    if models is None:
+        ok, detail = OL.ensure_serve(wait=True, say=lambda text: print(f"  {text}", flush=True))
+        models = ollama_models(ob) if ok else None
+        if models is None:
+            R.line("FAIL", w, detail if not ok else "Ollama answers on 127.0.0.1:11434 but `ollama list` does not")
+            return "fail"
+    if OLLAMA_CHAT not in models:
+        # The download can take an hour and changes nothing another part reads: another apply may run meanwhile.
+        with lock_released("apply"):
+            pulled = ollama_pull(ob, OLLAMA_CHAT, w)
+        if not pulled:
+            return "fail"
+    for k in routes:
+        run([prog, "config", "set", k, f"ollama:{OLLAMA_CHAT}"], env=gbrain_env(prog), cwd=HOME, timeout=60)
+    left = [k for k in routes if gbrain_get(prog, k) != f"ollama:{OLLAMA_CHAT}"]
+    if left:
+        R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
+        return "fail"
+    if routes and svc_loaded(mcp):
+        svc_restart(mcp)
+    if not answers():
+        return "fail"
+    R.line("OK", w, f"{OLLAMA_CHAT} present, {len(routes)} chat routes set to ollama:{OLLAMA_CHAT}")
+    return "ok"
+
+
+def s7_gbrain_autopilot(opts, ctx):
     """E11 (module gbrain-local): the brain maintenance daemon com.gbrain.autopilot, installed by gbrain itself
     (`gbrain autopilot --install`, which writes its wrapper and plist and loads it; no Alta copy of the plist), only when
-    the plist is missing and only after the brain gate passed. A present plist is never rewritten; when it is not loaded,
+    the plist is missing, only on a brain that passes the gate, and after S6 (its jobs use the chat routes). A present plist is never rewritten; when it is not loaded,
     apply loads it. The daemon takes its database URL from ~/.gbrain/config.json (written by gbrain init, the file
     the gate already uses through `gbrain engine status`); bootstrap never reads, copies or prints that file, and drops
     the caller's GBRAIN_DATABASE_URL / DATABASE_URL (gbrain_env). gbrain's output is never shown raw (redacted tail)."""
-    w = "S3 gbrain autopilot"
+    w = "S7 gbrain autopilot"
     apply = opts["mode"] == "apply"
-    if S3.get("brain") == "blocked":
-        return "fail" if apply else "diff"   # the brain NEED line is already printed
-    prog = gbrain_prog()
+    prog, status = upkeep_gate(w, opts)
     if not prog:
-        return "ok"   # S2 / the serve step report the missing template
-    if S3.get("brain") == "nogbrain":
-        R.line("WARN", w, "gbrain not installed: the autopilot daemon waits for it")
-        return "ok"
+        return status
     if getattr(P, "CONTAINER", False):
         R.line("OK", w, "container image: no systemd, the world's supervisor runs the brain's maintenance at run time")
         return "ok"
@@ -4587,9 +4934,6 @@ def s3_gbrain_autopilot(opts, ctx):
                f"(writes and loads {label})")
     if not apply:
         return "diff"
-    if S3.get("brain") != "ok":
-        R.line("FAIL", w, "no gated brain: the autopilot daemon is not installed")
-        return "fail"
     if not present:
         # --yes: the persistent_install consent ({{OWNER_NAME}}'s flip go, plan section 7, E11); --no-inject: never edit agent files
         rc, out, err = run([prog, "autopilot", "--install", "--target", "linux-systemd" if P.NAME == "linux" else "macos",
@@ -4658,8 +5002,8 @@ def s4_engine_links(opts, ctx):
 # ------------------------------------------------------------------ S5: the hourly pulse (module lifecycle)
 def s5_job(opts, w, job, script, logdir, what):
     """Render the engine LaunchAgent `job` with the owner's home, create its log dir (launchd creates none), install it
-    missing-only and load it. Plan and check only read; a job already loaded is skipped; an existing plist is never
-    replaced; a paused job (disabled on macOS, masked on Linux) is never turned back on."""
+    when missing and load it. Plan and check only read; a job already loaded is skipped (S2 replaces an older plist); a
+    paused job (disabled on macOS, masked on Linux) is never turned back on."""
     apply = opts["mode"] == "apply"
     tpl = os.path.join(ENGINE, "launchagents", job + ".plist")
     if not os.path.exists(tpl):
@@ -4671,8 +5015,8 @@ def s5_job(opts, w, job, script, logdir, what):
         return "fail"
     dst = os.path.join(LA_DIR, job + ".plist")
     if P.service_status(job):
-        if os.path.exists(dst) and open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if os.path.exists(dst) and not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
         R.line("OK", w, f"{job} already loaded ({what}): skipped")
         return "ok"
     if P.service_paused(job):
@@ -4686,8 +5030,8 @@ def s5_job(opts, w, job, script, logdir, what):
         return "fail"
     todo = []
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         todo.append(f"install {short(dst)} (absolute paths, {LINT_OK})")
     todo.append(f"load {job} ({what}, log {short(logdir)})")
@@ -4719,7 +5063,7 @@ def s5_pulse(opts, ctx):
 
 
 def s5_guard(opts, ctx):
-    """The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13): the engine LaunchAgent ai.altasystem.guard
+    """The guard loop of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §13): the engine LaunchAgent ai.altasystem.guard
     runs `alta-guard` every 5 minutes, which runs one round of the game server's guard (`node <server_dir>/server/server.mjs
     --guard-once`): it reads the alive proofs of the installed charts and runs only an allowed repair (policy `auto`:
     a `safe` one; `ask`: one the owner granted), and only when system.toml says `allow_repair = true` (the machine
@@ -4760,8 +5104,8 @@ def s5_galaxy(opts, ctx):
     target = f"gui/{os.getuid()}/{GALAXY_JOB}"
     loaded = svc_loaded(target)
     if loaded:
-        if os.path.exists(dst) and open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if os.path.exists(dst) and not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
         R.line("OK", w, f"{GALAXY_JOB} already loaded (refreshes {short(index)} every 15 min): skipped")
         return "ok"
     is_engine = os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER))
@@ -4777,8 +5121,8 @@ def s5_galaxy(opts, ctx):
     if not os.path.exists(index):
         todo.append(f"collect {short(index)} (alta-map collect)")
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         todo.append(f"install {short(dst)} (absolute paths, {LINT_OK})")
     todo.append(f"load {GALAXY_JOB} (alta-map collect every 15 min, log {short(logdir)}/refresh.log)")
@@ -4812,7 +5156,8 @@ def s5_galaxy(opts, ctx):
 
 
 SYSTEM_STEPS = {"S4": (s4_engine_links,), "S1": (s1_workshop_skills,), "S2": (s2_launchagents,),
-                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings, s3_gbrain_autopilot)}
+                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings, s3_rerank),
+                "S6": (s6_memory_model,), "S7": (s7_gbrain_autopilot,)}
 
 
 def begin(sid):
@@ -4821,8 +5166,10 @@ def begin(sid):
 
 
 def system_phase(opts, ctx, ids):
-    """The system steps of one part, in the order given (machine: S4, S1, S2; memory: S3)."""
+    """The system steps of one part, in the order given (machine: S4, S1, S2; memory: S3; upkeep: S6, S7)."""
     ids = [i for i in ids if not opts.get("steps") or i in opts["steps"]]
+    if RT.current() != RT.DEFAULT:
+        ids = [i for i in ids if i != "S1"]   # OpenClaw's skill workshop
     if not ids:
         return True
     print("== system " + " ".join(ids))
@@ -4869,6 +5216,23 @@ def take_lock(mode):
     os.write(fd, f"pid {os.getpid()} {mode} since {datetime.datetime.now().isoformat(timespec='seconds')}\n".encode())
     _LOCK["fd"] = fd
     return None
+
+
+@contextlib.contextmanager
+def lock_released(mode):
+    """The lock let go for a long download, then waited for and held again (written again: another apply may have held it)."""
+    import fcntl
+    fd = _LOCK.get("fd")
+    if fd is None:
+        yield
+        return
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    try:
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.ftruncate(fd, 0)
+        os.pwrite(fd, f"pid {os.getpid()} {mode} since {datetime.datetime.now().isoformat(timespec='seconds')}\n".encode(), 0)
 
 
 def has_terminal():
@@ -4934,6 +5298,11 @@ def main(argv):
             print("usage: alta-bootstrap automation-update alta:<module>:<slug>", file=sys.stderr)
             return 64
         return automation_update(argv[1])
+    if argv[:1] == ["automations"]:         # Alta's own automations follow their templates (the guard's check and repair)
+        if len(argv) != 3 or argv[1] not in ("check", "allowed", "repair") or argv[2] != "--json":
+            print("usage: alta-bootstrap automations check|allowed|repair --json", file=sys.stderr)
+            return 64
+        return automations_follow(argv[1])
     if argv[:1] == ["automation-check"]:    # the template check alone, read-only (alta-os-check --live)
         return automation_check()
     opts = {"mode": "plan"}
@@ -4959,7 +5328,7 @@ def main(argv):
         elif a in ("-h", "--help"):
             print(__doc__)
             return 0
-        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--database", "--part", "--section"):
+        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--rerank", "--database", "--part", "--section"):
             opts[a[2:]] = next(it, None)
         elif a == "--steps":
             opts["steps"] = [x.strip().upper() for x in (next(it, "") or "").split(",") if x.strip()]
@@ -5132,7 +5501,9 @@ def git_clone_pinned(url, path, commit):
 def workflows_selection(requested, checkout):
     """Resolve requested workflow ids against the module charts of <checkout> before anything is written (INTERFACE.md
     section 3.3): (packages, workflows) in install order."""
-    index = alta_chart.index(checkout)   # the module and package charts of the checkout (ChartError is a ValueError)
+    import alta_hooks   # reads the values the owner chose for a chart (its release record)
+    # The module and package charts of the checkout (ChartError is a ValueError), each with what it requires for those values.
+    index = alta_chart.index(checkout, lambda cid: alta_hooks.load_values(cid)[0])
     wfs, pkgs = index.get("workflows"), index.get("packages") or {}
     root_real = os.path.realpath(checkout)
     order, visiting, done, packages = [], set(), set(), []
@@ -5247,7 +5618,7 @@ def package_step(opts, pid, pin, env, checkout=None):
             # A package's check may take arguments (checkArgs: --install-only when what it checks comes later, such as
             # a server the module that needs it starts).
             args = [a for a in (pin.get("check_args") or []) if isinstance(a, str)] if action == "check" else []
-            rc, out, err = run([script, *args], env=env, cwd=path, timeout=600)
+            rc, out, err = run([script, *args], env=env, cwd=path, timeout=600) if action == "check" else run_script([script, *args], env=env, cwd=path)
             if rc:
                 R.line("FAIL", label, f"{action} exited {rc}: {script_failure(out, err)}")
                 return False
@@ -5265,7 +5636,7 @@ def package_step(opts, pid, pin, env, checkout=None):
             return False
     for action in (("install", "check") if mode == "apply" else ("check",)):
         script = os.path.join(path, pin.get(action) or f"scripts/{action}.sh")
-        rc, out, err = run([script], env=env, cwd=path, timeout=600)
+        rc, out, err = run([script], env=env, cwd=path, timeout=600) if action == "check" else run_script([script], env=env, cwd=path)
         if rc:
             R.line("FAIL", label, f"{action} exited {rc}: {script_failure(out, err)}")
             return False
@@ -5305,7 +5676,8 @@ def workflows_phase(opts):
             R.line("DIFF", label, "install and verify")
             continue
         for action in (("script", "check") if mode == "apply" else ("check",)):
-            rc, output, errors = run(actions[action], env=env, cwd=os.path.dirname(actions[action][0]), timeout=600)
+            cwd = os.path.dirname(actions[action][0])
+            rc, output, errors = run(actions[action], env=env, cwd=cwd, timeout=600) if action == "check" else run_script(actions[action], env=env, cwd=cwd)
             if rc:
                 R.line("FAIL", label, f"{action} exited {rc}: {(errors or output).strip()[-500:]}")
                 return False
@@ -5432,9 +5804,6 @@ def workflows_preflight(opts):
 
 
 def run_main(opts):
-    if tomllib is None:
-        print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
-        return 2
     rc = workflows_preflight(opts)   # --with module ids (part modules), resolved before any write
     if rc:
         return rc
@@ -5446,6 +5815,9 @@ def run_main(opts):
         return 64
     if opts.get("embeddings") is not None and opts["embeddings"] not in EMBED_CHOICES:
         print(f"--embeddings takes {', '.join(EMBED_CHOICES)}, not {opts['embeddings']!r}", file=sys.stderr)
+        return 64
+    if opts.get("rerank") is not None and opts["rerank"] not in RERANK_CHOICES:
+        print(f"--rerank takes {', '.join(RERANK_CHOICES)}, not {opts['rerank']!r}", file=sys.stderr)
         return 64
     if opts.get("channel") is not None and opts["channel"] not in CHANNELS:
         print(f"--channel must be one of {', '.join(CHANNELS)}", file=sys.stderr)
@@ -5503,12 +5875,14 @@ def run_part(opts):
         return ok or not apply
 
     if part == "machine":
-        ok = machine_steps(opts, PARTS["machine"][:8])
+        ok = machine_steps(opts, [i for i in PARTS["machine"] if i[0] in "HR"])   # then the engine's own S steps
         if not go(ok):
             return False
         return system_phase(opts, ctx, ["S4", "S1", "S2"]) and ok
     if part == "mind":
         return machine_steps(opts, PARTS["mind"])
+    if part == "tools":
+        return machine_steps(opts, PARTS["tools"])
     if part == "memory":
         ok = machine_steps(opts, ["R1"])
         if not go(ok):
@@ -5541,12 +5915,17 @@ def run_part(opts):
                 else:
                     base.setdefault(k, v)
             ctx["cfg"] = base
+        if RT.current() != RT.DEFAULT:
+            return ok   # the four core agents run on OpenClaw only: the owner's settings and the main agent's rules are all
         return agents_phase(opts, ctx) and ok
+    if part == "upkeep":
+        return system_phase(opts, ctx, PARTS["upkeep"])
     if part == "map":   # S5: needs the alta-map link (machine, S4) and the owner OS repo (agents, O3/O4)
         print("== system (S5)")
         begin("S5")
         ok = s5_galaxy(opts, ctx) != "fail" or not apply
-        ok = (s5_pulse(opts, ctx) != "fail" or not apply) and ok
+        if RT.current() == RT.DEFAULT:   # the pulse reads OpenClaw's Gateway, its automations and its task board
+            ok = (s5_pulse(opts, ctx) != "fail" or not apply) and ok
         return (s5_guard(opts, ctx) != "fail" or not apply) and ok
     # modules: W packages and workflows, M2 boards, M3 automations, Y1 rhythm, Y2 every automation
     want = lambda i: not opts.get("steps") or i in opts["steps"]
@@ -5555,7 +5934,7 @@ def run_part(opts):
         ok = workflows_phase(opts) and ok
         if not go(ok):
             return False
-    if want("M2") or want("M3"):
+    if RT.current() == RT.DEFAULT and (want("M2") or want("M3")):   # OpenClaw's task boards and automations
         if no_install(load_config()):
             if apply:
                 R.line("FAIL", "modules", f"no {short(config_path())}: apply the agents part first")
@@ -5723,6 +6102,8 @@ if a[:2] == ["automations", "run"]:   # enqueues; only --wait reports the finish
 if a[:2] == ["automations", "show"]:
     hit = [x for x in st["jobs"] if x["id"] == a[2]]
     out(hit[0]) if hit else (save(), print("not found", file=sys.stderr), sys.exit(1))
+if a[:2] == ["automations", "enable"]:
+    next(j for j in st["jobs"] if j["id"] == a[2])["enabled"] = True; out({"ok": True})
 if a[:2] == ["automations", "rm"]:
     st["jobs"] = [j for j in st["jobs"] if j["id"] != a[2]]; out({"ok": True})
 save(); print("shim: unsupported " + " ".join(a), file=sys.stderr); sys.exit(2)
@@ -5869,6 +6250,8 @@ if a[:1] == ["init"]:
     CJ = os.path.join(G, "config.json")   # like gbrain: the keys of a file already there are kept
     c1 = json.load(open(CJ)) if os.path.exists(CJ) else {}
     c1["engine"] = "postgres"; json.dump(c1, open(CJ, "w"))
+    if "--embedding-model" in a:
+        json.dump({"embedding_model": a[a.index("--embedding-model") + 1]}, open(os.path.join(G, "fake-config.json"), "w"))
     json.dump({"schema_version": 1, "brain_id": "host", "effective_engine": "postgres", "config_file_engine": "postgres",
                "db_url_source": "config-file", "database_url": re.sub(r"//[^@/]*@", "//***@", url)}, open(SP, "w"))
     print(json.dumps({"status": "success", "hint": "connected to " + url})); sys.exit(0)
@@ -6219,7 +6602,7 @@ def ollama_stub():
 
         def do_GET(self):
             parts = self.path.split("/")
-            ok = len(parts) == 5 and parts[3:] == ["api", "version"] and fake_ollama_up(
+            ok = self.path == "/health" or len(parts) == 5 and parts[3:] == ["api", "version"] and fake_ollama_up(
                 urllib.parse.unquote(parts[1]), urllib.parse.unquote(parts[2]))
             b = b'{"version":"0.0.0-selftest"}' if ok else b"Bad Gateway"
             self.send_response(200 if ok else 502)
@@ -6233,7 +6616,7 @@ def ollama_stub():
 
 
 # the parts a legacy full run of the selftest goes through, with the steps its fakes cover (no lib/alta_machine.py step)
-SELFTEST_PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "S3,X"]), ("agents", []), ("map", []),
+SELFTEST_PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "S3,X"]), ("upkeep", []), ("agents", []), ("map", []),
                   ("modules", ["--steps", "W,M2,M3"]))
 
 
@@ -6317,9 +6700,6 @@ def _selftest_full_workflow(tmp, t):
 def selftest(section=None):
     """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write.
     section: None runs everything, else one part of it (see SELFTEST_SECTIONS)."""
-    if tomllib is None:   # same refusal as run_main: every bs() child would fail on 3.9 and crash the asserts
-        print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
-        return 2
     if P.NAME != "macos":
         # Every fake here is a Mac's (launchctl, LaunchAgent plists in ~/Library, brew services, the Ollama stand-in that
         # reads the fake launchd state): on any host the selftest and each run it starts go through lib/alta_platform.py's
@@ -6442,7 +6822,7 @@ def selftest(section=None):
            "BOOTSTRAP_FAKE_STATE": state, "ALTA_BOOTSTRAP_GLAB": os.path.join(bindir, "glab"),
            "ALTA_BOOTSTRAP_OPENCLAW": os.path.join(bindir, "openclaw"), "ALTA_BOOTSTRAP_GIT_BASE": "file://" + gitbase,
            "ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(bindir, "launchctl"), "ALTA_PLATFORM_OS": "macos",
-           "ALTA_BOOTSTRAP_OLLAMA": os.path.join(bindir, "ollama"), "ALTA_OLLAMA_WAIT": "2",
+           "ALTA_BOOTSTRAP_OLLAMA": os.path.join(bindir, "ollama"), "ALTA_RETRY_PAUSES": "", "ALTA_OLLAMA_WAIT": "2",
            "ALTA_OLLAMA_POLL": "0.1", "ALTA_OLLAMA_RETRY_SLEEP": "0.1", "ALTA_PULL_POLL": "0.05",
            "ALTA_BOOTSTRAP_DOCKER": os.path.join(bindir, "docker"), "ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(tmp, "no-Docker.app"),
            "ALTA_BOOTSTRAP_SUPABASE_REPO": "file://" + sbrepo,
@@ -6459,6 +6839,7 @@ def selftest(section=None):
            "ALTA_PLATFORM_SECURITY": os.path.join(bindir, "security"), "ALTA_TG_RELOAD_SLEEP": "0"}
     srv, tg = tg_stub()
     osrv = ollama_stub()
+    env["ALTA_GBRAIN_URL"] = f"http://127.0.0.1:{osrv.server_address[1]}"   # the memory's server, answered by the same stand-in
     env["ALTA_TELEGRAM_API"] = f"http://127.0.0.1:{srv.server_address[1]}"
     outputs = []
     me = os.path.realpath(__file__)
@@ -6648,7 +7029,7 @@ def selftest(section=None):
         _la = os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")
         t("embeddings: non-interactive apply with no key: Ollama installed and loaded, both models pulled, chat routes set, "
           "brain migrated at 0 USD",
-          re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b \+ qwen3:8b, gbrain embeds with "
+          re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b, gbrain embeds with "
                     r"ollama:qwen3-embedding:0\.6b \(default\)", out, re.M)
           and loads(OLLAMA_JOB, s) and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
           and all(gcfg(h).get(k) == "ollama:qwen3:8b" for k in OLLAMA_CHAT_KEYS)
@@ -6658,12 +7039,31 @@ def selftest(section=None):
         t("embeddings: the shared serve is restarted after the switch (it reads gbrain's config once)",
           any(c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP) for c in launchd(s)["calls"]),
           str(launchd(s)["calls"])[-300:])
+        _o = open(s + ".ollama").read()
+        t("upkeep: the chat model comes after the embeddings one, in its own part; its routes, then the serve started again",
+          [c[1] for c in json.loads(_o)["calls"] if c[:1] == ["pull"]] == [OLLAMA_EMBED, OLLAMA_CHAT]
+          and out.index("OK    S3 embeddings") < out.index("== step S6") < out.index("== step S7")
+          and re.search(r"^  OK    S6 memory model +qwen3:8b present, \d+ chat routes set", out, re.M), out[-900:])
         n_gb, n_ol = len(gb_calls(h)), len(oll(s)["calls"])
         rc, out = s3_run("check", h, s)
         t("embeddings: a re-run keeps it (OK, kept): no pull, no config set, no second migration",
           re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
           and not any(c["argv"][:2] in (["config", "set"], ["migrate", "embeddings"]) for c in gb_calls(h)[n_gb:])
           and not any(c[:1] == ["pull"] for c in oll(s)["calls"][n_ol:]), out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_GBRAIN_URL": "http://127.0.0.1:9", "ALTA_GBRAIN_WAIT": "0.2"})
+        t("upkeep: a memory's server that does not answer is a FAIL, never a part that ends well",
+          re.search(r"^  FAIL  S6 memory model +the memory's server does not answer", out, re.M), out[-900:])
+        # A fresh VM (2026-12-25) said "ok" with no gbrain at all: its download had been cut
+        h, s = s3_home("no-gbrain")
+        os.unlink(os.path.join(h, ".bun", "bin", "gbrain"))
+        rc, out = s3_run("apply", h, s)
+        t("no gbrain: the part memory fails and says it, no Ollama, no upkeep after it",
+          rc != 0 and re.search(r"^  FAIL  S3 brain +gbrain is not installed", out, re.M) and "== step S6" not in out
+          and not oll(s)["models"], out[-700:])
+        rc, out = s3_run("check", h, s)
+        t("no gbrain: check says a difference for the memory and for its upkeep",
+          rc != 0 and re.search(r"^  DIFF  S3 brain +gbrain is not installed", out, re.M)
+          and re.search(r"^  DIFF  S6 memory model +gbrain is not installed", out, re.M), out[-900:])
         # One Ollama per Mac (two fresh-VM runs: the mind step had started Homebrew's job, the memory step loaded the Alta
         # job next to it, and the first pull failed): Homebrew's job is retired and archived, the pull waits and retries.
         if P.NAME == "macos":
@@ -6734,7 +7134,8 @@ def selftest(section=None):
           "untouched, the key never printed",
           _mig == [["migrate", "embeddings", "--to", "openai:text-embedding-3-small", "--dim", "1536", "--max-cost-usd",
                     "2.50", "--yes"]]
-          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and not oll(s)["calls"]
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small"
+          and not any(c[:1] == ["pull"] for c in oll(s)["calls"])
           and "kkkkkkkk" not in out
           and re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:text-embedding-3-small, the "
                         r"openai key is set \(given\)", out, re.M), out[-600:] + str(_mig))
@@ -6742,6 +7143,42 @@ def selftest(section=None):
         t("embeddings: a re-run on openai is OK, nothing migrated again",
           re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
           and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
+        # S3 rerank (RFC 0066): who ranks what the search finds, set on or off whatever gbrain's own default is
+        def restarts(s):
+            return len([c for c in launchd(s)["calls"] if c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP)])
+        t("rerank: not chosen with OpenAI: turned off, whatever gbrain's default is",
+          gcfg(h).get("search.reranker.enabled") == "false", str(gcfg(h)))
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: Voyage AI chosen without its key -> NEED voyage_key, the ranking stays off",
+          re.search(r"^  NEED  voyage_key +ranking by Voyage AI.*alta-memory-key set voyage", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "false", out[-500:])
+        set_key(h, "voyage")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: plan says it is turned on and that nothing is indexed again; writes nothing",
+          re.search(r"^  DIFF  S3 rerank +set search\.reranker\.enabled = true: .*nothing is indexed again", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "false", out[-500:])
+        _r = restarts(s)
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: with its key, apply turns it on and restarts the shared serve once; no migration, the key never printed",
+          re.search(r"^  OK    S3 rerank +Voyage AI ranks what the search finds, its key is set \(given\)", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "true" and restarts(s) == _r + 1
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and "kkkkkkkk" not in out
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-600:])
+        rc, out = s3_run("check", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("rerank: a run that says nothing keeps it on", re.search(r"^  OK    S3 rerank .*\(kept\)$", out, re.M), out[-400:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "none"})
+        t("rerank: turned off: the setting says so, the serve is restarted, nothing indexed again, the key stays",
+          gcfg(h).get("search.reranker.enabled") == "false" and restarts(s) == _r + 2
+          and json.load(open(os.path.join(h, ".gbrain", "config.json"))).get("voyage_api_key")
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        t("rerank: the brain switched to Voyage AI is ranked by it, with the same key and no question",
+          gcfg(h).get("embedding_model") == "voyage:voyage-4" and gcfg(h).get("search.reranker.enabled") == "true", out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "ollama", "ALTA_RERANK": "voyage"})
+        t("rerank: never with a brain indexed on this machine",
+          re.search(r"^  FAIL  S3 rerank +Voyage AI ranks a brain indexed by a cloud API only", out, re.M), out[-500:])
+        rc, out = bs("plan", "--rerank", "cohere", extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+        t("rerank: --rerank cohere is refused (exit 64)", rc == 64 and "--rerank takes none, voyage" in out, out[-200:])
         h, s = s3_home("emb-cloud-key")
         json.dump({"embedding_model": "voyage:voyage-4", "_ready": ["voyage"], "models.chat": "voyage:chat-x",
                    "facts.extraction_model": "openai:gpt-x"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
@@ -6825,6 +7262,28 @@ def selftest(section=None):
           (lambda a: a[1:] == ["-D", own_data(h), "-h", "127.0.0.1", "-p", "5432", "-k", own_data(h)])(
               plistlib.load(open(os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist"), "rb"))["ProgramArguments"]))
 
+        # pgvector builds for newer majors than the one the cluster was made with: the cluster keeps its own server
+        h, s = s3_home("own-older-major", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
+                                              "vector": True, "service": "postgresql@18",
+                                              "pgvector_deps": ["postgresql@19", "postgresql@20"]})
+        rc, out = s3_run("plan", h, s)
+        t("S3 postgres: a cluster made with postgresql@18 stays on it when pgvector builds for 19 and 20",
+          re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector running on 127\.0\.0\.1:5432", out, re.M)
+          and "postgresql@19" not in out, out[-700:])
+
+        # the service file on disk changed: the service is taken out and loaded again, never only restarted
+        h, s = s3_home("own-service-changed", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
+                                                  "vector": True, "service": "postgresql@18"})
+        _sp = os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist")
+        _sd = plistlib.load(open(_sp, "rb"))
+        _sd["ThrottleInterval"] = 60
+        plistlib.dump(_sd, open(_sp, "wb"))
+        rc, out = s3_run("apply", h, s)
+        _pc = [c[0] for c in launchd(s)["calls"] if c[0] in ("bootout", "bootstrap", "kickstart") and PG_SERVICE in c[-1]]
+        t("S3 postgres: a changed service file is loaded again (bootout, then bootstrap), not only restarted",
+          _pc == ["bootout", "bootstrap"] and plistlib.load(open(_sp, "rb"))["ThrottleInterval"] == 5
+          and re.search(r"^  OK    S3 postgres ", out, re.M), str(_pc) + out[-700:])
+
         # a data folder that is not a cluster and not empty is never touched
         h, s = s3_home("own-junkdata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
                                            "vector": False, "setup": False}, brain=False)
@@ -6902,10 +7361,20 @@ def selftest(section=None):
           re.search(r"^  DIFF  S3 brain +create the brain: gbrain init", out, re.M), out[-600:])
         rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
         _gj = json.load(open(os.path.join(h, ".gbrain", "config.json")))
-        t("S3 key first: apply creates the brain once, keeps the key, migrates the brain to voyage:voyage-4; no Ollama",
+        t("S3 key first: apply creates the brain once, keeps the key, the brain embeds with voyage:voyage-4; no Ollama",
           len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1 and _gj.get("engine") == "postgres"
           and _gj.get("voyage_api_key", "").startswith("sk-selftest-") and gcfg(h).get("embedding_model") == "voyage:voyage-4"
           and not oll(s)["calls"] and not loads(OLLAMA_JOB, s) and "kkkkkkkk" not in out, out[-900:])
+
+        h, s = s3_home("native-keysfirst", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
+        set_key(h, "openai"); set_key(h, "voyage")
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        _ini = [c["argv"] for c in gb_calls(h) if c["argv"][:1] == ["init"]]
+        t("S3 key first: a brain made with both keys set is given the OpenAI model at once (gbrain would take Voyage AI), "
+          "indexed once, ranked by Voyage AI",
+          len(_ini) == 1 and _ini[0][-4:] == ["--embedding-model", "openai:text-embedding-3-small", "--embedding-dimensions", "1536"]
+          and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h))
+          and gcfg(h).get("search.reranker.enabled") == "true", out[-600:] + str(_ini))
 
         # E11 (gbrain-local) autopilot: installed by gbrain after the gate when missing, kept when present, plan/check write nothing
         def la_path(h, label):
@@ -6917,7 +7386,7 @@ def selftest(section=None):
         for mode in ("plan", "check"):
             rc, out = s3_run(mode, h, s)
             t(f"E11 {mode}: autopilot proposed, nothing written, nothing loaded, gbrain autopilot not run",
-              re.search(r"^  DIFF  S3 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
+              re.search(r"^  DIFF  S7 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
               and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and not loads(GBRAIN_AUTOPILOT, s) and not autopilot_installs(h)
               and (mode == "plan" or rc == 1), out[-900:])
         rc, out = s3_run("apply", h, s, {"GBRAIN_DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x",
@@ -6926,14 +7395,14 @@ def selftest(section=None):
         t("E11 apply: gbrain autopilot --install --target macos --no-inject --yes after the brain gate, without the caller's DB URL",
           len(ai) == 1 and ai[0]["argv"] == ["autopilot", "--install", "--target", "macos", "--no-inject", "--yes"]
           and not ai[0]["url_env"] and os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and len(loads(GBRAIN_AUTOPILOT, s)) == 1
-          and "  OK    S3 brain " in out and f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
-          and out.index("  OK    S3 brain ") < out.index(f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
+          and "  OK    S3 brain " in out and f"  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
+          and out.index("  OK    S3 brain ") < out.index(f"  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
           str(ai) + out[-900:])
         t("E11 apply: nothing of gbrain's install output (it may hold a URL) is printed",
           "LEAKME" not in out and "CALLER-URL-SECRET" not in out, out[-600:])
         rc, out = s3_run("apply", h, s)
         t("E11 rerun: present and loaded -> skipped (no rewrite, no second load, no second gbrain autopilot --install)",
-          re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
+          re.search(rf"^  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
           and len(loads(GBRAIN_AUTOPILOT, s)) == 1 and len(autopilot_installs(h)) == 1, out[-900:])
         h, s = s3_home("ap-present")
         os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
@@ -6942,13 +7411,13 @@ def selftest(section=None):
         ap_before = open(la_path(h, GBRAIN_AUTOPILOT), "rb").read()
         rc, out = s3_run("plan", h, s)
         t("E11 present but not loaded: plan proposes only loading it",
-          re.search(rf"^  DIFF  S3 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
+          re.search(rf"^  DIFF  S7 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
           out[-900:])
         rc, out = s3_run("apply", h, s)
         t("E11 present: apply never rewrites the plist nor runs gbrain autopilot --install; the unloaded autopilot is loaded",
           open(la_path(h, GBRAIN_AUTOPILOT), "rb").read() == ap_before and len(loads(GBRAIN_AUTOPILOT, s)) == 1
           and not autopilot_installs(h)
-          and re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
+          and re.search(rf"^  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
         h, s = s3_home("ap-norepo")
         open(os.path.join(h, ".gbrain-fake-autopilot-norepo"), "w").write("")
         rc, out = s3_run("apply", h, s)
@@ -7318,18 +7787,20 @@ def selftest(section=None):
         rc, out = sb_run("check", h, s)
         t("supabase rerun: check shows no drift", not re.search(r"^  (DIFF|FAIL)  (S3|supabase)", out, re.M), out[-600:])
 
-        # an existing docker-autostart plist that differs is never replaced
+        # an existing docker-autostart plist that differs: S2 archives and replaces it
         h, s = sb_home("autostart-own", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
         os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
         own = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
         mine = ('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>'
                 + DOCKER_AUTOSTART + '</string><key>ProgramArguments</key><array><string>/usr/bin/open</string>'
-                '<string>-a</string><string>Docker</string></array></dict></plist>\n')
+                '<string>-a</string><string>Docker</string></array><!-- OwnerDockerFile --></dict></plist>\n')
         open(own, "w").write(mine)
         rc, out = sb_run("apply", h, s)
-        t("supabase autostart: an existing plist that differs -> WARN, kept as it is (never replaced), loaded",
-          open(own).read() == mine
-          and re.search(r"^  WARN  supabase autostart +.*differs from the rendered template: kept as it is", out, re.M), out[-600:])
+        kept = glob.glob(os.path.join(h, ".local", "share", "archive", "*", "services", DOCKER_AUTOSTART + ".*.plist"))
+        t("supabase autostart: an existing plist that differs -> replaced by S2, the old one archived, loaded",
+          "OwnerDockerFile" not in open(own).read() and [open(k).read() for k in kept] == [mine]
+          and DOCKER_AUTOSTART in launchd(s)["loaded"]
+          and re.search(r"^  OK    S2 launchagents +" + re.escape(DOCKER_AUTOSTART) + " has the settings of this version", out, re.M), out[-600:])
 
         # unhealthy container
         h, s = sb_home("unhealthy", docker={"mode": "unhealthy", "up": True, "vector": True, "trigger": True})
@@ -7927,6 +8398,102 @@ def selftest(section=None):
     rc, out = bs("automation-update", "alta:agent-guardian:night-plan")   # core-agent key: alta:agent-<id>:<slug>
     t("automation-update on a core agent's template (alta:agent-guardian:night-plan)", rc == 0
       and "Guardian" in (job("alta:agent-guardian:night-plan") or {}).get("payload", {}).get("message", ""), out[-400:])
+    s = st()   # an approvals store written before the template's command had its option
+    al = s["approvals"]["agents"]["architect"]["allowlist"]
+    old_imp = next(e for e in al if "collect --background --json" in (e.get("argPattern") or ""))
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != old_imp] + [{"pattern": "/usr/bin/true"}]
+    json.dump(s, open(state, "w"))
+    rc, out = bs("automation-update", "alta:improve:daily")
+    al = st()["approvals"]["agents"]["architect"]["allowlist"]
+    t("automation-update: a job that matches gets the exec entry its agent lacks; the owner's own entry is kept",
+      rc == 0 and "already matches its template" in out and {"pattern": "/usr/bin/true"} in al
+      and any(e.get("pattern") == old_imp["pattern"] and e.get("argPattern") == old_imp["argPattern"] for e in al), out[-600:])
+    s = st()
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != {"pattern": "/usr/bin/true"}]
+    s["approvals"]["agents"]["architect"]["security"] = "full"
+    json.dump(s, open(state, "w"))
+    rc, out = bs("automation-update", "alta:improve:daily")
+    t("automation-update: a floor that differs is a refusal, never overwritten",
+      rc == 1 and "floor differs" in out and st()["approvals"]["agents"]["architect"]["security"] == "full", out[-600:])
+    s = st()
+    s["approvals"]["agents"]["architect"]["security"] = "allowlist"
+    json.dump(s, open(state, "w"))
+    # 4c. the jobs nobody changed follow a newer template; one changed by hand is kept; a new command waits for the owner
+    IK, GK, kept_path = "alta:improve:daily", "alta:agent-guardian:night-plan", os.path.join(home, ".local/state/alta/bootstrap/automations.json")
+
+    def follow(mode, **kw):
+        rc, out = bs("automations", mode, "--json", **kw)
+        return rc, next((json.loads(l) for l in out.splitlines() if l.startswith('{"schema"')), {})
+
+    def older(key):   # this job as an earlier Alta wrote it
+        s, k = st(), json.load(open(kept_path))
+        jb = next(j for j in s["jobs"] if j.get("declarationKey") == key)
+        jb["payload"]["message"] = "text of an earlier version"
+        json.dump(s, open(state, "w"))
+        k[key] = job_fingerprint(jb)
+        json.dump(k, open(kept_path, "w"))
+    text = lambda key: job(key)["payload"]["message"]
+    s = st()
+    fresh = {j["declarationKey"]: job_fingerprint(j) for j in s["jobs"] if j.get("declarationKey") in (IK, GK)}
+    kept_now = json.load(open(kept_path))
+    t("what Alta writes in a job is kept as a fingerprint, private", {k: kept_now.get(k) for k in fresh} == fresh
+      and os.stat(kept_path).st_mode & 0o777 == 0o600, json.dumps(kept_now)[:400])
+    older(GK)
+    rc, a = follow("check")
+    t("automations check: a job nobody changed, with an older text, is due; read only", rc == 1 and a.get("due") == [GK]
+      and a["waits"] == [] and text(GK) == "text of an earlier version", json.dumps(a))
+    on = job(GK)["enabled"]
+    rc, a = follow("repair", extra={"OPENCLAW_AGENT_ID": "reviewer"})
+    t("automations repair: refused for an agent other than main", rc == 2 and a.get("status") == "error" and text(GK) == "text of an earlier version", json.dumps(a))
+    rc, a = follow("repair")
+    t("automations repair: the template replaces it, its state kept", rc == 0 and a.get("done") == [GK] and "Guardian" in text(GK)
+      and job(GK)["enabled"] == on and follow("check")[1]["due"] == [], json.dumps(a))
+    paused_file = os.path.join(home, ".local/state/alta/bootstrap/paused-automations.json")
+    s = st()
+    next(j for j in s["jobs"] if j.get("declarationKey") == GK)["enabled"] = False
+    before = s["config"].get("agents", {}).get("defaults", {}).get("model")
+    s["config"].setdefault("agents", {}).setdefault("defaults", {})["model"] = {"primary": "ollama/qwen3:8b"}
+    json.dump(s, open(state, "w"))
+    json.dump({"reason": "slow-ai", "keys": [GK]}, open(paused_file, "w"))
+    rc, a = follow("check")
+    t("automations check: one paused for a slow AI stays paused while the AI is the same", rc == 0 and a.get("resume") == [] and not job(GK)["enabled"], json.dumps(a))
+    s = st()
+    s["config"]["agents"]["defaults"]["model"] = {"primary": "anthropic/claude-test"}
+    json.dump(s, open(state, "w"))
+    rc, a = follow("check")
+    t("automations check: one paused for a slow AI is to resume once the AI is another one", rc == 1 and a.get("resume") == [GK] and not job(GK)["enabled"], json.dumps(a))
+    rc, a = follow("repair")
+    t("automations repair: it is on again, and nothing is paused any more", rc == 0 and a.get("done") == [GK] and job(GK)["enabled"]
+      and not os.path.exists(paused_file), json.dumps(a))
+    s = st()
+    s["config"]["agents"]["defaults"].pop("model") if before is None else s["config"]["agents"]["defaults"].update(model=before)
+    next(j for j in s["jobs"] if j.get("declarationKey") == GK)["payload"]["message"] = "the owner's text"
+    json.dump(s, open(state, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job changed by hand is kept", rc == 0 and GK in a.get("kept", []) and a["done"] == [] and text(GK) == "the owner's text", json.dumps(a))
+    s, k = st(), json.load(open(kept_path))
+    k.pop(GK)
+    json.dump(k, open(kept_path, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job with no fingerprint is kept", rc == 0 and GK in a.get("kept", []) and text(GK) == "the owner's text", json.dumps(a))
+    bs("automation-update", GK)
+    older(IK)
+    s = st()
+    al = s["approvals"]["agents"]["architect"]["allowlist"]
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != {k: old_imp[k] for k in e}]
+    n_al = len(s["approvals"]["agents"]["architect"]["allowlist"])
+    json.dump(s, open(state, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job whose agent lacks a command waits, text and approvals unchanged", rc == 0 and a.get("done") == []
+      and a["waits"] == [{"agent": "architect", "commands": 1, "automations": [IK]}] and text(IK) == "text of an earlier version"
+      and len(st()["approvals"]["agents"]["architect"]["allowlist"]) == n_al, json.dumps(a))
+    rc, a = follow("allowed")
+    t("automations allowed: the approvals alone, by agent", rc == 0 and a["waits"] == [{"agent": "architect", "commands": 1}] and a["due"] == [], json.dumps(a))
+    older(GK)
+    rc, out = bs("apply", "--yes", "--non-interactive")
+    a = follow("check")[1]
+    t("apply, the owner's agreement: the command is added and the texts follow", rc == 0 and a["waits"] == [] and a["due"] == [] and follow("allowed")[1]["waits"] == []
+      and "earlier version" not in text(IK) + text(GK), out[-900:])
     _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten
     s = st()
@@ -8086,6 +8653,7 @@ def selftest(section=None):
     _selftest_lap(clock, '6')
     # 6. Telegram skipped: topic steps SKIP, not FAIL; no token, no API call
     home2, gitbase2, state2 = os.path.join(tmp, "home2"), os.path.join(tmp, "git2"), os.path.join(tmp, "state2.json")
+    fake_gbrain(home2)
     for d in (os.path.join(home2, ".local", "bin"), gitbase2):
         os.makedirs(d)
     shutil.copy(os.path.join(home, ".gitconfig"), os.path.join(home2, ".gitconfig"))
@@ -8127,35 +8695,29 @@ def selftest(section=None):
     t("channel quest: --channel telegram lifts the earlier skip and plans the topics (the token is asked at apply)",
       "lift the earlier skip" in out and re.search(r"^  DIFF  O8 operator", out, re.M), out[-900:])
     _selftest_lap(clock, "6a'")
-    # 6a'. the channel quest at apply: no group typed, the group and the owner found from the hello (getUpdates);
-    # a missing setting is named with its fix; the token kept in the keychain, never asked again
-    quest_env = dict(skip_env, ALTA_TG_FIND_WAIT="1")
-    hello = [{"update_id": 7, "message": {"message_id": 1, "chat": {"id": -1001112223334, "type": "supergroup", "title": "Home"},
-                                           "from": {"id": 42, "is_bot": False, "first_name": "Ced", "username": "ced"},
-                                           "text": "hello"}}]
-    tg["updates"], tg["forum"] = list(hello), False
-    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=quest_env,
-                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP"))
-    t("channel quest: Topics off is named with its fix, nothing recorded",
-      rc == 1 and re.search(r'^  FAIL  O7 telegram +Topics are off in "Home": .*switch on Topics', out, re.M)
-      and "-1001112223334" not in open(toml2).read(), out[-900:])
-    kc = os.path.join(home2, "keychain.json")
-    t("channel quest: the token Telegram accepted is kept in the keychain", os.path.exists(kc)
-      and json.load(open(kc)).get("ai.altasystem.telegram-bot/default") == TG_TEST_TOKEN)
-    tg["updates"], tg["forum"] = list(hello), True
-    before = len(created())
-    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=quest_env,
+    # 6a'. the channel quest at apply with no group: nothing waits, nothing is asked, no Telegram call, no failure; the
+    # agents answer in the bot's own conversation until the owner makes a group on the channel's page (channel.topics)
+    open(toml2, "w").write(re.sub(r'(?m)^telegram_group = .*\n', "", open(toml2).read()))
+    calls_before = len(tg["calls"])
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=skip_env,
                  drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
     text2 = open(toml2).read()
-    oc2 = json.load(open(state2))["config"]["channels"]["telegram"]
-    t("channel quest: group and owner found from the hello, token from the keychain, topics in that group",
-      rc == 0 and 'telegram_group = "-1001112223334"' in text2 and 'telegram_owner = "42"' in text2
-      and 'telegram = "skip"' not in text2 and text2.count("telegram_group =") == 1
-      and 'found your group "Home" (-1001112223334); you: Ced @ced' in out
-      and len(created()) - before == len(CORE_AGENTS) and all(c[1]["chat_id"] == "-1001112223334" for c in created()[before:])
-      and oc2.get("groupAllowFrom") == ["42"] and oc2["groups"]["-1001112223334"]["requireMention"] is False
-      and TG_TEST_TOKEN not in out,
-      f"rc={rc} oc={oc2}\n" + "\n".join(l for l in out.splitlines() if re.search(r"O7|O8|5 topic|FAIL", l)) + "\n" + text2)
+    t("channel quest, no group: a step for later, never a wait or a failure",
+      rc == 0 and re.search(r"^  SKIP  O7 telegram +no group yet", out, re.M) and re.search(r"^  SKIP  O8 topics", out, re.M)
+      and all(re.search(rf"^  SKIP  {a} 5 topic", out, re.M) for a in CORE_AGENTS) and not re.search(r"^  FAIL ", out, re.M)
+      and "telegram" not in text2 and len(tg["calls"]) == calls_before, f"rc={rc}\n" + out[-900:] + "\n" + text2)
+    t("channel quest, no group: the automations made without a channel are still those of their templates",
+      "not compared with its template" not in out and "differs from its template" not in out, out[-900:])
+    # the same with Telegram chosen from the start: no automation is there yet, and none asks for a group to be made
+    st2 = json.load(open(state2))
+    st2["jobs"] = []
+    json.dump(st2, open(state2, "w"))
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    keys2 = {j.get("declarationKey") for j in json.load(open(state2))["jobs"]}
+    t("Telegram from the first install, no group: every automation of the agents is made",
+      rc == 0 and not re.search(r"^  FAIL ", out, re.M)
+      and {agent_automation_key(a, p) for a in CORE_AGENTS for p in automation_templates(a)} <= keys2, f"rc={rc}\n" + out[-900:])
     _selftest_lap(clock, '6b')
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")
@@ -8207,7 +8769,8 @@ def selftest(section=None):
       rc == 69 and "add-on inngest: not built yet" in out and "== system" not in out, out[-300:])
     wf_fix = os.path.join(tmp, "wf-fixture")   # a modules checkout with one module chart, sunrise (ALTA_WORKFLOWS: unpinned)
     os.makedirs(os.path.join(wf_fix, "sunrise"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(wf_fix, "sunrise", "chart.json"), "w"))
     rc, out = bs("plan", "--part", "modules", "--with", "redis", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state, "ALTA_WORKFLOWS": wf_fix},
                  drop=nodrop)
@@ -8230,7 +8793,8 @@ def selftest(section=None):
     # INTERFACE.md section 3.5: the selection record in the owner core (in process, a temp core repo)
     sel_core, sel_wf = os.path.join(tmp, "sel-core"), os.path.join(tmp, "sel-wf")
     os.makedirs(os.path.join(sel_wf, "sunrise", "scripts"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(sel_wf, "sunrise", "chart.json"), "w"))
     os.makedirs(sel_core)
     open(os.path.join(sel_core, "MANIFEST.yaml"), "w").write("version: 1\nowner: x\n\nmodules: {}\n")

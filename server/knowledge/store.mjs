@@ -18,13 +18,14 @@
 // content/demo/space, read only, sealed with the demo's key).
 
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { core } from "../lib/core.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { listSpaces, spaceHome, spaceState } from "../spaces/paths.mjs";
 import { emit } from "../events/emit.mjs";
-import { declarations as declaredIn } from "./charts.mjs";
+import { agentNames, declarations as declaredIn } from "./charts.mjs";
 import { sealKey } from "./key.mjs";
 
 const P = await core("knowledge/profile.ts");
@@ -97,11 +98,11 @@ export function openSpace(space, { home = HOME, extra = [] } = {}) {
  * marketing-machine), read only, sealed with the demo's key.
  */
 export const DEMO_DIR = join(ROOT, "content/demo/space");
-const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id, "chart.json"));
+const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id));
 export const DEMO_KEY = "the key of the examples, never a real one";
 export function openDemo(space) {
   const profile = readJson(join(DEMO_DIR, "profile.json"));
-  const charts = DEMO_CHARTS.map(readJson).filter(Boolean);
+  const charts = DEMO_CHARTS.map(readChart).filter(Boolean);
   const mine = profile?.space === space;
   return {
     space, home: null, readOnly: true, demo: true,
@@ -113,7 +114,7 @@ export function openDemo(space) {
       if (!mine) return { blocks, kinds, charts: charts_, reads };
       for (const c of charts) {
         const k = K.knowledgeOf(c);
-        charts_.set(c.id, { id: c.id, knowledge: k });
+        charts_.set(c.id, { id: c.id, knowledge: k, title: c.title, agents: agentNames(c) });
         for (const b of k?.blocks ?? []) {
           const key = P.blockKey(c.id, b);
           if (blocks.has(key)) { blocks.get(key).declared.push(c.id); continue; }
@@ -153,7 +154,29 @@ export function readProfile(store) {
   const p = store.dir ? readJson(profilePath(store)) : null;
   return isObj(p) && isObj(p.blocks) ? { schema: P.PROFILE_SCHEMA, space: store.space, blocks: p.blocks } : { schema: P.PROFILE_SCHEMA, space: store.space, blocks: {} };
 }
-function writeProfile(store, profile) { ensureKnowledge(store); writePrivate(profilePath(store), profile); }
+function writeProfile(store, profile) {
+  ensureKnowledge(store);
+  // A profile that is there and does not read (edited by hand) is set aside, never written over.
+  const p = profilePath(store), was = readJson(p);
+  if (!isObj(was) || !isObj(was.blocks)) toRemoved(store, p, `profile.${Date.now()}.json`);
+  writePrivate(p, profile);
+}
+/** Moves a file to removed/, where it is kept 30 days from now (the date of a moved file is still the one it was written). */
+function toRemoved(store, file, name) {
+  const to = join(store.dir, "removed", name), now = new Date();
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(file, to);
+  utimesSync(to, now, now);
+}
+
+/** What was removed more than 30 days ago goes: at a removal, and once a day in every space (server/server.mjs). */
+export function purgeRemoved(store) {
+  if (store.readOnly || !store.dir) return;
+  const gone = join(store.dir, "removed");
+  let names;
+  try { names = readdirSync(gone); } catch { return; }   // nothing was ever removed
+  for (const n of names) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
+}
 
 const EMPTY_STATE = () => ({ proposals: {}, written: {}, stale: [], gestures: {} });
 /**
@@ -214,11 +237,25 @@ export function blockViews(store, { decls = store.decls(), profile = readProfile
   return out;
 }
 
-/** GET /api/spaces/<space>/profile: every block, its state, its texts, who declares it. */
+/**
+ * The titles of what the texts of a space name by id: the kinds (the engine's, and those its charts declare), the charts,
+ * their agents (`<chart>/<agent>`) and the blocks. An id whose chart is no longer in the space has none.
+ */
+export function titlesOf(store, decls = store.decls()) {
+  const charts = [...decls.charts.values()];
+  return {
+    kinds: { ...D.ENGINE_KIND_TITLES, ...Object.fromEntries([...decls.kinds].filter(([, k]) => k.title).map(([id, k]) => [id, k.title])) },
+    charts: Object.fromEntries(charts.filter(c => c.title).map(c => [c.id, c.title])),
+    agents: Object.fromEntries(charts.flatMap(c => Object.entries(c.agents ?? {}).map(([id, name]) => [`${c.id}/${id}`, name]))),
+    blocks: Object.fromEntries([...decls.blocks.values()].filter(b => b.title).map(b => [b.key, b.title])),
+  };
+}
+
+/** GET /api/spaces/<space>/profile: every block, its state, its texts, who declares it, the titles of what they name. */
 export function profileView(store) {
   const views = blockViews(store);
   for (const v of Object.values(views)) delete v.since;
-  return { space: store.space, blocks: views };
+  return { space: store.space, blocks: views, titles: titlesOf(store) };
 }
 
 /**
@@ -434,7 +471,8 @@ const shownRow = ({ path: _p, ...r }) => r;
 /**
  * GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n?, from? }`
  * (`by`, `thread`, `status`: the route's). One page: `{ ok, rows, total, next? }`; `next` is the `from` of the next page.
- * `choices: true` (the route) adds the kinds and the authors of every document of the space, for a page's filters.
+ * `choices: true` (the route) adds the kinds and the authors of every document of the space, for a page's filters, and
+ * the titles of what the rows name (`titlesOf`).
  * `meaning`: the hits by meaning of the same query (server/knowledge/meaning.mjs), added after the word hits.
  * @param {any} store
  * @param {Record<string, any>} [q]
@@ -454,7 +492,7 @@ export function searchDocuments(store, q = {}, { now, choices = false, meaning =
     : W.searchRows(words, q.status ? all.filter(r => r.status === q.status) : all, query, meaning);
   const sorted = xs => [...new Set(xs)].sort();
   return { ok: true, rows: page.rows.map(shownRow), total: page.total, ...(page.next !== undefined ? { next: page.next } : {}),
-    ...(choices ? { choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } } : {}) };
+    ...(choices ? { choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) }, titles: titlesOf(store) } : {}) };
 }
 
 /**
@@ -643,22 +681,21 @@ export function documentGesture(store, id, body, { now } = {}) {
       : { ...rest, confirmed: false };
     writePrivate(file, D.writeDocument(next, d.body));
     writePrivate(join(store.dir, "index.json"), { rows: rows.map(r => (r.id === id ? { ...r, confirmed: next.confirmed } : r)) });
-    writeState(store, { ...state, gestures: settle });
+    // Confirmed: a mark "out of date" the owner had put on it goes.
+    writeState(store, { ...state, ...(body.do === "confirm" ? { stale: state.stale.filter(x => x !== id) } : {}), gestures: settle });
     say(store, { name: "knowledge.document.confirmed", data: { document: id, kind: h.kind, ...(body.do === "unconfirm" ? { confirmed: false } : {}) } });
   } else if (body.do === "stale") {
     writeState(store, { ...state, stale: [...new Set([...state.stale, id])], gestures: settle });
   } else {
-    // Removed: kept 30 days in removed/, then gone. What was removed earlier than that goes now.
-    const gone = join(store.dir, "removed");
-    mkdirSync(gone, { recursive: true, mode: 0o700 });
-    renameSync(file, join(gone, `${id}.md`));
-    if (typeof h.file === "string") { try { renameSync(join(store.dir, h.file), join(gone, h.file.slice(6))); } catch { /* no attached file: nothing to move */ } }
-    for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
+    // Removed: kept 30 days in removed/, then gone.
+    toRemoved(store, file, `${id}.md`);
+    if (typeof h.file === "string") { try { toRemoved(store, join(store.dir, h.file), h.file.slice(6)); } catch { /* no attached file: nothing to move */ } }
+    purgeRemoved(store);
     writeState(store, { ...state, stale: state.stale.filter(x => x !== id), gestures: settle });
     reindex(store);
     documentsChanged(store, { put: [], forget: [id] });
   }
-  return { ok: true, ...(body.do === "remove" ? { removed: id } : { document: readDocument(store, id, { now }) }) };
+  return { ok: true, ...(body.do === "remove" ? { removed: id } : { document: { ...readDocument(store, id, { now }), titles: titlesOf(store) } }) };
 }
 
 // ---------------------------------------------------------------- the owner's queue (alta-decisions-0.1 §2)

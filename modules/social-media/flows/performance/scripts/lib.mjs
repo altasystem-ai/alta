@@ -1,6 +1,7 @@
 // What the scripts of this flow share: the step's input, files, the networks and their apps, the posts made, the
 // online services read.
 // A flow is copied alone onto the machine, so each flow of the chart social-media carries its own copy of what it uses.
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -50,11 +51,17 @@ export const HANDLE = /^@?[\p{L}\p{N}._ -]{1,60}$/u;
 /** An account's key: the network and the handle, lower case, without @ (the same account whatever the case). */
 export const accountKey = (network, handle) => `${network}:${String(handle ?? "").trim().replace(/^@/, "").toLowerCase()}`;
 
-/** An item id of a list (alta-flow §4): from the network and the handle, only the letters and digits that fit. */
+/**
+ * An item id of a list (alta-flow §4): from the network and the handle, only the letters and digits that fit. When
+ * something of the handle does not fit (a dot, an underscore, a long name), it ends with a mark of the whole handle, so
+ * that two accounts never get the same id.
+ */
 export function itemId(network, handle) {
   const words = `${network}-${String(handle ?? "").replace(/^@/, "")}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const id = /^[a-z]/.test(words) ? words : `a-${words}`;
-  return id.slice(0, 32).replace(/-+$/, "");
+  const key = accountKey(network, handle);
+  if (id.length <= 32 && id === key.replace(":", "-")) return id;
+  return `${id.slice(0, 25).replace(/-+$/, "")}-${createHash("sha256").update(key).digest("hex").slice(0, 6)}`;
 }
 
 /** The local day of a date, YYYY-MM-DD (the machine's time zone: the owner's day). */
@@ -64,12 +71,13 @@ export function localDay(d) {
 }
 
 /**
- * The posts the flow `post` of this chart made or is making on this machine, in this space: one row per account of
+ * The posts the flow `post` of this chart made, is making or will make on this machine, in this space: one row per account of
  * each run, read from the runs' own folders (the lists the step `schedule` wrote, the state of the steps that publish
  * and find the link). Never an agent's word: what a run's steps did.
  *
  *   { run, network, handle, key, phone, package, state, at, link?, video? }
- *   state: "running" (its publishing step is going), "done" (published), "failed"
+ *   state: "waiting" (planned, or its next try is to come), "running" (its publishing step is going), "done"
+ *          (published), "failed"
  */
 export function postsOnMachine(runDir, { space, chart = "social-media", flow = "post" } = {}) {
   const root = dirname(runDir);
@@ -90,11 +98,13 @@ export function postsOnMachine(runDir, { space, chart = "social-media", flow = "
       if (!Array.isArray(items)) continue;
       for (const it of items) {
         const pub = run.steps?.[`publish-${list}@${it.id}`];
-        if (!pub || !["running", "done", "failed"].includes(pub.state)) continue;
+        // One not begun yet counts while its run goes on; one that began may have posted, whatever became of its run.
+        const begun = pub?.state !== "skipped" && (pub?.startedAt || pub?.tries);
+        if (!begun && (pub?.state === "skipped" || !["running", "asking"].includes(run.state))) continue;
         const link = tryJson(join(dir, "work", `link-${list}@${it.id}`, "post.json"))?.link;
         out.push({
           run: run.id, network: it.network, handle: it.handle, key: accountKey(it.network, it.handle), phone: it.phone, package: it.package,
-          state: pub.state, at: pub.endedAt ?? pub.startedAt ?? run.startedAt, ...(typeof link === "string" ? { link } : {}), ...(video ? { video } : {}),
+          state: pub?.state ?? "waiting", at: pub?.endedAt ?? pub?.startedAt ?? tryJson(join(dir, "work", "plan", "plan.json"))?.at ?? run.startedAt, ...(typeof link === "string" ? { link } : {}), ...(video ? { video } : {}),
         });
       }
     }

@@ -1,7 +1,7 @@
 // A quest that renders a chart (RFC 0003 §4, alta.game/0.3 `from`): its steps are its own steps, then the chart's
 // generated install steps for what it names, in the chart's order, with the words it gives them; and the rules
 // quest.from, quest.from-step, quest.from-cover, quest.from-order. Pure: the charts of this repository, no disk else.
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -17,9 +17,10 @@ import { validate } from "../packages/sdk/src/kinds";
 // The game's kinds, rules and schemas (World's entry registers them).
 import "../packages/sdk/src/world/index";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const os = (): Chart => json("engine/chart.json");
 /** The game of this repository with its own `from` quests (core.wake, core.settle) set aside: the fixture plays alta-os here. */
 const game0 = (): Game => {

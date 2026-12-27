@@ -32,11 +32,14 @@
 | `RepairGaveUp` | La réparation a été essayée sans succès : elle attend maintenant une réponse. |
 | `RepairFlapping` | Ça casse sans arrêt : les réparations s'arrêtent, ça attend une réponse. |
 | `RepairsPaused` | Les réparations sont en pause sur cette machine. |
+| `UpdateAsks` | Une mise à jour demande une autorisation de plus : elle attend un accord. |
 | `ApplyFailed` | Ça ne s'est pas installé. |
 | `JobFailed` | Le travail en arrière-plan s'est arrêté. |
 | `EngineSilent` | Le moteur d'installation n'a pas répondu. |
 | `Draft` | Un brouillon : pas encore proposé. |
 | `Soon` | Annoncé : pas encore prêt. |
+| `NotAlone` | Un outil d'autres charts : installé avec eux, jamais seul. |
+| `NotOffered` | Retirée ou bloquée : cette version ne s'installe plus. |
 | `NeedUnmet` | Aucun esprit ni canal utilisable ne convient à ce qu'il demande. |
 | `RuntimeMissing` | Aucun moteur capable de le faire tourner n'est installé ou disponible ici. |
 | `RuntimeLacks` | Le moteur de cette machine ne sait pas faire une chose dont il a besoin. |

@@ -48,7 +48,7 @@ Every node you can style, as `[data-part="…"]`.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`charts.preview`
+`charts.preview` · `charts.preview.of` · `charts.preview.contents`
 
 ## Files
 

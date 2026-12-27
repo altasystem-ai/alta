@@ -54,7 +54,11 @@ test.describe("on a machine of its own, with the fake runtime", () => {
       server!.stdout!.on("data", read); server!.stderr!.on("data", read);
     });
   });
-  test.afterAll(() => { server?.kill(); if (home) rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    if (home) rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("the context written, a session started in the project, the runtime given the context; a dashboard written, listed and opened", async ({ page, request }) => {
     test.setTimeout(90_000);

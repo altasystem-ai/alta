@@ -62,6 +62,11 @@ export default async ({ argv, env }) => {
     if (!argv.includes("--non-interactive")) return { code: 2, stderr: "fake openclaw: agents add needs --non-interactive\n" };
     n.__added = { ...added, [id]: { workspace, model: opt(argv, "--model") ?? null } };
     save(env, n);
+    // The model it was given is in its config (`agents.entries.<id>.model`), as the real one keeps it.
+    if (env.ALTA_USER_HOME && opt(argv, "--model")) {
+      const f = join(env.ALTA_USER_HOME, ".fake-openclaw-config.json");
+      writeFileSync(f, JSON.stringify({ ...(existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}), [`agents.entries.${id}.model`]: opt(argv, "--model") }));
+    }
     if (env.ALTA_USER_HOME) for (const sub of ["agent", "sessions"]) mkdirSync(join(ocHome(env), "agents", id, sub), { recursive: true });
     // As the real one (seen on the owner's Mac, 2026.12): the Name line of the workspace's IDENTITY.md becomes the id.
     const idMd = join(workspace, "IDENTITY.md");

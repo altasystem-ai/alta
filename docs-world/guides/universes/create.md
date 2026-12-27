@@ -12,7 +12,7 @@ You make a folder that renames and redraws the whole game: what each thing is ca
 
 <Prereqs time="30 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - Read [Universes](/concepts/universes) if the idea of a skin over one world is new.
 
 </Prereqs>

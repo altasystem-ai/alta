@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const TABLE = [
   { file: "world.mjs", paths: ["/api/world"], lot: "P0" },
   { file: "game.mjs", paths: ["/api/game"], lot: "P0" },
-  { file: "save.mjs", paths: ["/api/save"], lot: "P0" },
+  { file: "save.mjs", paths: ["/api/save", "/api/save/changes"], lot: "P0" },
   { file: "ask.mjs", paths: ["/api/ask"], cap: "ask", lot: "P0" },
   { file: "runs.mjs", paths: ["/api/runs/"], lot: "P0" },               // capability: the executor's, checked by the engine
   { file: "missions.mjs", paths: ["/api/missions"], cap: "ask", lot: "M" },
@@ -39,6 +39,7 @@ export const TABLE = [
   { file: "spaces.mjs", paths: ["/api/spaces"], lot: "C" },            // the spaces of the machine (RFC 0020): make, rename, remove
   { file: "decisions.mjs", paths: ["/api/decisions", "/api/agreements"], lot: "C" },  // the owner's queue of decisions and standing agreements
   { file: "skills.mjs", paths: ["/api/skills"], lot: "C" },            // the skills made on this machine (alta-skill-0.1); read only
+  { file: "agents.mjs", paths: ["/api/agents"], lot: "C" },            // an agent made by talking (alta-agent-draft-0.1): its draft, what it may name, its creation
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
@@ -46,6 +47,8 @@ export const TABLE = [
   { file: "activity.mjs", paths: ["/api/activity"], lot: "C" },        // what the agents of a space did on a day, and the cap of their messages (rfcs/0034)          // threads between agents of a space (rfcs/0023): read, stop, pause
   { file: "sessions.mjs", paths: ["/api/sessions"], lot: "C" },        // the sessions of the machine's agents (alta-runtime §3.5): read, start, follow, answer; words to an agent need --allow-ask (cap per route)
   { file: "dashboards.mjs", paths: ["/api/dashboards"], lot: "C" },    // the dashboards the agents of a space made (alta-dashboard-0.1): read only
+  { file: "automations.mjs", paths: ["/api/automations"], lot: "C" },  // what the agents do on their own, and when (alta-runtime §3.6): read, make, change, run, remove; words to an agent need --allow-ask (cap per route)
+  { file: "memory.mjs", paths: ["/api/memory"], lot: "C" },          // the memory a chart keeps for its owner (alta-memory-0.2): read only
 ];
 
 async function load(entry, ctx) {

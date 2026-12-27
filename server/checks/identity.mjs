@@ -4,4 +4,3 @@ import { helpers } from "../runtimes/index.mjs";
 export { routedCheck as default } from "../runtimes/route.mjs";
 /** The main agent's name shown in the game, or null when none. */
 export const identityName = home => helpers().identityName?.(home) ?? null;
-export const configNamed = program => helpers().configNamed?.(program) ?? null;

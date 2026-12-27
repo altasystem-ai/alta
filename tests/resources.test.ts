@@ -8,6 +8,7 @@ import { EXECUTORS, executorInfo } from "../core/runs/executors";
 import { machineParam, shownHost } from "../client/app/host";
 import { machineOf } from "../server/lib/mode.mjs";
 import { chartToQuests } from "../core/quests/from-chart";
+import { chartAt } from "./helpers/charts";
 
 const GiB = 2 ** 30;
 const L = (en: string) => ({ en, fr: en });
@@ -146,7 +147,7 @@ describe("on steps, choices and executors", () => {
   });
   it("the wake quest's local mind needs 16 GB of memory and 10 GB of disk (the provider's row, through alta-os)", async () => {
     const { readFileSync } = await import("node:fs");
-    const os = JSON.parse(readFileSync("engine/chart.json", "utf8"));
+    const os = chartAt("engine/chart.json");
     const mind = chartToQuests(os, { host: REF_HOSTS.local }).quests[0].steps.find(s => s.id === "need-mind")!;
     const off = (h: Host) => Object.fromEntries(choicesFor(mind, h).map(c => [c.choice.id, c.off?.en ?? null]));
     expect(off(mac({ memory: 8 * GiB, disk: 50 * GiB }))).toEqual({ claude: null, codex: null, local: "Needs 16 GB of memory (this machine: 8 GB)." });

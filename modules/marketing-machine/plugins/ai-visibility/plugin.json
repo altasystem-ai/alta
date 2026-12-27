@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ai-visibility",
+  "version": "1.0.0",
+  "description": "Visibility in AI answers",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "ai-visibility": {
+          "title": {
+            "en": "Visibility in AI answers",
+            "fr": "Visibilité dans les réponses des IA"
+          }
+        }
+      }
+    }
+  }
+}

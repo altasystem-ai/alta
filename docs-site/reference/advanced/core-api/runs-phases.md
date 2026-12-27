@@ -44,12 +44,21 @@ const BASE_PHASES: readonly TablePhase[]
 
 ### `ALTA_PART_PHASES` <Badge type="info" text="const" />
 
-The six parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+The eight parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
 engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
 (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
 
 ```ts
 const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>>
+```
+
+### `MODULE_INSTALL_PHASES` <Badge type="info" text="const" />
+
+One module installed (`workflow.install`): the same part of the engine, whose boards and automations are checked again
+after it. The page says the module, then its end: never the names of what that part does for the others.
+
+```ts
+const MODULE_INSTALL_PHASES: readonly TablePhase[]
 ```
 
 ### `FRESH_START_PHASES` <Badge type="info" text="const" />
@@ -68,6 +77,16 @@ const FRESH_START_PHASES: readonly TablePhase[]
 const PKG_PHASES: readonly TablePhase[]
 ```
 
+### `WHATSAPP_PHASES` <Badge type="info" text="const" />
+
+`channel.connect` for WhatsApp: the runtime's plugin added when it is missing (about a minute, once), the account closed
+to everyone but its owner, the QR code asked, then the scan, which waits for a person. The other channels connect in a
+few seconds and have no phase.
+
+```ts
+const WHATSAPP_PHASES: readonly TablePhase[]
+```
+
 ### `MODEL_PULL_PHASES` <Badge type="info" text="const" />
 
 `ollama pull`: the layers with their percentage, then "verifying sha256 digest" and "writing manifest".
@@ -76,10 +95,18 @@ const PKG_PHASES: readonly TablePhase[]
 const MODEL_PULL_PHASES: readonly TablePhase[]
 ```
 
+### `MODULE_DOWNLOAD_PHASES` <Badge type="info" text="const" />
+
+The `download` script of a module: its "downloading &lt;what&gt;: N%" lines.
+
+```ts
+const MODULE_DOWNLOAD_PHASES: readonly TablePhase[]
+```
+
 ### `RUNTIME_PHASES` <Badge type="info" text="const" />
 
 The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
-started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
 
 ```ts
 const RUNTIME_PHASES: readonly TablePhase[]

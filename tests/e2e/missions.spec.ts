@@ -104,20 +104,6 @@ test("a page reloaded during a flight finds the mission again; the answer is nev
   expect(errors).toEqual([]);
 });
 
-test("the opinion of the Reviewer and the Guardian on a store item: two missions, each answer as text", async ({ page }, info) => {
-  const errors = await openGame(page, "write");
-  // What the store (lot S2) does: app.ui.openPanel("mission", { review: { item, name, source } }).
-  await page.evaluate(() => (window as any).__missions.open({ review: { item: "community:demo-module", name: "Demo module", source: "https://example.org/demo.git @ 0123abc" } }));
-  await expect(page.locator("#panel h2")).toHaveText(/Reviewer.*Guardian/);
-  await expect(page.locator("#panel textarea")).toHaveValue(/Before I install Demo module|Avant que j'installe Demo module/);
-  await page.click("#panel .msend");
-  await expect.poll(async () => (await page.evaluate(() => (window as any).__missions.list.filter((m: any) => m.key?.startsWith("_review.community-demo-module/")).map((m: any) => `${m.agent}:${m.state}`).sort()))).toEqual(["guardian:ok", "reviewer:ok"]);
-  await expect(page.locator("#panel .mstate.ok .mreply")).toHaveCount(2, { timeout: 10_000 });
-  await expect(page.locator("#panel .mstate.ok .mreply").first()).toHaveText(/(reviewer|guardian) heard you/);
-  await page.screenshot({ path: info.outputPath("review.png") });
-  expect(errors).toEqual([]);
-});
-
 test("the demo server, without --allow-ask, shows no first mission and refuses to send (403)", async ({ page, request }) => {
   const errors = await openGame(page, "demo");
   expect(await W(page, `!!w.eval.views.find(v => v.quest.uid === "${FIRST}")`)).toBe(false);

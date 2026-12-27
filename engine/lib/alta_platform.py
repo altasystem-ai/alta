@@ -15,6 +15,7 @@ documented next to each function.
 Python 3.9 compatible (the engine self-test imports it with /usr/bin/python3).
 """
 import hashlib
+import json
 import os
 import platform
 import re
@@ -22,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 # A hosted world's container image build (built by the host, outside this repository): no systemd, services as plain processes (see the container
 # backend at the end of the Linux block). Never set on a real host.
@@ -237,6 +239,21 @@ def power_describe():
     return ", ".join(f"{k} {s[k]}" for k, _ in SERVER_POWER if k in s)
 
 
+# ------------------------------------------------------------------ an install that downloads, tried again
+def tried_again(go, done, say=None):
+    """go() until done(its result), tried again after each pause of ALTA_RETRY_PAUSES (seconds, "5,20,45"): a network cut
+    for a moment is no failed install. The last result. Each caller says a failure that lasts as a FAIL, never a WARN."""
+    got = go()
+    for pause in [float(x) for x in os.environ.get("ALTA_RETRY_PAUSES", "5,20,45").split(",") if x.strip()]:
+        if done(got):
+            break
+        if say:
+            say(f"the download stopped: trying again in {pause:g} s")
+        time.sleep(pause)
+        got = go()
+    return got
+
+
 # ------------------------------------------------------------------ packages (Homebrew)
 def brew_bin():
     b = os.environ.get("ALTA_BOOTSTRAP_BREW") or shutil.which("brew")
@@ -273,6 +290,44 @@ def pkg_install(name, cask=False, timeout=None, quiet=True):
     return rc == 0, rc
 
 
+def cask_download(name):
+    """How far the download of a cask is, 0 to 100, as a function to call while pkg_install runs: Homebrew says nothing
+    when it does not write to a terminal. The file it writes (`brew --cache`, `.incomplete` until it is whole) against
+    the size its site announces; 0 while either is unknown."""
+    rc, out, _ = run([brew_bin(), "--cache", "--cask", name], timeout=60)
+    path = out.strip().splitlines()[-1] if rc == 0 and out.strip() else ""
+    rc, out, _ = run([brew_bin(), "info", "--json=v2", "--cask", name], timeout=60)
+    try:
+        url = json.loads(out)["casks"][0]["url"] if rc == 0 else ""
+    except (ValueError, KeyError, IndexError, TypeError):
+        url = ""
+    size = 0
+    if path and url.startswith("https://"):
+        rc, out, _ = run(["curl", "-fsSLI", "--max-time", "20", url], timeout=30)
+        sizes = re.findall(r"(?im)^content-length:\s*(\d+)", out) if rc == 0 else []
+        size = int(sizes[-1]) if sizes else 0
+
+    def percent():
+        for p in (path + ".incomplete", path):
+            try:
+                return 100 * os.path.getsize(p) / size if size else 0
+            except OSError:
+                continue
+        return 0
+    return percent
+
+
+def cask_fetch(names):
+    """Starts the download of these casks beside another install, and returns its process (None: not started). Only their
+    files, in Homebrew's own cache, where `brew install --cask` finds them."""
+    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1")
+    try:
+        return subprocess.Popen([brew_bin(), "fetch", "--cask", "--quiet"] + list(names), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    except OSError:
+        return None
+
+
 def pkg_hint(name, cask=False):
     """The command the owner runs to install a package by hand."""
     return f"brew install {'--cask ' if cask else ''}{name}"
@@ -295,6 +350,24 @@ def service_status(label):
     return rc == 0
 
 
+def service_round(label):
+    """True while LABEL, a job that starts at set times, is doing one of its rounds. False for a service that always runs."""
+    import plistlib
+    plist = os.path.join(user_services_dir(), label + ".plist")
+    try:
+        with open(plist, "rb") as f:
+            if plistlib.load(f).get("KeepAlive"):
+                return False
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return False
+    return _service_working(label)
+
+
+def _service_working(label):
+    rc, out, _ = run([launchctl_bin(), "print", f"gui/{os.getuid()}/{label}"], timeout=30)
+    return rc == 0 and bool(re.search(r"^\s*state = running\s*$", out, re.M))
+
+
 def user_services_dir():
     """Where the user's service definitions (LaunchAgent plists) are written: ~/Library/LaunchAgents."""
     return os.path.join(os.path.expanduser("~"), "Library", "LaunchAgents")
@@ -315,7 +388,14 @@ def service_load(plist_path):
 
 
 def service_unload(label):
+    """Stop LABEL and take it out of launchd. bootout can return while launchd still holds the job: a load that follows
+    at once is then refused, and the service stays stopped. So wait until it is gone (ALTA_SERVICE_STOP_WAIT s, 20)."""
     rc, _, _ = run([launchctl_bin(), "bootout", f"gui/{os.getuid()}/{label}"], timeout=60)
+    deadline = time.time() + float(os.environ.get("ALTA_SERVICE_STOP_WAIT") or 20)
+    while service_status(label):
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.25)
     return rc == 0
 
 
@@ -636,6 +716,9 @@ if NAME == "linux":
         os.replace(dst + ".new", dst)
         return True, 0
 
+    def cask_download(name):
+        return lambda: 0   # no cask on Linux
+
     def pkg_hint(name, cask=False):
         pm = pkg_manager()
         if cask or name in LINUX_HINTS and (pm != "brew" or cask):
@@ -746,6 +829,10 @@ if NAME == "linux":
 
     def service_status(label):
         return run([_systemctl(), "--user", "is-active", "--quiet", _unit(label)], timeout=30)[0] == 0
+
+    def _service_working(label):
+        rc, out, _ = run([_systemctl(), "--user", "show", "-p", "ActiveState", label + ".service"], timeout=30)
+        return rc == 0 and out.strip() in ("ActiveState=active", "ActiveState=activating")
 
     def service_bootstrap(plist_path):
         try:
