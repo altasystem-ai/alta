@@ -2,3 +2,9 @@ remarkable
 Copyright 2026 Cervantes Technology (Alta System)
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+hershey.json: the "scripts" and "futural" letters of the Hershey fonts, taken from the Python package Hershey-Fonts 2.1.0
+(MIT License, Attila Kolinger, https://github.com/apshu/HersheyFonts).
+The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of Standards.
+The format of the Font data was originally created by James Hurt, Cognition, Inc., 900 Technology Park Drive, Billerica,
+MA 01821 (mit-eddie!ci-dandelion!hurt).

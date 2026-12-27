@@ -5,6 +5,7 @@ import importlib.machinery, importlib.util, io, json, os, stat, sys, tempfile, u
 HERE = os.path.dirname(os.path.realpath(__file__))
 T = tempfile.mkdtemp(prefix="rmchannel-test-")
 os.environ.update(HOME=T, RM_CHANNEL_STATE=T + "/state", RM_CHANNEL_MEDIA=T + "/media", RM_TREE_CACHE=T + "/tree.cache", XDG_BIN_HOME=T + "/bin")
+os.makedirs(T + "/.local/bin"); os.symlink(os.path.join(HERE, "..", "..", "remarkable-tools", "rm-append-lines.py"), T + "/.local/bin/rm-append-lines.py")
 loader = importlib.machinery.SourceFileLoader("channel", os.path.join(HERE, "..", "remarkable-channel"))
 ch = importlib.util.module_from_spec(importlib.util.spec_from_loader("channel", loader)); sys.dont_write_bytecode = True; loader.exec_module(ch)
 
@@ -47,9 +48,13 @@ class FakeCloud(ch.Cloud):
         elif a[0] == "get":
             i = self.at(a[1]); d = self.docs[i]
             with zipfile.ZipFile(os.path.join(cwd, d["name"] + ".rmdoc"), "w") as z:
-                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p} for p in d["pages"]]}}))
+                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
                 for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
                 if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
+        elif a[:2] == ("put", "--force"):
+            self.forced = getattr(self, "forced", 0) + 1; i = self.at(a[3] + "/" + os.path.basename(a[2])[:-6]); z = zipfile.ZipFile(a[2]); self.docs[i]["zip"] = z.read(i + ".content")
+            self.docs[i]["pages"] = {p["id"]: z.read(f"{i}/{p['id']}.rm") for p in json.loads(self.docs[i]["zip"])["cPages"]["pages"]}
+            if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
         elif a[0] == "put":
             self.add(os.path.basename(a[1])[:-4], self.at(a[2]), pdf=__import__("pathlib").Path(a[1]).read_bytes())
             if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
@@ -139,6 +144,42 @@ class Rounds(unittest.TestCase):
         self.oc.lang = ' lang="fr"'; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
         self.assertTrue(self.cloud.docs[a]["name"].startswith("Réponse"))
 
+    def talk(self, *heights):
+        n = self.cloud.add("Note", self.alta, {"p": ink(*heights)}); self.oc.page = "#ici Une idée"; self.rounds(); return n, self.cloud.docs[n]
+
+    def test_the_tag_writes_the_answer_under_the_last_line_and_the_talk_goes_on(self):
+        n, d = self.talk(300); page = d["pages"]["p"]; self.assertTrue(page.startswith(ink(300)) and len(page) > len(ink(300)) + 1000); self.assertEqual(self.answers(), [])
+        self.assertNotIn("#", self.oc.said[0][2].split("[How")[0]); self.rounds(6); self.assertEqual(len(self.oc.said), 1)     # its own writing is not a message
+        d["pages"]["q"] = ink(200); self.oc.page = "Et encore"; self.rounds(); self.assertEqual(len(self.oc.said), 2); self.assertEqual(self.answers(), [])
+        d["pages"]["r"] = ink(200); self.oc.page = "#pdf La suite"; self.rounds(); self.assertEqual(len(self.answers()), 1); self.assertEqual(self.cloud.forced, 2)
+
+    def test_what_the_agent_wrote_is_told_apart_from_what_is_added_under_it(self):
+        n, d = self.talk(300); self.cloud.docs[n]["pages"]["p"] += b""; from rmscene import read_blocks
+        rm, _, _ = ch.write_rows(d["pages"]["p"], ["x"], 1700); d["pages"]["p"] = rm; self.oc.page = "Suite"; self.rounds(); self.assertIn("[Echo: ", self.oc.read); self.assertEqual(len(self.oc.said), 2)
+
+    def test_no_room_left_takes_a_new_page_right_after(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(1700), "z": ink()}); self.oc.page = "#ici x"; self.rounds(); d = self.cloud.docs[n]
+        self.assertEqual(d["pages"]["p"], ink(1700)); order = [p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual((order[0], order[-1], len(order)), ("p", "z", 3))
+        idx = [p["idx"]["value"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual(idx, sorted(idx))
+
+    def test_a_cut_while_writing_in_the_notebook_never_writes_twice(self):
+        self.cloud.cut_put = True; self.talk(300); self.rounds(6); self.assertEqual((self.cloud.forced, len(self.oc.said), self.answers()), (1, 1, []))
+
+    def test_ink_added_while_the_agent_thinks_is_kept_and_answered(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; ask = self.oc.ask
+        def slow(agent, session, text):
+            if not session.startswith("remarkable-read-") and not self.oc.said: self.cloud.docs[n]["pages"]["p"] = ink(300, 400)
+            return ask(agent, session, text)
+        self.oc.ask = slow; self.rounds(8); d = self.cloud.docs[n]; self.assertTrue(d["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(len(self.oc.said), 2)
+
+    def test_a_notebook_that_cannot_be_written_to_gets_a_document(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; real = ch.write_in
+        def no(*a): raise ValueError("odd notebook")
+        ch.write_in = no
+        try: self.rounds(12)
+        finally: ch.write_in = real
+        self.assertEqual((len(self.answers()), len(self.oc.said)), (1, 1)); self.assertEqual(self.cloud.docs[n]["pages"]["p"], ink(300))
+
     def test_no_network_then_back(self):
         self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.down = True
         for _ in range(5):
@@ -157,6 +198,14 @@ class Pieces(unittest.TestCase):
         r = lambda t, n=None, f="main": ch.route(t, self.A, n, f)[0]
         self.assertEqual(r("écrire à moi@doctor.com"), "main"); self.assertEqual(r("Salut @ Idéation !"), "ideation"); self.assertEqual(r("@inconnu bonjour", f="ideation"), "ideation")
         self.assertEqual(r("x", "ideation"), "ideation"); self.assertEqual(r("@altaïs x", "ideation"), "main"); self.assertEqual(r("l'agent : une idée de roman"), "main")
+    def test_tags(self):
+        self.assertEqual(ch.tags("#ici Bonjour", False), ("Bonjour", True)); self.assertEqual(ch.tags("Bonjour\n# lci", False), ("Bonjour", True)); self.assertEqual(ch.tags("Le #pdf", True), ("Le", False)); self.assertEqual(ch.tags("ici, le n#icicle", True), ("ici, le n#icicle", True))
+    def test_between(self):
+        for a, b in (("ba", None), ("ba", "bb"), ("ba", "bab"), ("ba", "baz"), ("ba", "baa" + "c"), ("bam", None)):
+            m = ch.between(a, b); self.assertTrue(a < m and (b is None or m < b), (a, m, b))
+    def test_a_long_answer_by_hand_loses_no_word(self):
+        t = ch.by_hand("**Œuvre** « ça » — l’été…\n\n- un 🎉 mot"); self.assertEqual(t, 'Œuvre "ça" - l\'été...\n\nun  mot'); long = " ".join(f"mot{n}" for n in range(500))
+        rows = ch.rows_of(long); self.assertEqual(" ".join(rows), long); rm, left, first = ch.write_rows(ch.blank_page(), rows, ch.TOP); self.assertTrue(left and first)
     def test_words_of_openclaw(self):
         self.assertEqual(ch.spoken('log\n{"status":"ok","result":{"payloads":[{"text":"a"},{"text":"b"}]}}'), ("a\n\nb", False)); self.assertTrue(ch.spoken('{"status":"error"}')[1]); self.assertTrue(ch.spoken("")[1])
     def test_own_name(self):
