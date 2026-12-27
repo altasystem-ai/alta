@@ -45,6 +45,12 @@ const degraded = (proof: string, reason = "ProofFails") => ({ kind: "proof" as c
 const rel = (x: Partial<TodoRelease>): TodoRelease => ({ chart: CHART, record: { values: { city: "Paris" }, bindings: { mind: "claude", channel: "telegram" } }, objects: [], ...x });
 const steps = (r: TodoRelease) => releaseTodos(r).map(t => [t.step, t.why, t.needs]);
 
+it("a part that gives its work to an agent of the machine says that agent by its name", () => {
+  const chart = { ...CHART, parts: [{ id: "main-agent", do: "agent.create", args: { agent: "main-agent", host: "$to-agent" } }] } as unknown as typeof CHART;
+  const r = rel({ chart, chosen: { "to-agent": "atelier--notes" }, agentNames: { "atelier--notes": { en: "Notes", fr: "Carnet" } } });
+  expect(stepTitle(r, "part-main-agent").fr).toBe("Le donner à l'agent Carnet");
+});
+
 describe("the guard's stops and requests", () => {
   it("a stop gives the step of the proof's part, with the stop's reason; a person must look", () => {
     expect(steps(rel({ objects: [degraded("up", "RepairGaveUp")], incidents: { up: { stop: "RepairGaveUp" } } }))).toEqual([["part-agent", "RepairGaveUp", "person"]]);

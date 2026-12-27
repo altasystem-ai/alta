@@ -13,13 +13,14 @@ import { bind, provider, siteService, type NeedKind, type Setup } from "./needs"
 import { connectsOf, type Connects } from "./connects";
 import { groupProblems, type Value, type ValueGroup, type When } from "./values";
 import { NOT_ALONE, notAlone, signinTitle } from "./plan";
+import { pluginAlone } from "../plugins/expand";
 
 export interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
   status: ChartStatus;
   /**
-   * Listed as a card: it has a category, or it is announced, and it is not a connector. A chart with neither only comes
-   * with another one; a connector is set up with the machine's connections (RFC 0031 §1).
+   * Listed as a card: it has a category, or it is announced, or it is a plugin alone (alta-plugin-0.1 §8), and it is not a
+   * connector. Any other chart only comes with another one; a connector is set up with the machine's connections (RFC 0031 §1).
    */
   listed: boolean;
   /** A connector: what it connects the machine to (its `connects`, RFC 0031 §1). */
@@ -184,7 +185,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     if (!off && isObj(o.needs)) off = Object.values(bind(o as never, setup, host)).find(b => b.status === "unmet")?.reason ?? undefined;
   }
   return {
-    status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
+    status, listed: !connects && (categories.length > 0 || status === "soon" || !!pluginAlone(c)), categories, ...(connects ? { connects } : {}),
     uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
     previews, ...(personalizeOf(o) ? { personalized: true as const } : {}), ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(byMain.length ? { main: true as const } : {}), ...(groups ? { groups } : {}), ...(off ? { off } : {}),

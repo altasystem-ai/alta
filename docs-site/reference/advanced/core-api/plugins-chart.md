@@ -30,6 +30,22 @@ The id of the chart of a plugin: its name, or `plugin-<name>` when a chart could
 const pluginChartId = (name: string): string => …
 ```
 
+### `PluginPage` <Badge type="info" text="interface" />
+
+What a library shows of a plugin, in `extensions["ai.altasystem"]`: its name and what it does in both languages, where it is listed.
+
+```ts
+interface PluginPage { title?: Said; description?: Said; categories?: ChartCategory[] }
+```
+
+### `pageOf` <Badge type="info" text="function" />
+
+What the author wrote of it, and the fields that are not of this shape (`wrong`): a program leaves them out, a registry refuses them.
+
+```ts
+function pageOf(p: Pick<Plugin, "alta">): { page: PluginPage; wrong: string[] }
+```
+
 ### `ChartOfPluginOptions` <Badge type="info" text="interface" />
 
 ```ts
@@ -50,7 +66,7 @@ interface ChartOfPluginOptions {
 What its author would have written.
 
 ```ts
-interface PluginChart { schema: string; name: string; version: string; displayName?: string; description: string; author: { name: string }; license?: string; plugins?: Record<string, object>; extensions?: Record<string, object> }
+interface PluginChart { schema: string; name: string; version: string; displayName?: string | Said; description: string | Said; author: { name: string }; license?: string; plugins?: Record<string, object>; extensions?: Record<string, object> }
 ```
 
 ### `chartOfPlugin` <Badge type="info" text="function" />
