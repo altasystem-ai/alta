@@ -126,7 +126,7 @@ if (( SERVICE )); then
   </array>
   <key>WorkingDirectory</key><string>$LV_DATA/voice-server</string>
   <key>EnvironmentVariables</key><dict><key>HF_HUB_OFFLINE</key><string>1</string><key>HF_HUB_DISABLE_TELEMETRY</key><string>1</string></dict>
-  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Standard</string>
   <key>StandardOutPath</key><string>$LV_LOG</string><key>StandardErrorPath</key><string>$LV_LOG</string>
 </dict></plist>
 EOF

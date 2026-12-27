@@ -62,7 +62,9 @@ Modules with `layer: alta-engine` in the owner MANIFEST (split modules: only the
 Not in the engine (owner layer): the architect-os charter, rules registry and inbox; `alta.lock`;
 the decision registry `decisions/registry.toml` (the `decision-cache` script `scripts/run/decision-cache.py` is in the engine).
 
-Files in `launchagents/` are templates: replace `{{OWNER_HOME}}` with your home directory before loading them.
+Files in `launchagents/` are templates: replace `{{OWNER_HOME}}` with your home directory before loading them. macOS keeps a service of
+`ProcessType` `Background` on the slow cores: on a busy Mac it gets almost nothing. Only upkeep nobody waits for is
+declared so (`tests/launch-agents.test.ts`); a watcher, a repair loop or a server is `Standard` or `Interactive`.
 
 ## Install (fresh Mac)
 
