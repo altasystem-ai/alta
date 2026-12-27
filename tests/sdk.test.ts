@@ -3,7 +3,8 @@
 // no network, no runtime dependency.
 import { createHash } from "node:crypto";
 import { MAIN_NAME_PATTERN } from "../core/runs/executors";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -311,7 +312,16 @@ describe("the package", () => {
     expect(built.validate(docOf("quest-pack"), { game }).ok).toBe(true);
     for (const e of ["index", "world/index"]) expect(existsSync(join(dist, "types", "packages", "sdk", "src", `${e}.d.ts`)), e).toBe(true);
     for (const e of ["index.js", "world.js"]) expect(readFileSync(join(dist, e), "utf8"), e).not.toMatch(/^import .* from "(?!\.)/m);
-  }, 60000);
+    // An author's TypeScript project finds the types, whichever way it resolves modules.
+    const work = mkdtempSync(join(tmpdir(), "alta-sdk-types-"));
+    mkdirSync(join(work, "node_modules", "@altasystem"), { recursive: true });
+    symlinkSync(join(ROOT, "packages", "sdk"), join(work, "node_modules", "@altasystem", "sdk"));
+    writeFileSync(join(work, "author.mts"), `import { checkChart } from "@altasystem/sdk";\nimport { checkGame } from "@altasystem/sdk/world";\nimport { readChart } from "@altasystem/sdk/node";\nexport const said: string[] = [...checkChart(readChart(".")), ...checkGame({} as never)];\n`);
+    for (const [module, moduleResolution] of [["nodenext", "nodenext"], ["esnext", "bundler"]]) {
+      const r = spawnSync(process.execPath, [join(ROOT, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--preserveSymlinks", "--target", "es2023", "--module", module, "--moduleResolution", moduleResolution, "author.mts"], { cwd: work, encoding: "utf8" });
+      expect(r.stdout + r.stderr, moduleResolution).toBe("");
+    }
+  }, 120000);
 });
 
 describe("alta.quests/0.3 in the SDK: inputs, secrets, human, provenBy", () => {

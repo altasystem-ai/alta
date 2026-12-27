@@ -213,9 +213,13 @@ describe("on the fake runtime", () => {
     const f = await wrote({ ...DRAFT(), search: "breath" });
     expect(f).toMatch(/^Your draft is kept[^]*1 can be added[^]*- @ann\/breath, version/);
     expect(await wrote({ ...DRAFT(), search: "yoga" })).toMatch(/Alta has these already, for "yoga":\n- spirit-guide\/yoga: /);
-    const none = await wrote({ ...DRAFT(), search: "scripted" });
-    expect(none).toContain("nothing that can be added. 1 more set aside");
-    for (const s of ["doubtful", "swapped", "nothing-here"]) expect(await wrote({ ...DRAFT(), search: s })).toContain("nothing that can be added");
+  });
+
+  // Each reading starts a program of its own: one test per word, so that a slow machine has its time for each.
+  for (const [search, said] of [["scripted", "nothing that can be added. 1 more set aside"], ["doubtful", "nothing that can be added"], ["swapped", "nothing that can be added"], ["nothing-here", "nothing that can be added"]])
+    it(`words to search: "${search}" gives nothing to add`, async () => expect(await wrote({ ...DRAFT(), search })).toContain(said));
+
+  it("a skill that was not listed is refused, and the draft keeps no words to search", async () => {
     expect(await wrote({ ...DRAFT(), skills: ["@ann/scripted"] })).toContain("is not a skill Alta listed");
     expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).not.toHaveProperty("search");
   });
