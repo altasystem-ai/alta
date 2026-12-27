@@ -304,7 +304,7 @@ test.describe("on a machine of its own", () => {
     const steps = (drafts: any) => ({ ...kept.steps, choose: { ...kept.steps.choose, state: "done" }, drafts: { ...kept.steps.drafts, ...drafts } });
     save({ state: "running", steps: steps({ state: "waiting", tries: 1, attempt: 1, error: "The brain does not answer." }) });
     await expect(sent).toHaveText("Answer taken. A step could not end and will be tried again: The brain does not answer.");
-    save({ state: "failed", error: "drafts: The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
+    save({ state: "failed", failedStep: "drafts", error: "The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
     await expect(sent).toHaveText("The answer is kept, but the run stopped before the end. The brain does not answer.");
     await expect(sent).toHaveAttribute("role", "alert");
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();

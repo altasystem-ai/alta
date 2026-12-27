@@ -110,7 +110,7 @@ describe("items.json, the answer, picked.json", () => {
     for (const file of ["../x.md", "/etc/passwd", ".hidden/x", "a/../b", "C:/x"]) expect(itemsProblems({ items: [{ id: "a", title: "x", file }] }), file).toHaveLength(1);
     expect(itemsProblems({ items: [{ id: "a", title: "x", more: 1 }] })).toEqual(["items[0].more: unknown key"]);
     expect(readItems("nope")).toBeNull();
-    expect(itemsError("ideas", "ideas")).toBe("ideas wrote no valid items.json under ideas");
+    expect(itemsError("ideas", "ideas")).toEqual({ en: "ideas wrote no valid items.json under ideas", fr: "ideas n'a pas écrit de items.json valide sous ideas" });
   });
   it("is the file of a list too (RFC 0024): one grammar, the pick's bounds on top", () => {
     expect(listItems({ items })).toEqual({ items });
@@ -136,9 +136,9 @@ describe("items.json, the answer, picked.json", () => {
     const v = { verdict: { back: "ideas" } };
     expect(pickProblem(v, items, { picked: [] })).toMatch(/comment/);
     expect(pickProblem(v, items, { picked: [], comment: "other ideas" })).toBeNull();
-    expect(pickOutcome(v, items, { picked: [], comment: "other ideas" })).toEqual({ ok: true, verdict: "no", note: "0 of 3 kept", comment: "other ideas" });
-    expect(pickOutcome(v, items, { picked: ["idea-2"] })).toEqual({ ok: true, verdict: "yes", note: "1 of 3 kept" });
-    expect(pickOutcome({}, items, { picked: ["idea-2"] })).toEqual({ ok: true, note: "1 of 3 kept" });
+    expect(pickOutcome(v, items, { picked: [], comment: "other ideas" })).toEqual({ ok: true, verdict: "no", note: { en: "0 of 3 kept", fr: "0 sur 3 gardé" }, picked: 0, comment: "other ideas" });
+    expect(pickOutcome(v, items, { picked: ["idea-2"] })).toEqual({ ok: true, verdict: "yes", note: { en: "1 of 3 kept", fr: "1 sur 3 gardé" }, picked: 1 });
+    expect(pickOutcome({}, items, { picked: ["idea-2"] })).toEqual({ ok: true, note: { en: "1 of 3 kept", fr: "1 sur 3 gardé" }, picked: 1 });
   });
   it("picked.json keeps the order of items.json, the ids left, the comment", () => {
     expect(pickedOf(items, { picked: ["idea-3", "idea-1"], comment: "  " })).toEqual({ picked: [items[0], items[2]], left: ["idea-2"] });
@@ -155,9 +155,9 @@ describe("StepRun.by", () => {
     run = settle(f, run, "ideas", { ok: true }, "2026-12-14T08:01:00Z");
     run = begin(f, run, ready(f, run)[0], "2026-12-14T08:01:00Z");
     expect(run.steps.choose.state).toBe("asking");
-    const human = settle(f, run, "choose", { ok: true, note: "2 of 10 kept", by: "human" }, "2026-12-14T09:00:00Z");
+    const human = settle(f, run, "choose", { ok: true, note: { en: "2 of 10 kept", fr: "2 sur 10 gardés" }, picked: 2, by: "human" }, "2026-12-14T09:00:00Z");
     expect(human.steps.choose.by).toBeUndefined();
-    run = settle(f, run, "choose", { ok: true, note: "2 of 10 kept", by: "owner" }, "2026-12-14T09:00:00Z");
+    run = settle(f, run, "choose", { ok: true, note: { en: "2 of 10 kept", fr: "2 sur 10 gardés" }, picked: 2, by: "owner" }, "2026-12-14T09:00:00Z");
     expect(run.steps.choose.by).toBe("owner");
     run = begin(f, run, "drafts", "2026-12-14T09:00:00Z");
     run = settle(f, run, "drafts", { ok: true, by: "agreement" }, "2026-12-14T09:10:00Z");

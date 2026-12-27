@@ -142,7 +142,7 @@ Lire le script qui enchaîne les appels, et écrire une étape par appel. Trois 
 
 `translate-b` et `translate-c` manquent dans cet extrait : chacune est `translate-a` avec son propre `id`, son `agent` et son `writes` (`draft-b`, `draft-c`). `alta lint` refuse `pick` tant qu'elles n'y sont pas.
 
-- **Une étape faite par un agent** (`"by": "agent"`). Le moteur envoie à l'agent le brief, puis la liste de ce qu'il lit et les dossiers où écrire, en chemins absolus. L'agent doit laisser un fichier dans chaque dossier de `writes`, et finir sa réponse par une ligne de JSON : `{"note": "…"}`, ou `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` quand l'étape a un `verdict`.
+- **Une étape faite par un agent** (`"by": "agent"`). Le moteur envoie à l'agent le brief, puis la liste de ce qu'il lit et les dossiers où écrire, en chemins absolus. L'agent doit laisser un fichier dans chaque dossier de `writes`, et finir sa réponse par une ligne de JSON : `{"note": {"en": "…", "fr": "…"}}`, ou `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` quand l'étape a un `verdict`.
   Un brief dit quoi faire et nomme les fichiers : ce que l'étape lit est un dossier par nom, et l'étape suivante doit savoir quel fichier ouvrir.
 
   ```md [flows/course-localization/briefs/translate.md]
@@ -186,7 +186,7 @@ const profiles = step.reads.profiles ? JSON.parse(readFileSync(step.reads.profil
 const key = process.env.HEYGEN_API_KEY;        // the secret of the step's service, and no other
 // … call the service, wait for the video …
 writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
-console.log(JSON.stringify({ note: "avatar generated" }));   // the last line of output: the outcome
+console.log(JSON.stringify({ note: { en: "avatar generated", fr: "avatar généré" } }));   // the last line of output: the outcome
 ```
 
 Un script `.sh` lit le même document ; sans `jq`, Node (présent sur toute machine qui fait tourner le moteur) en tire les chemins :
@@ -196,10 +196,10 @@ step=$(cat)
 get() { printf '%s' "$step" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let v=JSON.parse(s);for(const k of process.argv[1].split("."))v=v?.[k];console.log(v??"")})' "$1"; }
 out=$(get writes.video-out)
 ffmpeg -y -i "$(get reads.avatar-video)/avatar.mp4" -c copy "$out/video.mp4" >&2
-echo '{"note":"video edited"}'
+echo '{"note":{"en":"video edited","fr":"vidéo montée"}}'
 ```
 
-Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow. Sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine, un fichier que seul son propriétaire lit (`chmod 600`). `alta flow show` liste les secrets dont un flow a besoin et dit si chacun est là ; un run ne démarre pas tant qu'il en manque un.
+Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. La raison que l'on lit est la dernière ligne, `{"error": {"en": "…", "fr": "…"}}`, ou la fin de ce que le script a écrit sur sa sortie d'erreur. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow. Sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine, un fichier que seul son propriétaire lit (`chmod 600`). `alta flow show` liste les secrets dont un flow a besoin et dit si chacun est là ; un run ne démarre pas tant qu'il en manque un.
 
 Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'étape peut appeler, et son secret), et dans `external.services` de `chart.json` (ce que le propriétaire lit avant d'installer). Une étape nomme un service et reçoit son seul secret : une voix d'ElevenLabs puis un avatar de HeyGen font deux étapes, la seconde lisant ce que la première a écrit. Les `hosts` d'un service disent où vont ses données, pour que le propriétaire le lise ; le moteur ne bloque pas les autres hôtes.
 

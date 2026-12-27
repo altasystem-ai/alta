@@ -16,7 +16,7 @@ export function runSummary(run, held = []) {
   return {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version },
     ...(typeof run.space === "string" && run.space !== "default" ? { space: run.space } : {}),
-    state: run.state, ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}),
+    state: run.state, ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}), ...(run.failedStep ? { failedStep: run.failedStep } : {}),
     startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
     asking: over ? 0 : all.filter(x => x.state === "asking").length - held.length,
@@ -45,7 +45,7 @@ export function askingRows(pairs, { countOf, heldOf } = {}) {
       if (!s) continue;
       const count = s.ask === "pick" ? countOf?.(run, key) : undefined;
       rows.push({ run: run.id, ...(run.title ? { runTitle: run.title } : {}), flow: flow.id, flowTitle: flow.title, key, step: r.step,
-        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ...(/^block:/.test(r.note ?? "") && s.by !== "human" ? { block: r.note.slice(6) } : { ask: s.ask }), ...(s.to ? { to: s.to } : {}),
+        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ...(r.block !== undefined ? { block: r.block } : { ask: s.ask }), ...(s.to ? { to: s.to } : {}),
         ...(Number.isInteger(count) ? { count } : {}), ...(typeof run.space === "string" ? { space: run.space } : {}), since: r.startedAt ?? run.startedAt });
     }
   }

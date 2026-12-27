@@ -1,15 +1,14 @@
 // What the memory is made from: how far the reading is, the sources by kind, those looked at on their own, the import.
-import type { FlowSummary, MemoryFollowed } from "@altasystem/ui-core";
+import { saidIn, type FlowSummary, type MemoryFollowed } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { flowsHash } from "../chrome/pages";
-import { plainError } from "../spaces/decisions-view";
 import { agoWords, count, t, tn, wordOr } from "./strings";
 
 /** Where the last run of a flow of the memory is, when it is worth a line: going, waiting for an answer, or stopped. */
 export function ImportLine({ lang, flow, hide }: { lang: Lang; flow?: FlowSummary; /** Puts aside a run that stopped. */ hide?(run: string): void }) {
   const run = flow?.last;
   if (!flow || !run) return null;
-  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : run.state === "failed" && run.error ? t(lang, "run.failed", { why: plainError(run.error) }) : undefined;
+  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : run.state === "failed" && run.error ? t(lang, "run.failed", { why: saidIn(run.error, lang) }) : undefined;
   return says ? <p className="memory-run" role="status" data-part="run"><span>{says}</span><a href={flowsHash({ flow: flow.key ?? flow.id, run: run.id })}>{t(lang, "run.open")}</a>{hide && run.state === "failed" && <button type="button" className="memory-link" onClick={() => hide(run.id)}>{t(lang, "run.hide")}</button>}</p> : null;
 }
 

@@ -11,7 +11,7 @@
 //   el.source = …; run="rn-cours-incendie-0412"; step="avatar"; item="en"            (in a run)
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
-  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
+  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, saidIn, shownState, stateWord, textIn, triesAllowed, whoWords,
   type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
@@ -338,8 +338,9 @@ export class AltaFlowStep extends AltaElement {
       ...(ended ? [["ended", this.t("flows.fact.ended"), when(ended)] as Fact] : []),
       ...(ended && r.startedAt ? [["took", this.t("flows.fact.took"), durationWords(Date.parse(ended) - Date.parse(r.startedAt), lang)] as Fact] : []),
       ...(r.verdict ? [["said", this.t("flows.fact.said"), this.t(`flows.verdict.${r.verdict}`)] as Fact] : []),
-      ...(r.note ? [["note", this.t("flows.fact.note"), r.note] as Fact] : []),
-      ...(r.error ? [["error", this.t("flows.fact.error"), errorWords(this, r.error)] as Fact] : []),
+      ...(r.note ? [["note", this.t("flows.fact.note"), saidIn(r.note, lang)] as Fact] : []),
+      ...(r.error ? [["error", this.t("flows.fact.error"), saidIn(r.error, lang)] as Fact] : []),
+      ...(r.block ? [["block", this.t("flows.fact.block"), r.block] as Fact] : []),
     ];
     const dl = this.dl("i-facts", rows);
     const started = dl.querySelector('[data-fact="started"]');
@@ -557,10 +558,4 @@ export class AltaFlowStep extends AltaElement {
     this.kids(p, [w, a]);
     return p;
   }
-}
-
-/** The core's own error words, said in the page's language when this library knows them ("3 rounds without a yes"). */
-export function errorWords(el: AltaElement, error: string): string {
-  const m = /^(\d+) rounds without a yes$/.exec(error);
-  return m ? el.t("flows.error.rounds", { n: Number(m[1]) }) : error;
 }

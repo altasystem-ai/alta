@@ -121,7 +121,7 @@ describe("the demo: content/demo/flows.demo.json, the actions in memory", () => 
     const runs = await d.runs("course-localization");
     expect(runs.map(r => r.state)).toEqual(["running", "asking", "failed", "cancelled", "done"]);
     expect(runs[0]).toMatchObject({ id: "20261208-incend", title: "Cours incendie", asking: 3, progress: { done: 14, total: 30 }, engine: "local" });
-    expect(runs[2].error).toBe("check-video@nl-nl: 3 rounds without a yes");
+    expect(runs[2]).toMatchObject({ failedStep: "check-video@nl-nl", error: { en: "3 rounds without a yes" } });
     const r = (await d.run("20261208-incend")).run;
     expect(r.steps["avatar@en"]).toMatchObject({ state: "running", attempt: 2, tries: 1 });
     expect(r.steps["pick@de"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@de" })] });

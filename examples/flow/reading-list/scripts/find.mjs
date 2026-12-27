@@ -14,4 +14,4 @@ for (const file of input.reads.texts ?? []) {
   items.push({ id, title: title.slice(0, 120) });
 }
 writeFileSync(join(out, "items.json"), JSON.stringify({ items }, null, 2));
-console.log(JSON.stringify({ note: `${items.length} texts` }));
+console.log(JSON.stringify({ note: { en: `${items.length} texts`, fr: `${items.length} textes` } }));

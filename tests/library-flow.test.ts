@@ -363,7 +363,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const other = createLocalEngine({ agents: bad });
     const run = other.start({ folder: FLOW, inputs: { topic: "Tai chi", books: "Third Book, Wu", unasked: "yes" }, id: "20261214-taichi" });
     await other.idle(run.id);
-    expect(other.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/shelve: .*front matter that gives name and description/) });
+    expect(other.get(run.id)).toMatchObject({ state: "failed", failedStep: "shelve", error: expect.stringMatching(/.*front matter that gives name and description/) });
     expect(existsSync(join(skills, "tai-chi"))).toBe(false);
   });
 });

@@ -2873,33 +2873,33 @@
     },
     "course-localization:scripts/avatar.mjs": {
       "path": "scripts/avatar.mjs",
-      "size": 587,
-      "text": "// Generate the talking avatar for step.item from reads.text and the language profile, through HeyGen (secret HEYGEN_API_KEY).\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"avatar-video\", \"avatar.json\", JSON.stringify({ todo: \"Generate the talking avatar for step.item from reads.text and the language profile, through HeyGen (secret HEYGEN_API_KEY).\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"avatar generated (stub)\");\n"
+      "size": 615,
+      "text": "// Generate the talking avatar for step.item from reads.text and the language profile, through HeyGen (secret HEYGEN_API_KEY).\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"avatar-video\", \"avatar.json\", JSON.stringify({ todo: \"Generate the talking avatar for step.item from reads.text and the language profile, through HeyGen (secret HEYGEN_API_KEY).\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"avatar generated (stub)\", \"avatar généré (essai)\");\n"
     },
     "course-localization:scripts/course.mjs": {
       "path": "scripts/course.mjs",
-      "size": 779,
-      "text": "// Translate the lessons, quizzes and activities of the Rise export (reads.scorm) into step.item, keeping the imposed words.\n// STUB: the real work reads the Rise export and translates every lesson. This one writes a course of one lesson that\n// holds the approved text of the language, so the steps after it have a course to read. Replace it with the real\n// work; keep the contract of scripts/step.mjs.\nimport { existsSync, readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { step, write, done } from \"./step.mjs\";\n\nconst file = join(step.reads.text ?? \"\", \"text.md\");\nconst text = existsSync(file) ? readFileSync(file, \"utf8\") : \"\";\nwrite(\"course-text\", \"course.md\", `# Lesson 1 (${step.item ?? \"course\"})\\n\\n${text}`);\ndone(\"course translated (stub)\");\n"
+      "size": 804,
+      "text": "// Translate the lessons, quizzes and activities of the Rise export (reads.scorm) into step.item, keeping the imposed words.\n// STUB: the real work reads the Rise export and translates every lesson. This one writes a course of one lesson that\n// holds the approved text of the language, so the steps after it have a course to read. Replace it with the real\n// work; keep the contract of scripts/step.mjs.\nimport { existsSync, readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { step, write, done } from \"./step.mjs\";\n\nconst file = join(step.reads.text ?? \"\", \"text.md\");\nconst text = existsSync(file) ? readFileSync(file, \"utf8\") : \"\";\nwrite(\"course-text\", \"course.md\", `# Lesson 1 (${step.item ?? \"course\"})\\n\\n${text}`);\ndone(\"course translated (stub)\", \"cours traduit (essai)\");\n"
     },
     "course-localization:scripts/edit.mjs": {
       "path": "scripts/edit.mjs",
-      "size": 561,
-      "text": "// Edit the video: same intro, the avatar, the motion effects of reads.motion, the excerpts, the outro (e.g. ffmpeg).\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"video-out\", \"video.json\", JSON.stringify({ todo: \"Edit the video: same intro, the avatar, the motion effects of reads.motion, the excerpts, the outro (e.g. ffmpeg).\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"video edited (stub)\");\n"
+      "size": 587,
+      "text": "// Edit the video: same intro, the avatar, the motion effects of reads.motion, the excerpts, the outro (e.g. ffmpeg).\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"video-out\", \"video.json\", JSON.stringify({ todo: \"Edit the video: same intro, the avatar, the motion effects of reads.motion, the excerpts, the outro (e.g. ffmpeg).\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"video edited (stub)\", \"vidéo montée (essai)\");\n"
     },
     "course-localization:scripts/package.mjs": {
       "path": "scripts/package.mjs",
-      "size": 537,
-      "text": "// Put the edited video back into the course: one SCORM package for step.item, ready to test in the LMS.\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"delivery\", \"package.json\", JSON.stringify({ todo: \"Put the edited video back into the course: one SCORM package for step.item, ready to test in the LMS.\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"package ready (stub)\");\n"
+      "size": 561,
+      "text": "// Put the edited video back into the course: one SCORM package for step.item, ready to test in the LMS.\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"delivery\", \"package.json\", JSON.stringify({ todo: \"Put the edited video back into the course: one SCORM package for step.item, ready to test in the LMS.\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"package ready (stub)\", \"paquet prêt (essai)\");\n"
     },
     "course-localization:scripts/step.mjs": {
       "path": "scripts/step.mjs",
-      "size": 1722,
-      "text": "// Shared by the scripts of this flow: reads the step's JSON (alta.flow-step/0.1) on standard input, and helps write\n// the result. A script's last line of output is JSON: {\"note\": \"...\"} (or {\"verdict\": \"yes\" | \"no\", \"comment\": \"...\"}\n// for a step with a verdict). Exit with a code other than 0 to fail; the step's retry decides what follows.\n//\n// To try the chaining without the real work: FLOW_STUB_FAIL=<step>[:<times>] makes that step fail its first <times>\n// tries (default 1), so its retry shows; FLOW_STUB_FAIL=<step>:always fails it every time, so the run fails there.\nimport { existsSync, readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\n\nexport const step = JSON.parse(readFileSync(0, \"utf8\"));\n/** Writes `name` (a file) into the folder of the output `output`. */\nexport const write = (output, name, content) => writeFileSync(join(step.writes[output], name), content);\nexport const done = note => console.log(JSON.stringify({ note }));\n/** The step's secret (named by its service in flow.json), from its environment. */\nexport const secret = name => process.env[name] ?? (console.error(`${name} is not set`), process.exit(1));\n\nconst [stubStep, stubTimes = \"1\"] = (process.env.FLOW_STUB_FAIL ?? \"\").split(\":\");\nif (stubStep && stubStep === step.step) {\n  const mark = join(step.dir, `.stub-fail-${step.step}${step.item ? \"@\" + step.item : \"\"}`);\n  const tries = existsSync(mark) ? Number(readFileSync(mark, \"utf8\")) : 0;\n  if (stubTimes === \"always\" || tries < Number(stubTimes)) {\n    writeFileSync(mark, String(tries + 1));\n    console.error(`stub: ${step.step} fails on purpose (try ${tries + 1}, FLOW_STUB_FAIL=${process.env.FLOW_STUB_FAIL})`);\n    process.exit(1);\n  }\n}\n"
+      "size": 2016,
+      "text": "// Shared by the scripts of this flow: reads the step's JSON (alta.flow-step/0.1) on standard input, and helps write\n// the result. A script's last line of output is JSON: {\"note\": {\"en\": \"...\", \"fr\": \"...\"}} (or {\"verdict\": \"yes\" | \"no\", \"comment\": \"...\"}\n// for a step with a verdict). Exit with a code other than 0 to fail; the step's retry decides what follows.\n//\n// To try the chaining without the real work: FLOW_STUB_FAIL=<step>[:<times>] makes that step fail its first <times>\n// tries (default 1), so its retry shows; FLOW_STUB_FAIL=<step>:always fails it every time, so the run fails there.\nimport { existsSync, readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\n\nexport const step = JSON.parse(readFileSync(0, \"utf8\"));\n/** Writes `name` (a file) into the folder of the output `output`. */\nexport const write = (output, name, content) => writeFileSync(join(step.writes[output], name), content);\n/** Ends the step with a short note shown to people, in English and in French. */\nexport const done = (en, fr) => console.log(JSON.stringify({ note: { en, fr } }));\n/** Ends the step with a failure: why, in English and in French. */\nexport const fail = (en, fr) => { console.log(JSON.stringify({ error: { en, fr } })); process.exit(1); };\n/** The step's secret (named by its service in flow.json), from its environment. */\nexport const secret = name => process.env[name] ?? fail(`${name} is not set`, `${name} n'est pas défini`);\n\nconst [stubStep, stubTimes = \"1\"] = (process.env.FLOW_STUB_FAIL ?? \"\").split(\":\");\nif (stubStep && stubStep === step.step) {\n  const mark = join(step.dir, `.stub-fail-${step.step}${step.item ? \"@\" + step.item : \"\"}`);\n  const tries = existsSync(mark) ? Number(readFileSync(mark, \"utf8\")) : 0;\n  if (stubTimes === \"always\" || tries < Number(stubTimes)) {\n    writeFileSync(mark, String(tries + 1));\n    console.error(`stub: ${step.step} fails on purpose (try ${tries + 1}, FLOW_STUB_FAIL=${process.env.FLOW_STUB_FAIL})`);\n    process.exit(1);\n  }\n}\n"
     },
     "course-localization:scripts/transcribe.mjs": {
       "path": "scripts/transcribe.mjs",
-      "size": 520,
-      "text": "// Transcribe the source video (reads.video) with timecodes, e.g. whisper.cpp on this machine.\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"transcript\", \"transcript.json\", JSON.stringify({ todo: \"Transcribe the source video (reads.video) with timecodes, e.g. whisper.cpp on this machine.\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"transcribed (stub)\");\n"
+      "size": 541,
+      "text": "// Transcribe the source video (reads.video) with timecodes, e.g. whisper.cpp on this machine.\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"transcript\", \"transcript.json\", JSON.stringify({ todo: \"Transcribe the source video (reads.video) with timecodes, e.g. whisper.cpp on this machine.\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"transcribed (stub)\", \"transcrit (essai)\");\n"
     },
     "translate-review:briefs/check.md": {
       "path": "briefs/check.md",
@@ -2918,13 +2918,13 @@
     },
     "translate-review:scripts/bundle.mjs": {
       "path": "scripts/bundle.mjs",
-      "size": 561,
-      "text": "// Gathers every language's draft into result/<language>.md.\nimport { copyFileSync, existsSync, readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst step = JSON.parse(readFileSync(0, \"utf8\"));\nconst drafts = step.reads.draft;\nfor (const [lang, dir] of Object.entries(drafts)) {\n  const src = join(dir, \"text.md\");\n  if (!existsSync(src)) { console.error(`no draft for ${lang}`); process.exit(1); }\n  copyFileSync(src, join(step.writes.result, `${lang}.md`));\n}\nconsole.log(JSON.stringify({ note: `${Object.keys(drafts).length} languages` }));\n"
+      "size": 685,
+      "text": "// Gathers every language's draft into result/<language>.md.\nimport { copyFileSync, existsSync, readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst step = JSON.parse(readFileSync(0, \"utf8\"));\nconst drafts = step.reads.draft;\nfor (const [lang, dir] of Object.entries(drafts)) {\n  const src = join(dir, \"text.md\");\n  if (!existsSync(src)) { console.log(JSON.stringify({ error: { en: `no draft for ${lang}`, fr: `aucune traduction pour ${lang}` } })); process.exit(1); }\n  copyFileSync(src, join(step.writes.result, `${lang}.md`));\n}\nconsole.log(JSON.stringify({ note: { en: `${Object.keys(drafts).length} languages`, fr: `${Object.keys(drafts).length} langues` } }));\n"
     },
     "translate-review:scripts/measure.mjs": {
       "path": "scripts/measure.mjs",
-      "size": 495,
-      "text": "// Reads the step's JSON on standard input, counts the words of the source, writes stats/words.json.\nimport { readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst step = JSON.parse(readFileSync(0, \"utf8\"));\nconst text = readFileSync(step.reads.source, \"utf8\");\nconst words = text.split(/\\s+/).filter(Boolean).length;\nwriteFileSync(join(step.writes.stats, \"words.json\"), JSON.stringify({ words }) + \"\\n\");\nconsole.log(JSON.stringify({ note: `${words} words` }));\n"
+      "size": 524,
+      "text": "// Reads the step's JSON on standard input, counts the words of the source, writes stats/words.json.\nimport { readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst step = JSON.parse(readFileSync(0, \"utf8\"));\nconst text = readFileSync(step.reads.source, \"utf8\");\nconst words = text.split(/\\s+/).filter(Boolean).length;\nwriteFileSync(join(step.writes.stats, \"words.json\"), JSON.stringify({ words }) + \"\\n\");\nconsole.log(JSON.stringify({ note: { en: `${words} words`, fr: `${words} mots` } }));\n"
     },
     "bakery--seo-audit:briefs/audit.md": {
       "path": "briefs/audit.md",
@@ -3159,7 +3159,10 @@
             "comments": [],
             "startedAt": "2026-12-14T08:35:00.000Z",
             "endedAt": "2026-12-14T08:50:00.000Z",
-            "note": "one ad specified"
+            "note": {
+              "en": "one ad specified",
+              "fr": "une publicité définie"
+            }
           },
           "create": {
             "step": "create",
@@ -3170,7 +3173,10 @@
             "comments": [],
             "startedAt": "2026-12-14T08:50:00.000Z",
             "endedAt": "2026-12-14T09:00:00.000Z",
-            "note": "1 ad created, paused"
+            "note": {
+              "en": "1 ad created, paused",
+              "fr": "1 publicité créée, en pause"
+            }
           },
           "golive": {
             "step": "golive",
@@ -3430,7 +3436,10 @@
             "comments": [],
             "startedAt": "2026-12-14T07:40:00.000Z",
             "endedAt": "2026-12-14T07:45:00.000Z",
-            "note": "the site's folder found"
+            "note": {
+              "en": "the site's folder found",
+              "fr": "dossier du site trouvé"
+            }
           },
           "read-google": {
             "step": "read-google",
@@ -3441,7 +3450,10 @@
             "comments": [],
             "startedAt": "2026-12-14T07:45:00.000Z",
             "endedAt": "2026-12-14T07:47:00.000Z",
-            "note": "Search Console read for sc-domain:bakery.example"
+            "note": {
+              "en": "Search Console read for sc-domain:bakery.example",
+              "fr": "Search Console lue pour sc-domain:bakery.example"
+            }
           },
           "read-site": {
             "step": "read-site",
@@ -3452,7 +3464,10 @@
             "comments": [],
             "startedAt": "2026-12-14T07:47:00.000Z",
             "endedAt": "2026-12-14T07:59:00.000Z",
-            "note": "14 pages read"
+            "note": {
+              "en": "14 pages read",
+              "fr": "14 pages lues"
+            }
           },
           "audit": {
             "step": "audit",
@@ -3463,7 +3478,10 @@
             "comments": [],
             "startedAt": "2026-12-14T07:59:00.000Z",
             "endedAt": "2026-12-14T08:14:00.000Z",
-            "note": "6 fixes proposed"
+            "note": {
+              "en": "6 fixes proposed",
+              "fr": "6 corrections proposées"
+            }
           },
           "choose": {
             "step": "choose",
@@ -3892,7 +3910,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:18:00.000Z",
-            "note": "traduit en en, 1 240 mots"
+            "note": {
+              "en": "translated into en, 1,240 words",
+              "fr": "traduit en en, 1 240 mots"
+            }
           },
           "translate-a@de": {
             "step": "translate-a",
@@ -3904,7 +3925,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:18:00.000Z",
-            "note": "traduit en de, 1 240 mots"
+            "note": {
+              "en": "translated into de, 1,240 words",
+              "fr": "traduit en de, 1 240 mots"
+            }
           },
           "translate-b@en": {
             "step": "translate-b",
@@ -3916,7 +3940,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:20:00.000Z",
-            "note": "traduit en en, 1 228 mots"
+            "note": {
+              "en": "translated into en, 1,228 words",
+              "fr": "traduit en en, 1 228 mots"
+            }
           },
           "translate-b@de": {
             "step": "translate-b",
@@ -3928,7 +3955,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:20:00.000Z",
-            "note": "traduit en de, 1 228 mots"
+            "note": {
+              "en": "translated into de, 1,228 words",
+              "fr": "traduit en de, 1 228 mots"
+            }
           },
           "translate-c@en": {
             "step": "translate-c",
@@ -3940,7 +3970,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:19:00.000Z",
-            "note": "traduit en en, 1 251 mots"
+            "note": {
+              "en": "translated into en, 1,251 words",
+              "fr": "traduit en en, 1 251 mots"
+            }
           },
           "translate-c@de": {
             "step": "translate-c",
@@ -3952,7 +3985,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:19:00.000Z",
-            "note": "traduit en de, 1 251 mots"
+            "note": {
+              "en": "translated into de, 1,251 words",
+              "fr": "traduit en de, 1 251 mots"
+            }
           },
           "pick@en": {
             "step": "pick",
@@ -3964,7 +4000,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:20:00.000Z",
             "endedAt": "2026-12-08T09:24:00.000Z",
-            "note": "version B gardée, plus fidèle au script"
+            "note": {
+              "en": "version B kept, closer to the script",
+              "fr": "version B gardée, plus fidèle au script"
+            }
           },
           "pick@de": {
             "step": "pick",
@@ -3983,7 +4022,10 @@
             ],
             "startedAt": "2026-12-08T10:02:00.000Z",
             "endedAt": "2026-12-08T10:06:00.000Z",
-            "note": "version B reprise avec la remarque"
+            "note": {
+              "en": "version B done again with the remark",
+              "fr": "version B reprise avec la remarque"
+            }
           },
           "text-review@en": {
             "step": "text-review",
@@ -4016,7 +4058,10 @@
             "comments": [],
             "startedAt": "2026-12-08T09:12:00.000Z",
             "endedAt": "2026-12-08T09:34:00.000Z",
-            "note": "12 gestes et 4 effets relevés"
+            "note": {
+              "en": "12 gestures and 4 effects listed",
+              "fr": "12 gestes et 4 effets relevés"
+            }
           },
           "avatar@en": {
             "step": "avatar",
@@ -4067,7 +4112,10 @@
             "comments": [],
             "startedAt": "2026-12-08T10:09:00.000Z",
             "endedAt": "2026-12-08T10:18:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "course@de": {
             "step": "course",
@@ -4833,7 +4881,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:06:00.000Z",
-            "note": "traduit en en, 1 240 mots"
+            "note": {
+              "en": "translated into en, 1,240 words",
+              "fr": "traduit en en, 1 240 mots"
+            }
           },
           "translate-a@nl-be": {
             "step": "translate-a",
@@ -4845,7 +4896,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:06:00.000Z",
-            "note": "traduit en nl-be, 1 240 mots"
+            "note": {
+              "en": "translated into nl-be, 1,240 words",
+              "fr": "traduit en nl-be, 1 240 mots"
+            }
           },
           "translate-b@en": {
             "step": "translate-b",
@@ -4857,7 +4911,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:08:00.000Z",
-            "note": "traduit en en, 1 228 mots"
+            "note": {
+              "en": "translated into en, 1,228 words",
+              "fr": "traduit en en, 1 228 mots"
+            }
           },
           "translate-b@nl-be": {
             "step": "translate-b",
@@ -4869,7 +4926,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:08:00.000Z",
-            "note": "traduit en nl-be, 1 228 mots"
+            "note": {
+              "en": "translated into nl-be, 1,228 words",
+              "fr": "traduit en nl-be, 1 228 mots"
+            }
           },
           "translate-c@en": {
             "step": "translate-c",
@@ -4881,7 +4941,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:07:00.000Z",
-            "note": "traduit en en, 1 251 mots"
+            "note": {
+              "en": "translated into en, 1,251 words",
+              "fr": "traduit en en, 1 251 mots"
+            }
           },
           "translate-c@nl-be": {
             "step": "translate-c",
@@ -4893,7 +4956,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:07:00.000Z",
-            "note": "traduit en nl-be, 1 251 mots"
+            "note": {
+              "en": "translated into nl-be, 1,251 words",
+              "fr": "traduit en nl-be, 1 251 mots"
+            }
           },
           "pick@en": {
             "step": "pick",
@@ -4905,7 +4971,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:08:00.000Z",
             "endedAt": "2026-12-07T08:12:00.000Z",
-            "note": "version B gardée, plus fidèle au script"
+            "note": {
+              "en": "version B kept, closer to the script",
+              "fr": "version B gardée, plus fidèle au script"
+            }
           },
           "pick@nl-be": {
             "step": "pick",
@@ -4917,7 +4986,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:08:00.000Z",
             "endedAt": "2026-12-07T08:12:00.000Z",
-            "note": "version B gardée, plus fidèle au script"
+            "note": {
+              "en": "version B kept, closer to the script",
+              "fr": "version B gardée, plus fidèle au script"
+            }
           },
           "text-review@en": {
             "step": "text-review",
@@ -4952,7 +5024,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T08:22:00.000Z",
-            "note": "12 gestes et 4 effets relevés"
+            "note": {
+              "en": "12 gestures and 4 effects listed",
+              "fr": "12 gestes et 4 effets relevés"
+            }
           },
           "avatar@en": {
             "step": "avatar",
@@ -4964,7 +5039,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:57:00.000Z",
             "endedAt": "2026-12-07T09:11:00.000Z",
-            "note": "avatar généré, 14 min 30 s"
+            "note": {
+              "en": "avatar generated, 14 min 30 s",
+              "fr": "avatar généré, 14 min 30 s"
+            }
           },
           "avatar@nl-be": {
             "step": "avatar",
@@ -4976,7 +5054,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:57:00.000Z",
             "endedAt": "2026-12-07T09:11:00.000Z",
-            "note": "avatar généré, 14 min 30 s"
+            "note": {
+              "en": "avatar generated, 14 min 30 s",
+              "fr": "avatar généré, 14 min 30 s"
+            }
           },
           "excerpts@en": {
             "step": "excerpts",
@@ -4988,7 +5069,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T13:00:00.000Z",
-            "note": "files given"
+            "note": {
+              "en": "files given",
+              "fr": "fichiers donnés"
+            }
           },
           "excerpts@nl-be": {
             "step": "excerpts",
@@ -5000,7 +5084,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:00:00.000Z",
             "endedAt": "2026-12-07T13:00:00.000Z",
-            "note": "files given"
+            "note": {
+              "en": "files given",
+              "fr": "fichiers donnés"
+            }
           },
           "course@en": {
             "step": "course",
@@ -5012,7 +5099,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:57:00.000Z",
             "endedAt": "2026-12-07T09:06:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "course@nl-be": {
             "step": "course",
@@ -5024,7 +5114,10 @@
             "comments": [],
             "startedAt": "2026-12-07T08:57:00.000Z",
             "endedAt": "2026-12-07T09:06:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "edit@en": {
             "step": "edit",
@@ -5036,7 +5129,10 @@
             "comments": [],
             "startedAt": "2026-12-07T13:00:00.000Z",
             "endedAt": "2026-12-07T13:25:00.000Z",
-            "note": "montage terminé, 14 min 41 s"
+            "note": {
+              "en": "edit done, 14 min 41 s",
+              "fr": "montage terminé, 14 min 41 s"
+            }
           },
           "edit@nl-be": {
             "step": "edit",
@@ -5048,7 +5144,10 @@
             "comments": [],
             "startedAt": "2026-12-07T13:00:00.000Z",
             "endedAt": "2026-12-07T13:25:00.000Z",
-            "note": "montage terminé, 14 min 41 s"
+            "note": {
+              "en": "edit done, 14 min 41 s",
+              "fr": "montage terminé, 14 min 41 s"
+            }
           },
           "check-language@en": {
             "step": "check-language",
@@ -5781,7 +5880,10 @@
             "comments": [],
             "startedAt": "2026-12-05T08:30:00.000Z",
             "endedAt": "2026-12-05T10:40:00.000Z",
-            "note": "text given"
+            "note": {
+              "en": "text given",
+              "fr": "texte donné"
+            }
           },
           "transcribe": {
             "step": "transcribe",
@@ -5792,7 +5894,10 @@
             "comments": [],
             "startedAt": "2026-12-05T08:30:00.000Z",
             "endedAt": "2026-12-05T08:48:00.000Z",
-            "note": "transcription de 14 min 32 s"
+            "note": {
+              "en": "transcript of 14 min 32 s",
+              "fr": "transcription de 14 min 32 s"
+            }
           },
           "translate-a@nl-nl": {
             "step": "translate-a",
@@ -5804,7 +5909,10 @@
             "comments": [],
             "startedAt": "2026-12-05T10:40:00.000Z",
             "endedAt": "2026-12-05T10:46:00.000Z",
-            "note": "traduit en nl-nl, 1 240 mots"
+            "note": {
+              "en": "translated into nl-nl, 1,240 words",
+              "fr": "traduit en nl-nl, 1 240 mots"
+            }
           },
           "translate-b@nl-nl": {
             "step": "translate-b",
@@ -5816,7 +5924,10 @@
             "comments": [],
             "startedAt": "2026-12-05T10:40:00.000Z",
             "endedAt": "2026-12-05T10:48:00.000Z",
-            "note": "traduit en nl-nl, 1 228 mots"
+            "note": {
+              "en": "translated into nl-nl, 1,228 words",
+              "fr": "traduit en nl-nl, 1 228 mots"
+            }
           },
           "translate-c@nl-nl": {
             "step": "translate-c",
@@ -5828,7 +5939,10 @@
             "comments": [],
             "startedAt": "2026-12-05T10:40:00.000Z",
             "endedAt": "2026-12-05T10:47:00.000Z",
-            "note": "traduit en nl-nl, 1 251 mots"
+            "note": {
+              "en": "translated into nl-nl, 1,251 words",
+              "fr": "traduit en nl-nl, 1 251 mots"
+            }
           },
           "pick@nl-nl": {
             "step": "pick",
@@ -5840,7 +5954,10 @@
             "comments": [],
             "startedAt": "2026-12-05T10:48:00.000Z",
             "endedAt": "2026-12-05T10:52:00.000Z",
-            "note": "version B gardée, plus fidèle au script"
+            "note": {
+              "en": "version B kept, closer to the script",
+              "fr": "version B gardée, plus fidèle au script"
+            }
           },
           "text-review@nl-nl": {
             "step": "text-review",
@@ -5863,7 +5980,10 @@
             "comments": [],
             "startedAt": "2026-12-05T08:30:00.000Z",
             "endedAt": "2026-12-05T08:52:00.000Z",
-            "note": "12 gestes et 4 effets relevés"
+            "note": {
+              "en": "12 gestures and 4 effects listed",
+              "fr": "12 gestes et 4 effets relevés"
+            }
           },
           "avatar@nl-nl": {
             "step": "avatar",
@@ -5875,7 +5995,10 @@
             "comments": [],
             "startedAt": "2026-12-05T11:37:00.000Z",
             "endedAt": "2026-12-05T11:51:00.000Z",
-            "note": "avatar généré, 14 min 30 s"
+            "note": {
+              "en": "avatar generated, 14 min 30 s",
+              "fr": "avatar généré, 14 min 30 s"
+            }
           },
           "excerpts@nl-nl": {
             "step": "excerpts",
@@ -5887,7 +6010,10 @@
             "comments": [],
             "startedAt": "2026-12-05T08:48:00.000Z",
             "endedAt": "2026-12-05T13:48:00.000Z",
-            "note": "files given"
+            "note": {
+              "en": "files given",
+              "fr": "fichiers donnés"
+            }
           },
           "course@nl-nl": {
             "step": "course",
@@ -5899,7 +6025,10 @@
             "comments": [],
             "startedAt": "2026-12-05T11:37:00.000Z",
             "endedAt": "2026-12-05T11:46:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "edit@nl-nl": {
             "step": "edit",
@@ -5924,7 +6053,10 @@
             ],
             "startedAt": "2026-12-05T15:12:00.000Z",
             "endedAt": "2026-12-05T15:37:00.000Z",
-            "note": "montage repris"
+            "note": {
+              "en": "edit done again",
+              "fr": "montage repris"
+            }
           },
           "check-language@nl-nl": {
             "step": "check-language",
@@ -5948,7 +6080,10 @@
             "comments": [],
             "startedAt": "2026-12-05T15:43:00.000Z",
             "endedAt": "2026-12-05T15:52:00.000Z",
-            "error": "3 rounds without a yes",
+            "error": {
+              "en": "3 rounds without a yes",
+              "fr": "3 tours sans oui"
+            },
             "verdict": "no"
           },
           "client-review@nl-nl": {
@@ -5972,7 +6107,11 @@
         },
         "startedAt": "2026-12-05T08:30:00.000Z",
         "engine": "local",
-        "error": "check-video@nl-nl: 3 rounds without a yes",
+        "error": {
+          "en": "3 rounds without a yes",
+          "fr": "3 tours sans oui"
+        },
+        "failedStep": "check-video@nl-nl",
         "endedAt": "2026-12-05T15:52:00.000Z"
       },
       "flow": {
@@ -6555,7 +6694,11 @@
         },
         "state": "failed",
         "engine": "local",
-        "error": "check-video@nl-nl: 3 rounds without a yes",
+        "error": {
+          "en": "3 rounds without a yes",
+          "fr": "3 tours sans oui"
+        },
+        "failedStep": "check-video@nl-nl",
         "startedAt": "2026-12-05T08:30:00.000Z",
         "endedAt": "2026-12-05T15:52:00.000Z",
         "progress": {
@@ -7405,7 +7548,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:11:00.000Z",
-            "note": "traduit en en, 1 240 mots"
+            "note": {
+              "en": "translated into en, 1,240 words",
+              "fr": "traduit en en, 1 240 mots"
+            }
           },
           "translate-a@es": {
             "step": "translate-a",
@@ -7417,7 +7563,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:11:00.000Z",
-            "note": "traduit en es, 1 240 mots"
+            "note": {
+              "en": "translated into es, 1,240 words",
+              "fr": "traduit en es, 1 240 mots"
+            }
           },
           "translate-b@en": {
             "step": "translate-b",
@@ -7429,7 +7578,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:13:00.000Z",
-            "note": "traduit en en, 1 228 mots"
+            "note": {
+              "en": "translated into en, 1,228 words",
+              "fr": "traduit en en, 1 228 mots"
+            }
           },
           "translate-b@es": {
             "step": "translate-b",
@@ -7441,7 +7593,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:36:00.000Z",
             "endedAt": "2026-12-01T13:44:00.000Z",
-            "note": "traduit en es, 1 228 mots"
+            "note": {
+              "en": "translated into es, 1,228 words",
+              "fr": "traduit en es, 1 228 mots"
+            }
           },
           "translate-c@en": {
             "step": "translate-c",
@@ -7453,7 +7608,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:12:00.000Z",
-            "note": "traduit en en, 1 251 mots"
+            "note": {
+              "en": "translated into en, 1,251 words",
+              "fr": "traduit en en, 1 251 mots"
+            }
           },
           "translate-c@es": {
             "step": "translate-c",
@@ -7465,7 +7623,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:12:00.000Z",
-            "note": "traduit en es, 1 251 mots"
+            "note": {
+              "en": "translated into es, 1,251 words",
+              "fr": "traduit en es, 1 251 mots"
+            }
           },
           "pick@en": {
             "step": "pick",
@@ -7477,7 +7638,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:13:00.000Z",
             "endedAt": "2026-12-01T13:17:00.000Z",
-            "note": "version B gardée, plus fidèle au script"
+            "note": {
+              "en": "version B kept, closer to the script",
+              "fr": "version B gardée, plus fidèle au script"
+            }
           },
           "pick@es": {
             "step": "pick",
@@ -7496,7 +7660,10 @@
             ],
             "startedAt": "2026-12-01T18:37:00.000Z",
             "endedAt": "2026-12-01T18:41:00.000Z",
-            "note": "version B reprise avec la remarque"
+            "note": {
+              "en": "version B done again with the remark",
+              "fr": "version B reprise avec la remarque"
+            }
           },
           "text-review@en": {
             "step": "text-review",
@@ -7531,7 +7698,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T13:27:00.000Z",
-            "note": "12 gestes et 4 effets relevés"
+            "note": {
+              "en": "12 gestures and 4 effects listed",
+              "fr": "12 gestes et 4 effets relevés"
+            }
           },
           "avatar@en": {
             "step": "avatar",
@@ -7543,7 +7713,10 @@
             "comments": [],
             "startedAt": "2026-12-01T14:02:00.000Z",
             "endedAt": "2026-12-01T14:16:00.000Z",
-            "note": "avatar généré, 14 min 30 s"
+            "note": {
+              "en": "avatar generated, 14 min 30 s",
+              "fr": "avatar généré, 14 min 30 s"
+            }
           },
           "avatar@es": {
             "step": "avatar",
@@ -7555,7 +7728,10 @@
             "comments": [],
             "startedAt": "2026-12-01T19:26:00.000Z",
             "endedAt": "2026-12-01T19:40:00.000Z",
-            "note": "avatar généré, 14 min 30 s"
+            "note": {
+              "en": "avatar generated, 14 min 30 s",
+              "fr": "avatar généré, 14 min 30 s"
+            }
           },
           "excerpts@en": {
             "step": "excerpts",
@@ -7567,7 +7743,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T18:05:00.000Z",
-            "note": "files given"
+            "note": {
+              "en": "files given",
+              "fr": "fichiers donnés"
+            }
           },
           "excerpts@es": {
             "step": "excerpts",
@@ -7579,7 +7758,10 @@
             "comments": [],
             "startedAt": "2026-12-01T13:05:00.000Z",
             "endedAt": "2026-12-01T18:05:00.000Z",
-            "note": "files given"
+            "note": {
+              "en": "files given",
+              "fr": "fichiers donnés"
+            }
           },
           "course@en": {
             "step": "course",
@@ -7591,7 +7773,10 @@
             "comments": [],
             "startedAt": "2026-12-01T14:02:00.000Z",
             "endedAt": "2026-12-01T14:11:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "course@es": {
             "step": "course",
@@ -7603,7 +7788,10 @@
             "comments": [],
             "startedAt": "2026-12-01T19:26:00.000Z",
             "endedAt": "2026-12-01T19:35:00.000Z",
-            "note": "34 écrans traduits"
+            "note": {
+              "en": "34 screens translated",
+              "fr": "34 écrans traduits"
+            }
           },
           "edit@en": {
             "step": "edit",
@@ -7615,7 +7803,10 @@
             "comments": [],
             "startedAt": "2026-12-01T18:05:00.000Z",
             "endedAt": "2026-12-01T18:30:00.000Z",
-            "note": "montage terminé, 14 min 41 s"
+            "note": {
+              "en": "edit done, 14 min 41 s",
+              "fr": "montage terminé, 14 min 41 s"
+            }
           },
           "edit@es": {
             "step": "edit",
@@ -7627,7 +7818,10 @@
             "comments": [],
             "startedAt": "2026-12-01T19:40:00.000Z",
             "endedAt": "2026-12-01T20:05:00.000Z",
-            "note": "montage terminé, 14 min 41 s"
+            "note": {
+              "en": "edit done, 14 min 41 s",
+              "fr": "montage terminé, 14 min 41 s"
+            }
           },
           "check-language@en": {
             "step": "check-language",
@@ -7711,7 +7905,10 @@
             "comments": [],
             "startedAt": "2026-12-02T20:47:00.000Z",
             "endedAt": "2026-12-02T20:50:00.000Z",
-            "note": "SCORM 1.2 prêt"
+            "note": {
+              "en": "SCORM 1.2 ready",
+              "fr": "SCORM 1.2 prêt"
+            }
           },
           "package@es": {
             "step": "package",
@@ -7721,7 +7918,10 @@
             "tries": 0,
             "attempt": 1,
             "comments": [],
-            "note": "SCORM 1.2 prêt",
+            "note": {
+              "en": "SCORM 1.2 ready",
+              "fr": "SCORM 1.2 prêt"
+            },
             "startedAt": "2026-12-02T22:22:00.000Z",
             "endedAt": "2026-12-02T22:25:00.000Z"
           }
@@ -8885,19 +9085,19 @@
       "briefs/profile.md": "613860bd3f40f02ce5c33a307da9fb014b25930dc6658527294a28003f70ccc4",
       "briefs/translate.md": "8ad5a51af5c6b29227a78d96b32c10891ef206cc60b87094ac77e7b33f492c3e",
       "flow.json": "5297eb82baa795512174b70cd947cf63dbef8f05e0e46176a99096a0aa3e8767",
-      "scripts/avatar.mjs": "e4e30dc645d18e6180c6584cc98f90d6aac9a8bb8facac401ee43efd8c407984",
-      "scripts/course.mjs": "6c33105e888935c319c21d66de5b545b8e4d6d615d121c24488a51a85bdb9b1d",
-      "scripts/edit.mjs": "ca3e234e0011dca29258a21e9c94a01f50d719e6c66c9b32e87a58af83545ba1",
-      "scripts/package.mjs": "0034935524a9b76a83f380e593f84f7a6ea6eed0eb7ec3a3d990613127705119",
-      "scripts/step.mjs": "2060a5910964f6005cfac595da64baaab34712f5332bb5965ba0399b32a1f982",
-      "scripts/transcribe.mjs": "2f75211c883926ef35086b9c57f6af5edb7f08d9f0b3ee8f3a24eb78ded820b3"
+      "scripts/avatar.mjs": "d05dd085960f53482daeccbee642ff25d09e6ea75b7c8b233adf9e8a9946f4af",
+      "scripts/course.mjs": "62fbb4cb479793427dd08500e879a3bb3d8b36e53583aa0340e5d6ea2d32357c",
+      "scripts/edit.mjs": "4d9c2904243109d47d87b4d670296237d78080585de0338da08e30b76fc14519",
+      "scripts/package.mjs": "f4d41e747651bfec53bfaa2c0cb967c0415c917dd1bebbacb4db7040ca027372",
+      "scripts/step.mjs": "9a27fbbb61e0df26827956f99292b16b1f69a31ce4022512d06e1948bcfdc6d0",
+      "scripts/transcribe.mjs": "de6065b081d1c967018a776bb93ca2c10860e384536e8d40041a84ffe65d1dbc"
     },
     "translate-review": {
       "briefs/check.md": "df0b02e2b4610824150f67416e560746ea9e0f79fe59abbbba7fd55fbfe95873",
       "briefs/translate.md": "4f0ad8792f1e7f7a5f4570d7eeee4cd228f2b1f4998b7498aa98b708fad69bc6",
       "flow.json": "fa6b47021de3ff42dec39b42c60e0594effb5655a47517a1d996f6026b8a7471",
-      "scripts/bundle.mjs": "b7838214be4f92c2570e036be980ae157803c907eb74cf535089b2d26bb4bd88",
-      "scripts/measure.mjs": "40d9f818969af5575b6dadf4d72699b1fde26706bc10eeb0b69a54ef81f7fe22"
+      "scripts/bundle.mjs": "699059db49688acb81ac4651d66f5b528e75f1a728662cc0e6cfcbd6f2bdf82f",
+      "scripts/measure.mjs": "df30bc11a99499a263c12fd9059f885ddcde1557c4e5d5fb7a3369c62c096889"
     },
     "bakery--seo-audit": {
       "briefs/audit.md": "25179c9bdb86cdaf80db2c2170ec7716e0697349c34c00afef427d98bbbed97f",

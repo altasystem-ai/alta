@@ -142,7 +142,7 @@ Read the script that chains the calls, and write one step per call. Three kinds 
 
 `translate-b` and `translate-c` are left out of this excerpt: each is `translate-a` with its own `id`, `agent` and `writes` (`draft-b`, `draft-c`). `alta lint` refuses `pick` until they are there.
 
-- **A step done by an agent** (`"by": "agent"`). The engine sends the agent the brief, then the list of what to read and the folders to write in, as absolute paths. The agent must leave a file in each folder of `writes`, and end its answer with one line of JSON: `{"note": "…"}`, or `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` when the step has a `verdict`.
+- **A step done by an agent** (`"by": "agent"`). The engine sends the agent the brief, then the list of what to read and the folders to write in, as absolute paths. The agent must leave a file in each folder of `writes`, and end its answer with one line of JSON: `{"note": {"en": "…", "fr": "…"}}`, or `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` when the step has a `verdict`.
   A brief says what to do and names the files: what the step reads is a folder per name, and the next step must know which file to open.
 
   ```md [flows/course-localization/briefs/translate.md]
@@ -186,7 +186,7 @@ const profiles = step.reads.profiles ? JSON.parse(readFileSync(step.reads.profil
 const key = process.env.HEYGEN_API_KEY;        // the secret of the step's service, and no other
 // … call the service, wait for the video …
 writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
-console.log(JSON.stringify({ note: "avatar generated" }));   // the last line of output: the outcome
+console.log(JSON.stringify({ note: { en: "avatar generated", fr: "avatar généré" } }));   // the last line of output: the outcome
 ```
 
 A `.sh` script reads the same document; without `jq`, Node (there on every machine that runs the engine) picks the paths:
@@ -196,10 +196,10 @@ step=$(cat)
 get() { printf '%s' "$step" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let v=JSON.parse(s);for(const k of process.argv[1].split("."))v=v?.[k];console.log(v??"")})' "$1"; }
 out=$(get writes.video-out)
 ffmpeg -y -i "$(get reads.avatar-video)/avatar.mp4" -c copy "$out/video.mp4" >&2
-echo '{"note":"video edited"}'
+echo '{"note":{"en":"video edited","fr":"vidéo montée"}}'
 ```
 
-Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow. Its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine, a file only its owner reads (`chmod 600`). `alta flow show` lists the secrets a flow needs and whether each is set; a run does not start while one is missing.
+Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The reason people read is the last line, `{"error": {"en": "…", "fr": "…"}}`, or the end of what the script wrote on its standard error. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow. Its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine, a file only its owner reads (`chmod 600`). `alta flow show` lists the secrets a flow needs and whether each is set; a run does not start while one is missing.
 
 The service is declared twice: in `services` of `flow.json` (what the step may call, and its secret), and in `external.services` of `chart.json` (what the owner reads before installing). A step names one service and gets its one secret: a voice from ElevenLabs then an avatar from HeyGen are two steps, the second reading what the first wrote. The `hosts` of a service say where its data goes, for the owner to read; the engine does not block other hosts.
 

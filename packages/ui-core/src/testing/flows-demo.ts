@@ -39,7 +39,7 @@ export function runSummary(run: Run): RunSummary {
   const all = Object.values(run.steps);
   return {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version }, state: run.state,
-    ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}), startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
+    ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}), ...(run.failedStep ? { failedStep: run.failedStep } : {}), startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
     asking: TERMINAL.includes(run.state) ? 0 : all.filter(x => x.state === "asking").length,
   };
@@ -152,7 +152,7 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
       const s = d.flow.steps.find(y => y.id === x.step)!;
       if (s.verdict && body.decision !== "yes" && body.decision !== "no") throw refuse(400, "bad input", { problems: ["decision: yes or no"] });
       if (body.decision === "no" && !body.comment?.trim()) throw refuse(400, "bad input", { problems: ["comment: required with a no"] });
-      const out: Outcome = { ok: true, ...(body.decision ? { verdict: body.decision } : {}), ...(body.comment ? { comment: body.comment } : {}), note: body.text?.slice(0, 80) ?? (body.files?.length ? `${body.files.length} file(s)` : undefined), by: "demo" };
+      const out: Outcome = { ok: true, ...(body.decision ? { verdict: body.decision } : {}), ...(body.comment ? { comment: body.comment } : {}), note: body.text?.slice(0, 80) ?? (body.files?.length ? { en: `${body.files.length} file${body.files.length > 1 ? "s" : ""}`, fr: `${body.files.length} fichier${body.files.length > 1 ? "s" : ""}` } : undefined), by: "demo" };
       const next = advance(d.flow, settle(d.flow, d.run, body.key, out, iso(now())));
       put({ ...d, run: next });
       return runSummary(next);
