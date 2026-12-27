@@ -38,7 +38,7 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
     patch(join(folder, "chart.json"), c => { c.questions.folder.default = "~/Drafts"; });
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
-    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
+    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: JSON.parse(readFileSync(join(ROOT, "engine", "chart.json"), "utf8")).version, revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     for (const k of ["ALTA_TOKEN", "ALTA_USER_HOME", "ALTA_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
     process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = home; process.env.ALTA_CHARTS = env.ALTA_CHARTS; delete process.env.ALTA_HOME;
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
