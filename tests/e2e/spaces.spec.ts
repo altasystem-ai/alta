@@ -45,7 +45,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".nav-item[aria-current]")).toHaveCount(0);
     await expect(page.locator('a.nav-item[href="#home"]')).toBeVisible();
     await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveCount(0);
-    await page.locator(".ws-button").click();
+    await page.locator('[data-part="workspace"] .ws-button').click();
     await expect(page.locator(".ws-manage")).toHaveAttribute("href", "#spaces");
     // In French.
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
@@ -85,7 +85,7 @@ test.describe("on the demo machine", () => {
   test("the workspace shown, at the foot of the left bar: picked from its list, with what waits in each", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-    const button = page.locator(".ws-button");
+    const button = page.locator('[data-part="workspace"] .ws-button');
     await expect(button).toHaveAttribute("data-space", "default");
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await button.click();

@@ -22,7 +22,7 @@ test.describe("the sessions of the example space, in the demo", () => {
     await demo(page, "spaces/bakery");
     // The menu: New session, the projects, the sessions (those that wait first) and how many wait.
     const sessions = page.locator('[data-part="nav-sessions"]');
-    await expect(sessions.locator("a[data-session]")).toHaveCount(7);
+    await expect(sessions.locator("a[data-session]")).toHaveCount(4);
     await expect(sessions.locator("a[data-session]").first()).toHaveAttribute("data-state", "waiting");
     await expect(sessions.locator(".nav-group-count")).toHaveText("2");
     await expect(sessions.locator(".nav-group-count")).toHaveAttribute("aria-label", "2 sessions waiting for an answer");

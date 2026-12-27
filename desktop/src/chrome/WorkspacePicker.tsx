@@ -35,7 +35,7 @@ export function WorkspacePicker({ lang, spaces, current, waiting }: {
     return n > 0 ? <span className="nav-count ws-count" aria-label={n === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n })}>{n}</span> : null;
   };
   return (
-    <div className="ws" ref={box}>
+    <div className="ws" ref={box} data-part="workspace">
       {open && (
         <div className="ws-pop" id="ws-pop">
           <p className="ws-pop-title">{tr(lang, "space.label")}</p>

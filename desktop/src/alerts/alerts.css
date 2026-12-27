@@ -76,3 +76,10 @@
 .nm-item > :last-child { justify-self: end; }
 .nm-why { font-size: 13.5px; color: var(--aui-color-ink-soft); }
 @media (max-width: 900px) { .nm-form { grid-template-columns: minmax(0, 1fr); } .nm-item { grid-template-columns: 54px minmax(0, 1fr); } .nm-item > :nth-child(n+3) { grid-column: 2; justify-self: start; } .nm-now { flex-direction: column; align-items: flex-start; } }
+/* A low window: the mode in one line, so that the projects and the sessions keep their place. */
+@media (max-height: 820px) {
+  .nm { margin-bottom: -8px; }
+  .nm .ws-button { min-height: 0; padding-block: 4px; }
+  .nm .ws-mark { height: 22px; width: 22px; }
+  .nm .ws-label, .nm-next { display: none; }
+}
