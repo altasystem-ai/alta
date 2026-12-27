@@ -167,11 +167,10 @@ export class AltaValuesForm extends AltaElement {
     if (f.kind === "choice") {
       const fresh = !this.nodes.has(key);
       const sel = this.node(key, "select", "control", { id });
-      if (fresh) {
-        sel.append(new Option(this.t("values.select"), ""));
-        for (const c of choices) sel.append(new Option(textOf(c.label, this.langOf), c.id));
-        sel.addEventListener("change", () => { this.left.add(f.id); this.set(f.id, sel.value || undefined); });
-      }
+      if (fresh) sel.addEventListener("change", () => { this.left.add(f.id); this.set(f.id, sel.value || undefined); });
+      // Its answers in the language now, made again only when a word changed.
+      const options = [[this.t("values.select"), ""], ...choices.map(c => [textOf(c.label, this.langOf), c.id])];
+      if (options.length !== sel.options.length || options.some(([label, v], i) => sel.options[i].textContent !== label || sel.options[i].value !== v)) sel.replaceChildren(...options.map(([label, v]) => new Option(label, v)));
       sel.value = typeof value === "string" ? value : "";
       return sel;
     }
@@ -204,7 +203,8 @@ export class AltaValuesForm extends AltaElement {
       // (a line appearing under the field would move the button away from the pointer between press and release).
       input.addEventListener("blur", e => { this.left.add(f.id); if ((e as FocusEvent).relatedTarget !== this.nodes.get("submit")) this.requestRender(); });
     }
-    const shown = value === undefined ? "" : String(value);
+    // What is not a number stays as it was typed, with its problem under it.
+    const shown = value === undefined ? "" : Number.isNaN(value) ? input.value : String(value);
     if (document.activeElement !== input && input.value !== shown) input.value = shown;
     return input;
   }
