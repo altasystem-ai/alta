@@ -28,7 +28,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-health` | `row-words` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-section` | `section` | `settings`, `comes-with`, `lately`, `version` |
 | `data-kind` | `late` | `install`, `upgrade`, `change`, `rollback`, `repair` |
-| `data-update` | `row` | `due`, `asks`, `pinned` |
+| `data-update` | `row` | `due`, `asks`, `pinned`, `left` |
 
 ## Events
 
