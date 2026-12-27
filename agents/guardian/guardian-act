@@ -18,9 +18,7 @@ Read-only
                                  settings file: nothing is asked of the network), whether macOS installs them by itself
                                  (auto), holds them (held) or nobody chose (unknown), the age of the last good backup,
                                  and once after a change of version, `updated` (from, to). Installs nothing: on a Mac
-                                 with Apple silicon, macOS asks for a person's password.
-                                 While the owner is away (mode rest, or up to the day "quiet_until" of the config key
-                                 "guardian", included) it only says `quiet`: no version is given, so none can be offered
+                                 with Apple silicon, macOS asks for a person's password
   check                          read-only module check: status.json fresh (the controller check of RESERVE),
                                  lifecycle.json parses, bounds sane, state dir creatable
   selftest                       offline unit tests (temp dirs only)
@@ -68,7 +66,7 @@ no pulse.py, no LaunchAgent, no brake marker, no automation, no Workboard write.
 
 Markers: OK, WARN, PROPOSED, DONE, RAISED, SKIP, REFUSE, FAIL. Exit: 0 ok/done/raised/skip/warn, 1 failure (incl.
 unset key), 2 refused or usage.
-Alta Engine code: no owner values here. Optional config key "guardian" in the lifecycle config (night labels, quiet_until).
+Alta Engine code: no owner values here. Optional config key "guardian" in the lifecycle config (night labels only).
 """
 import json, os, plistlib, pwd, re, subprocess, sys, tempfile, time
 
@@ -575,12 +573,6 @@ def macos_updates(sw, current, last_seen, rows, now):
     return out
 
 
-def owner_away(today):
-    """The owner is away: mode rest, or `quiet_until` (YYYY-MM-DD, that day included) in the config key "guardian"."""
-    until = str(((load_json(CONFIG_PATH) or {}).get("guardian") or {}).get("quiet_until") or "")
-    return system_mode() == "rest" or (re.fullmatch(r"\d{4}-\d{2}-\d{2}", until) is not None and today <= until)
-
-
 def cmd_macos_updates(args, as_json):
     if args:
         say("REFUSE", "usage: macos-updates [--json] (it only reads)", None, as_json)
@@ -591,11 +583,6 @@ def cmd_macos_updates(args, as_json):
     if sw is None:
         ledger("macos-updates", "SKIP", current=current)
         say("SKIP", "macOS's own notes on its updates cannot be read", None, as_json)
-        return 0
-    if owner_away(time.strftime("%Y-%m-%d")):
-        # Not in the ledger's `current`: a change of version met while away is still said once, on the return.
-        ledger("macos-updates", "SKIP", reason="owner away")
-        say("SKIP", "the owner is away: nothing to say of the updates of macOS", {"quiet": True}, as_json)
         return 0
     seen = [e.get("current") for e in ledger_entries() if e.get("verb") == "macos-updates" and e.get("current")]
     r = macos_updates(sw, current, seen[-1] if seen else None, restore_rows(), time.time())
@@ -1403,20 +1390,6 @@ def selftest():
         os_is("27.3.1")
         expect("macos updated", mac()["updated"], {"from": "27.2.1", "to": "27.3.1"})
         expect("macos updated said once", "updated" in mac(), False)
-        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-        kept = open(CONFIG_PATH).read() if os.path.exists(CONFIG_PATH) else None
-        day = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + n * 86400))
-        for until, quiet in ((day(0), True), (day(9), True), (day(-1), False), ("soon", False)):
-            json.dump({"guardian": {"quiet_until": until}}, open(CONFIG_PATH, "w"))
-            os_is("27.3.2" if quiet else "27.3.1")
-            m = mac()
-            expect(f"macos away until {until}", (m.get("quiet", False), "waiting" in m, "updated" in m), (quiet, not quiet, False))
-        os_is("27.3.2")
-        expect("macos a change met while away is said on the return", mac()["updated"], {"from": "27.3.1", "to": "27.3.2"})
-        if kept is None:
-            os.remove(CONFIG_PATH)
-        else:
-            open(CONFIG_PATH, "w").write(kept)
         expect("macos takes no argument", call(cmd_macos_updates, ["install"], True)[0], 2)
         SWUPDATE_PATH, OS_VERSION_PATH = saved_mac
         HOME, TMP_ROOT = saved_h
