@@ -39,7 +39,7 @@ function gateway({ config = () => ({}) }: { config?: () => object } = {}) {
     registrationMode: "full",
     runtime: { config: { current: config }, state: { resolveStateDir: () => state }, events: { onAgentEvent: (f: any) => { onRun = f; return () => {}; } } },
     registerGatewayMethod: () => {}, registerTool: () => {},
-    on: (name: string, f: any, o?: any) => { if (name === "before_tool_call") tools.push({ f, matcher: o.matcher }); else hooks[name] = f; },
+    on: (name: string, f: any, o?: any) => { if (name === "before_tool_call") tools.push({ f, matcher: o.matcher }); else hooks[name] ??= f; },   // the first of a name: the lock on WhatsApp
   });
   const call = (toolName: string, params: object, ctx: object) => tools.filter(t => t.matcher.includes(toolName)).map(t => t.f({ toolName, params }, ctx)).find(Boolean);
   return { hooks, call, matched: tools.map(t => t.matcher), run: (data: object, o: object = {}) => onRun({ runId: "r1", stream: "lifecycle", sessionKey: "agent:main:alta-1", agentId: "main", data, ...o }),
@@ -89,7 +89,7 @@ describe("the plugin alta-link", () => {
 
   it("counts the messages between agents, holds them back at the cap and tells the agent why", async () => {
     const g = gateway();
-    expect(g.matched).toEqual([["sessions_send", "sessions_spawn", "sessions_create"], ["message"], ["exec"]]);
+    expect(g.matched).toEqual([["sessions_send", "sessions_spawn", "sessions_create"], ["message"], ["exec"], ["message"]]);
     for (let i = 0; i < 3; i++) expect(g.give({ sessionKey: "agent:scout:main" })).toBeUndefined();   // no limits yet: nothing is held
     expect(await verb("limits.set", { limits: limits({ used: { agents: { scout: 1 }, spaces: { default: 1 } }, seq: facts().at(-1).seq }) })).toEqual({});
     expect(g.give({ sessionKey: "agent:scout:main" })).toBeUndefined();

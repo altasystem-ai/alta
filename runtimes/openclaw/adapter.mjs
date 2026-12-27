@@ -31,6 +31,7 @@
 //   runtime.keep      {}                                         lib/restore-point.mjs (§3.9: a copy of its data while it works)
 //   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
 //   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
+//   alerts, alerts.set  { after? }, { plan }                     lib/link.mjs (what left without a sound; the owner's modes)
 //   skill.learned     { agent, skill } | {}                      lib/skills.mjs (§3.8: read only)
 //   skill.find, skill.read   { words }, { ref }                  lib/hub.mjs (§3.10: read only)
 //   send              agent.message                              exec/agent-message.mjs
@@ -119,7 +120,7 @@ import * as sessions from "./lib/sessions.mjs";
 import { learned } from "./lib/skills.mjs";
 import * as hub from "./lib/hub.mjs";
 import { keep } from "./lib/restore-point.mjs";
-import { events, linkState, setLimits } from "./lib/link.mjs";
+import { events, linkState, quietSent, setLimits, setPlan } from "./lib/link.mjs";
 import * as automations from "./lib/automations.mjs";
 
 export { manifest };
@@ -362,6 +363,8 @@ const verbs = {
   // What happens in OpenClaw, and Alta's caps held in it (§3.7): called by the server only.
   events,
   "limits.set": setLimits,
+  alerts: quietSent,
+  "alerts.set": setPlan,
   "skill.learned": learned,
   // The public skills an agent could be given (§3.10): read only, nothing is installed.
   "skill.find": hub.find,

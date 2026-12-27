@@ -3,16 +3,18 @@
 //   events { after? }        the facts the plugin wrote down since `after`, oldest first: { events, last }, or
 //                            "unknown" when the plugin never ran here
 //   limits.set { limits }    the owner's caps and today's count, for the plugin to hold between agents
+//   alerts.set { plan }       the owner's modes for the days ahead (alta-alerts-0.1 §4)
+//   alerts { after? }         what the plugin sent without a sound since `after`: { quiet, last }
 //   linkState()              is the plugin loaded in the Gateway, in the version this adapter ships?
 //   lockState()              does a running Gateway have the part of it that keeps the agents from writing to others?
 //
-// Files only, all under <OpenClaw's home>/alta/: no program runs, so both verbs cost nothing.
+// Files only, all under <OpenClaw's home>/alta/: no program runs, so these verbs cost nothing.
 
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runtimeHome } from "../../lib/home.mjs";
-import { alive, factsSince, json, PLUGIN, read, writeLimits } from "../../lib/link.mjs";
+import { alive, factsSince, json, PLUGIN, quietSince, read, writeLimits, writePlan } from "../../lib/link.mjs";
 import { manifest } from "./manifest.mjs";
 
 export { PLUGIN };
@@ -32,6 +34,8 @@ function loaded(there, profile) {
 
 export const events = (i, ctx = {}) => (existsSync(file("link.json", ctx.profile)) ? factsSince(folder(ctx.profile), i) : "unknown");
 export const setLimits = (i, ctx = {}) => writeLimits(folder(ctx.profile), i);
+export const quietSent = (i, ctx = {}) => (existsSync(file("link.json", ctx.profile)) ? quietSince(folder(ctx.profile), i) : "unknown");
+export const setPlan = (i, ctx = {}) => writePlan(folder(ctx.profile), i);
 
 /** When a Gateway last loaded the plugin, another one at each load; null when none ever did. */
 export const loadedAt = profile => json(read(file("link.json", profile)))?.at ?? null;
