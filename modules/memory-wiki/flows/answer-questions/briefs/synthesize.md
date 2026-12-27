@@ -12,6 +12,7 @@ What is given, in the folder the header names (`pages`, or `held`):
 - for a project or a book, `whose`: whose it is. `is`: `owner`, `person` (with `person`, a name), `other` (not the
   owner's) or `unknown`; `sure` says whether the owner's own words or answer settle it. A moment may carry its own
   `whose`.
+- sometimes `false`: sentences the owner of the memory said are false.
 
 The page shows the path itself, moment by moment, with its sources: do not repeat it. Write what the path does not
 say by itself:
@@ -34,6 +35,12 @@ the owner's for that.
   is, and never "the owner's project", "their project" or "my project".
 - What a voice with no name says is said by "a voice", not by the owner. What only `said` reports, with no quote, is
   written without a subject who did it ("the launch is planned for May"), unless `said` names who.
+
+**What the owner said is false.** A sentence of `false` is false, whatever the moments or `before` say: the owner's
+word wins over a source and over a reader. Never write it as true, in other words either, in `today`, `evolution` or
+`changes`, and take nothing that stands only on it. When `before` says it, write that part again without it. When
+what the page is cannot be told without it, say once that the owner said it is false ("a source says …; the owner
+said this is false"). When the moments also say what is true in its place, write that.
 
 Write in the language the moments of the path are in, whatever language this brief is written in: a path in
 French gets a synthesis in French. Say only what the moments say: no advice, no praise, no diagnosis, nothing the
