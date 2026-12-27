@@ -31,7 +31,7 @@ Les étapes ci-dessous utilisent un dépôt d'exemple de trois charts, `https://
 
 Sans la commande `alta`, la page de la machine fait les étapes 2 et 4 pour chaque chart du store : dans Alta OS, **Équipe**, onglet **Ajouter**, puis **Mettre à jour le catalogue**. Elle montre ce qu'elle télécharge et où elle écrit avant que rien ne se passe, et n'ajoute aucun chart. Les charts apparaissent alors dans le catalogue, chacun ajouté avec son propre accord.
 
-Un chart déjà ajouté ne demande rien de tout cela : la machine lit le store d'elle-même, peu après son démarrage puis toutes les six heures, et le chart prend sa nouvelle version. Une version qui demande plus que celle installée attend un appui sur **Mettre à jour** dans la page du chart.
+Un chart déjà ajouté ne demande rien de tout cela : la machine lit le store d'elle-même, peu après son démarrage puis toutes les six heures, et le chart prend sa nouvelle version. Une version qui demande plus que celle installée attend un appui sur **Mettre à jour** dans la page du chart. Après `alta rollback`, la version quittée ne revient pas d'elle-même : une plus récente s'installe, ou **Mettre à jour** la remet.
 
 <Steps>
 

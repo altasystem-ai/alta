@@ -206,10 +206,28 @@ function revisionRefusal(installed: { version: string; pinned?: boolean; pinReas
 ### `updateDue` <Badge type="info" text="function" />
 
 Whether automatic updates take this release to the catalog's version: a newer version, a release neither pinned
-(updates turned off) nor being removed. The upgrade keeps the release's values and bindings.
+(updates turned off) nor being removed, and a version above the one the owner went back from (`left`). The upgrade
+keeps the release's values and bindings.
 
 ```ts
-function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean } | null | undefined, offered: unknown): boolean
+function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean; left?: string } | null | undefined, offered: unknown): boolean
+```
+
+### `wasLeft` <Badge type="info" text="function" />
+
+Whether the owner went back from this version, or from one above it (RFC 0090): only their own update installs it.
+
+```ts
+function wasLeft(installed: { left?: string } | null | undefined, offered: string): boolean
+```
+
+### `leftVersion` <Badge type="info" text="function" />
+
+The `left` of a new revision (RFC 0090): the highest version the owner went back from, while it is above the
+revision's own; undefined once that version, or a newer one, is installed again.
+
+```ts
+function leftVersion(before: { version: string; left?: string } | null | undefined, version: string, reason: ReleaseReason): string | undefined
 ```
 
 ### `rollbackTarget` <Badge type="info" text="function" />

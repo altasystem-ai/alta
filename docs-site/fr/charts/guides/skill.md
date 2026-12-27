@@ -91,7 +91,7 @@ Modifier `SKILL.md`, monter `version` dans `chart.json`, puis :
 alta upgrade ./note-writer --yes
 ```
 
-L'agent est réécrit avec le nouveau texte. `alta rollback note-writer --yes` revient à la version d'avant.
+L'agent est réécrit avec le nouveau texte. `alta rollback note-writer --yes` revient à la version d'avant, et la version quittée ne revient pas d'elle-même.
 
 </Step>
 

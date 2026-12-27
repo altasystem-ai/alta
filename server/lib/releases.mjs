@@ -349,10 +349,10 @@ export function catalog(host, space, demo) {
       installable: off ? { ok: false, reason: "NotOffered", detail: off } : P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
-      // are off, `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
+      // are off, `left` when the owner went back from it (it waits for them, or for a newer one), `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
       // automatic update takes it. A version this machine cannot take is not announced: a tool of other charts comes
       // with them, and no update of it alone would ever run.
-      ...(r && have[id] && !off && P.installability(c, host).ok && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
+      ...(r && have[id] && !off && P.installability(c, host).ok && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : K.wasLeft(r, c.version) ? "left" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
@@ -845,8 +845,9 @@ function record(id, scope, before, fields) {
   const now = new Date().toISOString();
   const { retiring: _r, undone: _u, ...own } = fields;
   const retiring = retiringAfter(before, releaseChart(fields));
+  const left = K.leftVersion(before, fields.version, fields.reason);
   const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...own,
-    ...(retiring.length ? { retiring } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
+    ...(retiring.length ? { retiring } : {}), ...(left ? { left } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
@@ -1228,8 +1229,8 @@ export function requiredLeft(id, space) {
 }
 
 /**
- * Automatic updates: each installed chart the catalog has in a newer version, and whose updates are on (not pinned),
- * is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
+ * Automatic updates: each installed chart the catalog has in a newer version, whose updates are on (not pinned) and
+ * whose owner did not go back from that version (`left`), is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
  * steps of the new revision are then planned and agreed like any other. Returns what was tried, one row per chart.
  * @param {any} host
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean> }} [opts]

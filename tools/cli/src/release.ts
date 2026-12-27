@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
+import { compare as compareVersions } from "../../../core/charts/semver";
 import { installability, installPlan, networkLines, planConsent, type InstallPlan, type PlanConsent } from "../../../core/charts/plan";
 import { threadsTemplate } from "../../../core/charts/threads";
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
@@ -692,6 +693,7 @@ export async function rollback(id: string, revision: number | undefined, o: { ye
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;
   if (!b.installable?.ok) return 1;
+  if (compareVersions(b.from.version, b.to.version) > 0) io.out(`${b.from.version} does not come back by itself: a newer version will, or \`alta upgrade ${id}\` installs it again`);
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to go back: each part runs as planned above, nothing else; nothing is deleted."); return 0; }
   const a = await s.post("/api/charts/rollback", { id, ...sp, ...(revision !== undefined ? { revision } : {}), ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }

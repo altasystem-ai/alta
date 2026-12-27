@@ -2554,7 +2554,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1.md) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone?, left? }`, mode 600, never a secret.
 `repo` is the repository its files were pulled from (absent for a carried chart and a folder of the owner's): its
 updates are read from that one only (section 16).
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
@@ -2623,7 +2623,7 @@ A new revision is refused, before anything is written, when:
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the edited files go to the archive, the new ones are written; what the agent wrote beside them stays |
 | `PlanNotServed` | the server would not serve the install plan of the release to its clients step by step (a demo server serves no release), so no part of the new revision could run; refused the same way for a first install, a rollback and a removal: a record never says a revision the machine does not run | run it against the server of the machine's own state |
 
-**Automatic updates.** A release that is not pinned updates itself: when the catalog of the machine offers a newer
+**Automatic updates.** A release that is not pinned updates itself, except to a version the owner went back from (`left`, below): when the catalog of the machine offers a newer
 version of its chart, a server started with the `install` capability makes the upgrade, with the release's values and
 bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
 a while after it starts and then every six hours, and after each update of the catalog the owner asks for. The server
@@ -2647,6 +2647,12 @@ whose proof fails, one after the other, until one does not succeed; that step th
 files the new version changes (an agent's, an automation's) runs again though its proof holds: the upgrade names it
 (`rewrite`). Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
+
+**A version left stays left** (RFC 0090). A rollback writes in the release record the version it goes back from, `left`
+(the highest one, after several rollbacks in a row). No automatic update installs `left` or a version below it: the
+catalog says `update: "left"`. A version above `left` updates the release as any other, and the owner's own update
+(`alta upgrade`, the page's button) installs `left` when they ask for it. Every new revision keeps `left` while its own
+version is below it; it goes once that version, or a newer one, is installed.
 
 **An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole
 install, and the install screen says the computer stays usable meanwhile. The client drives the steps while its page

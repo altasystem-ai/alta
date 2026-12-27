@@ -213,11 +213,26 @@ export function revisionRefusal(installed: { version: string; pinned?: boolean; 
 
 /**
  * Whether automatic updates take this release to the catalog's version: a newer version, a release neither pinned
- * (updates turned off) nor being removed. The upgrade keeps the release's values and bindings.
+ * (updates turned off) nor being removed, and a version above the one the owner went back from (`left`). The upgrade
+ * keeps the release's values and bindings.
  */
-export function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean } | null | undefined, offered: unknown): boolean {
-  if (!installed || installed.pinned || installed.removing || typeof offered !== "string") return false;
+export function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean; left?: string } | null | undefined, offered: unknown): boolean {
+  if (!installed || installed.pinned || installed.removing || typeof offered !== "string" || wasLeft(installed, offered)) return false;
   return !!parseVersion(installed.version) && !!parseVersion(offered) && compareVersions(offered, installed.version) > 0;
+}
+
+/** Whether the owner went back from this version, or from one above it (RFC 0090): only their own update installs it. */
+export function wasLeft(installed: { left?: string } | null | undefined, offered: string): boolean {
+  return !!parseVersion(installed?.left) && !!parseVersion(offered) && compareVersions(offered, installed!.left!) <= 0;
+}
+
+/**
+ * The `left` of a new revision (RFC 0090): the highest version the owner went back from, while it is above the
+ * revision's own; undefined once that version, or a newer one, is installed again.
+ */
+export function leftVersion(before: { version: string; left?: string } | null | undefined, version: string, reason: ReleaseReason): string | undefined {
+  const all = [before?.left, reason === "rollback" ? before?.version : undefined].filter((v): v is string => !!parseVersion(v) && compareVersions(v!, version) > 0);
+  return all.sort(compareVersions).at(-1);
 }
 
 /** The revision a rollback goes back to: the one asked, or the one before the current. */
