@@ -33,7 +33,7 @@ export function liveAlerts(token: () => string | undefined = takeToken, f: typeo
   };
   return {
     demo: false,
-    read: () => ask(""), choose: (mode, until) => ask("/mode", { mode, ...(until ? { until } : {}) }), write: file => ask("", { file }),
+    read: lang => ask(`?lang=${lang}`), choose: (mode, until) => ask("/mode", { mode, ...(until ? { until } : {}) }), write: file => ask("", { file }),
     correct: (id, alert) => ask("/rule", { id, alert }), brief: () => ask("/brief", {}),
   };
 }
