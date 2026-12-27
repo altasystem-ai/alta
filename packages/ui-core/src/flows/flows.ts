@@ -366,7 +366,9 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
           return { item: r.item ?? "", key, state: shownState(r.state, run.state), ...(title ? { title } : {}) };
         });
         else if (mine[0]) n.key = mine[0][0];
-        n.state = aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
+        // A step per item has no instance until its list is written: it waits, it was not skipped.
+        const unwritten = !!s.each && !mine.length && !run.lists?.[s.each];
+        n.state = unwritten ? shownState("waiting", run.state) : aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
         n.idle = mine.every(([, r]) => r.state === "waiting" && !r.attempt);
       }
       nodes.push(n);
