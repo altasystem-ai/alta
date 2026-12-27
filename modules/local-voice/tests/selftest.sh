@@ -61,6 +61,9 @@ t "install again: nothing downloaded, the voice kept" eval 'out=$(inst) && [[ ! 
 t "another port: the server is stopped, waited for (launchd holds it a moment), and loaded again" eval 'out=$(env $ENVS LOCAL_VOICE_PORT=2 zsh $ROOT/scripts/install.sh) && [[ $out == *"WRITE LaunchAgent"* && $out == *"LOAD server"* && -f $T/loaded ]] && grep -q "^bootstrap " $T/lc.log'
 inst >/dev/null
 t "check passes (install-only), WARN design" eval 'out=$(chk --install-only) && [[ $out == *"WARN  model design"* ]]'
+mv $H/.local/share/alta/voices $T/voices
+t "a voice of an earlier version: check fails until install makes the other languages" eval 'out=$(chk --install-only); [[ $? -ne 0 && $out == *"does not speak english yet"* ]] && inst >/dev/null && chk --install-only'
+t "a block with one language: check fails until install writes it again" eval 'sed -i.bak "s/\"languages\"/\"old\"/" $H/.config/local-tts/config.json && ! chk --install-only && inst >/dev/null && chk --install-only'
 t "design without its model: clear refusal" eval 'out=$(lv design "warm" 2>&1); [[ $? -ne 0 && $out == *"--with-design"* ]]'
 inst --with-design >/dev/null
 t "design: the old voice archived, the new one saved" eval 'lv design "a warm calm voice" && grep -q "\"mode\": \"design\"" $V/voice.json && ls $H/.local/share/archive/*/voice/reference.*.wav >/dev/null'

@@ -68,7 +68,7 @@ gen() {   # gen <model name> <out prefix dir> <prefix> <text> [extra generate ar
 # one reference only, in its own language.
 speak_languages() {   # speak_languages <preset> <its own language>
   local c w dir=$LV_PRESET_REFS/$1; mkdir -p $dir
-  for c in en fr es de it pt; do
+  for c in $LV_SPOKEN; do
     [[ $c == $2 || ( -f $dir/$c.wav && -f $dir/$c.txt ) ]] && continue
     if LANGC=$c; w=$(gen custom $TMP lang-$c "$(lv_ref_text $c)" --voice $1); then
       mv $w $dir/$c.wav; lv_ref_text $c > $dir/$c.txt; print "OK $1 speaks $(lv_lang_name $c)"

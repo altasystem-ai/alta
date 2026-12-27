@@ -46,6 +46,7 @@ lv_lang() {
 }
 # the languages the models speak, "code|the name they know it by": they take a name only, a code is passed over in silence
 LV_LANGUAGES=("en|english" "fr|french" "es|spanish" "de|german" "it|italian" "pt|portuguese" "ru|russian" "ja|japanese" "ko|korean" "zh|chinese")
+LV_SPOKEN=(en fr es de it pt)                          # those with a reference sentence (lv_ref_text): a preset speaks them all
 lv_lang_name() { local e; for e in $LV_LANGUAGES; do [[ $(lv_field $e 1) == ${1:l} ]] && { lv_field $e 2; return 0; }; done; print auto; }
 # local-tts's voice block, made from the saved voice (voice.json): written when there is none or when it is ours (made_by
 # local-voice). It names every language, so that each text is said in its own, by the voice as it speaks that language: a

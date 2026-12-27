@@ -30,11 +30,16 @@ link=$LINKDIR/local-voice
 if [[ -f $LV_VOICE/voice.json && -f $LV_VOICE/reference.wav ]]; then
   ok "voice: $(/usr/bin/python3 -I -c 'import json,sys;v=json.load(open(sys.argv[1]));print(v["mode"], v["detail"], v["lang"])' $LV_VOICE/voice.json 2>/dev/null)"
 else soft "no voice saved yet (local-voice preset ryan, or the quest Give me a voice)"; fi
+# A voice of an earlier version speaks one language: a failure, so that an update makes the others (its part runs again).
+if [[ -f $LV_VOICE/voice.json ]] && grep -q '"mode": "preset"' $LV_VOICE/voice.json; then
+  preset=$(/usr/bin/python3 -I -c 'import json,sys;v=json.load(open(sys.argv[1]));print(v["detail"], v["lang"])' $LV_VOICE/voice.json)
+  for c in $LV_SPOKEN; do [[ $c == ${preset#* } || -f $LV_PRESET_REFS/${preset% *}/$c.wav ]] || fail "the voice does not speak $(lv_lang_name $c) yet (scripts/install.sh, or local-voice languages)"; done
+fi
 [[ -f $LV_PLIST ]] && ok "LaunchAgent $LV_AGENT" || soft "LaunchAgent $LV_AGENT missing (scripts/install.sh)"
 if lv_server_ok; then ok "server answering on 127.0.0.1:$LV_PORT"
 else soft "voice server not answering on 127.0.0.1:$LV_PORT ($LV_LOG$( { /usr/sbin/lsof -nP -iTCP:$LV_PORT -sTCP:LISTEN 2>/dev/null || true; } | awk 'NR==2{print "; the port is used by " $1 " pid " $2}'))"; fi
 if [[ -f $LV_LOCAL_TTS_CONFIG ]]; then
-  grep -q '"made_by": "local-voice"' $LV_LOCAL_TTS_CONFIG && ok "local-tts uses this voice" || warn "local-tts has its own voice block (kept as it is)"
+  grep -q '"made_by": "local-voice"' $LV_LOCAL_TTS_CONFIG && { grep -q '"languages"' $LV_LOCAL_TTS_CONFIG && ok "local-tts uses this voice" || fail "local-tts says every text in one language (scripts/install.sh)"; } || warn "local-tts has its own voice block (kept as it is)"
 else warn "local-tts voice block not written yet (written with the first voice)"; fi
 print END
 (( fails == 0 ))
