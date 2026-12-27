@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12 (2026-12-27)
+`alta-google send`: a connection cut once the mail was given to Gmail, or an error of Gmail's own, ends with exit 5 (the
+mail may have left), as a wait too long does. A caller that sends again after an ordinary failure no longer sends it twice.
+
 ## 0.2.11 (2026-12-27)
 New command `alta-google client [--json]`: whether Google's sign-in has an OAuth client to use, and where it would come
 from (`gog`, `file` or `online`). It writes nothing. On a new Mac the app asks it, so the Google card is open when Alta's
