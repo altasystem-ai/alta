@@ -6,10 +6,10 @@ import { done, fail, fileIn, folder, readJson, step, writeJson } from "./lib.mjs
 
 const NETWORKS = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube Shorts", "linkedin-profile": "LinkedIn", "linkedin-page": "LinkedIn page" };
 const input = step();
-const ideas = readJson(fileIn(input.reads.ideas, "ideas.json") ?? fail("ideas/ideas.json is missing: the step report writes it.")).ideas ?? [];
-const titles = new Map((readJson(fileIn(input.reads.ideas, "items.json") ?? fail("ideas/items.json is missing.")).items ?? []).map(i => [i?.id, i?.title]));
+const ideas = readJson(fileIn(input.reads.ideas, "ideas.json") ?? fail("ideas/ideas.json is missing: the step report writes it.", "ideas/ideas.json manque : c'est l'étape report qui l'écrit.")).ideas ?? [];
+const titles = new Map((readJson(fileIn(input.reads.ideas, "items.json") ?? fail("ideas/items.json is missing.", "ideas/items.json manque.")).items ?? []).map(i => [i?.id, i?.title]));
 // picked.json (alta-flow §5.4): the items kept, each { id, title, file? }, in the order of items.json.
-const picked = new Set((readJson(fileIn(input.reads.chosen, "picked.json") ?? fail("chosen/picked.json is missing: the owner's pick.")).picked ?? []).map(x => x?.id));
+const picked = new Set((readJson(fileIn(input.reads.chosen, "picked.json") ?? fail("chosen/picked.json is missing: the owner's pick.", "chosen/picked.json manque : le choix du propriétaire.")).picked ?? []).map(x => x?.id));
 const asks = [];
 for (const idea of ideas.filter(i => picked.has(i?.id))) {
   const it = { ...idea, title: titles.get(idea.id) };
@@ -24,4 +24,4 @@ for (const idea of ideas.filter(i => picked.has(i?.id))) {
   });
 }
 writeJson(join(folder(input.writes.asks), "asks.json"), { asks });
-done(`${asks.length} request${asks.length === 1 ? "" : "s"} for Eden`);
+done(`${asks.length} request${asks.length === 1 ? "" : "s"} for Eden`, `${asks.length} demande${asks.length > 1 ? "s" : ""} pour Eden`);

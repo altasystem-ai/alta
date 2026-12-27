@@ -337,7 +337,7 @@ interface StepSource {
   /** The step is marked `agreeable` in its flow. */
   agreeable?: boolean;
   since: string;
-  /** The step waits for a block (`note: "block:<key>"`, RFC 0021 §7): the block's item stands for it. */
+  /** The step waits for a block (its `block`, RFC 0021 §7): the block's item stands for it. */
   waitsForBlock?: string;
 }
 ```

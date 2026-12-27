@@ -7,4 +7,4 @@ The owner answered the question you asked. Read the question (`question`) and th
    confirms it.
 4. When the answer is "later" or says nothing, write that as the answer and propose nothing: do not ask again.
 
-End with one short `note`.
+End with one short `note`, in both languages: `{"note":{"en":"…","fr":"…"}}`.

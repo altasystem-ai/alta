@@ -35,10 +35,13 @@ const input = step();
 const out = folder(input.writes.inbox);
 const h = history(input.dir, { space: input.space });
 const finish = (replies, why) => {
-  writeJson(join(out, "replies.json"), { at: new Date().toISOString(), replies, ...(why ? { why } : {}) });
-  const some = `${replies.length} new repl${replies.length === 1 ? "y" : "ies"}`;
-  writeJson(join(out, "items.json"), { items: replies.length ? [{ id: "today", title: some }] : [] });
-  done(why ? `Replies not read${replies.length ? " to the end" : ""}: ${why}${replies.length ? ` (${some})` : ""}` : some);
+  writeJson(join(out, "replies.json"), { at: new Date().toISOString(), replies, ...(why ? { why: why.en } : {}) });
+  const some = {
+    en: `${replies.length} new repl${replies.length === 1 ? "y" : "ies"}`,
+    fr: `${replies.length} ${replies.length > 1 ? "nouvelles réponses" : "nouvelle réponse"}`,
+  };
+  writeJson(join(out, "items.json"), { items: replies.length ? [{ id: "today", title: some.en }] : [] });
+  done(...(why ? [`Replies not read${replies.length ? " to the end" : ""}: ${why.en}${replies.length ? ` (${some.en})` : ""}`, `Réponses non lues${replies.length ? " jusqu'au bout" : ""} : ${why.fr}${replies.length ? ` (${some.fr})` : ""}`] : [some.en, some.fr]));
 };
 
 const mails = h.sent.filter(s => daysSince(s.at) < 60);
@@ -54,16 +57,16 @@ function program() {
   return null;
 }
 const bin = program();
-if (!bin) finish([], "the Google tools are not installed on this machine (the chart google)");
+if (!bin) finish([], { en: "the Google tools are not installed on this machine (the chart google)", fr: "les outils Google ne sont pas installés sur cette machine (le chart google)" });
 function google(...args) {
   const r = spawnSync(bin, [...args, "--json"], { encoding: "utf8", timeout: 120_000, maxBuffer: 8 * 1024 * 1024, env: process.env });
-  if (r.error) return { error: "alta-google did not start" };
-  if (r.status === 3) return { error: "Google is not connected" };
-  try { return { json: JSON.parse((r.stdout ?? "").trim().split("\n").pop() ?? "") }; } catch { return { error: "Google could not be read" }; }
+  if (r.error) return { error: { en: "alta-google did not start", fr: "alta-google n'a pas démarré" } };
+  if (r.status === 3) return { error: { en: "Google is not connected", fr: "Google n'est pas connecté" } };
+  try { return { json: JSON.parse((r.stdout ?? "").trim().split("\n").pop() ?? "") }; } catch { return { error: { en: "Google could not be read", fr: "Google n'a pas pu être lu" } }; }
 }
 function mail(query) {
   const r = google("mail", "--query", query, "--max", String(MAX));
-  return r.error || Array.isArray(r.json) ? { error: r.error, list: r.json } : { error: "Google could not be read" };
+  return r.error || Array.isArray(r.json) ? { error: r.error, list: r.json } : { error: { en: "Google could not be read", fr: "Google n'a pas pu être lu" } };
 }
 
 // The replies come to the address the emails left from: another mailbox read says nothing about them.
@@ -73,7 +76,7 @@ if (senders.length) {
   if (s.error) finish([], s.error);
   const box = address(s.json?.email);
   const other = senders.find(a => a !== box);
-  if (other) finish([], `the emails left from ${other}, and Google is connected to ${box ?? "no address"}`);
+  if (other) finish([], { en: `the emails left from ${other}, and Google is connected to ${box ?? "no address"}`, fr: `les e-mails sont partis de ${other}, et Google est connecté à ${box ?? "aucune adresse"}` });
 }
 
 const seen = new Set(h.replies.map(r => r.id));

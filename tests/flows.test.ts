@@ -136,7 +136,7 @@ describe("a run", () => {
     run = step(run, "translate@en", { ok: true });
     run = step(run, "check@en", { ok: true, verdict: "no", comment: "again" });
     expect(run.steps["check@en"].state).toBe("failed");
-    expect(run.error).toBe("check@en: 3 rounds without a yes");
+    expect(run).toMatchObject({ failedStep: "check@en", error: { en: "3 rounds without a yes", fr: "3 tours sans oui" } });
     // nl still moves: the run fails once it has nothing left to do
     expect(run.state).toBe("running");
     expect(ready(flow, run)).toEqual(["translate@nl"]);
@@ -146,7 +146,7 @@ describe("a run", () => {
     let run = step(start(), "measure", { ok: true });
     run = step(run, "translate@en", { ok: false, error: "overloaded", final: true });
     expect(run.steps["translate@en"].state).toBe("failed");
-    expect(run.error).toBe("translate@en: overloaded");
+    expect(run).toMatchObject({ failedStep: "translate@en", error: "overloaded" });
     expect(run.state).toBe("running");
     expect(ready(flow, run)).toEqual(["translate@nl"]);
     run = step(run, "translate@nl", { ok: true });
@@ -223,7 +223,7 @@ describe("a run", () => {
   it("an engine that cannot go on ends the run failed, with what it says; a run that ended stays as it is", () => {
     const run = startRun(example(), "20261209-stopme", { source: "s.md", languages: ["en"] }, T);
     const s = stop(run, "the function failed: boom", "2026-12-09T01:00:00.000Z");
-    expect(s).toMatchObject({ state: "failed", error: "the engine stopped: the function failed: boom", endedAt: "2026-12-09T01:00:00.000Z" });
+    expect(s).toMatchObject({ state: "failed", error: { en: "the engine stopped: the function failed: boom", fr: "le moteur s'est arrêté : the function failed: boom" }, endedAt: "2026-12-09T01:00:00.000Z" });
     expect(stop(s, "again", T)).toBe(s);
     const c = cancel(run, T);
     expect(stop(c, "late", T)).toBe(c);
@@ -231,7 +231,7 @@ describe("a run", () => {
   it("parses an answer's last line", () => {
     expect(parseAnswer('blah\n{"verdict":"no","comment":"fix"}', true)).toEqual({ ok: true, verdict: "no", comment: "fix" });
     expect(parseAnswer("```json\n{\"verdict\":\"yes\"}\n```", true)).toEqual({ ok: true, verdict: "yes" });
-    expect(parseAnswer("no json", true)).toEqual({ ok: false, error: "the answer gives no verdict" });
+    expect(parseAnswer("no json", true)).toEqual({ ok: false, error: { en: "the answer gives no verdict", fr: "la réponse ne donne pas de verdict" } });
     expect(parseAnswer('{"note":"done"}', false)).toEqual({ ok: true, note: "done" });
     expect(parseAnswer("plain", false)).toEqual({ ok: true });
   });
@@ -243,7 +243,7 @@ describe("a run", () => {
     let run = begin(flow, startRun(flow, "20261225-skipped", { script: "given" }, T), "check", T);
     run = settle(flow, run, "check", { ok: true, verdict: "no", comment: "too long" }, T);
     expect(run.state).toBe("failed");
-    expect(run.steps.check).toMatchObject({ state: "failed", verdict: "no", error: "no, and write, which the work goes back to, was skipped: too long" });
+    expect(run.steps.check).toMatchObject({ state: "failed", verdict: "no", error: { en: "no, and write, which the work goes back to, was skipped: too long" } });
     expect(ready(flow, run)).toEqual([]);
   });
 
@@ -305,7 +305,7 @@ describe("the local engine", () => {
     await engine.idle(run.id);
     let now = engine.get(run.id);
     expect(now.state).toBe("asking");
-    expect(now.steps.measure.note).toBe("7 words");
+    expect(now.steps.measure.note).toEqual({ en: "7 words", fr: "7 mots" });
     expect(Object.values(now.steps).filter((x: any) => x.state === "asking").length).toBe(2);
     expect(said.filter(s => s.startsWith("translator")).length).toBe(3);
     await expect(engine.answer(run.id, "approve@en", { decision: "no" })).rejects.toThrow(/comment/);
@@ -344,7 +344,7 @@ describe("a step that names writes", () => {
     const a = bad.start({ folder, inputs: {}, id: "20261210-eeeeee" });
     await bad.idle(a.id);
     expect(bad.get(a.id).state).toBe("failed");
-    expect(bad.get(a.id).steps.draft).toMatchObject({ state: "failed", error: "the step wrote nothing new under draft" });
+    expect(bad.get(a.id).steps.draft).toMatchObject({ state: "failed", error: { en: "the step wrote nothing new under draft" } });
     expect(bad.get(a.id).steps.polish.state).toBe("waiting");
     const good = createLocalEngine({ agents: wrote(true) });
     const b = good.start({ folder, inputs: {}, id: "20261210-ffffff" });
@@ -381,7 +381,7 @@ describe("a step that names writes", () => {
     await engine.answer(run.id, "review", { decision: "no", comment: "shorter" });
     await engine.idle(run.id);
     expect(calls).toBe(2);
-    expect(engine.get(run.id).steps.draft).toMatchObject({ state: "failed", round: 2, error: "the step wrote nothing new under draft" });
+    expect(engine.get(run.id).steps.draft).toMatchObject({ state: "failed", round: 2, error: { en: "the step wrote nothing new under draft" } });
     expect(engine.get(run.id).state).toBe("failed");
     await expect(engine.answer(run.id, "review", { decision: "yes" })).rejects.toThrow(/the run is failed/);
   });
@@ -419,7 +419,7 @@ describe("what runs is what was approved; a run is taken up again", () => {
     let now = engine.get(run.id);
     // the check steps of both languages refuse to run on the changed copy, once, with no retry
     expect(now.steps["check@nl"]).toMatchObject({ state: "failed" });
-    expect(now.steps["check@nl"].error).toMatch(/copy of the flow changed since it was taken \(scripts\/bundle\.mjs\)/);
+    expect(now.steps["check@nl"].error.en).toMatch(/copy of the flow changed since it was taken \(scripts\/bundle\.mjs\)/);
     expect(now.state).toBe("failed");
     expect(() => store.replaceRunFlow(run.id, EXAMPLE.replace("translate-review", "voice-memo"))).toThrow(/holds the flow/);
     writeFileSync(join(folder, "scripts/bundle.mjs"), readFileSync(join(folder, "scripts/bundle.mjs"), "utf8") + "\n// corrected\n");
@@ -798,7 +798,7 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
     chartJson("openai/gpt-5");
     const other = engine.start({ folder: join(chart, "flows/two"), inputs: {}, id: "20261212-claudf" });
     await engine.idle(other.id);
-    expect(engine.get(other.id).steps.draft.error).toMatch(/pinned to openai\/gpt-5: Claude Code runs Claude models only/);
+    expect(engine.get(other.id).steps.draft.error.en).toMatch(/pinned to openai\/gpt-5: Claude Code runs Claude models only/);
     delete process.env.ALTA_FLOW_CLAUDE;
   });
 });
@@ -920,7 +920,8 @@ describe("an agent step: what it is sent, where, and what is kept", () => {
     // 3. A refusal says which step refused, why, and where the whole answer is.
     const now = engine.get(run.id);
     expect(now.state).toBe("failed");
-    expect(now.error).toMatch(/^pick refused: not my work \(whole answer: logs\/pick\.r1\.agent\.\d+\.log\)$/);
+    expect(now.failedStep).toBe("pick");
+    expect(now.error.en).toMatch(/^not my work \(whole answer: logs\/pick\.r1\.agent\.\d+\.log\)$/);
     // 4. The message and the reply are kept, readable by the owner only.
     const { readdirSync, statSync } = await import("node:fs");
     const logs = readdirSync(join(dir, "logs"));
@@ -1075,6 +1076,6 @@ describe("a list a step writes", () => {
     const engine = createLocalEngine();
     const run = engine.start({ folder, inputs: { texts: [join(home, "a.txt")] }, id: "20261214-nnnnnn" });
     await engine.idle(run.id);
-    expect(engine.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/find: list: items\.json: each item has an id/) });
+    expect(engine.get(run.id)).toMatchObject({ state: "failed", failedStep: "find", error: expect.stringMatching(/^list: items\.json: each item has an id/) });
   });
 });

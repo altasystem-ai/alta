@@ -2,7 +2,7 @@
   "$comment": "A video edited from the rushes: started by a thread with the task video (another agent of the space asks) or by a person. The agent chooses the clips and writes a cut list (values only); a fixed script renders it with ffmpeg; the owner keeps it or sends it back with a note (three rounds at most). Only a kept video is copied to the instance's folder and announced with chart.video-editor.video.ready.",
   "schema": "alta.flow/0.1",
   "id": "from-rushes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Edit a video from the rushes", "fr": "Monter une vidéo à partir des rushes" },
   "summary": {
     "en": "Chooses the clips of the indexed rushes for a brief, renders a 9:16 video with burnt subtitles and an even loudness, and hands it on once the owner keeps it.",

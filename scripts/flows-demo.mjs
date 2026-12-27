@@ -101,22 +101,22 @@ const answered = (ms, note) => ({ ms, outcome: { ok: true, note } });
 function usual(r, s) {
   const lang = r.item ?? "";
   switch (s.id) {
-    case "profile": return answered(2 * H + 10 * MIN, "text given");
-    case "transcribe": return ok(18 * MIN, "transcription de 14 min 32 s");
-    case "translate-a": return ok(6 * MIN, `traduit en ${lang}, 1 240 mots`);
-    case "translate-b": return ok(8 * MIN, `traduit en ${lang}, 1 228 mots`);
-    case "translate-c": return ok(7 * MIN, `traduit en ${lang}, 1 251 mots`);
-    case "pick": return ok(4 * MIN, r.round > 1 ? "version B reprise avec la remarque" : "version B gardée, plus fidèle au script");
+    case "profile": return answered(2 * H + 10 * MIN, { en: "text given", fr: "texte donné" });
+    case "transcribe": return ok(18 * MIN, { en: "transcript of 14 min 32 s", fr: "transcription de 14 min 32 s" });
+    case "translate-a": return ok(6 * MIN, { en: `translated into ${lang}, 1,240 words`, fr: `traduit en ${lang}, 1 240 mots` });
+    case "translate-b": return ok(8 * MIN, { en: `translated into ${lang}, 1,228 words`, fr: `traduit en ${lang}, 1 228 mots` });
+    case "translate-c": return ok(7 * MIN, { en: `translated into ${lang}, 1,251 words`, fr: `traduit en ${lang}, 1 251 mots` });
+    case "pick": return ok(4 * MIN, r.round > 1 ? { en: "version B done again with the remark", fr: "version B reprise avec la remarque" } : { en: "version B kept, closer to the script", fr: "version B gardée, plus fidèle au script" });
     case "text-review": return yes(45 * MIN);
-    case "motion": return ok(22 * MIN, "12 gestes et 4 effets relevés");
-    case "avatar": return ok(14 * MIN, "avatar généré, 14 min 30 s");
-    case "excerpts": return answered(5 * H, "files given");
-    case "course": return ok(9 * MIN, "34 écrans traduits");
-    case "edit": return ok(25 * MIN, r.round > 1 ? "montage repris" : "montage terminé, 14 min 41 s");
+    case "motion": return ok(22 * MIN, { en: "12 gestures and 4 effects listed", fr: "12 gestes et 4 effets relevés" });
+    case "avatar": return ok(14 * MIN, { en: "avatar generated, 14 min 30 s", fr: "avatar généré, 14 min 30 s" });
+    case "excerpts": return answered(5 * H, { en: "files given", fr: "fichiers donnés" });
+    case "course": return ok(9 * MIN, { en: "34 screens translated", fr: "34 écrans traduits" });
+    case "edit": return ok(25 * MIN, r.round > 1 ? { en: "edit done again", fr: "montage repris" } : { en: "edit done, 14 min 41 s", fr: "montage terminé, 14 min 41 s" });
     case "check-language": return yes(6 * MIN);
     case "check-video": return yes(11 * MIN);
     case "client-review": return yes(26 * H);
-    case "package": return ok(3 * MIN, "SCORM 1.2 prêt");
+    case "package": return ok(3 * MIN, { en: "SCORM 1.2 ready", fr: "SCORM 1.2 prêt" });
   }
   return ok(5 * MIN);
 }
@@ -213,16 +213,16 @@ const SPACE_RUNS = [
     // The monthly audit: the fixes are found, the owner picks which ones are written.
     id: "wk51-bakery-seo", flow: "seo-audit", title: "Week 51", start: Date.parse("2026-12-14T07:40:00Z"), inputs: {},
     policy: (key, r, s) => ({
-      locate: ok(5 * MIN, "the site's folder found"), "read-google": ok(2 * MIN, "Search Console read for sc-domain:bakery.example"), "read-site": ok(12 * MIN, "14 pages read"),
-      audit: { ...ok(15 * MIN, "6 fixes proposed"), writes: name => (name === "fixes" ? items(FIXES) : { "text.md": text("# SEO audit, week 51\n\n14 pages read, 6 fixes proposed.\n") }) },
+      locate: ok(5 * MIN, { en: "the site's folder found", fr: "dossier du site trouvé" }), "read-google": ok(2 * MIN, { en: "Search Console read for sc-domain:bakery.example", fr: "Search Console lue pour sc-domain:bakery.example" }), "read-site": ok(12 * MIN, { en: "14 pages read", fr: "14 pages lues" }),
+      audit: { ...ok(15 * MIN, { en: "6 fixes proposed", fr: "6 corrections proposées" }), writes: name => (name === "fixes" ? items(FIXES) : { "text.md": text("# SEO audit, week 51\n\n14 pages read, 6 fixes proposed.\n") }) },
     })[s.id] ?? null,
   },
   {
     // An ad drafted: it is created paused, and the owner says whether it goes online.
     id: "wk51-bakery-ads", flow: "ads-create", title: "Brunch box, December", start: Date.parse("2026-12-14T08:35:00Z"), inputs: {},
     policy: (key, r, s) => ({
-      prepare: ok(15 * MIN, "one ad specified"),
-      create: { ...ok(10 * MIN, "1 ad created, paused"), writes: () => items(ADS) },
+      prepare: ok(15 * MIN, { en: "one ad specified", fr: "une publicité définie" }),
+      create: { ...ok(10 * MIN, { en: "1 ad created, paused", fr: "1 publicité créée, en pause" }), writes: () => items(ADS) },
     })[s.id] ?? null,
   },
 ];

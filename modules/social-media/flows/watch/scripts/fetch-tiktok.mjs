@@ -6,20 +6,22 @@ import { done, fail, fileIn, folder, readJson, step, writeJson } from "./lib.mjs
 
 const input = step();
 const out = folder(input.writes.tiktok);
-const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing."));
+const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing.", "query.json manque."));
 const region = /^[A-Z]{2}$/.test(String(query.region ?? "")) ? query.region : "US";
 const BASE = "https://ads.tiktok.com/business/creativecenter/inspiration/popular";
 const PAGES = { hashtags: `${BASE}/hashtag/pc/en?region=${region}&period=7`, songs: `${BASE}/music/pc/en?region=${region}&period=7` };
 
-/** The JSON a public page carries, or { error }. */
+/** A page that could not be read: `error` for the files of the run, `said` for the people, in the two languages. */
+const refusal = (en, fr) => ({ error: en, said: { en, fr } });
+/** The JSON a public page carries, or a refusal. */
 async function page(url) {
   let res;
-  try { res = await fetch(url, { headers: { accept: "text/html" }, signal: AbortSignal.timeout(60_000) }); } catch (e) { return { error: `no answer from ads.tiktok.com (${e.name})` }; }
-  if (!res.ok) return { error: `ads.tiktok.com answered ${res.status}` };
+  try { res = await fetch(url, { headers: { accept: "text/html" }, signal: AbortSignal.timeout(60_000) }); } catch (e) { return refusal(`no answer from ads.tiktok.com (${e.name})`, `pas de réponse de ads.tiktok.com (${e.name})`); }
+  if (!res.ok) return refusal(`ads.tiktok.com answered ${res.status}`, `ads.tiktok.com a répondu ${res.status}`);
   const html = await res.text();
   const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
-  if (!m) return { error: "the page carries no data to read" };
-  try { return { data: JSON.parse(m[1]) }; } catch { return { error: "the page's data is not JSON" }; }
+  if (!m) return refusal("the page carries no data to read", "la page ne porte aucune donnée à lire");
+  try { return { data: JSON.parse(m[1]) }; } catch { return refusal("the page's data is not JSON", "les données de la page ne sont pas du JSON"); }
 }
 /** Every object of a tree that has one of the keys, at most n. */
 function find(tree, keys, n = 30) {
@@ -36,6 +38,6 @@ const h = await page(PAGES.hashtags);
 const s = await page(PAGES.songs);
 const hashtags = h.data ? find(h.data, ["hashtagName", "hashtag_name"]).map(x => ({ hashtag: x.hashtagName ?? x.hashtag_name, posts: x.publishCnt ?? x.publish_cnt ?? null, views: x.videoViews ?? x.video_views ?? null, rank: x.rank ?? null })) : [];
 const songs = s.data ? find(s.data, ["title"]).filter(x => x.author !== undefined || x.songId !== undefined || x.clip_id !== undefined).map(x => ({ title: String(x.title).slice(0, 120), author: x.author ?? null, rank: x.rank ?? null })) : [];
-if (h.error && s.error) fail(`TikTok Creative Center could not be read: ${h.error}`);
+if (h.error && s.error) fail(`TikTok Creative Center could not be read: ${h.said.en}`, `TikTok Creative Center n'a pas pu être lu : ${h.said.fr}`);
 writeJson(join(out, "tiktok.json"), { at: new Date().toISOString(), region, pages: PAGES, hashtags, songs, ...(h.error ? { hashtagsError: h.error } : {}), ...(s.error ? { songsError: s.error } : {}) });
-done(`${hashtags.length} trending hashtags and ${songs.length} songs read on TikTok Creative Center (${region})`);
+done(`${hashtags.length} trending hashtags and ${songs.length} songs read on TikTok Creative Center (${region})`, `${hashtags.length} hashtags en vogue et ${songs.length} musiques lus sur TikTok Creative Center (${region})`);

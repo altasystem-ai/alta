@@ -17,4 +17,4 @@ Then, when at least one reply is `interested`, `later` or `referral`, write one 
 answer prepared), then the rest in one line each. Say the event `reply.waiting` with `mcp.alta.event_emit`: `{
 "name": "reply.waiting", "data": { "file": "<the document's id>" } }`.
 
-End with `{"note":"<how many of each kind>"}`.
+End with `{"note":{"en":"<how many of each kind>","fr":"<the same in French>"}}`.

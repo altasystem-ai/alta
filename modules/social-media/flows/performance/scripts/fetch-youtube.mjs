@@ -14,7 +14,7 @@ const q = new URLSearchParams({
 });
 const auth = { authorization: `Bearer ${token}` };
 const r = await call(`https://youtubeanalytics.googleapis.com/v2/reports?${q}`, { headers: auth });
-if (!r.ok) { writeJson(join(out, "youtube.json"), { error: r.error, videos: [] }); done(`YouTube not read: ${r.error}`); }
+if (!r.ok) { writeJson(join(out, "youtube.json"), { error: r.error, videos: [] }); done(`YouTube not read: ${r.said.en}`, `YouTube n'a pas été lu : ${r.said.fr}`); }
 const cols = (r.data?.columnHeaders ?? []).map(c => c.name);
 const rows = (r.data?.rows ?? []).map(row => Object.fromEntries(cols.map((c, i) => [c, row[i]])));
 const ids = rows.map(x => x.video).filter(v => /^[A-Za-z0-9_-]{6,20}$/.test(String(v))).slice(0, 50);
@@ -24,4 +24,4 @@ if (ids.length) {
   for (const it of v.ok ? v.data?.items ?? [] : []) titles[it.id] = { title: String(it.snippet?.title ?? "").slice(0, 200), publishedAt: it.snippet?.publishedAt, duration: it.contentDetails?.duration };
 }
 writeJson(join(out, "youtube.json"), { at: new Date().toISOString(), period: `${q.get("startDate")} to ${q.get("endDate")}`, videos: rows.map(x => ({ ...x, ...(titles[x.video] ?? {}), link: `https://youtube.com/shorts/${x.video}` })) });
-done(`${rows.length} YouTube videos read`);
+done(`${rows.length} YouTube videos read`, `${rows.length} vidéos YouTube lues`);

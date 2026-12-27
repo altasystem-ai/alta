@@ -6,6 +6,7 @@
 import { isSpaceId } from "../spaces/space-id";
 import { ancestors, DEFAULT_ROUNDS, durationMs, listsOf, type Flow, type FlowStep, type FlowTrigger, type ListItem } from "./flow";
 import { eventMatches, MAX_EVENT_DEPTH } from "../events/events";
+import { cutSaid, mapSaid, readSaid, saidEn, type Said } from "./said";
 
 export const RUN_SCHEMA = "alta.run/0.1";
 
@@ -33,14 +34,18 @@ export interface StepRun {
   comments: RunComment[];
   verdict?: "yes" | "no";
   /** A short word from the step (its last line), shown to people. */
-  note?: string;
-  error?: string;
+  note?: Said;
+  error?: Said;
+  /** Asking: held until this block of its space holds (`requires.blocks`), not for a person's answer. */
+  block?: string;
+  /** A pick: how many items the person kept. */
+  picked?: number;
   /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** When the first try of this round that its account's limit, or its service out of reach, cut short began (ISO): what the
    *  step wrote since is kept, and the next try is told of it instead of starting over. */
   cutAt?: string;
-  /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
+  /** The step said it will not do the work (`{"refused":…}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
   by?: AnsweredBy;
@@ -72,7 +77,10 @@ export interface Run {
   cause?: RunCause;
   /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
   space?: string;
-  error?: string;
+  /** Why it failed. */
+  error?: Said;
+  /** The step instance `error` comes from; absent when no step failed (the engine stopped, a skill was not kept). */
+  failedStep?: string;
   startedAt: string;
   endedAt?: string;
 }
@@ -89,10 +97,10 @@ export interface RunCause { event: string; id: string; depth: number; /** How ma
  *  limit, or its service cannot be reached: when to begin again (ISO). Nothing of the work went wrong, so it is not a
  *  failed try: the step begins again at that time. */
 export type Outcome =
-  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: Said; by?: string; picked?: number;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
       items?: Record<string, ListItem[]> }
-  | { ok: false; error: string; final?: boolean; refused?: boolean; until?: string };
+  | { ok: false; error: Said; final?: boolean; refused?: boolean; until?: string };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 export const MAX_RUN_TITLE = 80;
@@ -260,7 +268,7 @@ export function leftOut(flow: Flow, run: Run, key: string): Record<string, strin
   for (const j of flow.steps) {
     if (!j.partial || (j.id !== id && !before.has(j.id))) continue;
     const upTo = ancestors(flow).get(j.id) ?? new Set<string>();
-    for (const [k, x] of Object.entries(run.steps)) if (x.item !== undefined && upTo.has(x.step) && x.state === "failed") out[x.item] ??= `${k}: ${x.error ?? "failed"}`;
+    for (const [k, x] of Object.entries(run.steps)) if (x.item !== undefined && upTo.has(x.step) && x.state === "failed") out[x.item] ??= `${k}: ${saidEn(x.error ?? "failed")}`;
   }
   return out;
 }
@@ -331,15 +339,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   const s = stepOf(flow, r.step);
   const steps = { ...run.steps };
   if (!outcome.ok && outcome.until && Number.isFinite(Date.parse(outcome.until))) {
-    steps[key] = { ...r, state: "waiting", until: outcome.until, cutAt: r.cutAt ?? r.startedAt, error: String(outcome.error).slice(0, 500), endedAt: now };
+    steps[key] = { ...r, state: "waiting", until: outcome.until, cutAt: r.cutAt ?? r.startedAt, error: cutSaid(outcome.error, 500), endedAt: now };
     return withState(flow, { ...run, steps });
   }
   if (!outcome.ok) {
     const tries = r.tries + 1;
     const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
-    steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), ...(outcome.refused ? { refused: true as const } : {}), state: again ? "waiting" : "failed", endedAt: now };
-    const error = again ? run.error : run.error ?? (outcome.refused ? `${key} refused: ${steps[key].error}` : `${key}: ${steps[key].error}`);
-    return withState(flow, { ...run, steps, ...(error ? { error } : {}) });
+    steps[key] = { ...r, tries, error: cutSaid(outcome.error, 500), ...(outcome.refused ? { refused: true as const } : {}), state: again ? "waiting" : "failed", endedAt: now };
+    return withState(flow, { ...run, steps, ...(again ? {} : firstError(run, key, steps[key].error!)) });
   }
   if (s.verdict && outcome.verdict === "no") {
     const back = stepOf(flow, s.verdict.back);
@@ -347,15 +354,18 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     const target = steps[backKey];
     // A step skipped at start has nothing to do again: the verdict cannot send the work back, now or later.
     if (target.state === "skipped") {
-      const error = `no, and ${back.id}, which the work goes back to, was skipped: ${String(outcome.comment ?? "").trim() || "(no comment)"}`.slice(0, 500);
+      const comment = String(outcome.comment ?? "").trim();
+      const error = cutSaid({ en: `no, and ${back.id}, which the work goes back to, was skipped: ${comment || "(no comment)"}`,
+        fr: `non, et ${back.id}, où le travail revient, a été passée : ${comment || "(sans commentaire)"}` }, 500);
       steps[key] = { ...r, state: "failed", verdict: "no", error, endedAt: now };
-      return withState(flow, { ...run, steps, error: run.error ?? `${key}: ${error}` });
+      return withState(flow, { ...run, steps, ...firstError(run, key, error) });
     }
     const max = s.verdict.max ?? DEFAULT_ROUNDS;
     const comment: RunComment = { round: target.round, from: key, text: String(outcome.comment ?? "").slice(0, 4000) || "(no comment)", at: now };
     if (target.round >= max) {
-      steps[key] = { ...r, state: "failed", verdict: "no", error: `${max} rounds without a yes`, endedAt: now };
-      return withState(flow, { ...run, steps, error: run.error ?? `${key}: ${max} rounds without a yes` });
+      const error = { en: `${max} rounds without a yes`, fr: `${max} tours sans oui` };
+      steps[key] = { ...r, state: "failed", verdict: "no", error, endedAt: now };
+      return withState(flow, { ...run, steps, ...firstError(run, key, error) });
     }
     const again = new Set([back.id, ...descendants(flow, back.id)]);
     // A list written by a step that runs again is written again: its items' instances leave, and come back with the new list.
@@ -370,14 +380,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
       if (!again.has(x.step) || x.state === "skipped") continue;
       // The other items of the same list keep their work; an item of another list comes after a join, so after this one.
       if (back.each && stepOf(flow, x.step).each === back.each && x.item !== r.item) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, cutAt: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, picked: undefined, error: undefined, until: undefined, cutAt: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
   }
   const by = s.by === "human" && (ANSWERED_BY as readonly string[]).includes(outcome.by ?? "") ? { by: outcome.by as AnsweredBy } : {};
   steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined, cutAt: undefined,
-    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}), ...by };
+    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: cutSaid(outcome.note, 300) } : {}), ...(outcome.picked !== undefined ? { picked: outcome.picked } : {}), ...by };
   // The lists this step wrote: one instance per item of each step that runs per item of one of them.
   let lists = run.lists;
   for (const [name, w] of listsOf(flow)) {
@@ -430,7 +440,7 @@ export function retryRun(flow: Flow, run: Run): Run {
   const ended = run.state === "failed";
   const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || (ended && x.state === "running")
     ? { ...x, state: "waiting" as StepState, tries: 0, error: undefined, refused: undefined, endedAt: undefined } : x]));
-  return withState(flow, { ...run, state: "running", steps, error: undefined, endedAt: undefined });
+  return withState(flow, { ...run, state: "running", steps, error: undefined, failedStep: undefined, endedAt: undefined });
 }
 
 /**
@@ -440,14 +450,25 @@ export function retryRun(flow: Flow, run: Run): Run {
 export function delivered(run: Run, kept: Kept[], now: string): Run {
   if (run.state !== "done" || !kept.length) return run;
   const bad = kept.find(k => !k.ok);
-  if (bad && !bad.ok) return { ...run, state: "failed", error: `the skill ${bad.name} was not kept: ${String(bad.error).slice(0, 300)}`, endedAt: now };
+  if (bad && !bad.ok) return { ...run, state: "failed", error: { en: `the skill ${bad.name} was not kept: ${String(bad.error).slice(0, 300)}`, fr: `la compétence ${bad.name} n'a pas été gardée : ${String(bad.error).slice(0, 300)}` }, endedAt: now };
   return { ...run, skills: kept.map(k => (k.ok ? { name: k.name, skill: k.slug, revision: k.revision } : null)).filter((k): k is KeptSkill => k !== null) };
+}
+
+/** A run keeps its first error, and the step instance it comes from. */
+const firstError = (run: Run, key: string, error: Said): Pick<Run, "error" | "failedStep"> => (run.error ? {} : { error, failedStep: key });
+
+/** Why a run failed, with the step instance it comes from ("translate@en: overloaded"): the line of a log or an event. */
+export function runError(run: Run): Said | undefined {
+  const at = run.failedStep;
+  if (!run.error || !at) return run.error;
+  const refused = !!run.steps[at]?.refused;
+  return mapSaid(run.error, (why, lang) => (lang === "fr" ? `${at}${refused ? " refusée" : ""} : ${why}` : `${at}${refused ? " refused" : ""}: ${why}`));
 }
 
 /** The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says. */
 export function stop(run: Run, error: string, now: string): Run {
   if (TERMINAL.includes(run.state)) return run;
-  return { ...run, state: "failed", error: `the engine stopped: ${String(error).slice(0, 500)}`, endedAt: now };
+  return { ...run, state: "failed", error: { en: `the engine stopped: ${String(error).slice(0, 500)}`, fr: `le moteur s'est arrêté : ${String(error).slice(0, 500)}` }, endedAt: now };
 }
 
 function withState(flow: Flow, run: Run): Run {
@@ -457,7 +478,7 @@ function withState(flow: Flow, run: Run): Run {
   // An item left out by every join after it does not fail the run: what it holds back is only its own steps.
   const settledOrLeft = (k: string) => isOver(run, k) || (run.steps[k].item !== undefined && isLost(flow, run, k)
     && flow.steps.some(j => j.partial && run.steps[j.id]?.state === "done" && ancestors(flow).get(j.id)?.has(run.steps[k].step)));
-  if (Object.keys(run.steps).every(settledOrLeft)) return { ...run, state: "done", error: undefined, endedAt: run.endedAt ?? lastEnd(all) };
+  if (Object.keys(run.steps).every(settledOrLeft)) return { ...run, state: "done", error: undefined, failedStep: undefined, endedAt: run.endedAt ?? lastEnd(all) };
   const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && (x.tries > 0 || x.until !== undefined));
   const asking = all.some(x => x.state === "asking");
   // A failed instance holds back only what waits for it: the run fails once nothing else runs or waits for a person.
@@ -554,22 +575,25 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   if (asked.length) lines.push("", "This work was done again. What this step asked in the earlier rounds:", ...asked.map(c => `- round ${c.round}: ${c.text}`));
   lines.push("", s.verdict
     ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'
-    : 'End your answer with one line of JSON: {"note":"a few words on what you did"}.');
-  lines.push('When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.');
+    : 'End your answer with one line of JSON: {"note":{"en":"a few words on what you did","fr":"the same words in French"}}.');
+  lines.push('When this work cannot or must not be done, do none of it and end with this line instead: {"refused":{"en":"why","fr":"the same in French"}}.');
   return lines.join("\n");
 }
 
+const NO_VERDICT: Said = { en: "the answer gives no verdict", fr: "la réponse ne donne pas de verdict" };
+
 /** The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`, or
- *  `{"refused":"why"}` when it will not do the work. */
+ *  `{"refused":…}` when it will not do the work (alta-flow §5.3). */
 export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
   const read = (raw: string): Outcome | undefined => {
     let j: any;
     try { j = JSON.parse(raw); } catch { return undefined; }
     if (!j || typeof j !== "object" || Array.isArray(j)) return undefined;
-    if (typeof j.refused === "string" && j.refused.trim()) return { ok: false, refused: true, error: j.refused.trim().slice(0, 300) };
+    const refused = readSaid(j.refused), note = readSaid(j.note);
+    if (refused) return { ok: false, refused: true, error: mapSaid(refused, w => w.trim().slice(0, 300)) };
     const verdict = j.verdict === "yes" || j.verdict === "no" ? j.verdict : undefined;
-    if (wantsVerdict && !verdict) return { ok: false, error: "the answer gives no verdict" };
-    return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(typeof j.note === "string" ? { note: j.note } : {}) };
+    if (wantsVerdict && !verdict) return { ok: false, error: NO_VERDICT };
+    return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(note ? { note } : {}) };
   };
   const whole = String(text ?? "").trim().replace(/\s*```\s*$/, "");
   const last = whole.split("\n").map(l => l.trim()).filter(Boolean).reverse();
@@ -584,7 +608,7 @@ export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
     if (o) return o;
     if (at === 0) break;
   }
-  return wantsVerdict ? { ok: false, error: "the answer gives no verdict" } : { ok: true };
+  return wantsVerdict ? { ok: false, error: NO_VERDICT } : { ok: true };
 }
 
 /**
@@ -599,10 +623,8 @@ export function sessionOf(run: Run, key: string): string {
 
 // ---------------------------------------------------------------- a step that waits for blocks (alta-knowledge-0.1 §7)
 
-/** The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`. */
-export const BLOCK_NOTE = /^block:(.+)$/;
-/** Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer? */
-export const heldForBlocks = (r: StepRun | undefined): boolean => !!r && r.state === "asking" && typeof r.note === "string" && BLOCK_NOTE.test(r.note);
+/** Is this instance held for blocks of its space (asking, with its `block`), not for a person's answer? */
+export const heldForBlocks = (r: StepRun | undefined): boolean => r?.state === "asking" && r.block !== undefined;
 /** The blocks a step requires (`requires.blocks`), or undefined. */
 export const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string, "proposed" | "confirmed">> | undefined => {
   const r = run.steps[key];
@@ -611,18 +633,18 @@ export const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record
 
 /**
  * A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
- * is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+ * is held instead of begun: `asking`, with `block: "<first name>"`, as a step that waits for the owner. Nothing
  * else changes: no attempt is counted, nothing is sent.
  */
 export function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly string[], now: string): Run {
   const r = run.steps[key];
   if (!r || r.state !== "waiting" || !waiting.length) return run;
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "asking", note: `block:${waiting[0]}`, startedAt: now, endedAt: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "asking", block: waiting[0], startedAt: now, endedAt: undefined } } });
 }
 
-/** A held instance whose blocks now hold waits again, to begin as any other (its note taken away). */
+/** A held instance whose blocks now hold waits again, to begin as any other (its `block` taken away). */
 export function releaseBlocks(flow: Flow, run: Run, key: string): Run {
   const r = run.steps[key];
   if (TERMINAL.includes(run.state) || !heldForBlocks(r)) return run;
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "waiting", note: undefined, startedAt: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "waiting", block: undefined, startedAt: undefined } } });
 }

@@ -22,7 +22,7 @@ says where: `linkedin-profile` (the member's own feed) or `linkedin-page` (a pag
 
 Any screen this skill does not describe stops the step with nothing posted: a sign-in or a password, a code, "update
 the app", a survey or a promotion that has no "not now", a permission the app asks, another account than the item's,
-a system window, another app. Do not act on it: end with `{"refused":"<the screen, in a few words>"}`. The engine
+a system window, another app. Do not act on it: end with `{"refused":{"en":"<the screen, in a few words>","fr":"<the same in French>"}}`. The engine
 also stops the step itself when the phone shows an app outside the step's, and every act after is refused.
 
 ## Never

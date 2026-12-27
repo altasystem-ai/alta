@@ -14,5 +14,5 @@ A rush whose words could not be transcribed is recorded the same way: its text s
 Write `recorded/recorded.json`: `{ "documents": [ { "rush": "<id>", "document": "<the id knowledge.write answered>" } ] }`
 (an empty list when `indexed` is empty).
 
-End with `{"note":"<how many documents>"}`; when `transcription.available` is false and a rush was indexed, add
-"no words: " and the reason to the note.
+End with `{"note":"<n> documents"}`; when `transcription.available` is false and a rush was indexed, with
+`{"note":{"en":"<n> documents, no words: <the reason>","fr":"<n> documents, pas de paroles : <the reason in French>"}}`.

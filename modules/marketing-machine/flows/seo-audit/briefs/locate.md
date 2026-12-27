@@ -18,4 +18,4 @@ one file, `target.json`, in the folder `target`:
 - `state`: `confirmed` or `proposed`, the state of the text you read.
 
 Copy only what the block says; never guess a path. When the block names no git folder, write nothing and end with
-`{"refused":"The block site names no git folder of the site."}`. Otherwise end with `{"note":"<the folder>"}`.
+`{"refused":{"en":"The block site names no git folder of the site.","fr":"Le bloc site ne nomme aucun dossier git du site."}}`. Otherwise end with `{"note":"<the folder>"}`.

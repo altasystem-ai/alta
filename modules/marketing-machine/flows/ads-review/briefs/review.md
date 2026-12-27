@@ -17,4 +17,4 @@ nothing was changed in the account: a change is the owner's, in Meta's Ads Manag
 
 Write the document with `knowledge.write`, kind `ads-review`, `about: ["goals", "marketing-machine/budget"]`. Every
 figure says "Meta Ads Manager, <dates>". Write the same text in `report/report.md`. End with
-`{"note":"<n> campaigns, <spend> spent in 7 days"}`.
+`{"note":{"en":"<n> campaigns, <spend> spent in 7 days","fr":"<n> campagnes, <spend> dépensés en 7 jours"}}`.

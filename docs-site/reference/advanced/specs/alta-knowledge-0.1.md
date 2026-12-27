@@ -367,7 +367,7 @@ Step.requires?: { blocks: { <block>: "proposed" | "confirmed" } }   by agent onl
 requirement does not hold does not start: a person's start is refused with one line per block ("Waits for the block
 offer to be confirmed." / « Attend que le bloc offer soit confirmé. », `waitLine`); a start by an event or a time
 starts nothing and says why in the server's log of triggers. A step whose requirement does not hold when it would
-start is `asking` ([alta-flow-0.1](alta-flow-0.1) §6) with `note: "block:<key>"`: the run waits for the owner, as
+start is `asking` ([alta-flow-0.1](alta-flow-0.1) §6) with `block: "<key>"`: the run waits for the owner, as
 for a human step, and the step starts once the block holds (the server hears `knowledge.block.confirmed`). Every engine
 reads the profile through the same pure function, `blocksHold` ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)). Rule `flow.requires`.
 

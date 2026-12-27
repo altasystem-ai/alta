@@ -10,8 +10,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   AGREEMENT_WINDOWS, LATER_DAYS, MAX_AGREEMENT_DAYS, MAX_AGREEMENT_USES, agreementDays, agreementsOf, bySpace, decisionsSource, flowKeyOf,
   laterUntil, limitProblems, pickAnswerProblem, pickedInOrder, queueView, readFilesOf, stateWord, targetOf, untilOfDay,
-  type AgreementOffer, type AgreementRow, type AgreementsView, type AgreementWindow, type Decision, type DecisionClosed, type Decisions,
-  type DecisionsSource, type FileView, type Notify, type PickView, type RunDetail, type RunSummary, type SpaceProfile, type SpacesSource,
+  saidIn, type AgreementOffer, type AgreementRow, type AgreementsView, type AgreementWindow, type Decision, type DecisionClosed, type Decisions,
+  type DecisionsSource, type FileView, type Notify, type PickView, type Said, type RunDetail, type RunSummary, type SpaceProfile, type SpacesSource,
 } from "@altasystem/ui-core";
 import { decisionsDemo } from "@altasystem/ui-core/testing";
 import { flowsHash, setupHash, spacesHash } from "../chrome/pages";
@@ -278,9 +278,6 @@ function DecisionOpen(p: Loaded & { id: string }) {
   );
 }
 
-/** The error of a run without the instance it names first ("brain: …"), for a person to read. */
-export const plainError = (error: string) => error.replace(/^[a-z0-9-]+(@\S+)?: /, "");
-
 /** After an answer: where the run is now, read again until it ends or waits for someone, and why it does not go on. */
 function Sent(p: DecisionsViewProps & { from: RunSummary }) {
   const { lang, from } = p;
@@ -302,8 +299,8 @@ function Sent(p: DecisionsViewProps & { from: RunSummary }) {
     return () => { gone = true; clearInterval(tm); };
   }, [p.decisions, from.id, over]);
   const failed = s.state === "failed";
-  const says = failed ? t(lang, "sent.failed", { why: plainError(s.error ?? "") }) : lost ? t(lang, "sent.lost") : held ? t(lang, late ? "sent.held" : "sent.kept")
-    : s.again ? t(lang, "sent.again", { why: s.again }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+  const says = failed ? t(lang, "sent.failed", { why: s.error ? saidIn(s.error, lang) : "" }) : lost ? t(lang, "sent.lost") : held ? t(lang, late ? "sent.held" : "sent.kept")
+    : s.again ? t(lang, "sent.again", { why: saidIn(s.again, lang) }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
   return (
     <div className="decisions-sent">
       <p className="notice" role={failed ? "alert" : "status"} data-part="sent" data-state={failed ? "failed" : held ? "held" : s.state}>{says}</p>

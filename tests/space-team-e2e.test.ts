@@ -327,7 +327,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     let run: any;
     for (let i = 0; i < 100; i++) { run = json(join(HOME, ".local/state/alta/flows/runs", runId, "run.json")); if (run.steps.gather?.state === "asking") break; await sleep(50); }
     expect(run.space).toBe(A);
-    expect(run.steps.gather).toMatchObject({ state: "asking", note: "block:offer" });
+    expect(run.steps.gather).toMatchObject({ state: "asking", block: "offer" });
     // The owner confirms, through the route of the profile.
     const profile = (await get(`/api/spaces/${A}/profile`)).body;
     for (const key of ["offer", "voice", "marketing-machine/site"]) {

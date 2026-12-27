@@ -12,4 +12,4 @@ with `knowledge.read`. Write `query/query.json`:
 business accounts the block names to follow; `language`: two letters; `region`: the country of the audience, two
 capital letters; `instagramUserId`: the company's own Instagram professional account, through which public posts are
 read. Copy only what the blocks say. When the niche names no keyword, write nothing and end with
-`{"refused":"The block social-media/niche names no keyword."}`. Otherwise end with `{"note":"<n> keywords"}`.
+`{"refused":{"en":"The block social-media/niche names no keyword.","fr":"Le bloc social-media/niche ne donne aucun mot-clé."}}`. Otherwise end with `{"note":{"en":"<n> keywords","fr":"<n> mots-clés"}}`.

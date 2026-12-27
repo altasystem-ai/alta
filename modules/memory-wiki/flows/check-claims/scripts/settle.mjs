@@ -10,7 +10,7 @@ const out = folder(input.writes.measure);
 const home = memoryHome(input);
 const shown = Object.entries(readJsonOr(join(input.reads.shown, "claims.json"), {})).map(([id, c]) => ({ id, claim: c?.claim, source: c?.source }));
 const file = join(input.reads.answers, "picked.json");
-if (!existsSync(file)) fail("No answer was given: nothing is changed.");
+if (!existsSync(file)) fail("No answer was given: nothing is changed.", "Aucune réponse n'a été donnée : rien n'est changé.");
 const answer = readJsonOr(file, { picked: [] });
 const yes = new Set((answer.picked ?? []).map(p => p.id));
 
@@ -37,5 +37,6 @@ const r = await locked(home, () => {
   return { confirmed, refuted, measure };
 });
 writeJson(join(out, "measure.json"), r.measure);
-const share = g => (g.asked ? `${g.right}/${g.asked}` : "none yet");
-done(`${r.confirmed} claims confirmed, ${r.refuted} refuted; right so far: ${share(r.measure.all)} of all, ${share(r.measure.owner)} of the owner's decisions, ${share(r.measure.agreed)} of what a second AI agreed, ${share(r.measure.disputed)} of what it disputed`);
+const share = (g, none = "none yet") => (g.asked ? `${g.right}/${g.asked}` : none);
+done(`${r.confirmed} claims confirmed, ${r.refuted} refuted; right so far: ${share(r.measure.all)} of all, ${share(r.measure.owner)} of the owner's decisions, ${share(r.measure.agreed)} of what a second AI agreed, ${share(r.measure.disputed)} of what it disputed`,
+  `${r.confirmed} affirmations confirmées, ${r.refuted} réfutées ; justes jusqu'ici : ${share(r.measure.all, "aucune")} de toutes, ${share(r.measure.owner, "aucune")} des décisions du propriétaire, ${share(r.measure.agreed, "aucune")} de celles qu'une seconde IA acceptait, ${share(r.measure.disputed, "aucune")} de celles qu'elle contestait`);

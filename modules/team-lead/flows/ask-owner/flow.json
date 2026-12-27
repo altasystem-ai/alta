@@ -2,7 +2,7 @@
   "$comment": "How the director asks the owner while the owner is away: it writes the question in a file and says decision.needed; the question waits in the owner's queue of decisions (its reminders and its budget are the queue's), then the director keeps the answer.",
   "schema": "alta.flow/0.1",
   "id": "ask-owner",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "A question for the owner", "fr": "Une question pour le propriétaire" },
   "summary": {
     "en": "The director asks the owner one question in the decisions; the answer is kept as a decision note.",

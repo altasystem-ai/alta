@@ -167,7 +167,7 @@ describe("the engine holds a message back", () => {
     expect(r.final).toBeUndefined();
     expect(Date.parse(r.until)).toBeGreaterThan(Date.now());
     expect(Date.parse(r.until) - Date.now()).toBeLessThanOrEqual(25 * 3_600_000);
-    expect(r.error).toContain("mm/writer reached its cap of 2 messages today in the space default");
+    expect(r.error.en).toContain("mm/writer reached its cap of 2 messages today in the space default");
     const capped = journalNames().at(-1);
     expect(capped).toMatchObject({ name: "agent.capped", space: "default", source: "activity", data: { agent: "writer", chart: "mm", via: "flow", cap: 2, over: "agent", used: 2, run: "r1", flow: "f", step: "draft", item: "page-1", attempt: 2 } });
     expect(checkEvent(capped)).toEqual([]);
