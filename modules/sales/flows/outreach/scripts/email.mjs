@@ -18,7 +18,7 @@ export const senderOf = s => ({
 
 /**
  * An email the agent wrote, held to what the step check accepted today (`todo`): { to, first, follow, subject, body,
- * text } or, with `why`, the reason it cannot leave. `text` is the whole body, footer included.
+ * text } or, with `why`, the reason it cannot leave, in the two languages. `text` is the whole body, footer included.
  */
 export function emailOf(e, todo, who) {
   const to = address(e?.to);
@@ -26,10 +26,10 @@ export function emailOf(e, todo, who) {
   const first = to ? (todo.fresh ?? []).find(t => t.to === to) : undefined;
   const subject = oneLine(follow ? `Re: ${String(follow.subject ?? "").replace(/^re:\s*/i, "")}` : e?.subject).slice(0, 140);
   const body = String(e?.body ?? "").trim();
-  const why = !to ? "not an address"
-    : !first && !follow ? "an address the step check did not accept today"
-    : !subject ? "no subject"
-    : !body || body.length > MAX_BODY ? `a body of 1 to ${MAX_BODY} characters`
+  const why = !to ? { en: "not an address", fr: "pas une adresse" }
+    : !first && !follow ? { en: "an address the step check did not accept today", fr: "une adresse que l'étape check n'a pas acceptée aujourd'hui" }
+    : !subject ? { en: "no subject", fr: "pas d'objet" }
+    : !body || body.length > MAX_BODY ? { en: `a body of 1 to ${MAX_BODY} characters`, fr: `un texte de 1 à ${MAX_BODY} caractères` }
     : undefined;
   const foot = ["--", [who.name, who.company].filter(Boolean).join(", "), who.postal, "", STOP[who.lang]].join("\n");
   return { to, first, follow, subject, body, text: `${body}\n\n${foot}`, why };

@@ -4,9 +4,9 @@
 // seen twice gives the same id.
 
 import type { Flow } from "../flows/flow";
-import type { Run, StepRun } from "../flows/run";
+import { runError, type Run, type StepRun } from "../flows/run";
+import { saidEn } from "../flows/said";
 import { MAX_EVENT_TEXT, type EventValue } from "./events";
-import { keptOf } from "../flows/pick";
 
 export interface RunEvent { id: string; name: string; at: string; data: Record<string, EventValue> }
 
@@ -52,7 +52,7 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
     if (now.state === "done" || saidNo) {
       const verdict = saidNo ? "no" : now.verdict;
       // A pick says how many items were kept: none when its no sent the work back.
-      const picked = step.ask === "pick" ? (saidNo ? 0 : keptOf(now.note)) : undefined;
+      const picked = step.ask === "pick" ? (saidNo ? 0 : now.picked) : undefined;
       if (step.by === "human") say(`${at}.answered`, "person.answered", ended, { ...here, ask: step.ask, ms: took, verdict, picked });
       else say(`${at}.done`, "flow.step.done", ended, { ...here, by: step.by, agent: step.agent, ms: took, verdict });
       if (agent) say(`${at}.agent-answered`, "agent.answered", ended, { ...agent, ms: took, verdict });
@@ -67,7 +67,7 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
         say(`${at}.emit-${n}`, e.event, ended, { ...facts, run: after.id, flow: after.flow.id, step: now.step, depth });
       }
     } else if (now.state === "failed" || failedTry) {
-      const error = now.error?.slice(0, 300);
+      const error = now.error && saidEn(now.error).slice(0, 300);
       if (step.by !== "human") say(`${at}.failed`, "flow.step.failed", ended, { ...here, by: step.by, agent: step.agent, ms: took, error, again: failedTry });
       if (agent) {
         if (now.refused) say(`${at}.agent-refused`, "agent.refused", ended, { ...agent, ms: took, reason: error });
@@ -78,10 +78,11 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
 
   if (ENDED.includes(after.state) && after.state !== before?.state) {
     const took = ms(after.startedAt, after.endedAt);
+    const why = runError(after);
     const common = { ...base, version: after.flow.version, engine: after.engine, ms: took };
     // A run taken up again may fail again: each failure has its own id, by when it came.
     if (after.state === "done") say("done", "flow.run.done", after.endedAt, common);
-    else if (after.state === "failed") say(`failed.${Date.parse(after.endedAt ?? "") || 0}`, "flow.run.failed", after.endedAt, { ...common, error: after.error?.slice(0, 300) });
+    else if (after.state === "failed") say(`failed.${Date.parse(after.endedAt ?? "") || 0}`, "flow.run.failed", after.endedAt, { ...common, error: why && saidEn(why).slice(0, 300) });
     else say("cancelled", "flow.run.cancelled", after.endedAt, common);
   }
   return out;

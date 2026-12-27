@@ -67,5 +67,5 @@ from Google, 15 November to 12 December; 13 the 28 days before)".
 ```
 
 A pick needs one item at least: when the site needs no fix, write the audit, then end with
-`{"refused":"The audit proposes no fix."}` instead (the audit document stays). Change nothing in the site: the fixes are written only after the owner keeps them. End with
-`{"note":"<n> fixes proposed"}`.
+`{"refused":{"en":"The audit proposes no fix.","fr":"L'audit ne propose aucune correction."}}` instead (the audit document stays). Change nothing in the site: the fixes are written only after the owner keeps them. End with
+`{"note":{"en":"<n> fixes proposed","fr":"<n> corrections proposées"}}`.

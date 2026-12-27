@@ -10,7 +10,7 @@ const out = folder(input.writes.catalog);
 const settings = settingsOf(input.reads.settings, "rushes");
 const { ffprobe } = ffmpegTools();
 const rushes = storedRushes(input, settings.rushes);
-if (!rushes.length) fail("No rush of the rushes folder is indexed yet: the flow index-rushes indexes them; start it, then this one again.");
+if (!rushes.length) fail("No rush of the rushes folder is indexed yet: the flow index-rushes indexes them; start it, then this one again.", "Aucun rush du dossier des rushes n'est encore indexé : le flow index-rushes les indexe ; le lancer, puis relancer celui-ci.");
 
 for (const r of rushes) {
   const lines = [`# ${r.name}`, "", `${r.duration} s · ${r.width}x${r.height} · ${r.audio ? "with sound" : "no sound"}${r.created ? ` · filmed ${r.created}` : ""}`, "",
@@ -33,4 +33,4 @@ writeJson(join(out, "catalog.json"), {
   rushes: rushes.map(r => ({ file: r.name, id: r.id, duration: r.duration, width: r.width, height: r.height, audio: r.audio, shots: r.shots.length, words: r.words.length, transcribed: r.transcribed, ...(r.created ? { created: r.created } : {}), text: `${r.id}.md` })),
   music,
 });
-done(`${rushes.length} rushes to choose from${music.length ? `, ${music.length} music files` : ""}`);
+done(`${rushes.length} rushes to choose from${music.length ? `, ${music.length} music files` : ""}`, `${rushes.length} rushes au choix${music.length ? `, ${music.length} fichiers de musique` : ""}`);

@@ -7,13 +7,12 @@
 //
 //   el.source = flowsDemo(); run="rn-cours-incendie-0412"      or el.detail = RunDetail (and el.canWrite)
 import {
-  RUN_POLL, durationWords, flowKeyOf, fullDate, itemLabel, pollEvery, runDuration, stateWord, textIn,
+  RUN_POLL, durationWords, flowKeyOf, fullDate, itemLabel, pollEvery, runDuration, stateWord, saidIn, textIn,
   type FlowsEngine, type FlowsSource, type RunDetail,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
 import { AltaElement } from "../base";
 import { MARKS, canWrite, engineTitle, paint } from "./flows-common";
-import { errorWords } from "./flow-step";
 
 export const RUN_HEADER_STATES = ["loading", "ready", "error"] as const;
 type State = (typeof RUN_HEADER_STATES)[number];
@@ -191,11 +190,11 @@ export class AltaRunHeader extends AltaElement {
     let error: HTMLElement | null = null;
     if (run.error) {
       error = this.node("run-error", "p", "run-error", { role: "note" });
-      const [key, ...why] = run.error.split(": ");
+      const key = run.failedStep ?? "", why = saidIn(run.error, lang);
       const r = run.steps[key];
       const s = r ? d.flow.steps.find(x => x.id === r.step) : undefined;
-      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang, run.lists) : ""].filter(Boolean).join(" · ") : key;
-      this.text(error, this.t("flows.run.error", { error: s ? `${at}: ${errorWords(this, why.join(": "))}` : run.error }));
+      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang, run.lists) : ""].filter(Boolean).join(" · ") : "";
+      this.text(error, s ? this.t("flows.run.error", { error: `${at}${lang.startsWith("fr") ? " " : ""}: ${why}` }) : why);
     }
     let failed: HTMLElement | null = null;
     if (this.failed) { failed = this.node("failed", "p", "error", { role: "alert" }); this.text(failed, this.t("flows.cancelFailed", { why: this.failed })); }

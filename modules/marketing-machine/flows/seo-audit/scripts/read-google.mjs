@@ -52,17 +52,17 @@ function joined(now, before, key) {
 const totals = q => { const r = q?.rows?.[0]; return r ? { clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position } : null; };
 
 const source = { used: "none", readAt: new Date().toISOString() };
-const finish = note => { writeJson(join(out, "source.json"), source); done(note); };
+const finish = (en, fr) => { writeJson(join(out, "source.json"), source); done(en, fr); };
 
 const tf = fileIn(input.reads.target, "target.json");
 const target = tf ? (() => { try { return readJson(tf); } catch { return {}; } })() : {};
 const bin = program();
-if (!bin) { source.why = "no-module"; finish("Google not read: the Google tools are not installed on this machine"); }
+if (!bin) { source.why = "no-module"; finish("Google not read: the Google tools are not installed on this machine", "Google n'a pas été lu : les outils Google ne sont pas installés sur cette machine"); }
 
 const st = ag(bin, ["status"]);
 const services = st.json?.services ?? {};
-if (!st.json?.connected) { source.why = "not-connected"; finish("Google not read: no Google account is connected"); }
-if (services.search_console !== true) { source.why = "no-search-console"; finish("Google not read: Search Console is not allowed on the Google connection"); }
+if (!st.json?.connected) { source.why = "not-connected"; finish("Google not read: no Google account is connected", "Google n'a pas été lu : aucun compte Google n'est connecté"); }
+if (services.search_console !== true) { source.why = "no-search-console"; finish("Google not read: Search Console is not allowed on the Google connection", "Google n'a pas été lu : la connexion Google ne donne pas accès à Search Console"); }
 
 // The property: the one the block names, else the only property of the account that matches the site's address.
 let property = typeof target.property === "string" && PROPERTY.test(target.property.trim()) ? target.property.trim() : null;
@@ -70,7 +70,7 @@ if (!property) {
   const sites = ag(bin, ["searchconsole", "sites"]);
   const host = (() => { try { return new URL(String(target.address)).hostname.replace(/^www\./, ""); } catch { return null; } })();
   const match = host ? (sites.json ?? []).map(s => s.property).filter(p => p === `sc-domain:${host}` || (() => { try { return new URL(p).hostname.replace(/^www\./, "") === host; } catch { return false; } })()) : [];
-  if (match.length !== 1) { source.why = "no-property"; source.detail = host ? `${match.length} properties of the account match ${host}` : "the block site names no property and no address"; finish("Google not read: the block site names no Search Console property"); }
+  if (match.length !== 1) { source.why = "no-property"; source.detail = host ? `${match.length} properties of the account match ${host}` : "the block site names no property and no address"; finish("Google not read: the block site names no Search Console property", "Google n'a pas été lu : le bloc site ne nomme aucune propriété Search Console"); }
   property = match[0];
   source.propertyFrom = "address";
 }
@@ -78,13 +78,13 @@ source.property = property;
 
 const sc = (end, scope, dims) => ag(bin, ["searchconsole", "query", "--property", property, "--days", "28", ...(end ? ["--end", end] : []), "--scope", scope, "--dimensions", dims, "--max", "1000"]);
 const first = sc(null, "web", "query");
-if (first.error) { source.why = first.code === 4 ? "no-search-console" : "property-unreadable"; source.detail = first.error; finish(`Google not read: Search Console did not answer for ${property}`); }
+if (first.error) { source.why = first.code === 4 ? "no-search-console" : "property-unreadable"; source.detail = first.error; finish(`Google not read: Search Console did not answer for ${property}`, `Google n'a pas été lu : Search Console n'a pas répondu pour ${property}`); }
 const now = { from: first.json.from, to: first.json.to };
 const beforeEnd = day(now.from, -1);
 const before = { from: day(beforeEnd, -27), to: beforeEnd };
 const q0 = sc(beforeEnd, "web", "query"), p1 = sc(null, "web", "page"), p0 = sc(beforeEnd, "web", "page"), t1 = sc(null, "web", ""), t0 = sc(beforeEnd, "web", "");
 const failed = [q0, p1, p0, t1, t0].find(r => r.error);
-if (failed) { source.why = "property-unreadable"; source.detail = failed.error; finish(`Google not read: Search Console did not answer for ${property}`); }
+if (failed) { source.why = "property-unreadable"; source.detail = failed.error; finish(`Google not read: Search Console did not answer for ${property}`, `Google n'a pas été lu : Search Console n'a pas répondu pour ${property}`); }
 
 source.used = "search-console";
 source.periods = { now, before };
@@ -134,4 +134,5 @@ else {
 
 const t = source.totals.now;
 finish(`Search Console read for ${property}: ${t?.clicks ?? 0} clicks, ${t?.impressions ?? 0} impressions (${now.from} to ${now.to})`
-  + `${source.generativeAi.state === "read" ? ", generative AI report read" : ""}${source.analytics.state === "read" ? ", Analytics read" : ""}`);
+  + `${source.generativeAi.state === "read" ? ", generative AI report read" : ""}${source.analytics.state === "read" ? ", Analytics read" : ""}`, `Search Console lue pour ${property} : ${t?.clicks ?? 0} clics, ${t?.impressions ?? 0} impressions (${now.from} au ${now.to})`
+  + `${source.generativeAi.state === "read" ? ", rapport sur l'IA générative lu" : ""}${source.analytics.state === "read" ? ", Analytics lu" : ""}`);

@@ -39,4 +39,4 @@ Write `report.json` in the same folder:
   "recommended": { "one": "<engine>", "several": "<engine>" } }
 ```
 
-End with `{"note":"one voice: <engine>; several voices: <engine>"}`.
+End with `{"note":{"en":"one voice: <engine>; several voices: <engine>","fr":"une voix : <engine> ; plusieurs voix : <engine>"}}`.

@@ -12,15 +12,18 @@ export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(v
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 export const tryJson = file => { try { return readJson(file); } catch { return null; } };
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 

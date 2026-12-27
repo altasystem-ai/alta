@@ -15,5 +15,5 @@ the proposal). Write one file, `settings.json`, in the folder `settings`:
 - `duration`: the usual duration of a video in seconds, when the block says it (3 to 180).
 
 Copy only what the blocks say; never guess a path or a colour. When the block `rushes` names no rushes folder, write
-nothing and end with `{"refused":"The block rushes names no rushes folder."}`. Otherwise end with
+nothing and end with `{"refused":{"en":"The block rushes names no rushes folder.","fr":"Le bloc rushes ne nomme aucun dossier de rushes."}}`. Otherwise end with
 `{"note":"<the rushes folder>"}`.

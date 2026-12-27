@@ -7,9 +7,9 @@ import { graphGet } from "./meta.mjs";
 
 const input = step();
 const out = folder(input.writes.instagram);
-const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing."));
+const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing.", "query.json manque."));
 const ig = String(query.instagramUserId ?? "");
-if (!/^\d{5,25}$/.test(ig)) { writeJson(join(out, "instagram.json"), { error: "no Instagram professional account of the company in the block accounts", accounts: [], hashtags: [] }); done("no Instagram account to read through"); }
+if (!/^\d{5,25}$/.test(ig)) { writeJson(join(out, "instagram.json"), { error: "no Instagram professional account of the company in the block accounts", accounts: [], hashtags: [] }); done("no Instagram account to read through", "aucun compte Instagram par lequel lire"); }
 const token = secret("INSTAGRAM_TOKEN");
 const post = m => ({ caption: String(m.caption ?? "").slice(0, 300), media_type: m.media_type, timestamp: m.timestamp, like_count: m.like_count ?? null, comments_count: m.comments_count ?? null, permalink: m.permalink });
 const accounts = [];
@@ -32,4 +32,4 @@ for (const raw of (query.hashtags ?? []).slice(0, 5)) {
   hashtags.push({ hashtag: tag, ...(top.ok ? { posts: (top.data?.data ?? []).map(post) } : { error: top.error }) });
 }
 writeJson(join(out, "instagram.json"), { at: new Date().toISOString(), accounts, hashtags });
-done(`${accounts.filter(a => !a.error).length} accounts and ${hashtags.filter(h => !h.error).length} hashtags read on Instagram`);
+done(`${accounts.filter(a => !a.error).length} accounts and ${hashtags.filter(h => !h.error).length} hashtags read on Instagram`, `${accounts.filter(a => !a.error).length} comptes et ${hashtags.filter(h => !h.error).length} hashtags lus sur Instagram`);

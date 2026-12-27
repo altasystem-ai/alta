@@ -74,14 +74,18 @@ interface StepRun {
   comments: RunComment[];
   verdict?: "yes" | "no";
   /** A short word from the step (its last line), shown to people. */
-  note?: string;
-  error?: string;
+  note?: Said;
+  error?: Said;
+  /** Asking: held until this block of its space holds (`requires.blocks`), not for a person's answer. */
+  block?: string;
+  /** A pick: how many items the person kept. */
+  picked?: number;
   /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** When the first try of this round that its account's limit, or its service out of reach, cut short began (ISO): what the
    *  step wrote since is kept, and the next try is told of it instead of starting over. */
   cutAt?: string;
-  /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
+  /** The step said it will not do the work (`{"refused":…}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
   by?: AnsweredBy;
@@ -122,7 +126,10 @@ interface Run {
   cause?: RunCause;
   /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
   space?: string;
-  error?: string;
+  /** Why it failed. */
+  error?: Said;
+  /** The step instance `error` comes from; absent when no step failed (the engine stopped, a skill was not kept). */
+  failedStep?: string;
   startedAt: string;
   endedAt?: string;
 }
@@ -158,10 +165,10 @@ What doing a step gave. A step with a verdict says yes or no; a no carries the c
 
 ```ts
 type Outcome =
-  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: Said; by?: string; picked?: number;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
       items?: Record<string, ListItem[]> }
-  | { ok: false; error: string; final?: boolean; refused?: boolean; until?: string };
+  | { ok: false; error: Said; final?: boolean; refused?: boolean; until?: string };
 ```
 
 ### `RUN_ID` <Badge type="info" text="const" />
@@ -361,6 +368,14 @@ not be kept (nothing of the steps is lost: the run's folder still holds what the
 function delivered(run: Run, kept: Kept[], now: string): Run
 ```
 
+### `runError` <Badge type="info" text="function" />
+
+Why a run failed, with the step instance it comes from ("translate@en: overloaded"): the line of a log or an event.
+
+```ts
+function runError(run: Run): Said | undefined
+```
+
 ### `stop` <Badge type="info" text="function" />
 
 The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says.
@@ -417,7 +432,7 @@ function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: str
 ### `parseAnswer` <Badge type="info" text="function" />
 
 The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`, or
- `{"refused":"why"}` when it will not do the work.
+ `{"refused":…}` when it will not do the work (alta-flow §5.3).
 
 ```ts
 function parseAnswer(text: string, wantsVerdict: boolean): Outcome
@@ -433,17 +448,9 @@ instances sent at once never share a session. Deterministic: an engine that repl
 function sessionOf(run: Run, key: string): string
 ```
 
-### `BLOCK_NOTE` <Badge type="info" text="const" />
-
-The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`.
-
-```ts
-const BLOCK_NOTE = /^block:(.+)$/
-```
-
 ### `heldForBlocks` <Badge type="info" text="const" />
 
-Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer?
+Is this instance held for blocks of its space (asking, with its `block`), not for a person's answer?
 
 ```ts
 const heldForBlocks = (r: StepRun | undefined): boolean => …
@@ -460,7 +467,7 @@ const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string
 ### `holdForBlocks` <Badge type="info" text="function" />
 
 A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
-is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+is held instead of begun: `asking`, with `block: "<first name>"`, as a step that waits for the owner. Nothing
 else changes: no attempt is counted, nothing is sent.
 
 ```ts
@@ -469,7 +476,7 @@ function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly stri
 
 ### `releaseBlocks` <Badge type="info" text="function" />
 
-A held instance whose blocks now hold waits again, to begin as any other (its note taken away).
+A held instance whose blocks now hold waits again, to begin as any other (its `block` taken away).
 
 ```ts
 function releaseBlocks(flow: Flow, run: Run, key: string): Run

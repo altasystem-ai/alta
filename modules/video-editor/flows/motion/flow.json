@@ -2,7 +2,7 @@
   "$comment": "A motion design video from a template the chart ships (templates/): the agent fills in its words, a fixed script renders it with ffmpeg alone (colour cards, drawtext, drawbox, xfade), the owner keeps it or sends it back with a note (three rounds at most). A kept video is announced with chart.video-editor.video.ready and aiMade true, so the network's label for content made with AI is set when it is published.",
   "schema": "alta.flow/0.1",
   "id": "motion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Make a motion design video", "fr": "Faire une vidéo en motion design" },
   "summary": {
     "en": "Fills in a template of the chart for a brief, renders a 9:16 text video in the colours of the brand, and hands it on once the owner keeps it.",

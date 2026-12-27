@@ -9,4 +9,4 @@ section "Written to the site" with the branch (and the synced branch it was sent
 Search Console in the coming weeks (the next audit reads it again and compares, when Search Console is allowed on the
 Google connection). Write the same section in `outcome/outcome.md`.
 
-End with `{"note":"<n> fixes on <branch>"}`, or `{"note":"no fix kept"}`.
+End with `{"note":{"en":"<n> fixes on <branch>","fr":"<n> corrections sur <branch>"}}`, or `{"note":{"en":"no fix kept","fr":"aucune correction gardée"}}`.

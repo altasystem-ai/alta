@@ -2,7 +2,7 @@
   "$comment": "Once a month: Google's figures are read through the machine's Google connection (Search Console allowed on it by the chart's sign-in, read only; nothing is asked of the owner each month), the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. When the block site names the branch a site builder syncs with (Lovable), the branch starts from it and the commit is pushed to it, never by force; else nothing is pushed and the site changes when that branch is merged, as the site is set up.",
   "schema": "alta.flow/0.1",
   "id": "seo-audit",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "title": { "en": "Audit the site for Google", "fr": "Auditer le site pour Google" },
   "summary": {
     "en": "Reads the site's source and its Search Console figures (through the machine's Google connection), writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",

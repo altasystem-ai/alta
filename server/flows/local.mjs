@@ -35,7 +35,7 @@ export function approveHint(folder, flow) {
 
 /**
  * The blocks of a space a step waits for (alta-knowledge-0.1 §7): a held instance whose blocks now hold waits again; a
- * ready instance (`keys`) whose step requires blocks that do not hold is held (asking, note `block:<key>`). Returns the
+ * ready instance (`keys`) whose step requires blocks that do not hold is held (asking, with its `block`). Returns the
  * run, saved when it changed.
  */
 export function heldByBlocks(flow, run, keys = []) {
@@ -43,9 +43,9 @@ export function heldByBlocks(flow, run, keys = []) {
   for (const [k, r] of Object.entries(run.steps)) {
     if (!R.heldForBlocks(r)) continue;
     const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run), { space: run.space });
-    // Released once every block holds; the note names the first block it still waits for.
+    // Released once every block holds; `block` names the first block it still waits for.
     if (!waiting.length) next = R.releaseBlocks(flow, next, k);
-    else if (r.note !== `block:${waiting[0]}`) next = R.holdForBlocks(flow, R.releaseBlocks(flow, next, k), k, waiting, now());
+    else if (r.block !== waiting[0]) next = R.holdForBlocks(flow, R.releaseBlocks(flow, next, k), k, waiting, now());
   }
   for (const k of keys) {
     const req = R.stepRequires(flow, k, next);
@@ -176,7 +176,7 @@ export function createLocalEngine({ agents } = {}) {
       if (["done", "failed", "cancelled"].includes(run.state)) throw new Error(`the run is ${run.state}: an answer is no longer taken`);
       const r = run.steps[key];
       if (!r || r.state !== "asking") throw new Error(`${key} is not waiting for an answer`);
-      if (R.heldForBlocks(r)) throw new Error(`${key} waits for blocks of its space, not for an answer (${r.note})`);
+      if (R.heldForBlocks(r)) throw new Error(`${key} waits for blocks of its space, not for an answer (${r.block})`);
       const step = flow.steps.find(s => s.id === r.step);
       const problem = answerProblem(step, answer);
       if (problem) throw new Error(problem);

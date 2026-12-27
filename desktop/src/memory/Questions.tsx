@@ -2,9 +2,9 @@
 // answered here (the queue of decisions, ../spaces/decisions-view.tsx); the others wait in the memory, and the flow
 // that asks them starts from here.
 import { useMemo } from "react";
-import { flowKeyOf, sectionDecisions, textIn, type Decisions, type FlowSummary, type FlowsIndex, type MemoryQuestion, type SpacesSource } from "@altasystem/ui-core";
+import { flowKeyOf, saidIn, sectionDecisions, textIn, type Decisions, type FlowSummary, type FlowsIndex, type MemoryQuestion, type SpacesSource } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
-import { DecisionsView, decisionsSourceFor, plainError } from "../spaces/decisions-view";
+import { DecisionsView, decisionsSourceFor } from "../spaces/decisions-view";
 import { flowsHash, memoryHash } from "../chrome/pages";
 import { momentWords, t, tn } from "./strings";
 
@@ -42,7 +42,7 @@ export function Questions({ lang, spaces, space, chart, ask, questions, queue, f
             <li key={f.id}><span>{textIn(f.title, lang)}</span>
               {going(f) || coming(f) ? <small>{t(lang, !going(f) ? "questions.coming" : f.last?.held ? "questions.held" : "questions.going")}</small> : <button type="button" className="memory-button" onClick={() => start(f.key ?? f.id)}>{t(lang, "questions.start")}</button>}
               {!going(f) && f.last?.state === "failed" && f.last.error && (
-                <p className="memory-problem" role="status" data-part="ask-failed">{t(lang, "questions.failed", { why: plainError(f.last.error) })} <a href={flowsHash({ flow: f.key ?? f.id, run: f.last.id })}>{t(lang, "run.open")}</a></p>
+                <p className="memory-problem" role="status" data-part="ask-failed">{t(lang, "questions.failed", { why: saidIn(f.last.error, lang) })} <a href={flowsHash({ flow: f.key ?? f.id, run: f.last.id })}>{t(lang, "run.open")}</a></p>
               )}
             </li>
           ))}

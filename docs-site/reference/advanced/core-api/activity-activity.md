@@ -161,7 +161,7 @@ function capCheck(events: readonly ActivityEvent[], { space, agent, now, tz, set
 What the engine says when it holds a message back (the error of a step, the reason a thread stopped).
 
 ```ts
-function cappedText(agent: string, c: Extract<CapCheck, { ok: false }>, space?: string): string
+function cappedText(agent: string, c: Extract<CapCheck, { ok: false }>, space?: string): { en: string; fr: string }
 ```
 
 ### `AgentActivity` <Badge type="info" text="interface" />

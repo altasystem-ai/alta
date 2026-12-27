@@ -70,7 +70,9 @@ for (const [to, s] of last) {
   if (followUps.length >= MAX_FOLLOW_UPS) break;
 }
 
-writeJson(join(out, "todo.json"), { at: new Date().toISOString(), fresh, followUps, left, ...(held ? { held: { followUps: held, why: unread } } : {}) });
-const wait = held ? `${held} follow-up${held === 1 ? "" : "s"} held back: ${unread}` : "";
-if (!fresh.length && !followUps.length) fail(`Nothing to write today: no new company with a checked address${left.length ? ` (${left.length} left aside)` : ""}, and ${wait || "no follow-up due"}.`);
-done(`${fresh.length} new address${fresh.length === 1 ? "" : "es"}, ${followUps.length} follow-up${followUps.length === 1 ? "" : "s"} due, ${left.length} left aside${wait ? `, ${wait}` : ""}`);
+writeJson(join(out, "todo.json"), { at: new Date().toISOString(), fresh, followUps, left, ...(held ? { held: { followUps: held, why: unread.en } } : {}) });
+const wait = held ? {
+  en: `${held} follow-up${held === 1 ? "" : "s"} held back: ${unread.en}`, fr: `${held} relance${held > 1 ? "s" : ""} en attente : ${unread.fr}`,
+} : null;
+if (!fresh.length && !followUps.length) fail(`Nothing to write today: no new company with a checked address${left.length ? ` (${left.length} left aside)` : ""}, and ${wait?.en ?? "no follow-up due"}.`, `Rien à écrire aujourd'hui : aucune nouvelle entreprise avec une adresse vérifiée${left.length ? ` (${left.length} laissées de côté)` : ""}, et ${wait?.fr ?? "aucune relance à faire"}.`);
+done(`${fresh.length} new address${fresh.length === 1 ? "" : "es"}, ${followUps.length} follow-up${followUps.length === 1 ? "" : "s"} due, ${left.length} left aside${wait ? `, ${wait.en}` : ""}`, `${fresh.length} ${fresh.length > 1 ? "nouvelles adresses" : "nouvelle adresse"}, ${followUps.length} relance${followUps.length > 1 ? "s" : ""} à faire, ${left.length} laissée${left.length > 1 ? "s" : ""} de côté${wait ? `, ${wait.fr}` : ""}`);
