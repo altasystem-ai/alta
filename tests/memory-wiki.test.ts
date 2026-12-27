@@ -22,7 +22,7 @@ import { readChartFolder } from "../packages/sdk/src/node";
 // @ts-expect-error a script of the chart, plain JavaScript
 import { chatgptMessages, claudeMessages, eachOfArray } from "../modules/memory-wiki/flows/import-sources/scripts/exports.mjs";
 // @ts-expect-error a script of the chart, plain JavaScript
-import { brainPages, dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
+import { brainPages, dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, settleFact, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
 import { chartAt } from "./helpers/charts";
 import { errorOf, noteOf, saidEnOf } from "./helpers/said-en";
 
@@ -579,6 +579,76 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     // What the owner said is false stays so: neither kept (it would be told as true) nor left out (the text would say
     // it again with nothing against it).
     for (const decision of ["keep", "drop"]) expect(settle("again", { page: orion, row: "7", decision }).last).toMatch(/the owner said this is false: only words to keep in its place change it/);
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it("a later claim ends an older one: the agent that writes the page says it, the older fact is told as what was said before", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-ends-")), memory = join(home, "Alta Memory"), work = join(home, "work"), out = join(work, "pages");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+    mkdirSync(out, { recursive: true });
+    const source = (id: string, day: string) => {
+      put(join(memory, `raw/note/2024/${id}.md`), "# A note\n\nWords.\n");
+      put(join(memory, `raw/note/2024/${id}.json`), { schema: "memory-wiki.source/1", id, kind: "note", title: "A note", created: day, dated: "source", text: `raw/note/2024/${id}.md`, chars: 16, state: "extracted", author: "owner" });
+      put(join(memory, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: "x", mentions: [{ name: "Nadia", kind: "person", said: "Spoken of." }] });
+    };
+    const claim = (src: string, id: string, text: string, more: Record<string, unknown> = {}) => ({ id, source: src, text, kind: "fact", speaker: "owner", basis: "stated", quote: text, about: "Nadia", reader: { model: "First Model 1", brief: "extract/5" }, review: "none", ...more });
+    const file = (src: string) => join(memory, "state/claims", `${src}.json`);
+    const keep = (src: string, claims: unknown[]) => put(file(src), { schema: "memory-wiki.claims/1", source: src, claims });
+    source("note-old", "2024-01-10");
+    source("note-new", "2024-09-12");
+    keep("note-old", [claim("note-old", "a", "Nadia lives in Saint-Malo."), claim("note-old", "b", "Nadia works at the harbour.")]);
+    keep("note-new", [claim("note-new", "a", "Nadia moved to Nantes."), claim("note-new", "b", "Nadia may stop working at the harbour.", { speaker: "assistant", basis: "interpreted" }), claim("note-new", "c", "Nadia sold her boat.", { speaker: "person", person: "Ada Lovelace" })]);
+    put(join(memory, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: { nadia: { id: "nadia", kind: "person", title: "Nadia", about: "", names: ["nadia"] } } });
+    put(join(memory, "state/settings.json"), { daily: "none" });
+
+    // The agent is given the claims about the page, in the order of time, each with who said it.
+    expect(planPages(memory, out).items).toBe(1);
+    expect(json(join(out, "nadia.json")).claims.map((c: any) => [c.id, c.date, c.who])).toEqual([["note-old/a", "2024-01-10", "owner"], ["note-old/b", "2024-01-10", "owner"],
+      ["note-new/a", "2024-09-12", "owner"], ["note-new/b", "2024-09-12", "nobody"], ["note-new/c", "2024-09-12", "Ada Lovelace"]]);
+    // Kept: an older claim ended by a later one somebody said. Left out: ended by what a reader understood, the
+    // owner's word ended by somebody else's, a later one ended by an earlier one, a claim that was not given.
+    expect(synthesisProblems({ today: "x", ended: ["note-old/a"] })).toEqual(["ended is not { <claim>: <claim> }"]);
+    put(join(work, "syn/synthesis.json"), { today: "Lives in Nantes.", ended: { "note-old/a": "note-new/a", "note-old/b": "note-new/b", "note-new/a": "note-old/a", "note-new/c": "note-none/z" } });
+    expect(keepSyntheses(memory, out, { nadia: join(work, "syn") })).toMatchObject({ kept: 1, ended: 1 });
+    expect(json(file("note-old")).claims.map((c: any) => c.ended?.by)).toEqual(["note-new/a", undefined]);
+    expect(json(file("note-new")).claims.some((c: any) => c.ended)).toBe(false);
+    put(join(work, "syn/synthesis.json"), { today: "Lives in Nantes.", ended: { "note-old/b": "note-new/c" } });
+    expect(keepSyntheses(memory, out, { nadia: join(work, "syn") }).ended).toBe(0);
+    // A claim that is ended is not given again to be ended.
+    expect(planPages(memory, out).items).toBe(0);
+
+    // In the brain: the older fact is written again as what was said before, with what ended it and since when.
+    const person = "people/nadia", slugOf = (id: string) => `sources/note/2024/${id}`;
+    put(join(home, ".gbrain-fake-sources.json"), { "alta-memory": { path: join(memory, "brain"), federated: true } });
+    put(join(home, ".gbrain-fake-pages.json"), { "alta-memory": Object.fromEntries([person, slugOf("note-old"), slugOf("note-new")].map(p => [p, { content: `---\ntype: "page"\n---\n# Page\n`, revision: "r1" }])) });
+    put(join(memory, "state/brain.json"), { schema: "memory-wiki.brain/1", source: "alta-memory", pages: { [person]: "h", [slugOf("note-old")]: "h", [slugOf("note-new")]: "h" } });
+    const facts = (id: string, language = "en") => {
+      const r = spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/facts.mjs")], { encoding: "utf8", cwd: work, timeout: 30_000, env: { PATH: [join(ROOT, "tests/fakes/bin"), dirname(process.execPath)].join(":"), HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0011", flow: { id: "import-sources", version: "0.1.0" }, step: id, round: 1, inputs: { language }, reads: {}, writes: { facts: join(work, id) }, comments: [], dir: work }) });
+      return noteOf(r.stdout.trim().split("\n").pop() ?? "") + r.stderr;
+    };
+    const rows = () => ((json(join(home, ".gbrain-fake-pages.json"))["alta-memory"][person]?.content ?? "") as string).split("\n").filter(l => /^\| \d/.test(l));
+    expect(facts("first")).toMatch(/: 5 facts added, 0 written again, 0 forgotten, 0 unchanged;/);
+    const ended = rows().find(l => l.includes("Saint-Malo"))!;
+    expect(ended).toContain("| No longer current since 2024-09-12, ended by: Nadia moved to Nantes. Before: The owner said: Nadia lives in Saint-Malo. | fact |");
+    expect(ended).toContain(`| ${slugOf("note-old")} · owner · ended |`);
+    expect(facts("again")).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 5 unchanged;/);
+    // The claim that ended it is said false: it ends nothing any more, and the older fact is told as said.
+    const later = json(file("note-new"));
+    keep("note-new", later.claims.map((c: any) => (c.id === "a" ? { ...c, review: "refuted" } : c)));
+    expect(facts("lifted")).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 3 unchanged;/);
+    expect(rows().at(-1)).toContain(`| The owner said: Nadia lives in Saint-Malo. | fact | 1.0 | world | medium | 2024-01-10 |  | ${slugOf("note-old")} · owner · said |`);
+    keep("note-new", json(file("note-new")).claims.map((c: any) => (c.id === "a" ? { ...c, review: "none" } : c)));
+    expect(facts("back")).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 3 unchanged;/);
+    expect(rows().at(-1)).toContain("| No longer current since 2024-09-12, ended by: Nadia moved to Nantes. Before: The owner said: Nadia lives in Saint-Malo. |");
+    // In French, the same.
+    expect(facts("fr", "fr")).toMatch(/: 0 facts added, 5 written again, 0 forgotten, 0 unchanged;/);
+    expect(rows().join("\n")).toContain("| Plus d'actualité depuis le 2024-09-12, terminé par : Nadia moved to Nantes. Avant : Le propriétaire a dit : Nadia lives in Saint-Malo. |");
+    // The owner keeps the ended fact as true: their word is the last one, and nothing ends it any more.
+    const kept = json(file("note-old")).claims[0];
+    expect(settleFact(memory, { page: kept.fact.page, text: kept.fact.text, decision: "keep" }, "2024-10-01T00:00:00Z")).toMatchObject({ review: "confirmed" });
+    expect(json(file("note-old")).claims[0].ended).toBeUndefined();
     rmSync(home, { recursive: true, force: true });
   });
 });

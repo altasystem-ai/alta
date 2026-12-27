@@ -362,6 +362,15 @@ else. So each fact says in its own words who said it, and whether it was said, u
   run, for the pages its word changes (steps `synthesize` and `publish`, before `brain`); a word given elsewhere
   (`check-claims`) is taken at the next import. A row that is not an active
   fact, or a fact no claim of the memory gave (an agent's, the owner's own), is refused and nothing is changed.
+- A later claim may end an older one ("lives in Saint-Malo", then "moved to Nantes"). The agent that writes the
+  synthesis of a page is given the claims about it (`claims` in the page's file: `id` as `<source>/<claim>`, `date`,
+  `who`, `text`) and says which ones a later one ends (`ended: { <older>: <later> }` in `synthesis.json`). It is
+  kept only when the later one was said word for word by the owner or a named person (what a reader understood
+  ends nothing), is not earlier in time, and does not end the owner's own word with somebody else's. The older
+  claim keeps `ended: { by, at }`, and its fact is written again as what was said before: "No longer current since
+  <day>, ended by: <the later claim> Before: <the fact as it was>", provenance `… · ended`. It holds while the later
+  claim holds: rejected or said false, it ends nothing and the older fact is told as said again. `keep` or `correct`
+  of the owner on an ended fact takes the ending away: the owner's word is the last one.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
   The claims of a source that has no page in the brain are counted in the note and in `facts.json` (`absent`,
   `pageless`), and so are the claims a voice nobody named said (`unheld`).
