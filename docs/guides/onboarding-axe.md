@@ -1,7 +1,7 @@
 # Créer une variante d'onboarding pour un axe
 
 Standard : `alta.onboarding/0.2`. Référence : `docs/standards/alta-onboarding-0.2.md`, code
-`core/onboarding/onboarding.ts`. Axes : PLAN-V4 §2.2 et §2.3.
+`core/onboarding/onboarding.ts`.
 Exemples complets : `examples/axes/<axe>/` (`onboarding.<axe>.json` et `axis.json`) pour `play`, `agent`, `fleet`,
 `open`, `store`, `cockpit` ; les parties impossibles aujourd'hui sont dans `examples/_wanted/axes/`.
 
@@ -21,7 +21,7 @@ change l'univers, les répliques, l'ordre de présentation, la première quête 
 | `cockpit` | `space` | un scan de la machine, puis les réparations |
 
 **Signalé :** l'univers `ember` n'a pas de `onboarding.json` aujourd'hui ; il retombe sur le guide neutre. La
-variante `play` (`examples/axes/play/onboarding.play.json`) est donc aussi le premier guide propre à `ember` (GAPS G34).
+variante `play` (`examples/axes/play/onboarding.play.json`) est donc aussi le premier guide propre à `ember`.
 
 ## Les fichiers
 
@@ -74,8 +74,8 @@ Une étape peut aussi jouer une scène (`cutscene`, l'id d'une scène de `cinema
 
 ### 2. La fiche de l'axe
 
-`axis.json` reprend la forme prévue par PLAN-V4 §3 (`AxisDef`). **Elle n'a pas encore de validateur** : le test
-emploie un remplaçant local, en attendant `core/axes/` (lot P0c.1, GAPS G02).
+`axis.json` reprend la forme `AxisDef`. **Elle n'a pas encore de validateur** : le test
+emploie un remplaçant local.
 
 <!-- example: examples/axes/agent/axis.json -->
 ```json
@@ -90,13 +90,13 @@ emploie un remplaçant local, en attendant `core/axes/` (lot P0c.1, GAPS G02).
 ```
 
 Le fichier de la variante s'appellera `universes/<univers>/onboarding.<variante>.json`, avec repli sur
-`universes/<univers>/onboarding.json`, puis `content/onboarding.<variante>.json`, puis `content/onboarding.json`
-(PLAN-V4 §3). Aujourd'hui le client ne charge que `onboarding.json` : une variante n'est pas encore jouable (GAPS G01).
+`universes/<univers>/onboarding.json`, puis `content/onboarding.<variante>.json`, puis `content/onboarding.json`.
+Aujourd'hui le client ne charge que `onboarding.json` : une variante n'est pas encore jouable.
 Les exemples restent donc dans `examples/axes/`.
 
 ### 3. Ce qui varie par axe, et ce qui ne s'exprime pas encore
 
-| Besoin (PLAN-V4 §2.3) | Aujourd'hui | Forme souhaitée |
+| Besoin | Aujourd'hui | Forme souhaitée |
 |---|---|---|
 | répliques, ordre, ton | oui, dans la variante | |
 | première quête suivie | `track` sur un battement **et** `track` dans `axis.json` : lequel gagne n'est pas dit (G13) | |

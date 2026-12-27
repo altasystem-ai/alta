@@ -2,6 +2,10 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.11 - 2026-12-27
+- The Homebrew formula reads this repository, and installs the Hershey letters. The GitLab CI file is gone: the
+  repository's own CI runs the selftest.
+
 ## 0.2.10 - 2026-12-27
 - The Hershey letters (`hershey.json`) come with the package: `rm-append-lines.py` and `rm-new-notebook.py` read them next
   to themselves, no longer from a file of `~/.local/share/rm-append` that nothing installed.

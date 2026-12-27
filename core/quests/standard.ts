@@ -191,7 +191,7 @@ export interface QuestView {
 
 export const LEVELS = [0, 180, 420, 750, 1150, 1600, 2100, 2700, 3400];
 export const STEP_XP = 10;
-/** Constants of the life cycles (PLAN-V2 §2.1). */
+/** Constants of the life cycles. */
 export const XP = {
   repair: 40, system: 20, personal: 5, personalPerDay: 25, repeatableMax: 30, instantMin: 10, instantMax: 30, dailyPerBranch: 60,
 } as const;

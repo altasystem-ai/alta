@@ -58,7 +58,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/flow.ts`](./flows-flow) | 63 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 49 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
-| [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
+| [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script). |
 | [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 33 | alta.profile/0.1: |
@@ -69,7 +69,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/os/extension.ts`](./os-extension) | 27 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 40 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
-| [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
+| [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system: |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/plugins/chart.ts`](./plugins-chart) | 5 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
@@ -81,7 +81,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 25 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
-| [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
+| [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors, as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 34 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 14 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |

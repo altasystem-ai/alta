@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/universe/pack.ts"><code>core/universe/pack.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The universe pack (alta.universe/0.1, PLAN-V2 §2.4): a whole world as data, never code. A generated world (the world creator, lot W) or a store item gives words, colours, texts, a guide, scenes and an art direction; one parametric renderer (universes/_kit/parametric.ts, lot W) draws it. No TypeScript, no CSS, no address in a pack.
+The universe pack (alta.universe/0.1): a whole world as data, never code. A generated world (the world creator) or a store item gives words, colours, texts, a guide, scenes and an art direction; one parametric renderer (universes/_kit/parametric.ts) draws it. No TypeScript, no CSS, no address in a pack.
 
 **Standards that cite this file**: [alta.universe/0.1: universe packs](/reference/specs/alta-universe-0.1) · [The World app's standards](/reference/specs/world-standards)
 
@@ -134,7 +134,7 @@ function checkPack(pk: unknown, env: { questUids: Set<string>; neutralTokens: Se
 
 ### `universeFromPack` <Badge type="info" text="function" />
 
-A pack as a universe: its art is drawn by the renderer the caller makes (the parametric renderer of lot W).
+A pack as a universe: its art is drawn by the renderer the caller makes (universes/_kit/parametric.ts).
 
 ```ts
 function universeFromPack(pk: UniversePack, makeRenderer: (art: ArtDirection) => Renderer): Universe

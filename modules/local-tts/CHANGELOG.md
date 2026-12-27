@@ -2,6 +2,9 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.8 - 2026-12-27
+- The Homebrew formula enters the folder the tool lives in (`modules/local-tts`).
+
 ## 0.2.0 - 2026-11-29
 Package release: the repo moves from `alta-system/tools/local-tts` to `alta-system/packages/local-tts` and becomes
 standalone.
