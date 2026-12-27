@@ -218,7 +218,7 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await expect(agree(page, "part-bind-need-mind")).toBeVisible({ timeout: 15_000 });
   await agree(page, "part-bind-need-mind").click();
   await proven(page, "part-bind-need-mind", 20_000);
-  engineSwitch({ lineMs: 450 });
+  engineSwitch({ lineMs: 1200 });
   await expect(agree(page, "part-mind")).toBeVisible({ timeout: 15_000 });
   await agree(page, "part-mind").click();
   await showRun(page);

@@ -573,9 +573,10 @@ def do_verify(s, cols, now_s=None, only=None):
         lvl = "FAIL" if any(i[0] == "FAIL" for i in issues) else ("WARN" if issues else "OK")
         out.append({"id": c["id"], "level": lvl, "issues": [f"{a}: {b}" for a, b in issues]})
     # off-machine copy (3-2-1): at least one target holds a successful backup younger than backup_max_age_h
-    fresh = [c["id"] for c in cols if c.get("connector")
-             and ((connector_state(s, c["connector"], now_s) or {}).get("backup") or {}).get("ok")
-             and (connector_state(s, c["connector"], now_s)["backup"]["age_h"] or 1e9) <= float(s["backup_max_age_h"])]
+    def backed_up(c):
+        b = (connector_state(s, c["connector"], now_s) or {}).get("backup") or {}
+        return b.get("ok") and b["age_h"] is not None and b["age_h"] <= float(s["backup_max_age_h"])   # 0.0 h: just done
+    fresh = [c["id"] for c in cols if c.get("connector") and backed_up(c)]
     targets = [c["id"] for c in cols if c.get("connector")]
     glob_issue = None
     if not targets:
@@ -878,6 +879,7 @@ def selftest():
             t("stale fast tier -> WARN", any("stale" in i for i in lv["notes"]["issues"]))
             t("size budget -> WARN", any("over" in i for i in lv["kb"]["issues"]))
             t("old backup run -> WARN", bool(v["backup_issue"]) and any("last backup" in i for i in lv["disk"]["issues"]))
+            t("a backup just done is a fresh one", do_verify(s, cols, parse_ts("2026-01-01T00:00:00Z") + 60)["backup_issue"] is None)
             t("no restore test -> WARN", any("restore test" in i for i in lv["disk"]["issues"]))
             t("repository name never copied", "zzREPOzz" not in blob)
             t("parse_ts honours the offset", parse_ts("2026-01-01T07:00:00+07:00") == parse_ts("2026-01-01T00:00:00Z"))

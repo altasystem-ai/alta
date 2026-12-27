@@ -153,9 +153,9 @@ for a in ((ext.get("ai.altasystem.engine") or {}).get("agents") or {}).values():
 fi
 
 if [[ "$MODE" == staged ]]; then
-  files=("${(@f)$(git diff --cached --name-only --diff-filter=ACMR)}")
+  files=("${(@0)$(git diff --cached -z --name-only --diff-filter=ACMRT)}")   # -z: git quotes a name with an accent otherwise, and no pattern below matches
 else
-  files=("${(@f)$(git ls-files)}")
+  files=("${(@0)$(git ls-files -z)}")
 fi
 
 for f in $files; do
@@ -173,7 +173,9 @@ done
 
 # Content to scan: added lines (staged) or whole tracked files (tree). hooks/ is excluded (only the wrapper lives there).
 if [[ "$MODE" == staged ]]; then
-  content() { git diff --cached -U0 --diff-filter=ACMR -- . ':(exclude)hooks/*' | grep -E '^\+[^+]' || true; }
+  # Every added line, also one that begins with "+" (a phone number); the "+++ b/<file>" of the headers is not one.
+  content() { git diff --cached -U0 --no-ext-diff --no-color --diff-filter=ACMRT -- . ':(exclude)hooks/*' \
+    | LC_ALL=C awk '/^diff --git /{h=1} /^@@ /{h=0} !h && /^\+/{print substr($0, 2)}' || true; }
 else
   content() { git ls-files -z -- . ':(exclude)hooks/*' | xargs -0 cat 2>/dev/null || true; }
 fi
