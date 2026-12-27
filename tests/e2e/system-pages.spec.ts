@@ -348,3 +348,44 @@ test("the switch of a chart's automatic updates: what the newer version waits fo
   await expect(newer).toHaveAttribute("data-update", "due");
   await expect(newer.getByRole("button")).toBeVisible();
 });
+
+test("machine: the restart after a power cut says each setting, opens the others in System Settings, turns on the app's own", async ({ page }) => {
+  const errors = errorsOf(page);
+  let settings = { power: "on", filevault: "on", autologin: "off", app: "off" };
+  const answer = () => ({ supported: true, ready: Object.values(settings).join() === "on,off,on,on", settings, updates });
+  const updates = { versions: "unknown", security: "unknown" };
+  const opened: unknown[] = [];
+  await page.route("**/api/restart", r => r.fulfill({ json: answer() }));
+  await page.route("**/api/restart/app", r => { settings = { ...settings, app: r.request().postDataJSON().on ? "on" : "off" }; return r.fulfill({ json: answer() }); });
+  await page.route("**/api/runs/direct", r => { opened.push(r.request().postDataJSON()); return r.fulfill({ json: { state: "ok" } }); });
+  await open(page, "#system/machine");
+  const part = page.locator('[data-part="restart"]'), row = (k: string) => part.locator(`[data-setting="${k}"]`);
+  await expect(part).toContainText("Optional.");
+  await expect(part).toContainText("anyone who has this Mac in hand can read what it holds");
+  await expect(part.getByRole("status")).toContainText("In place: 1 of 4");
+  await expect(row("autologin")).toContainText("macOS offers it once FileVault is off");
+  await row("filevault").getByRole("button").click();
+  await expect.poll(() => opened).toEqual([{ executor: "mac.open-pane", args: { pane: "filevault" } }]);
+  await row("app").getByRole("button", { name: "Turn on" }).click();
+  await expect(part.getByRole("status")).toContainText("In place: 2 of 4");
+  // The updates of macOS: unknown while nobody chose, both ways offered, a plan card before anything runs.
+  await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: "u1", executor: "mac.updates", card: { summary: "Hold", title: { en: "Hold the new versions of macOS", fr: "Retenir" }, lead: { en: "The way back, then the password.", fr: "Le retour, puis le mot de passe." }, body: { en: "macOS asks for the password.", fr: "macOS demande le mot de passe." }, writes: [] } } }));
+  const macos = page.locator('[data-part="updates"]');
+  await expect(macos.locator('[data-setting="versions"]')).toContainText("Not known");
+  await expect(macos.getByRole("button", { name: "Leave it to macOS" })).toBeVisible();
+  await macos.getByRole("button", { name: "Hold them" }).click();
+  // Said before the agreement, not folded under Details; then macOS's window closed: nothing changed, in plain sight.
+  const drawer = page.getByRole("dialog", { name: "Updates of macOS" });
+  await expect(drawer.getByText("The way back, then the password.")).toBeVisible();
+  await page.route("**/api/runs/run", r => r.fulfill({ json: { id: "u1r", executor: "mac.updates", state: "failed", result: { ok: false, changed: false, error: "macOS's window was closed: nothing changed" }, log: [] } }));
+  await drawer.getByRole("button", { name: "Go ahead" }).click();
+  await expect(drawer.getByText("Nothing was changed.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Changed in System Settings: read again when the window is back in front.
+  settings = { power: "on", filevault: "off", autologin: "on", app: "on" };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(part.getByRole("status")).toContainText("Ready: after a power cut");
+  await speak(page, "fr");
+  await expect(part.getByRole("status")).toContainText("Prêt : après une coupure de courant");
+  expect(errors).toEqual([]);
+});

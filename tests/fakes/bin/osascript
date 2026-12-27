@@ -21,6 +21,26 @@ if (quit) {
   try { const s = JSON.parse(readFileSync(f, "utf8")); s.loaded = (s.loaded ?? []).filter(l => !l.startsWith(`application.${quit[1]}`)); writeFileSync(f, JSON.stringify(s)); } catch {}
   process.exit(0);
 }
+// `osascript -e 'do shell script "…" with administrator privileges'` (server/exec/mac-updates.mjs): macOS's own window.
+// The line is not run: only `defaults write` of the software update settings is understood, kept in
+// $ALTA_USER_HOME/.fake-software-update.json. Cancel, as below.
+const admin = /^do shell script "([^"]+)" with administrator privileges$/.exec(argv[0] === "-e" ? argv[1] ?? "" : "");
+if (admin) {
+  logCall("osascript", ["admin", admin[1]]);
+  let ctl = {};
+  try { ctl = JSON.parse(readFileSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
+  if (ctl.cancel === true) { process.stderr.write("0:220: execution error: User canceled. (-128)\n"); process.exit(1); }
+  const f = join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-software-update.json");
+  let v = {};
+  try { v = JSON.parse(readFileSync(f, "utf8")); } catch {}
+  for (const part of admin[1].split(" && ")) {
+    const m = /^\/usr\/bin\/defaults write \/Library\/Preferences\/com\.apple\.SoftwareUpdate ([A-Za-z]+) -bool (true|false)$/.exec(part);
+    if (!m) { process.stderr.write("fake osascript: not understood\n"); process.exit(1); }
+    v[m[1]] = m[2] === "true";
+  }
+  writeFileSync(f, JSON.stringify(v));
+  process.exit(0);
+}
 let ctl = {};
 try { ctl = JSON.parse(readFileSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
 const dir = process.env.ALTA_ASKPASS_DIR;

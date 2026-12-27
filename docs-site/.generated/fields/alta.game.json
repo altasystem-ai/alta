@@ -922,6 +922,7 @@
       "account.order",
       "account.remove",
       "mac.open-pane",
+      "mac.updates",
       "app.open",
       "channel.connect",
       "channel.pair-approve",
