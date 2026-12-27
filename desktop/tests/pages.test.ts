@@ -2,17 +2,17 @@
 import { expect, it } from "vitest";
 import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
-it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
+it("opens Home by default and for an address that opens no page, System on #system, Flows on #flows and Apps on #apps", () => {
   expect(PAGES).toEqual(["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "memory", "decisions", "apps", "app"]);
   expect(pageOf("#spaces/bakery/knowledge")).toBe("spaces");
   expect(pageOf("#decisions")).toBe("decisions");
   expect(pageOf("#apps")).toBe("apps");
   expect(pageOf("#app/alta.world")).toBe("app");
-  expect(pageOf("")).toBe("setup");
+  expect(pageOf("")).toBe("home");
   expect(pageOf("#system")).toBe("system");
   expect(pageOf("#flows")).toBe("flows");
   expect(pageOf("#flows/course-localization/runs/rn-x")).toBe("flows");
-  expect(pageOf("#nothing")).toBe("setup");
+  expect(pageOf("#nothing")).toBe("home");
 });
 
 it("#flows…: the list, a flow on its runs or graph, a run on its graph, the engine's page, or one instance", async () => {

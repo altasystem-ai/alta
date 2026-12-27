@@ -92,7 +92,7 @@ function SpaceShown({ lang, source }: { lang: Lang; source: Pick<SystemSource, "
   );
 }
 
-function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
+function Catalog({ session, lang, source, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
   const box = useRef<HTMLDivElement>(null);
   // Bumped when an update of the catalog ends: the catalog is made again, so it reads the charts brought in.
   const [read, setRead] = useState(0);
@@ -114,14 +114,13 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
     el.current = c;
     return () => { c.remove(); };
   }, [source, read]);
-  useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent, read]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang, read]);
   useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab, read]);
   const reread = useCallback(() => setRead(n => n + 1), []);
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
-        <h1>{agent ? tr(lang, "charts.title", { agent }) : tr(lang, "charts.titlePlain")}</h1>
+        <h1>{tr(lang, "charts.title")}</h1>
         <p className="lead">{tr(lang, "charts.lead")}</p>
         <SpaceShown lang={lang} source={source} />
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
@@ -141,6 +140,8 @@ export function ChartAdd({ session, lang, source, chart, into }: P & { chart: st
   const box = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState("loading");
   const [row, setRow] = useState<ListedChart>();
+  // Its screens are there: until then, what is installed is read (slower while something installs).
+  const [opened, setOpened] = useState(false);
   const [missing, setMissing] = useState(false);
   const [writesOff, setWritesOff] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -235,6 +236,7 @@ export function ChartAdd({ session, lang, source, chart, into }: P & { chart: st
       (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null), mainOf(game));
       if (gone) return;
       box.current?.append(s);
+      setOpened(true);
       el = s;
     })().catch(() => { if (!gone) setMissing(true); });
     return () => { gone = true; el?.remove(); };
@@ -246,6 +248,7 @@ export function ChartAdd({ session, lang, source, chart, into }: P & { chart: st
     <main className="main setup charts-add" id="charts" data-phase={phase}>
       <a className="link charts-close" href={close}>{tr(lang, "charts.close")}</a>
       {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
+      {!opened && !missing && !blocked && <div className="page charts-opening" aria-busy="true">{row && <h1>{name}</h1>}<p className="lead" role="status">{tr(lang, "charts.loading")}</p></div>}
       {missing && <div className="page"><p className="notice" role="note">{tr(lang, "charts.missing")}</p></div>}
       {blocked && row && (
         <div className="page charts-done">

@@ -280,6 +280,11 @@ describe("on the fake runtime", () => {
     expect(existsSync(at)).toBe(false);
   }, 90000);
 
+  it("an install the server did not end, stopped meanwhile: its page finishes it, the draft does not wait for ever", async () => {
+    writeFileSync(join(home, ".local/state/alta/agent-drafts/halfway1.json"), JSON.stringify({ id: "halfway1", space: "default", at: "2026-12-25T00:00:00Z", session: "s2", state: "creating", chart: "halfway", draft: { ...DRAFT(), name: "Halfway", skills: [] }, looked: [], read: {} }));
+    expect((await call("GET", "/api/agents/drafts/halfway1")).body).toMatchObject({ state: "stopped", chart: "halfway", error: expect.any(String) });
+  });
+
   it("without the right to talk or to install, nothing starts", async () => {
     const e = sandboxEnv(), s = await launchServer([], { env: e });
     try {

@@ -49,3 +49,7 @@ regexes = ['''^sk-abcdefgh1234$''']
 [[allowlists]]
 description = "tests/projects.test.ts: a fake API key in a project's file, which project.read must refuse to return."
 regexes = ['''^sk-abcdef123456$''']
+
+[[allowlists]]
+description = "registry/pages/index.html: the public half of the index key, the one pinned in core/charts/repos.ts (DEFAULT_REPO) and published in index-key.pub."
+regexes = ['''^9ZhYvqjxN8D5/YEKLou0o7QKsr8xO9ZVLQIasUHq4nc=$''']

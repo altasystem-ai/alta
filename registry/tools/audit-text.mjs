@@ -7,6 +7,8 @@
 //   2. text heuristics: hidden or bidirectional Unicode, zero-width characters, long encoded blobs, a download piped
 //      into a shell, instructions to ignore rules or to send secrets away, credential stores, addresses whose host the
 //      chart does not declare in external.services.
+// A chart of an official publisher (Alta: publishers/<id>.json, "tier": "official") holds the programs of Alta OS, which
+// are read and tested in Alta's own repository: only links, archives and unreadable files stop it.
 // A finding names the file, the line and the rule, never the text it found: a report can be printed and posted.
 //
 // Status, the vocabulary of the index (alta.index/0.1): pass (no finding), warn (only findings a person may read
@@ -15,7 +17,8 @@
 // as text or image, or a file of a type a chart may not hold).
 //
 // usage:
-//   node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn]
+//   node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn] [--publishers <repo folder>]
+//       --publishers: the repository whose publishers/ says which charts are Alta's own
 //       exit 1 when a folder's status is at or above --fail-on (default error), else 0
 //   node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>] [--now <ISO date>]
 //       writes moderation.json completed with the automated status of every version that has no human decision:
@@ -27,6 +30,7 @@ import { join, relative, resolve, sep, basename, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
+import { publisherOf } from "./check-pr.mjs";
 import * as N from "./needs.mjs";   // generated from core/charts/needs.ts (scripts/registry-needs.mjs)
 
 export const RULES = {
@@ -59,6 +63,8 @@ const IMAGE_MAGIC = {
 const ARCHIVE_EXT = /\.(zip|tar|tgz|gz|bz2|xz|zst|7z|rar|jar|dmg|pkg|deb|rpm|whl|crx|xpi|asar)$/i;
 // Hosts every chart may name in its text: the reserved example names (RFC 2606, RFC 6761).
 const EXAMPLE_HOST = /(^|\.)(example\.(com|org|net)|example|invalid|test|localhost)$/;
+// The address of the Agent Plugins schemas, which that standard asks each plugin.json and mcp.json to write in "$schema".
+const PLUGIN_SCHEMA = /"\$schema":\s*"https:\/\/agent-plugins\.org\/schemas\/[0-9.]+\/(plugin|mcp)\.schema\.json"/g;
 
 const PATTERNS = [
   ["hidden-unicode", /[‪-‮⁦-⁩‎‏؜]|\uDB40[\uDC00-\uDC7F]/],
@@ -139,7 +145,7 @@ export function auditFolder(dir) {
         const t = rule === "zero-width" && i > 0 ? " " + text : text; // a BOM is only allowed at the very start
         if (re.test(t) && !seen.has(`${rule}:${i}`)) { seen.add(`${rule}:${i}`); add(e.rel, rule, i + 1); }
       }
-      for (const m of text.matchAll(URL_RE)) {
+      for (const m of text.replace(PLUGIN_SCHEMA, "").matchAll(URL_RE)) {
         if (!hostCovered(m[1], declared) && !seen.has(`host:${i}`)) { seen.add(`host:${i}`); add(e.rel, "undeclared-host", i + 1); }
       }
     });
@@ -176,6 +182,14 @@ export function repoCharts(repo, checkouts) {
   return out;
 }
 
+const OFFICIAL_STOPS = new Set(["file-link", "file-archive", "file-binary"]);
+/** The status of a chart of Alta's own. */
+const officialStatus = (r) => (r.findings.some((f) => OFFICIAL_STOPS.has(f.rule)) ? "error" : "pass");
+/** Is this chart one of Alta's own? Its publisher file says so, and only a moderator writes that. */
+export function isOfficial(repo, chart) {
+  try { return JSON.parse(readFileSync(join(repo, "publishers", `${publisherOf(chart)}.json`), "utf8")).tier === "official"; } catch { return false; }
+}
+
 /** moderation.json completed with the automated status of every version a moderator has not decided. */
 export function completeModeration(repo, { checkouts, now } = {}) {
   const file = join(repo, "moderation.json");
@@ -189,8 +203,9 @@ export function completeModeration(repo, { checkouts, now } = {}) {
     const key = `${c.id}@${chart.version}`;
     if (moderation[key]?.audit) continue;
     const r = auditFolder(c.dir);
-    const status = r.status === "review" ? "pending" : r.status;
-    moderation[key] = { ...(moderation[key] ?? {}), audit: { status, at, by: "automated checks" } };
+    const official = isOfficial(repo, chart);
+    const status = official ? officialStatus(r) : r.status === "review" ? "pending" : r.status;
+    moderation[key] = { ...(moderation[key] ?? {}), audit: { status, at, by: official ? "Alta, its author" : "automated checks" } };
     written.push({ key, status, automated: r.status });
   }
   return { moderation, written };
@@ -209,12 +224,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(0);
   }
   const json = flag("--json"), md = flag("--summary");
-  const failOn = opt("--fail-on") ?? "error";
+  const failOn = opt("--fail-on") ?? "error", pubs = opt("--publishers");
   if (!ORDER.includes(failOn) || !args.length) {
-    console.error("usage: node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn]\n       node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>]");
+    console.error("usage: node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn] [--publishers <repo folder>]\n       node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>]");
     process.exit(64);
   }
-  const results = args.map((d) => ({ folder: d, ...auditFolder(resolve(d)) }));
+  const results = args.map((d) => {
+    const r = { folder: d, ...auditFolder(resolve(d)) };
+    let chart;
+    try { chart = JSON.parse(readFileSync(join(d, "chart.json"), "utf8")); } catch { /* the audit said so */ }
+    return pubs && chart && isOfficial(resolve(pubs), chart) ? { ...r, status: officialStatus(r) } : r;
+  });
   if (json) console.log(JSON.stringify({ schema: "alta.audit-text/1", results }, null, 2));
   else if (md) process.stdout.write(summary(results));
   else for (const r of results) {

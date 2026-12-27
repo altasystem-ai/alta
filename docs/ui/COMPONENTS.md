@@ -904,8 +904,7 @@ signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-up
 card of Added or Updates), `alta-chart-system` (the link to System, under Added), `alta-chart-tab` `{ tab }`,
 `alta-chart-filter` `{ category }`.
 
-**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
-"Add to Nova"), `tab` (`added`, `updates`; none: Discover), `category`.
+**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `tab` (`added`, `updates`; none: Discover), `category`.
 
 **Accessibility.** The tabs are a `tablist` (arrow keys move between them); the filters are a group of toggle buttons
 (`aria-pressed`); the search is a labelled search field; a card that cannot be added is `aria-disabled`; each chip
