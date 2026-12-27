@@ -1131,15 +1131,19 @@ section 4b). A runtime id that is not in the registry is `chart.runtime`.
 `=`, and the shorthands `^1.2.3` (same major) and `~1.2.3` (same minor). No `||`, no `*`, no `x` (`chart.range`).
 Pre-release versions only match a range that names a pre-release of the same `MAJOR.MINOR.PATCH`.
 
-Resolution (`resolve(chart, installed, catalog)`, pure):
+What an install and a removal do with it:
 
 1. One version of a chart id is installed at a time in each space, and one in the machine scope (section 3b). No side
    by side in one space.
-2. An installed version that satisfies the range is kept. Otherwise the highest version of the catalog that satisfies
-   it is proposed, as its own install, first.
+2. An installed version that satisfies the range is kept. When the chart is not installed, or its version is outside
+   the range, the plan starts with the step "Install … first": `alta install` names that chart, exits 1 and changes
+   nothing. The owner installs it, as its own install.
 3. A cycle is refused (`chart.requires-cycle`). A chart that requires itself is refused.
-4. A range no version satisfies gives the condition `Blocked`, reason `RequiresMissing`, naming the chart.
-5. Removing a chart another installed chart requires is refused until that one is removed.
+4. A bundle whose member is not in the catalog, or has no version there in its range, is greyed: condition `Blocked`,
+   reason `RequiresMissing`, naming the member (section 3).
+5. The removal of a connector that installed charts use is refused (`InUse`), and so is the removal of the only chart
+   that holds a role another one requires (`RoleNeeded`) and of an agent that was given a plugin installed alone
+   (`HasPlugins`). The answer names what to remove first. Any other chart is removed on its own.
 
 ## 8. Capabilities and permissions
 
