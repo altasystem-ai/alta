@@ -1,7 +1,7 @@
 # Opening the repository: the documents
 
 Everything written to prepare the code for an open-source release. The owner answered the decisions on 2026-12-06; the
-GitHub settings are still proposals. Read the first section first.
+repository is public since. Part of the GitHub settings are still proposals. Read the first section first.
 
 ## 1. Decisions
 
@@ -40,10 +40,10 @@ The secrets and openness audits run before the opening are kept by the maintaine
 
 - [CONTRIBUTION-FLOW.md](CONTRIBUTION-FLOW.md): CI, review and merge for outside contributors.
 - [RELEASE-PROCESS.md](RELEASE-PROCESS.md): versions and npm releases with Changesets.
-- [PACKAGES.md](PACKAGES.md): the four npm packages, their public surface and what the owner sets up once.
+- [PACKAGES.md](PACKAGES.md): the four npm packages, which ones are published, and their public surface.
 - [github-settings.proposed.md](github-settings.proposed.md) and
-  [github-rulesets.proposed.json](github-rulesets.proposed.json): the GitHub settings and rulesets to apply (not
-  applied).
+  [github-rulesets.proposed.json](github-rulesets.proposed.json): the GitHub settings and rulesets proposed; no
+  ruleset is applied.
 
 ## 7. Documentation and tools
 
