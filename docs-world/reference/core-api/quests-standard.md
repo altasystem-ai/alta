@@ -345,7 +345,7 @@ const STEP_XP = 10
 
 ### `XP` <Badge type="info" text="const" />
 
-Constants of the life cycles (PLAN-V2 §2.1).
+Constants of the life cycles.
 
 ```ts
 const XP = { repair: 40, system: 20, personal: 5, personalPerDay: 25, repeatableMax: 30, instantMin: 10, instantMax: 30, dailyPerBranch: 60, } as const

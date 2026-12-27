@@ -1,4 +1,4 @@
-// The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.do`) and a chart's parts
+// The closed list of executors, as the core knows it: steps (`run.do`) and a chart's parts
 // (`do`, and their undo) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is
 // active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot).
 //

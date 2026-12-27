@@ -1,4 +1,4 @@
-// System quests generated from the server's probes (lot Q2): a probe that fails (the Gateway does not answer, the
+// System quests generated from the server's probes: a probe that fails (the Gateway does not answer, the
 // system map is missing or old, …) opens one system quest, proven by the same probe (check `probe`, answered by
 // the server, never declarable). Same life cycle as a repair: the probe passes again → done, 20 xp once per
 // incident, shown done for 24 h; a failure again within 24 h is the same incident.

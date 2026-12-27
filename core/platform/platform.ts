@@ -1,4 +1,4 @@
-// Compatibility by operating system (PLAN-V2 §2.6): one type and one decision function for steps, charts, an
+// Compatibility by operating system: one type and one decision function for steps, charts, an
 // app's content and server executors. A value is either the same for every system or given per system (PerOS); a thing says
 // which systems it supports (Support); the server describes the machine it runs on (Host).
 

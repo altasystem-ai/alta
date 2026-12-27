@@ -1,4 +1,4 @@
-// Shared by the quest sources (lot Q2): texts given by the caller, slugs that the save accepts, the window an
+// Shared by the quest sources: texts given by the caller, slugs that the save accepts, the window an
 // incident stays visible after it was solved. Pure: no DOM, no clock of its own, no file.
 
 import type { Act, Branch, Save, Text } from "../standard";
