@@ -596,8 +596,9 @@ and transcription have no feature in this version.
 question in the chart's own words, at its own place. Each choice is `none`, or a provider of the kind by its id or by
 the engine's word for it (`telegram`; `local` and `openai` for a voice), with every `features` of the need. Each
 provider brings its sign-ins, its online service (`need-<provider>`) and the chart that puts it on the machine from
-its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. The first
-sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
+its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. Two needs may
+name one provider, each by its own value: the second brings its own under `<id>-<need>`, and the same sign-in is asked
+once. The first sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
 `when: { "value": … }`. Nothing is bound: the owner's default is neither read nor changed, no need step is made, and
 `need:<id>` names no need. A channel, a voice, a transcription or embeddings only; `accept`, `prefer`, `default`,
 `reuse`, `optional`, `model`, `tier` and `sites` are refused with it (`chart.need-from`). Code: `core/charts/asked.ts`.

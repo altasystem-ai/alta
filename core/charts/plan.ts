@@ -606,8 +606,8 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // The one asked is the first that is required, else the first: a mission that cannot do without it says so.
   const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use))
     .filter(([id, s], _i, all) => {
-      if (s.use !== "flow.secret") return true;
-      const same = all.filter(([, x]) => x.use === s.use && x.args?.name === s.args?.name);
+      const key = (x: typeof s) => (x.use === "flow.secret" ? `${x.use}/${String(x.args?.name)}` : JSON.stringify([x.use, x.args, x.proof]));
+      const same = all.filter(([, x]) => key(x) === key(s));
       return (same.find(([, x]) => x.optional !== true) ?? same[0])[0] === id;
     });
   const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
