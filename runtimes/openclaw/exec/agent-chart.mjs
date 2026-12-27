@@ -485,7 +485,7 @@ async function giveWork(a, { signal, log, keep } = {}) {
   if (failed) return { ok: false, error: failed };
   for (const au of a.automations ?? []) {
     const argv = cronArgs("main", au);
-    if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
+    if (!argv) { log?.(`automation ${au.key}: its schedule is not created by Alta`); continue; }
     const r = await oc(argv, { signal, timeout: 60000 });
     if (!r.ok) return { ok: false, error: why(r, `the automation ${au.key} was not created`) };
     log?.(`automation ${au.key} created for the main agent, off`);
@@ -644,7 +644,7 @@ const create = {
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);
-      if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
+      if (!argv) { log?.(`automation ${au.key}: its schedule is not created by Alta`); continue; }
       const r = await oc(argv, { signal, timeout: 60000 });
       if (!r.ok) return { ok: false, error: why(r, `the automation ${au.key} was not created`) };
       log?.(`automation ${au.key} created, off`);
