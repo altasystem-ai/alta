@@ -124,7 +124,8 @@ State {
 ```
 
 `taken` counts the sources kept that came from the one followed: those of `followed` together are never more than
-`counts.sources`. `waiting` is what the last look found there and did not take.
+`counts.sources`. `waiting` is what the last look found there and did not take. `problem` is why the last look failed, said
+as a step says it ([alta-flow-0.1](alta-flow-0.1) §5.3): `{ en, fr }`, or one string when the words are the same in both.
 
 `alta lint state.json` checks one.
 

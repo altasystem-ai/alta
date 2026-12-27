@@ -31,4 +31,4 @@ same ids with what the request to the video editor says:
 
 `kind`: `video` when the team's rushes can show it, `motion` when it is better made in motion design (a figure, a
 list, a quote); `duration` in seconds (15 to 60); `networks` among `tiktok`, `instagram`, `youtube`,
-`linkedin-profile`, `linkedin-page`. End with `{"note":"<n> ideas"}`.
+`linkedin-profile`, `linkedin-page`. End with `{"note":{"en":"<n> ideas","fr":"<n> idées"}}`.

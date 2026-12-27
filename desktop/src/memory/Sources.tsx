@@ -45,7 +45,7 @@ export function Sources({ lang, counts, stopped, followed, importing, startImpor
               <p><b>{f.title}</b><span>{t(lang, f.on ? "sources.on" : "sources.off")}</span></p>
               {f.on && <p className="memory-muted">{[f.looked && t(lang, "sources.looked", { when: agoWords(f.looked, now, lang) }), f.arrived && t(lang, "sources.arrived", { when: agoWords(f.arrived, now, lang) })].filter(Boolean).join(" · ")}</p>}
               <p className="memory-muted">{[...(f.taken ? [tn(lang, "sources.taken", f.taken)] : []), ...(f.waiting ? [t(lang, "sources.waiting", { n: count(f.waiting, lang) })] : [])].join(" · ")}</p>
-              {f.on && f.problem && <p className="memory-problem">{f.problem}</p>}
+              {f.on && f.problem && <p className="memory-problem">{saidIn(f.problem, lang)}</p>}
             </li>
           ))}
         </ul>

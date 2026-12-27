@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { checkChart } from "../core/charts/chart";
 import { chartAt } from "./helpers/charts";
+import { saidEnOf } from "./helpers/said-en";
 
 const MODULE = join(__dirname, "../modules/library");
 const FLOW = join(MODULE, "flows/learn-topic");
@@ -186,8 +187,8 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(now.state).toBe("done");
     expect(now.lists.list.map((i: any) => i.id)).toEqual(["lao-standing-like-a-tree", "yang-root-of-qigong"]);
     expect(now.steps.stock.state).toBe("skipped");
-    expect(now.steps["acquire@lao-standing-like-a-tree"].note).toBe("1 chapters, 9 words");
-    expect(now.steps["acquire@yang-root-of-qigong"].note).toBe("no text: on sale only");
+    expect(saidEnOf(now.steps["acquire@lao-standing-like-a-tree"].note)).toBe("1 chapters, 9 words");
+    expect(saidEnOf(now.steps["acquire@yang-root-of-qigong"].note)).toBe("no text: on sale only");
     // the note of the book with no text is sent back once, and only that one is written again
     expect(asked.filter(a => a.startsWith("library-reader:read@yang-root-of-qigong"))).toEqual(["library-reader:read@yang-root-of-qigong:r1", "library-reader:read@yang-root-of-qigong:r2"]);
     expect(asked.filter(a => a.startsWith("library-reader:read@lao"))).toHaveLength(1);
@@ -217,8 +218,8 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const now = engine.get(run.id);
     expect(now.error).toBeUndefined();
     expect(now.state).toBe("done");
-    expect(now.steps.recall.note).toBe("2 books already noted, skill at revision 1");
-    expect(now.steps.stock.note).toBe("1 files in the library's inbox");
+    expect(saidEnOf(now.steps.recall.note)).toBe("2 books already noted, skill at revision 1");
+    expect(saidEnOf(now.steps.stock.note)).toBe("1 files in the library's inbox");
     expect(existsSync(join(lib, "inbox/My Third Book.txt"))).toBe(true);
     expect(now.lists.list.map((i: any) => i.id)).toEqual(["wu-third-book"]);
     const shelf = JSON.parse(readFileSync(engine.file(run.id, "work/shelf/shelf.json"), "utf8"));
@@ -236,7 +237,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     let now = engine.get(run.id);
     expect(now.error).toBeUndefined();
     expect(now.state).toBe("asking");
-    expect(now.steps.offer.note).toBe("5 sources, 3 left out");
+    expect(saidEnOf(now.steps.offer.note)).toBe("5 sources, 3 left out");
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
     expect(offered.left.map((l: any) => [l.id, l.why])).toEqual([["a-show", "a kind of source not chosen"], ["inside", "no public https address"], ["elsewhere-talk", "a video that is not on YouTube"]]);
     const { prepareAnswer } = await import("../server/flows/execute.mjs" as any);
@@ -245,14 +246,14 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     now = engine.get(run.id);
     expect(now.state).toBe("done");
     expect(now.lists.list.map((i: any) => i.id)).toEqual(["yang-on-the-breath", "yang-long-talk", "yang-private-talk", "study-of-the-breath"]);
-    expect(now.steps["acquire@yang-on-the-breath"].note).toBe("a page of example.org, by summary: the site answered 403");
-    expect(now.steps["acquire@yang-private-talk"].note).toBe("no text: the page asks for an account");
+    expect(saidEnOf(now.steps["acquire@yang-on-the-breath"].note)).toBe("a page of example.org, by summary: the site answered 403");
+    expect(saidEnOf(now.steps["acquire@yang-private-talk"].note)).toBe("no text: the page asks for an account");
     expect(now.steps["read@study-of-the-breath"].state).toBe("failed");
     const topic = JSON.parse(readFileSync(join(lib, "topics/qigong-by-yang/topic.json"), "utf8"));
     expect(topic.books.map((b: any) => [b.id, b.basis])).toEqual([["yang-on-the-breath", "page"], ["yang-long-talk", "text"], ["yang-private-talk", "public"]]);
     const shelf = JSON.parse(readFileSync(engine.file(run.id, "work/shelf/shelf.json"), "utf8"));
     expect(shelf).toMatchObject({ books: 3, added: 3, left: [{ id: "study-of-the-breath" }] });
-    expect(now.steps.shelve.note).toContain("1 not read");
+    expect(now.steps.shelve.note.en).toContain("1 not read");
     expect(now.skills).toEqual([{ name: "skill", skill: "qigong-by-yang", revision: 1 }]);
     broken = "";
   });
@@ -293,7 +294,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
     expect(offered.sources.map((s: any) => [s.id, s.copy])).toEqual([["own-breath", { from: "folder", name: "health/breath.txt" }], ["sent-book", { from: "inbox", name: "sent-book.txt" }]]);
     expect(offered.left.map((l: any) => [l.title, l.why])).toEqual([["Elsewhere", "no such file among the owner's books"], ["old.mobi", "a format that is not read (mobi)"]]);
-    expect(now.steps["acquire@own-breath"].note).toBe("1 chapters, 5 words");
+    expect(saidEnOf(now.steps["acquire@own-breath"].note)).toBe("1 chapters, 5 words");
     expect(readFileSync(engine.file(run.id, "work/source@own-breath/chapters/01.txt"), "utf8")).toBe("Breathe low and slow.\n");
     expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "old.mobi", "taxes.pdf"]);
     expect(now.state).toBe("done");
@@ -327,8 +328,8 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(offered.left).toEqual([]);
     expect(JSON.parse(readFileSync(engine.file(run.id, "work/source@hopkins-scientific-advertising/source.json"), "utf8"))).toMatchObject({ state: "text", licence: "public domain" });
     expect(JSON.parse(readFileSync(engine.file(run.id, `work/source@${offered.sources[1].id}/source.json`), "utf8"))).toMatchObject({ state: "text", words: 4, url: "https://example.org/sharp" });
-    expect(now.steps["acquire@not-a-file"].note).toBe("no text: on sale only");
-    expect(now.steps["acquire@no-licence"].note).toBe("no text: on sale only");
+    expect(saidEnOf(now.steps["acquire@not-a-file"].note)).toBe("no text: on sale only");
+    expect(saidEnOf(now.steps["acquire@no-licence"].note)).toBe("no text: on sale only");
     expect(now.state).toBe("done");
   });
 
@@ -345,7 +346,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
       return { note: JSON.parse(r.stdout.trim().split("\n").pop()!).note, source: JSON.parse(readFileSync(join(at("out"), "source.json"), "utf8")) };
     };
     const one = acquire(1, "https://one.example.org/guide");
-    expect(one.note).toBe("1 chapters, 4 words, 1 part not read");
+    expect(saidEnOf(one.note)).toBe("1 chapters, 4 words, 1 part not read");
     expect(one.source.missing).toEqual([{ url: "https://one.example.org/guide/two", why: "refused" }]);
     expect(acquire(2, "https://two.example.org/guide").source.missing[0].url).toBe("https://two.example.org/guide/two");
     expect(acquire(3, "https://one.example.org/guide").source.missing[0].url).toBe("https://one.example.org/guide/two");
@@ -363,7 +364,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const other = createLocalEngine({ agents: bad });
     const run = other.start({ folder: FLOW, inputs: { topic: "Tai chi", books: "Third Book, Wu", unasked: "yes" }, id: "20261214-taichi" });
     await other.idle(run.id);
-    expect(other.get(run.id)).toMatchObject({ state: "failed", failedStep: "shelve", error: expect.stringMatching(/.*front matter that gives name and description/) });
+    expect(other.get(run.id)).toMatchObject({ state: "failed", failedStep: "shelve", error: { en: expect.stringMatching(/front matter that gives name and description/), fr: expect.stringMatching(/en-tête qui donne name et description/) } });
     expect(existsSync(join(skills, "tai-chi"))).toBe(false);
   });
 });

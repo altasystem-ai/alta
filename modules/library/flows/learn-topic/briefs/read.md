@@ -72,4 +72,4 @@ Rules:
   nothing says "nothing in this source".
 - When earlier rounds left comments (below), correct what they say and keep the rest.
 
-End with one line of JSON: `{"note":"basis text, <n> chapters read"}` `{"note":"basis page"}` or `{"note":"basis public"}`.
+End with one line of JSON: `{"note":{"en":"basis text, <n> chapters read","fr":"sur le texte, <n> chapitres lus"}}` `{"note":{"en":"basis page","fr":"sur la page"}}` or `{"note":{"en":"basis public","fr":"sur ce qui est public"}}`.

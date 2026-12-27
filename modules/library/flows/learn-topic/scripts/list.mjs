@@ -8,4 +8,4 @@ const { sources } = readJson(join(input.reads.offered, "sources.json"));
 const kept = input.reads.kept ? new Set(readJson(join(input.reads.kept, "picked.json")).picked.map(p => p.id)) : null;
 const items = kept ? sources.filter(s => kept.has(s.id)) : sources;
 writeJson(join(out, "items.json"), { items });
-done(`${items.length} of ${sources.length} sources`);
+done(`${items.length} of ${sources.length} sources`, `${items.length} sources sur ${sources.length}`);

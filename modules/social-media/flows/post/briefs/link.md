@@ -6,4 +6,4 @@ post and read its link (a share sheet's "copy link" is not readable: read the li
 address in its details). This step types nothing and changes nothing.
 
 Write the folder of this step: `post.json`, `{ "link": "https://…", "account": "<handle>" }`; when no link can be
-read, `{ "link": null, "seen": "<what the profile shows of the post>" }`. End with `{"note":"<the link, or not found>"}`.
+read, `{ "link": null, "seen": "<what the profile shows of the post>" }`. End with `{"note":{"en":"<the link, or not found>","fr":"<the link, or non trouvé>"}}`.

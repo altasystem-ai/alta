@@ -13,8 +13,8 @@ export const MAX_PER_DAY = 2;
 const LATE_MS = 60 * 60_000;
 
 const input = step();
-const targets = readJson(fileIn(input.reads.targets, "targets.json") ?? fail("targets/targets.json is missing: the step propose writes it."));
-const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("kept/picked.json is missing: the owner's pick."));
+const targets = readJson(fileIn(input.reads.targets, "targets.json") ?? fail("targets/targets.json is missing: the step propose writes it.", "targets/targets.json manque : c'est l'étape propose qui l'écrit."));
+const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("kept/picked.json is missing: the owner's pick.", "kept/picked.json manque : le choix du propriétaire."));
 const perDay = Math.min(MAX_PER_DAY, Math.max(1, ({ one: 1, two: 2 })[input.inputs?.["per-day"]] ?? MAX_PER_DAY));
 const aiMade = String(input.inputs?.["ai-made"] ?? "") === "true";
 
@@ -27,10 +27,10 @@ const [h, m] = String(kept[0]?.at ?? "00:00").split(":").map(Number);
 const when = new Date();
 when.setHours(h, m, 0, 0);
 const wait = when.getTime() - Date.now();
-if (wait > 24 * 3600_000) fail("The hour is more than a day away.");
+if (wait > 24 * 3600_000) fail("The hour is more than a day away.", "L'heure est à plus d'un jour.");
 // Looked at again every half minute: a timer stands still while the computer sleeps, the clock does not.
 while (Date.now() < when.getTime()) await new Promise(r => setTimeout(r, Math.min(30_000, when.getTime() - Date.now())));
-if (wait > 0 && Date.now() - when.getTime() > LATE_MS) fail(`The computer was asleep at ${kept[0].at}, the hour kept for this post: nothing was published. Trying the step again publishes it now.`);
+if (wait > 0 && Date.now() - when.getTime() > LATE_MS) fail(`The computer was asleep at ${kept[0].at}, the hour kept for this post: nothing was published. Trying the step again publishes it now.`, `L'ordinateur était en veille à ${kept[0].at}, l'heure gardée pour cette publication : rien n'a été publié. Relancer l'étape publie maintenant.`);
 
 // Several videos kept for the same hour wake their runs at the same minute: one run at a time counts the posts and
 // writes its lists, so that the next one sees them. A lock a stopped run left is taken over after a minute.
@@ -47,16 +47,20 @@ process.on("exit", () => rmSync(lock, { recursive: true, force: true }));
 const today = localDay(Date.now());
 const others = postsOnMachine(input.dir, { space: input.space }).filter(p => p.run !== input.run && localDay(p.at) === today);
 const lists = Object.fromEntries(LISTS.map(l => [l, []]));
-const refused = [];
+const refused = [], over = [];
+const refuse = (id, en, fr) => { refused.push({ id, why: en }); over.push({ en, fr }); };
 for (const it of kept) {
   const net = NETWORKS[it.network];
-  if (!net) { refused.push({ id: it.id, why: `unknown network ${it.network}` }); continue; }
+  if (!net) { refuse(it.id, `unknown network ${it.network}`, `réseau inconnu ${it.network}`); continue; }
   const count = others.filter(p => p.key === accountKey(it.network, it.handle)).length;
-  if (count >= perDay) { refused.push({ id: it.id, why: `${net.name} ${it.handle} already has ${count} post${count > 1 ? "s" : ""} today (at most ${perDay} a day)` }); continue; }
+  if (count >= perDay) { 
+    refuse(it.id, `${net.name} ${it.handle} already has ${count} post${count > 1 ? "s" : ""} today (at most ${perDay} a day)`, `${net.name} ${it.handle} a déjà ${count} publication${count > 1 ? "s" : ""} aujourd'hui (${perDay} par jour au plus)`);
+    continue;
+  }
   lists[net.list].push({ ...it, aiMade });
 }
 for (const l of LISTS) writeJson(join(folder(input.writes[l]), "items.json"), { items: lists[l] });
 const plan = { at: new Date().toISOString(), perDay, aiMade, kept: LISTS.flatMap(l => lists[l].map(x => x.id)), refused };
 writeJson(join(folder(input.writes.plan), "plan.json"), plan);
 const n = plan.kept.length;
-done(`${n} post${n === 1 ? "" : "s"} to publish${refused.length ? `; refused by the cadence: ${refused.map(r => r.why).join("; ")}` : ""}`);
+done(`${n} post${n === 1 ? "" : "s"} to publish${over.length ? `; refused by the cadence: ${over.map(w => w.en).join("; ")}` : ""}`, `${n} publication${n > 1 ? "s" : ""} à faire${over.length ? ` ; refusé par la cadence : ${over.map(w => w.fr).join(" ; ")}` : ""}`);

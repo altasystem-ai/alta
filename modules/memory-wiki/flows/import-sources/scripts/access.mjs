@@ -8,14 +8,14 @@ const WHY = {
   fr: { wait: "macOS demande l'accès à ce dossier et n'a pas eu de réponse.", no: "macOS ne donne pas accès à ce dossier.", how: "Autoriser Alta OS dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers, puis relancer l'import." },
 };
 
-/** Undefined once the folder opens, else why it does not, in the owner's language. `wait`: how long, in ms. */
-export function closedFolder(path, lang, { wait = 60_000, bin = "/bin/ls" } = {}) {
-  const w = WHY[lang] ?? WHY.en;
+/** Undefined once the folder opens, else why it does not, in the two languages. `wait`: how long, in ms. */
+export function closedFolder(path, { wait = 60_000, bin = "/bin/ls" } = {}) {
+  const why = what => ({ en: `${WHY.en[what]} ${WHY.en.how}`, fr: `${WHY.fr[what]} ${WHY.fr.how}` });
   return new Promise(ok => {
     const p = spawn(bin, [path], { stdio: "ignore" });
     // A program held by macOS may not end when it is told to: it is not waited for.
-    const tm = setTimeout(() => { p.kill("SIGKILL"); p.unref(); ok(`${w.wait} ${w.how}`); }, wait);
+    const tm = setTimeout(() => { p.kill("SIGKILL"); p.unref(); ok(why("wait")); }, wait);
     p.on("error", () => { clearTimeout(tm); ok(undefined); });
-    p.on("exit", code => { clearTimeout(tm); ok(code ? `${w.no} ${w.how}` : undefined); });
+    p.on("exit", code => { clearTimeout(tm); ok(code ? why("no") : undefined); });
   });
 }

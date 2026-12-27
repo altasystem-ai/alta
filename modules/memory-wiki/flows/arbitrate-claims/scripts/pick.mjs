@@ -64,4 +64,4 @@ writeText(join(out, "owner-notes.md"), readJsonOr(join(home, "state/notes.json")
 writeJson(join(out, "items.json"), { items });
 
 const stopped = Number.isFinite(today.limit) && left <= 0;
-done(`${items.length} lots, ${claims} disputed claims of ${taken} sources to read a third time${waiting.length > taken ? `; ${waiting.length - taken} sources wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);
+done(`${items.length} lots, ${claims} disputed claims of ${taken} sources to read a third time${waiting.length > taken ? `; ${waiting.length - taken} sources wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`, `${items.length} lots, ${claims} affirmations contestées de ${taken} sources à lire une troisième fois${waiting.length > taken ? ` ; ${waiting.length - taken} sources attendent ${stopped ? "un autre jour (la limite de lecture du jour est atteinte)" : "la prochaine exécution"}` : ""}`);
