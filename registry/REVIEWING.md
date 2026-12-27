@@ -100,7 +100,7 @@ their file in a pull request of your own.
 
 | Tool | Rules |
 |---|---|
-| `tools/check-pr.mjs` | `pr.generated`, `pr.moderators-only`, `pr.path`, `pr.both`, `pr.delete`, `pr.chart`, `pr.id`, `pr.reserved-id`, `pr.taken`, `pr.owner`, `pr.owner-unknown`, `pr.publisher-unknown`, `pr.publisher-login`, `pr.publisher-change`, `pr.publisher-file`, `pr.version`, `pr.shareable`, `pr.origin` (each explained at the top of the file) |
+| `tools/check-pr.mjs` | `pr.generated`, `pr.moderators-only`, `pr.path`, `pr.both`, `pr.delete`, `pr.chart`, `pr.base-unread`, `pr.id`, `pr.reserved-id`, `pr.taken`, `pr.owner`, `pr.owner-unknown`, `pr.publisher-unknown`, `pr.publisher-login`, `pr.publisher-change`, `pr.publisher-file`, `pr.version`, `pr.shareable`, `pr.origin` (each explained at the top of the file) |
 | `alta lint --strict` | the chart standard: schema, closed lists, permission floors, privacy of a shareable chart, locality floor, services |
 | `alta repo index` | the pointer's digest, the publisher file, the index rules |
 | `tools/audit-text.mjs` | errors: `file-type`, `file-archive`, `file-exec`, `file-link`, `file-hidden`, `file-binary`; review: `hidden-unicode`, `zero-width`, `pipe-to-shell`, `override-instructions`, `exfiltration`, `credential-store`; warn: `encoded-blob`, `undeclared-host` |

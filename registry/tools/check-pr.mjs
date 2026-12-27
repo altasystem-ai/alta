@@ -8,6 +8,8 @@
 //   pr.both               a chart both kept here (charts/<id>/) and pointed at (sources/<id>.json)
 //   pr.delete             a chart or a pointer removed (a chart is withdrawn through moderation.json, never deleted)
 //   pr.chart              no readable chart.json (for a pointer: no checkout of it at its commit)
+//   pr.base-unread        a pointer whose version of the base branch cannot be fetched any more, changed by its publisher:
+//                         nothing says its version moved up, so a moderator looks at it
 //   pr.id                 chart.json's name differs from its folder or file name
 //   pr.reserved-id        a new chart or publisher id with a reserved prefix or name
 //   pr.taken              a new chart id that moderation.json already knows (ids stay reserved after a withdrawal)
@@ -179,6 +181,7 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     const baseChart = baseDir ? readJson(join(baseDir, "chart.json")) : undefined;
     const basePub = baseChart ? publisherOf(baseChart) : undefined;
     if (basePub) { const g = basePublisher(basePub)?.github; if (typeof g === "string") ownerLogins.add(g.toLowerCase()); }
+    if (existed && !baseChart && !moderator) say(where, "pr.base-unread", `the version listed now cannot be read, so nothing says this one comes after it: a moderator makes the change`);
     if (existed && !moderator) {
       if (!ownerLogins.size) say(where, "pr.owner-unknown", `nothing ties ${id} to a publisher yet: a moderator adds its CODEOWNERS line first`);
       else if (!ownerLogins.has(who)) say(where, "pr.owner", `${id} belongs to another publisher; only its publisher or a moderator changes it`);

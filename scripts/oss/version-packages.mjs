@@ -19,7 +19,10 @@ export const CONSTANTS = [
 /** The docs home pages whose badge names the CLI's minor version. */
 export const BADGES = ["docs-site/index.md", "docs-site/fr/index.md"];
 
-/** Writes each package's version into its constant and the CLI's into the badges; returns the files it changed. */
+/** The workflows of the registry's template: they check the charts with the CLI, at this version. An old one knows no chart written today, and passes it unread. */
+export const PINS = ["registry/.github/workflows/pr.yml", "registry/.github/workflows/index.yml"];
+
+/** Writes each package's version into its constant and the CLI's into the badges and the registry's workflows; returns the files it changed. */
 export function syncConstants(root = ROOT) {
   const changed = [];
   for (const { pkg, file, name } of CONSTANTS) {
@@ -31,7 +34,13 @@ export function syncConstants(root = ROOT) {
     const next = src.replace(re, `$1${JSON.stringify(version)};`);
     if (next !== src) { writeFileSync(path, next); changed.push(file); }
   }
-  const [major, minor] = JSON.parse(readFileSync(join(root, "tools/cli/package.json"), "utf8")).version.split(".");
+  const cli = JSON.parse(readFileSync(join(root, "tools/cli/package.json"), "utf8")).version, [major, minor] = cli.split(".");
+  for (const file of PINS) {
+    const path = join(root, file), src = readFileSync(path, "utf8"), re = /(ALTA_CLI_VERSION: )"[^"]*"/;
+    if (!re.test(src)) throw new Error(`${file}: no \`ALTA_CLI_VERSION: "…"\``);
+    const next = src.replace(re, `$1"${cli}"`);
+    if (next !== src) { writeFileSync(path, next); changed.push(file); }
+  }
   for (const file of BADGES) {
     const path = join(root, file);
     const src = readFileSync(path, "utf8");

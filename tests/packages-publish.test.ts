@@ -147,7 +147,7 @@ describe("versioning and publishing", () => {
   });
   it("the \"Version packages\" pull request carries the new versions into SDK_VERSION and VERSION", async () => {
     // @ts-ignore: a plain .mjs script
-    const { syncConstants, CONSTANTS, BADGES } = await import("../scripts/oss/version-packages.mjs");
+    const { syncConstants, CONSTANTS, BADGES, PINS } = await import("../scripts/oss/version-packages.mjs");
     const root = mkdtempSync(join(tmp, "version-"));
     for (const [i, c] of (CONSTANTS as { pkg: string; file: string; name: string }[]).entries()) {
       for (const f of [c.pkg, c.file]) spawnSync("mkdir", ["-p", join(root, f, "..")]);
@@ -157,7 +157,13 @@ describe("versioning and publishing", () => {
     spawnSync("mkdir", ["-p", join(root, "tools/cli"), join(root, "docs-site/fr")]);
     writeFileSync(join(root, "tools/cli/package.json"), JSON.stringify({ version: "1.2.3" }));
     for (const f of BADGES as string[]) writeFileSync(join(root, f), `<p><b>CLI</b> alta 0.4 · words</p>\n`);
-    expect(syncConstants(root)).toEqual([...CONSTANTS.map((c: { file: string }) => c.file), ...BADGES]);
+    spawnSync("mkdir", ["-p", join(root, "registry/.github/workflows")]);
+    for (const f of PINS as string[]) {
+      expect(readFileSync(join(ROOT, f), "utf8"), "the registry's template checks charts with the CLI of this version").toContain(`ALTA_CLI_VERSION: "${json("tools/cli/package.json").version}"`);
+      writeFileSync(join(root, f), `env:\n  ALTA_CLI_VERSION: "0.3.0"\n`);
+    }
+    expect(syncConstants(root)).toEqual([...CONSTANTS.map((c: { file: string }) => c.file), ...PINS, ...BADGES]);
+    expect(readFileSync(join(root, PINS[0]), "utf8")).toContain('ALTA_CLI_VERSION: "1.2.3"');
     expect(readFileSync(join(root, "packages/sdk/src/index.ts"), "utf8")).toContain('export const SDK_VERSION = "0.9.0";');
     expect(readFileSync(join(root, "docs-site/fr/index.md"), "utf8")).toBe("<p><b>CLI</b> alta 1.2 · words</p>\n");
     expect(syncConstants(root)).toEqual([]);
