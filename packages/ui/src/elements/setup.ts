@@ -422,6 +422,7 @@ export class AltaSetup extends AltaElement {
     const s = this.screens[this.at];
     if (!s || this.settling) return;
     if (!this.settle(s.asks)) return;
+    this.changeSent = this.revising;
     // Nothing to sign in to after these answers: the next screen comes at once, the answers leave behind it.
     if (!this.pending() && !this.guide!.install.some(r => r.when && s.asks.some(a => refOfStep(a.step) === r.when!.step) && broughtBy(this.guide!, r.when, this.answers) && r.steps.some(x => /\/signin-/.test(x)))) { this.forward(); return; }
     this.settling = true; this.requestRender();
@@ -433,7 +434,7 @@ export class AltaSetup extends AltaElement {
     if (this.revising) {
       const seen = seenRefs(), left = this.screens.findIndex(s => s.asks.some(a => a.shown && (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && this.answers[refOfStep(a.step)] === undefined)));
       if (left < 0) this.revising = false;
-      if (left < 0) this.go("review"); else this.revise(left);
+      if (left < 0) this.go("review"); else { this.at = left; this.go("questions"); }
       return;
     }
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
@@ -510,7 +511,24 @@ export class AltaSetup extends AltaElement {
   private revising = false;
   /** The answers before the one being changed from the list: Back gives them back. */
   private picksBefore: Record<string, string> = {};
-  private revise(at: number) { this.revising = true; this.picksBefore = { ...this.picks }; this.at = at; this.go("questions"); }
+  /** The change was sent already (it brought a sign-in or another question): Back sends the answers before it again. */
+  private changeSent = false;
+  private revise(at: number) {
+    this.revising = true; this.changeSent = false; this.picksBefore = { ...this.answers, ...this.picks };
+    this.at = at; this.go("questions");
+  }
+  /** Back on the list with the answers it had when "Change" was pressed. */
+  private unrevise() {
+    const changed = this.picks, sent = this.changeSent;
+    this.revising = this.changeSent = false; this.picks = { ...this.picksBefore };
+    // The cards mark what they were given when they were made: made again, on the answers given back.
+    this.forget("c:", new Set());
+    if (sent) for (const a of this.screens.flatMap(s => s.asks)) {
+      const ref = refOfStep(a.step), v = this.picks[ref];
+      if (v !== undefined && v !== changed[ref]) this.send({ ...a.step, state: "todo" }, v);
+    }
+    this.go("review");
+  }
   /** From the list before the agreement: another account for this step, then back to the list. */
   private changeAccount(step: JourneyStep) {
     this.changing = true; this.at = Math.max(0, this.screens.length - 1); this.accounts.delete(refOfStep(step));
@@ -600,7 +618,7 @@ export class AltaSetup extends AltaElement {
       const list = this.changing; this.changing = false;
       this.go(list ? "review" : "questions"); return;
     }
-    if (this.revising) { this.revising = false; this.picks = { ...this.picksBefore }; this.problem = undefined; this.go("review"); return; }
+    if (this.revising) { this.unrevise(); return; }
     if (this.phase === "review" && this.screens.length) { this.at = this.screens.length - 1; this.go("questions"); }
     else if (this.at > 0) { this.at--; this.go("questions"); }
     else this.go("start");
