@@ -42,6 +42,12 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   await expect(page).toHaveURL(/#memory\/graph\/sourdough$/);
   const fiche = memory.locator(".memory-fiche");
   await expect(fiche).toContainText("Natural sourdough");
+  // The source of a moment opens at the words it quotes, then the page is back.
+  await fiche.locator('[data-part="source"]').first().click();
+  await expect(fiche.locator('[data-part="said"] mark')).toHaveText("I want a bread that keeps five days.");
+  await expect(fiche.locator('[data-part="said"]')).toContainText("its acidity slows the staling");
+  await fiche.getByRole("button", { name: "Back to the page" }).click();
+  await expect(fiche.locator('[data-part="said"]')).toHaveCount(0);
   // What it is linked to opens in its turn.
   const linked = fiche.locator('a[href^="#memory/graph/"]').first(), href = await linked.getAttribute("href");
   await linked.click();
@@ -49,6 +55,8 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
 
   await memory.locator('.part-tabs a[href="#memory/timeline"]').click();
   await expect(memory).toHaveAttribute("data-view", "timeline");
+  await memory.locator('input[type="search"]').fill("zzz");
+  await expect(memory.locator(".memory-main")).toHaveText("No page found for “zzz”.");
   await memory.locator('input[type="search"]').fill("");
   await memory.locator('.part-tabs a[href="#memory/pages"]').click();
   const rows = memory.locator('.memory-main a[href^="#memory/pages/"]');

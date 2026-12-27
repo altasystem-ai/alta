@@ -118,6 +118,25 @@ describe("the state of the page Memory", () => {
   });
 });
 
+describe("the sources followed, on the page Memory", () => {
+  it("what was taken from each is a part of what is kept, whatever the marks of the looks say", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { viewOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/view.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-taken-")), dir = join(home, "raw/note/2024");
+    mkdirSync(dir, { recursive: true });
+    mkdirSync(join(home, "state"));
+    const from = [join(home, "inbox/plaud/a.md"), join(home, "inbox/plaud/b.md"), join(home, "inbox/claude-code/c.md"), join(home, "inbox/d.md"), "/elsewhere/inbox/plaud/e.md"];
+    from.forEach((origin, i) => writeFileSync(join(dir, `note-${i}.json`), JSON.stringify({ schema: "memory-wiki.source/1", id: `note-${i}`, kind: "note", title: "x", created: "2024-06-01", state: "texted", origin })));
+    // The marks count one recording kept twice and days too short to be notes.
+    writeFileSync(join(home, "state/follow.json"), JSON.stringify({ sources: { plaud: { on: true, kept: 3, waiting: 1 }, "claude-code": { on: true, kept: 9 }, inbox: { on: true } } }));
+    const view = viewOf(home);
+    expect(checkMemory(view)).toEqual([]);
+    expect(view.counts.sources).toBe(5);
+    expect(view.followed.map((f: any) => [f.id, f.taken, f.waiting])).toEqual([["plaud", 2, 1], ["claude-code", 1, 0], ["inbox", 1, 0]]);
+    rmSync(home, { recursive: true });
+  });
+});
+
 describe("the origin of a fact: what a reading claims is checked against the source", () => {
   it("stated means quoted in a turn of that speaker; the owner is never a voice by guess; a decision is the owner's only in the owner's words", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript

@@ -111,7 +111,7 @@
           },
           {
             "id": "local-voice",
-            "version": ">=0.1.17",
+            "version": ">=0.1.18",
             "when": {
               "value": "audio",
               "is": [

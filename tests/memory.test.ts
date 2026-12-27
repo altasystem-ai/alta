@@ -175,7 +175,7 @@ describe("a page of GBrain", () => {
       page("ideas/c", "alta_kind: idea\ntitle: C", `## Timeline\n${line("2024-01-01", "sources/s1")}`), undefined,
     ]);
     expect(m.links).toEqual([["ideas/a", "ideas/b", 3], ["ideas/a", "ideas/c", 1], ["ideas/b", "ideas/c", 1]]);
-    expect(m.sources).toEqual([{ id: "sources/s1", kind: "audio", title: "A walk" }, { id: "sources/s2", kind: "note", title: "s2" }]);
+    expect(m.sources).toEqual([{ id: "sources/s1", kind: "audio", title: "A walk", text: true }, { id: "sources/s2", kind: "note", title: "s2" }]);
   });
 });
 
@@ -242,6 +242,11 @@ describe("the store, over temporary folders", () => {
     expect((await store.page("default", "people/nadia-ferrand")).path).toHaveLength(5);
     expect(await store.page("default", "gone")).toBeNull();
     expect(await store.moments("default", "2026-12", "2026-12")).toHaveLength(2);
+    // A source is read whole, without the table GBrain keeps under it; one that has no page, a page, and a path are refused.
+    write("sources/audio/2026/rec-0042", "---\nalta_kind: source\nkind: audio\ntitle: A walk\n---\n\n[00:00] Speaker 1: On y va ensemble.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n|---|---|\n| 1 | x |\n<!--- gbrain:facts:end -->\n");
+    await store.index("default");
+    expect(await store.source("default", "sources/audio/2026/rec-0042")).toEqual({ id: "sources/audio/2026/rec-0042", kind: "audio", title: "A walk", says: "[00:00] Speaker 1: On y va ensemble." });
+    for (const id of ["sources/audio/2026/rec-0041", "people/nadia-ferrand", "../state", ""]) expect(await store.source("default", id), id).toBeNull();
     write("ideas/rye", "---\ntype: concept\ntitle: Rye bread\n---\n\nA grain.\n");
     expect((await store.index("default")).pages[1].title).toBe("Rye bread");
     rmSync(join(brain, "ideas/rye.md"));
@@ -298,6 +303,8 @@ describe("the servers", () => {
       expect(m.pages.flatMap(p => p.path).filter(x => !sources.has(x.source))).toEqual([]);
       expect(m.links.filter(l => !pages.has(l[0]) || !pages.has(l[1]))).toEqual([]);
     }
+    const said = ["memory.demo.json", "memory.fr.demo.json"].map(f => Object.keys(JSON.parse(readFileSync(join(import.meta.dirname, "../content/demo", f), "utf8")).says));
+    [en, fr].forEach((m, i) => expect(m.sources.filter(s => s.text).map(s => s.id)).toEqual(said[i]));
     expect(fr.pages.map(p => p.id)).toEqual(en.pages.map(p => p.id));
   });
   it("answers the example space's memory, behind the token", async () => {
@@ -306,6 +313,8 @@ describe("the servers", () => {
     expect(body).toMatchObject({ state: "ready", chart: "memory-wiki", flows: { import: "import-sources" } });
     expect((await get(demo, `/api/memory/page?space=bakery&id=${body.pages[0].id}`)).body.page.path[0].source.title).toBeTruthy();
     expect((await get(demo, "/api/memory/page?space=bakery&id=gone")).status).toBe(404);
+    expect((await get(demo, "/api/memory/source?space=bakery&id=claude-2019-03-01-0")).body.source.says).toContain("I want a bread that keeps five days.");
+    expect((await get(demo, "/api/memory/source?space=bakery&id=constructor")).status).toBe(404);
     expect((await get(demo, "/api/memory/moments?space=bakery&from=2024-01&to=2024-03")).body.moments.length).toBeGreaterThan(0);
     expect((await get(demo, "/api/memory/moments?space=bakery&from=x&to=2024-03")).status).toBe(400);
     expect((await get(demo, "/api/memory?space=../x")).status).toBe(400);

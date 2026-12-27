@@ -3,6 +3,7 @@
 //
 //   GET /api/memory?space=<id>             200 { state, chart?, title?, flows?, offers?, … the index }: every page without its path
 //   GET /api/memory/page?space=<id>&id=<>  200 { page }: one page with its path, each moment with its source; 404
+//   GET /api/memory/source?space=<id>&id=<>  200 { source }: what a source says; 404 when its page is not in the brain
 //   GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: every moment of those months
 //
 // With `--demo` it is the example space's (content/demo/memory.demo.json).
@@ -22,6 +23,10 @@ export default [
   { method: "GET", path: "/api/memory/page", handler: over(async (m, res, space, url) => {
     const page = await m.page(space, url.searchParams.get("id") ?? "");
     return page ? send(res, 200, { page }) : send(res, 404, { error: "not found" });
+  }) },
+  { method: "GET", path: "/api/memory/source", handler: over(async (m, res, space, url) => {
+    const source = await m.source(space, url.searchParams.get("id") ?? "");
+    return source ? send(res, 200, { source }) : send(res, 404, { error: "not found" });
   }) },
   { method: "GET", path: "/api/memory/moments", handler: over(async (m, res, space, url) => {
     const [from, to] = ["from", "to"].map(k => url.searchParams.get(k) ?? "");

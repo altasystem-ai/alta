@@ -93,14 +93,15 @@ fi_packages_ok() { [[ -d $1/node_modules/inngest && $(cat $1/node_modules/.alta-
 # the Inngest server answers on its port, and it is Inngest (another program on the port answers something else)
 fi_server_ok() { $FI_CURL -s -m 2 http://127.0.0.1:$FI_PORT/health 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*200'; }
 fi_worker_ok() { $FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health 2>/dev/null | grep -q '"worker"[[:space:]]*:[[:space:]]*"alta-flows"'; }
-# How many times Inngest stopped by itself in the last 7 days, from its log (launchd starts it again within a minute, so
-# a look at its port rarely sees it). One stop writes several lines: they count once per minute. An asked stop writes none.
+# How many times Inngest stopped by itself in the last 7 days, from its log (launchd starts it again, so
+# a look at its port rarely sees it). One stop writes several lines: they count once per minute. An asked stop
+# (the machine shutting down) writes none, or only "context canceled": not counted.
 fi_stops() {
   local log=$FI_LOGS/alta-flows-inngest.log since
   [[ -f $log ]] || { print 0; return; }
   zmodload zsh/datetime
   since=$(TZ=UTC strftime %Y-%m-%dT%H:%M $(( EPOCHSECONDS - 7 * 86400 )))
-  tail -c 20000000 $log | grep -a '"msg":"service run errored"' | sed -nE 's/.*"time":"([0-9T:-]{16}).*/\1/p' | sort -u |
+  tail -c 20000000 $log | grep -a '"msg":"service run errored"' | grep -av 'context canceled"' | sed -nE 's/.*"time":"([0-9T:-]{16}).*/\1/p' | sort -u |
     awk -v since=$since '$1 >= since { n++ } END { print n + 0 }'
 }
 fi_stops_why() { print "Inngest stopped by itself $1 time(s) in the last 7 days and started again: its queue answered too late, or its store ($FI_LOGS/alta-flows-inngest.log)"; }

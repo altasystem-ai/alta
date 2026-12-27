@@ -74,6 +74,14 @@ Where a fact read in a source comes from: `<page of the source> · <owner | peop
 const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested)$/
 ```
 
+### `brainSourceSays` <Badge type="info" text="const" />
+
+What the page of a source says: its text, without its frontmatter nor the table of facts GBrain keeps under it.
+
+```ts
+const brainSourceSays = (text: string): string => …
+```
+
 ### `brainPage` <Badge type="info" text="function" />
 
 One page of GBrain, by its slug and its Markdown; undefined when it is neither a page of the memory nor a source.

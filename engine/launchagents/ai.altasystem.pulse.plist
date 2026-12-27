@@ -12,8 +12,7 @@
   <key>StartCalendarInterval</key><dict><key>Minute</key><integer>5</integer></dict>
   <key>RunAtLoad</key><false/>
   <key>Nice</key><integer>10</integer>
-  <key>LowPriorityIO</key><true/>
-  <key>ProcessType</key><string>Background</string>
+  <key>ProcessType</key><string>Standard</string>
   <key>StandardOutPath</key><string>{{OWNER_HOME}}/.local/share/lifecycle/pulse.log</string>
   <key>StandardErrorPath</key><string>{{OWNER_HOME}}/.local/share/lifecycle/pulse.log</string>
 </dict></plist>

@@ -78,7 +78,8 @@ How it changed.
   indented: the quote between « and », then who says it in parentheses (`owner`, or the label of the voice; `?` or
   nothing: not known); and `Change:`, the same word in every language. Any other line goes on with what was said. A line
   that names no source, as someone adds one by hand, is kept, with GBrain as its source.
-- **A source** read has a page too: `alta_kind: source`, its `kind` (audio, note, chatgpt, …) and its `title`. A source
+- **A source** read has a page too: `alta_kind: source`, its `kind` (audio, note, chatgpt, …), its `title`, and under
+  them what it says, which a page can open. A source
   kept and not read yet has none.
 - **The kind** is `alta_kind`. Without it, the type of GBrain tells (`person`, `project`, `concept`, `book`, or `media`
   with `subtype: book`): a page another agent wrote in the source is shown as well. Any other page is left out.
@@ -122,6 +123,9 @@ State {
 }
 ```
 
+`taken` counts the sources kept that came from the one followed: those of `followed` together are never more than
+`counts.sources`. `waiting` is what the last look found there and did not take.
+
 `alta lint state.json` checks one.
 
 | Rule | When |
@@ -145,6 +149,8 @@ GET /api/memory?space=<id>                         200, one of
 GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each moment with its source, and `spoken`:
                                                    how many quotes are the owner's, how many are others', whose voices;
                                                    `names` and `facts` ([ { said, by, since?, row?, open?, contested? } ], the owner's first) when it has some; 404
+GET /api/memory/source?space=<id>&id=<source>      200 { source: { id, kind, title, says, cut? } }: what a source says, for one
+                                                   with `text: true`; `cut`: only its first 2 MB; 404
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first
 ```
 
