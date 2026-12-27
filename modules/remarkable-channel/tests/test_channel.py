@@ -5,6 +5,7 @@ import importlib.machinery, importlib.util, io, json, os, stat, sys, tempfile, u
 HERE = os.path.dirname(os.path.realpath(__file__))
 T = tempfile.mkdtemp(prefix="rmchannel-test-")
 os.environ.update(HOME=T, RM_CHANNEL_STATE=T + "/state", RM_CHANNEL_MEDIA=T + "/media", RM_TREE_CACHE=T + "/tree.cache", XDG_BIN_HOME=T + "/bin")
+os.makedirs(T + "/.local/bin"); os.symlink(os.path.join(HERE, "..", "..", "remarkable-tools", "rm-append-lines.py"), T + "/.local/bin/rm-append-lines.py")
 loader = importlib.machinery.SourceFileLoader("channel", os.path.join(HERE, "..", "remarkable-channel"))
 ch = importlib.util.module_from_spec(importlib.util.spec_from_loader("channel", loader)); sys.dont_write_bytecode = True; loader.exec_module(ch)
 
@@ -31,7 +32,7 @@ def ink(*heights):
 
 class FakeCloud(ch.Cloud):
     """The tablet's cloud in memory, seen through the same calls and the same tree file as rmapi's."""
-    def __init__(self): self.docs = {}; self.calls = []; self.down = False; self.cut_put = False
+    def __init__(self): self.docs = {}; self.calls = []; self.down = False; self.cut_put = False; self.blobs = {}; self.gen = 1; self.was = None; self.forced = 0
     def add(self, name, parent="", pages=None, folder=False, pdf=None):
         i = str(uuid.uuid4()); self.docs[i] = dict(name=name, parent=parent, folder=folder, pages=pages or {}, pdf=pdf); return i
     def path(self, i): d = self.docs[i]; return (self.path(d["parent"]) if d["parent"] else "") + "/" + d["name"]
@@ -47,13 +48,41 @@ class FakeCloud(ch.Cloud):
         elif a[0] == "get":
             i = self.at(a[1]); d = self.docs[i]
             with zipfile.ZipFile(os.path.join(cwd, d["name"] + ".rmdoc"), "w") as z:
-                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p} for p in d["pages"]]}}))
+                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
                 for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
                 if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
         elif a[0] == "put":
             self.add(os.path.basename(a[1])[:-4], self.at(a[2]), pdf=__import__("pathlib").Path(a[1]).read_bytes())
             if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
         return ""
+    def files(self, i):
+        d = self.docs[i]; d.setdefault("zip", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}).encode())
+        return {f"{i}/{p}.rm": b for p, b in d["pages"].items()} | {i + ".content": d["zip"], i + ".metadata": d.get("meta") or json.dumps({"visibleName": d["name"], "parent": d["parent"], "kept": 1}).encode()}
+    def root(self):
+        sha = lambda b: ch.hashlib.sha256(b).hexdigest(); rows = []; total = 0
+        for i in sorted(self.docs):
+            f = sorted((n, sha(b), b) for n, b in self.files(i).items()); self.blobs.update({h: b for _, h, b in f})
+            size = sum(len(x[2]) for x in f); index = (f"4\n0:{i}:{len(f)}:{size}\n" + "".join(f"{x[1]}:0:{x[0]}:0:{len(x[2])}\n" for x in f)).encode(); h = sha(index)
+            if self.docs[i].get("v3"): index = b"3\n" + index.split(b"\n", 2)[2]; h = sha(b"".join(bytes.fromhex(x[1]) for x in f))      # as rmapi sends a document
+            self.blobs[h] = index
+            rows.append(f"{h}:0:{i}:{len(f)}:{size}\n"); total += size
+        top = (f"4\n0:.:{len(rows)}:{total}\n" + "".join(rows)).encode(); self.blobs[sha(top)] = top; return sha(top)
+    def http(self, method, path, body=None, name=None):
+        """The cloud itself: files known by their hash, and one list of documents that changes only from the version it was read at."""
+        if self.down: raise ch.Retry("no network")
+        now = self.root(); self.gen += now != self.was; self.was = now; h = path.rsplit("/", 1)[1]
+        if method == "GET": return json.dumps({"hash": now, "generation": self.gen}).encode() if h == "root" else self.blobs[h]
+        if h != "root": self.blobs[h] = body; self.meanwhile(name); return b""
+        r = json.loads(body)
+        if r["generation"] != self.gen: raise ch.Retry("changed meanwhile")
+        self.forced += 1; docs = [l.split(":") for l in self.blobs[r["hash"]].decode().split("\n")[2:] if l]; assert {d[2] for d in docs} == set(self.docs)
+        for d in docs:
+            f = {l.split(":")[2]: self.blobs[l.split(":")[0]] for l in (lambda t: t[2 if t[0] == "4" else 1:])(self.blobs[d[0]].decode().split("\n")) if l}; i = d[2]; self.docs[i]["v3"] = self.blobs[d[0]].startswith(b"3"); assert json.loads(f[i + ".metadata"])["kept"] == 1
+            self.docs[i]["zip"] = f[i + ".content"]; self.docs[i]["meta"] = f[i + ".metadata"]; self.docs[i]["pages"] = {n.split("/")[1][:-3]: b for n, b in f.items() if n.endswith(".rm")}
+        assert self.root() == r["hash"], "the lists sent are not the ones the cloud makes of the same files"
+        if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
+        return b"{}"
+    def meanwhile(self, name): pass
 
 
 class FakeAgents:
@@ -139,6 +168,57 @@ class Rounds(unittest.TestCase):
         self.oc.lang = ' lang="fr"'; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
         self.assertTrue(self.cloud.docs[a]["name"].startswith("Réponse"))
 
+    def talk(self, *heights):
+        n = self.cloud.add("Note", self.alta, {"p": ink(*heights)}); self.oc.page = "#ici Une idée"; self.rounds(); return n, self.cloud.docs[n]
+
+    def test_the_tag_writes_the_answer_under_the_last_line_and_the_talk_goes_on(self):
+        n, d = self.talk(300); page = d["pages"]["p"]; self.assertTrue(page.startswith(ink(300)) and len(page) > len(ink(300)) + 1000); self.assertEqual(self.answers(), [])
+        self.assertNotIn("#", self.oc.said[0][2].split("[How")[0]); self.rounds(6); self.assertEqual(len(self.oc.said), 1)     # its own writing is not a message
+        d["pages"]["q"] = ink(200); self.oc.page = "Et encore"; self.rounds(); self.assertEqual(len(self.oc.said), 2); self.assertEqual(self.answers(), [])
+        d["pages"]["r"] = ink(200); self.oc.page = "#pdf La suite"; self.rounds(); self.assertEqual(len(self.answers()), 1); self.assertEqual(self.cloud.forced, 2)
+
+    def test_what_the_agent_wrote_is_told_apart_from_what_is_added_under_it(self):
+        n, d = self.talk(300); self.cloud.docs[n]["pages"]["p"] += b""; from rmscene import read_blocks
+        rm, _, _ = ch.write_rows(d["pages"]["p"], ["x"], 1700); d["pages"]["p"] = rm; self.oc.page = "Suite"; self.rounds(); self.assertIn("[Echo: ", self.oc.read); self.assertEqual(len(self.oc.said), 2)
+
+    def test_no_room_left_takes_a_new_page_right_after(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(1700), "z": ink()}); self.oc.page = "#ici x"; self.rounds(); d = self.cloud.docs[n]
+        self.assertEqual(d["pages"]["p"], ink(1700)); order = [p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual((order[0], order[-1], len(order)), ("p", "z", 3))
+        idx = [p["idx"]["value"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual(idx, sorted(idx))
+
+    def test_a_cut_while_writing_in_the_notebook_never_writes_twice(self):
+        self.cloud.cut_put = True; self.talk(300); self.rounds(6); self.assertEqual((self.cloud.forced, len(self.oc.said), self.answers()), (1, 1, []))
+
+    def test_ink_added_while_the_agent_thinks_is_kept_and_answered(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; ask = self.oc.ask
+        def slow(agent, session, text):
+            if not session.startswith("remarkable-read-") and not self.oc.said: self.cloud.docs[n]["pages"]["p"] = ink(300, 400)
+            return ask(agent, session, text)
+        self.oc.ask = slow; self.rounds(8); d = self.cloud.docs[n]; self.assertTrue(d["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(len(self.oc.said), 2)
+
+    def test_ink_that_arrives_during_the_send_is_never_written_over(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"
+        def meanwhile(name):
+            if name == "root.docSchema": self.cloud.docs[n]["pages"]["p"] = ink(300, 400); self.cloud.meanwhile = lambda _: None
+        self.cloud.meanwhile = meanwhile; self.rounds(8); self.assertTrue(self.cloud.docs[n]["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(self.answers(), [])
+        self.assertFalse([c for c in self.cloud.calls if "--force" in c]); self.assertEqual(ch.crc32c(b"123456789"), 0xE3069283)
+
+    def test_a_notebook_rmapi_has_just_sent_is_written_to_and_a_list_that_does_not_read_back_is_not(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); other = self.cloud.add("Autre", self.alta, {"p": ink(10)}); self.oc.page = "#ici x"
+        for i in (n, other): self.cloud.docs[i]["v3"] = True
+        self.rounds(); self.assertGreater(len(self.cloud.docs[n]["pages"]["p"]), len(ink(300))); self.assertFalse(self.cloud.docs[n]["v3"]); self.assertEqual(self.answers(), [])
+        m = self.cloud.add("Abîmée", self.alta, {"p": ink(300)}); real = self.cloud.http; before = self.cloud.forced
+        self.cloud.http = lambda method, path, body=None, name=None: real(method, path, body, name).replace(b":0:" + m.encode() + b".content", b":1:" + m.encode() + b".content") if name == m + ".docSchema" else real(method, path, body, name)
+        self.rounds(12); self.assertEqual(self.cloud.docs[m]["pages"]["p"], ink(300)); self.assertEqual((len(self.answers()), self.cloud.forced), (1, before))
+
+    def test_a_notebook_that_cannot_be_written_to_gets_a_document(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; real = ch.write_in
+        def no(*a): raise ValueError("odd notebook")
+        ch.write_in = no
+        try: self.rounds(12)
+        finally: ch.write_in = real
+        self.assertEqual((len(self.answers()), len(self.oc.said)), (1, 1)); self.assertEqual(self.cloud.docs[n]["pages"]["p"], ink(300))
+
     def test_no_network_then_back(self):
         self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.down = True
         for _ in range(5):
@@ -157,6 +237,16 @@ class Pieces(unittest.TestCase):
         r = lambda t, n=None, f="main": ch.route(t, self.A, n, f)[0]
         self.assertEqual(r("écrire à moi@doctor.com"), "main"); self.assertEqual(r("Salut @ Idéation !"), "ideation"); self.assertEqual(r("@inconnu bonjour", f="ideation"), "ideation")
         self.assertEqual(r("x", "ideation"), "ideation"); self.assertEqual(r("@altaïs x", "ideation"), "main"); self.assertEqual(r("l'agent : une idée de roman"), "main")
+    def test_tags(self):
+        self.assertEqual(ch.tags("#ici Bonjour", False), ("Bonjour", True)); self.assertEqual(ch.tags("Bonjour\n# lci", False), ("Bonjour", True)); self.assertEqual(ch.tags("Le #pdf", True), ("Le", False)); self.assertEqual(ch.tags("ici, le n#icicle", True), ("ici, le n#icicle", True))
+    def test_between(self):
+        for a, b in (("ba", None), ("ba", "bb"), ("ba", "bab"), ("ba", "baz"), ("ba", "baa" + "c"), ("bam", None)):
+            m = ch.between(a, b); self.assertTrue(a < m and (b is None or m < b), (a, m, b))
+    def test_a_long_answer_by_hand_loses_no_word(self):
+        t = ch.by_hand("**Œuvre** « ça » — l’été…\n\n- un 🎉 mot"); self.assertEqual(t, 'Œuvre "ça" - l\'été...\n\nun  mot'); long = " ".join(f"mot{n}" for n in range(500))
+        rows = ch.rows_of(long); self.assertEqual(" ".join(rows), long); rm, left, first = ch.write_rows(ch.blank_page(), rows, ch.TOP); self.assertTrue(left and first)
+    def test_a_sign_never_begins_a_line_by_hand(self):
+        for n in range(40, 60): self.assertFalse([l for l in ch.rows_of("m" * n + " bonjour : " * 8 + "ça va ?") if l[0] in ":?"])
     def test_words_of_openclaw(self):
         self.assertEqual(ch.spoken('log\n{"status":"ok","result":{"payloads":[{"text":"a"},{"text":"b"}]}}'), ("a\n\nb", False)); self.assertTrue(ch.spoken('{"status":"error"}')[1]); self.assertTrue(ch.spoken("")[1])
     def test_own_name(self):

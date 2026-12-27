@@ -17,15 +17,11 @@
 // Needs the module google (`installs: { workflow: "google" }`). Undo: `alta-google disconnect`. Proof: `account`.
 //
 // Google's sign-in needs an OAuth client (a Desktop client of Google Cloud). alta-google gives gog one when gog has
-// none: $ALTA_GOOGLE_CLIENT, <config>/client.json, config/client.json of the package, else a download. The probe looks,
-// read only, at `gog auth credentials list --json` and those files (never the download): when gog positively has no
-// client and no file is there, the card is blocked in plain words, so "Do it" is greyed before the player types an
+// none: the owner's file, else the one Alta's address gives. The probe asks `alta-google client --json`, which writes
+// nothing: with no client anywhere, the card is blocked in plain words, so "Do it" is greyed before the player types an
 // address, instead of failing after.
 
-import { readFileSync, realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { bin } from "../lib/bins.mjs";
-import { HOME } from "../lib/paths.mjs";
 import { argsProblems } from "./args.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
 import { core } from "../lib/core.mjs";
@@ -45,27 +41,14 @@ export async function googleStatus(path) {
   return { connected: !!j.connected, state: String(j.state ?? "unknown").slice(0, 20), services: Object.fromEntries(Object.entries(j.services ?? {}).map(([k, v]) => [k, v === true])) };
 }
 
-/** A Desktop client JSON ({ installed: {...} }) at this path. */
-function clientFile(p) {
-  if (!p) return false;
-  try { const d = JSON.parse(readFileSync(p, "utf8")); return !!d && typeof d.installed === "object" && d.installed !== null; } catch { return false; }
-}
-
 /**
- * Whether Google's sign-in has an OAuth client to use: true (gog has one, or a client file is there), false (gog has
- * none and no file is there), null (cannot tell: gog is not installed, or did not answer). Read only.
+ * Whether Google's sign-in has an OAuth client to use (`alta-google client --json`, read only): true, false (none on
+ * this machine, and Alta's address gives none), null (cannot tell: gog is not installed, or did not answer).
  */
 export async function oauthClient(altaGoogle) {
-  const conf = join(process.env.XDG_CONFIG_HOME || join(HOME, ".config"), "alta", "google", "client.json");
-  let pkg = null;
-  try { pkg = join(dirname(realpathSync(altaGoogle)), "config", "client.json"); } catch { /* no program to resolve: no package file */ }
-  if ([process.env.ALTA_GOOGLE_CLIENT, conf, pkg].some(clientFile)) return true;
-  const gog = bin("gog");
-  if (!gog.includes("/")) return null;
-  const r = await runProgram(gog, ["auth", "credentials", "list", "--json"], { timeoutMs: 20_000 });
+  const r = await runProgram(altaGoogle, ["client", "--json"], { timeoutMs: 45_000 });
   const j = lastJson(r.stdout);
-  if (!j || typeof j !== "object") return null;
-  return Array.isArray(j.clients) && j.clients.length > 0;
+  return typeof j?.ready === "boolean" ? j.ready : null;
 }
 
 /** The flags of alta-google connect for each value of `services` (a constant argv: never a string from a step). */
@@ -139,7 +122,8 @@ function servicesCard(a, probe) {
   return card;
 }
 
-export const NO_CLIENT = t("Google sign-in is not ready in this version yet.", "La connexion Google n'est pas encore prête dans cette version.");
+export const NO_CLIENT = t("Google sign-in is not available right now: Alta's address for it does not answer. It can be tried again later.",
+  "La connexion Google n'est pas disponible pour le moment : l'adresse d'Alta qui l'ouvre ne répond pas. À réessayer plus tard.");
 
 export default {
   id: "connector.connect",

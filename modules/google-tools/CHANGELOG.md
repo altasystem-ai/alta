@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11 (2026-12-27)
+New command `alta-google client [--json]`: whether Google's sign-in has an OAuth client to use, and where it would come
+from (`gog`, `file` or `online`). It writes nothing. On a new Mac the app asks it, so the Google card is open when Alta's
+address answers, and says so when it does not. The address is asked under the name `alta-google`.
+
 ## 0.2.10 (2026-12-26)
 - The chart is written in the short format (`alta.chart/0.2`). The tools are the same.
 

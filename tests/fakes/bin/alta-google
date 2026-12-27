@@ -2,6 +2,7 @@
 // A fake `alta-google` (modules/google-tools/alta-google) for the tests, same JSON shapes and exit codes:
 //   status [--json]           {connected, email, state, services{gmail, gmail_drafts, calendar, calendar_write}, …}; exit 0, or 3 when not connected
 //   connect [--email A] [--send] --json  (the address saved when left out; --send adds gmail_send)  {"event":"open","url":…} then {"event":"connected", …} (the "consent" is given at once)
+//   client --json             {"ready": true, "from": "gog"}, or {"ready": false} when $ALTA_USER_HOME/.fake-google-no-client exists
 //   disconnect --json         {"event":"disconnected", …}
 // State: $ALTA_USER_HOME/.fake-google.json. FAKE_ALTA_GOOGLE_FAIL=connect makes the consent fail.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,6 +25,11 @@ if (cmd === "status") {
     : { connected: false, email: null, state: "missing", services: none, backend: "gog", store: "keychain (gog)", checked_at: null };
   out(o);
   process.exit(o.connected ? 0 : 3);
+}
+if (cmd === "client") {
+  const none = existsSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-google-no-client"));
+  out({ ready: !none, from: none ? null : "gog" });
+  process.exit(none ? 1 : 0);
 }
 if (cmd === "connect") {
   const email = opt("--email") ?? st()?.email;

@@ -255,7 +255,7 @@ const CONFIG_PATHS: readonly string[]
 System Settings panes `mac.open-pane` opens.
 
 ```ts
-const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const
+const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk", "filevault", "users", "energy", "login-items"] as const
 ```
 
 ### `CHANNELS` <Badge type="info" text="const" />

@@ -5,9 +5,13 @@ One folder of the tablet is the channel (default /Alta), with one subfolder per 
 to that agent; a page written directly in the channel's folder goes to the main agent. Nothing outside it is ever
 downloaded. `@name` on the page sends that message to another agent; a first line `Agent: name` sets the agent of the
 whole notebook. The answer comes back as a new document in the same folder, with ruled pages at its end: what is written
-there goes on with the same agent. The notebooks of the owner are never written to.
+there goes on with the same agent.
 
-usage: remarkable-channel tick        one round (the LaunchAgent runs it every minute): see what changed, answer
+`#ici` (or `#here`) on a page turns the notebook into a conversation: from then on the answers are written in it, in blue
+handwriting under the last line, on a new page when there is no room left. `#pdf` goes back to answers in documents of
+their own. A notebook without that tag is never written to; one that has it is saved before each writing.
+
+usage: remarkable-channel tick        one round (the LaunchAgent runs it every 30 seconds): see what changed, answer
        remarkable-channel status      what is waiting, what was answered, the last error (JSON, no network, no page text)
        remarkable-channel folders     create the folders on the tablet now
 
@@ -23,13 +27,15 @@ Config: the key "channel" of ~/.config/remarkable/config.json, all optional:
 `agents`: the agents that get a folder; without it, all of them but the main one and the four that keep the machine (operator,
 reviewer, guardian, architect). Any agent can be named with @ or the first line.
 """
-import datetime, difflib, fcntl, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, uuid, zipfile
+import base64, datetime, difflib, functools, fcntl, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request, uuid, zipfile
 
 HOME = os.path.expanduser("~")
 STATE_DIR = os.environ.get("RM_CHANNEL_STATE") or os.path.join(HOME, ".local/share/remarkable-channel")
 CONFIG = os.path.join(HOME, ".config/remarkable/config.json")
 CACHE = os.environ.get("RM_TREE_CACHE") or os.path.join(HOME, "Library/Caches/rmapi/tree.cache")
 RMC = os.path.join(os.path.dirname(sys.executable), "rmc")
+SYNC = os.environ.get("RMAPI_HOST") or "https://internal.cloud.remarkable.com"
+CRC = [functools.reduce(lambda c, _: (c >> 1) ^ (0x82F63B78 if c & 1 else 0), range(8), n) for n in range(256)]
 BACKOFF = (60, 120, 300, 600, 1200)
 MAIN = "main"
 CORE = ("operator", "reviewer", "guardian", "architect")      # they work for the machine: no folder, but @name reaches them
@@ -123,7 +129,64 @@ class Cloud:
         finally: shutil.rmtree(tmp, ignore_errors=True)
         names = zipfile.ZipFile(io.BytesIO(data)).namelist()
         if f"{doc_id}.content" not in names: raise Retry("another document has the same name in this folder: rename one of them")
-        return data
+        return os.path.basename(got[0]), data
+
+    def http(self, method, path, body=None, name=None):
+        """One call to the cloud with the token rmapi keeps (it renews it at each command). The token goes in a header, nowhere else."""
+        where = next((p for p in (os.environ.get("RMAPI_CONFIG"), os.path.join(HOME, ".rmapi"), os.path.join(HOME, "Library/Application Support/rmapi/rmapi.conf"),
+                                  os.path.join(HOME, ".config/rmapi/rmapi.conf")) if p and os.path.exists(p)), None)
+        try:
+            with open(where or "", encoding="utf-8") as f: token = re.search(r"^usertoken:\s*['\"]?([^\s'\"]+)", f.read(), re.M)[1]
+        except (OSError, TypeError): raise Retry("the tablet's account does not read: sign in to rmapi again")
+        r = urllib.request.Request(SYNC + path, data=body, method=method, headers={"Authorization": f"Bearer {token}", "User-Agent": "rmapi"})
+        if name: r.add_header("rm-filename", name)
+        if body is not None:
+            r.add_header("Content-Type", "application/json" if name == "roothash" else "text/plain; charset=UTF-8" if name == "root.docSchema" else "application/octet-stream")
+            r.add_header("x-goog-hash", "crc32c=" + base64.b64encode(crc32c(body).to_bytes(4, "big")).decode())
+        try:
+            with urllib.request.urlopen(r, timeout=120) as a: return a.read()
+        except urllib.error.HTTPError as e:
+            raise Retry("the tablet or another program has just changed the cloud" if e.code in (409, 412) else f"the cloud answers {e.code} to {method} {name or 'root'}")
+        except OSError as e: raise Retry(f"the cloud does not answer: {e.__class__.__name__}")
+
+    def replace(self, doc_id, had, data):
+        """The notebook with the answer in it, in one step: a new list of its files, then a new list of documents that the cloud takes
+        only when nobody changed anything since it was read. rmapi's `put --force` deletes the notebook, then sends it again: a tablet
+        that syncs in between sees it deleted. `had`: its pages as they were read; other files keep what the cloud has."""
+        sha = lambda b: hashlib.sha256(b).hexdigest(); blob = lambda h, name: self.http("GET", f"/sync/v3/files/{h}", name=name)
+        def listed(rows, of):
+            """The text of a list and its hash, as the cloud writes them."""
+            rows = sorted(rows, key=lambda x: x[2]); size = sum(int(x[4]) for x in rows)
+            text = (f"4\n0:{of}:{len(rows)}:{size}\n" + "".join(":".join(x) + "\n" for x in rows)).encode(); return text, sha(text), size
+        def entries(text, of, h):
+            """The rows of a list. Its hash must come out the same when it is written again unchanged, or nothing is written at all. A
+            document rmapi has just sent has its files in the older version 3; the tablet and this program write version 4."""
+            lines = text.decode().split("\n"); rows = [l.split(":") for l in lines[2 if lines[0] == "4" else 1:] if l]
+            same = all(len(r) == 5 for r in rows) and (listed(rows, of)[1] == h if lines[0] == "4" else lines[0] == "3" and of != "." and
+                   sha(b"".join(bytes.fromhex(r[0]) for r in sorted(rows, key=lambda x: x[2]))) == h)
+            if not same: raise ValueError("the cloud lists its documents in a way this program does not know")
+            return rows
+        self.run("ls", "/")
+        root = json.loads(self.http("GET", "/sync/v4/root")); docs = entries(blob(root["hash"], "root.docSchema"), ".", root["hash"])
+        mine = next((d for d in docs if d[2] == doc_id), None)
+        if mine is None: raise Retry("the notebook is no longer there")
+        files = {f[2]: f for f in entries(blob(mine[0], f"{doc_id}.docSchema"), doc_id, mine[0])}
+        if {n.rsplit("/", 1)[1][:-3]: f[0] for n, f in files.items() if n.endswith(".rm")} != had: raise Retry("the notebook is being written on")
+        z = zipfile.ZipFile(io.BytesIO(data)); new = {n: z.read(n) for n in z.namelist() if n.endswith((".rm", ".content"))}
+        meta = json.loads(blob(files[f"{doc_id}.metadata"][0], f"{doc_id}.metadata")); meta["lastModified"] = str(int(time.time() * 1000)); new[f"{doc_id}.metadata"] = json.dumps(meta).encode()
+        for n, body in new.items():
+            if n in files and files[n][0] == sha(body): continue
+            self.http("PUT", f"/sync/v3/files/{sha(body)}", body, n); files[n] = [sha(body), "0", n, "0", str(len(body))]
+        index, h, size = listed(files.values(), doc_id); self.http("PUT", f"/sync/v3/files/{h}", index, f"{doc_id}.docSchema")
+        mine[:] = [h, "0", doc_id, str(len(files)), str(size)]
+        top, h, _ = listed(docs, "."); self.http("PUT", f"/sync/v3/files/{h}", top, "root.docSchema")
+        self.http("PUT", "/sync/v3/root", json.dumps({"broadcast": True, "hash": h, "generation": root["generation"]}).encode(), "roothash")
+
+
+def crc32c(b):
+    c = 0xFFFFFFFF
+    for x in b: c = CRC[(c ^ x) & 255] ^ (c >> 8)
+    return c ^ 0xFFFFFFFF
 
 
 def folder_id(tree, path):
@@ -237,6 +300,17 @@ def route(text, agents, notebook, folder):
     return header or notebook or folder, header
 
 
+INSIDE = re.compile(r"(?:^|(?<=\s))#\s?(?:[il1|]c[il1|]|here)(?!\w)", re.I)      # "#ici", also with an i read as an l
+APART = re.compile(r"(?:^|(?<=\s))#\s?pdf(?!\w)", re.I)
+
+
+def tags(text, inside):
+    """(the text without its tags, are the answers written in the notebook from now on)."""
+    if APART.search(text): inside = False
+    elif INSIDE.search(text): inside = True
+    return re.sub(r"[ \t]{2,}", " ", APART.sub("", INSIDE.sub("", text))).strip(), inside
+
+
 # ---- reading a page
 
 def page_ids(content):
@@ -249,11 +323,8 @@ def page_ids(content):
 def has_words(rm):
     """Is something written on the page (ink or typed text)? A page that was only opened, or wiped, has nothing."""
     from rmscene import read_blocks
-    from rmscene.scene_stream import RootTextBlock, SceneLineItemBlock
-    for b in read_blocks(io.BytesIO(rm)):
-        if isinstance(b, SceneLineItemBlock) and b.item.value is not None and b.item.value.points: return True
-        if isinstance(b, RootTextBlock) and any(isinstance(t, str) and t.strip() for t in b.value.items.values()): return True
-    return False
+    from rmscene.scene_stream import SceneLineItemBlock
+    return any(isinstance(b, SceneLineItemBlock) and b.item.value is not None and b.item.value.points for b in read_blocks(io.BytesIO(rm))) or typed(rm)
 
 
 def draw(rm, base, number, png):
@@ -279,12 +350,12 @@ Open these images, pages of a paper tablet, in this order:
 {images}
 
 Write down, word for word, what was written by hand (or typed) on them, in its language, keeping its lines and paragraphs. Printed text is an earlier answer: leave it out, but when a handwritten note points at a printed passage, quote the passage briefly in brackets. Describe a drawing or a diagram in brackets, in enough detail to work from. A word you cannot read: your best guess followed by [?].
-Keep a line that starts with "Agent:" and every name after an @ exactly where they are. The names of the agents, for spelling only: {names}.
+Keep a line that starts with "Agent:", every name after an @ and every word after a # (#ici, #here, #pdf) exactly where they are. The names of the agents, for spelling only: {names}.
 {before}
 Reply with the text alone, between <page> and </page>, with nothing before or after, and the language they are written in as a code: <page lang="fr">. When there is nothing{new} to read: <page></page>."""
 
 BEFORE = """
-Part of it was already read earlier. Write down only what was added since. Already read:
+Part of it was already read earlier, or is an answer an agent wrote there in even blue letters. Write down only what was added since. Already there:
 <earlier>
 {text}
 </earlier>
@@ -295,6 +366,147 @@ TELL = """[Page written on the reMarkable, notebook "{name}", {when}. New on the
 {text}
 
 [How to answer here: in writing. The reply is printed as it is on a page of the paper tablet, and read there, with no sound: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message with the finished text only: no word about files, tools or what you are about to do, no link to tap, no table. Headings, bold and lists in Markdown are fine. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+
+TELL_INSIDE = """[Page written on the reMarkable, notebook "{name}", {when}. New on the page:]
+
+{text}
+
+[How to answer here: in writing. The reply is copied by hand in the notebook, right under these lines, as in a conversation on paper: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message, in plain sentences, 80 words or fewer unless more is asked for: no title, list, bold, link, table or emoji, and no word about files, tools or what you are about to do. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+
+
+# ---- the answer written in the notebook
+
+SIZE, ROW, LEFT, RIGHT, TOP, BOTTOM = 2.0, 80, -600, 640, 190, 1780      # the units of the tablet's page: 1404 wide, 1872 high
+
+
+@functools.lru_cache(maxsize=1)
+def pen():
+    """rm-append-lines.py of the package remarkable-tools: its letters, its strokes, the numbers they take in a page."""
+    import importlib.util
+    path = os.path.realpath(os.path.join(HOME, ".local/bin/rm-append-lines.py"))
+    spec = importlib.util.spec_from_file_location("rmappend", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    with open(m.FONT, encoding="utf-8") as f: m.letters = json.load(f)["scripts"]
+    return m
+
+
+def by_hand(text):
+    """The words as a pen writes them: no Markdown, only signs the letters have."""
+    text = re.sub(r"^[ \t]*(?:#{1,6}[ \t]+|[-*•][ \t]+)", "", text, flags=re.M); text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text); text = re.sub(r"\*\*|`", "", text)
+    for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("« ", '"'), (" »", '"'), ("«\u00a0", '"'), ("\u00a0»", '"'), ("«", '"'), ("»", '"'), ("—", "-"), ("–", "-"), ("…", "..."), ("\u00a0", " "), ("\u202f", " "), ("€", " euros"), ("°", " degres")): text = text.replace(a, b)
+    return "".join(c for c in text if c == "\n" or pen().glyph(pen().letters, c) is not pen().letters["?"] or c == "?")
+
+
+def rows_of(text):
+    """The lines of the page: words wrapped to its width, None between two paragraphs."""
+    m = pen(); width = lambda t: sum(m.glyph(m.letters, c)["w"] for c in t) * SIZE; out = []
+    for para in [p for p in text.split("\n") if p.strip()]:
+        if out: out.append(None)
+        cur = ""
+        for w in re.sub(r"(?<=\S)\s+(?=[:;?!](?:\s|$))", "\u00a0", para).split(" "):      # a colon never begins a line
+            w = w.replace("\u00a0", " ")
+            if not w: continue
+            t = f"{cur} {w}" if cur else w
+            if cur and LEFT + width(t) > RIGHT: out.append(cur); cur = w
+            else: cur = t
+        out.append(cur)
+    return out
+
+
+def write_rows(rm, rows, y):
+    """(the page with as many rows as it has room for from height y, the rows left, the id of the first stroke). The bytes of
+    the page are kept as they are, the new strokes come after them (rm-append-lines.py: a page read and written again loses some)."""
+    from packaging.version import Version
+    from rmscene import read_blocks, scene_items as si
+    from rmscene.crdt_sequence import CrdtSequenceItem
+    from rmscene.scene_stream import SceneLineItemBlock
+    from rmscene.tagged_block_common import CrdtId
+    from rmscene.tagged_block_writer import TaggedBlockWriter
+    m = pen(); blocks = list(read_blocks(io.BytesIO(rm)))
+    if any(b.item.value is not None and b.item.value.points for b in m.line_items(rm).values()): layer, author, left = m.layout(blocks)[:3]
+    else: layer, author, left = CrdtId(0, 11), 1, CrdtId(0, 0)
+    n = m.max_counter(blocks) + 1; first = None; buf = io.BytesIO(); w = TaggedBlockWriter(buf, options={"version": Version("3.6")}); rows = list(rows)
+    while rows and y <= BOTTOM:
+        row = rows.pop(0)
+        if row is None: y += ROW // 2; continue
+        for s in m.text_strokes(row, LEFT, y, SIZE, m.letters)[0]:
+            pts = [si.Point(x=a, y=b, speed=3, direction=0, width=12, pressure=130) for a, b in s]
+            iid = CrdtId(author, n); n += 1; first = first or (iid.part1, iid.part2)
+            SceneLineItemBlock(parent_id=layer, item=CrdtSequenceItem(item_id=iid, left_id=left, right_id=CrdtId(0, 0), deleted_length=0,
+                               value=si.Line(color=m.COLORS["blue"], tool=si.Pen.FINELINER_2, points=pts, thickness_scale=2.0, starting_length=0.0))).write(w); left = iid
+        y += ROW
+    return rm + buf.getvalue(), rows, first
+
+
+def blank_page():
+    from rmscene import scene_items as si
+    from rmscene.crdt_sequence import CrdtSequenceItem
+    from rmscene.scene_stream import AuthorIdsBlock, MigrationInfoBlock, PageInfoBlock, SceneGroupItemBlock, SceneTreeBlock, TreeNodeBlock, write_blocks
+    from rmscene.tagged_block_common import CrdtId, LwwValue
+    buf = io.BytesIO()
+    write_blocks(buf, [AuthorIdsBlock(author_uuids={1: uuid.uuid4()}), MigrationInfoBlock(migration_id=CrdtId(1, 1), is_device=True),
+        PageInfoBlock(loads_count=1, merges_count=0, text_chars_count=0, text_lines_count=0),
+        SceneTreeBlock(tree_id=CrdtId(0, 11), node_id=CrdtId(0, 0), is_update=True, parent_id=CrdtId(0, 1)),
+        TreeNodeBlock(si.Group(node_id=CrdtId(0, 1))), TreeNodeBlock(si.Group(node_id=CrdtId(0, 11), label=LwwValue(timestamp=CrdtId(0, 12), value="Layer 1"))),
+        SceneGroupItemBlock(parent_id=CrdtId(0, 1), item=CrdtSequenceItem(item_id=CrdtId(0, 13), left_id=CrdtId(0, 0), right_id=CrdtId(0, 0), deleted_length=0, value=CrdtId(0, 11)))],
+        options={"version": "3.6"})
+    return buf.getvalue()
+
+
+def between(a, b):
+    """A place in the order of the pages after a and before b (None: at the end). The tablet sorts these words."""
+    if b is None or not b.startswith(a): return a + "m"
+    out = a
+    for c in b[len(a):]:
+        if c > "b": return out + chr((ord("a") + ord(c)) // 2)
+        if c == "b": return out + "am"
+        out += c
+    return out + "m"
+
+
+def write_in(data, doc_id, pages, text):
+    """The notebook with the answer under the last thing written in `pages` ({page id: hash as it was read}), and what is
+    needed to know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}."""
+    z = zipfile.ZipFile(io.BytesIO(data)); content = json.loads(z.read(f"{doc_id}.content")); cp = content.get("cPages") or {}
+    if content.get("fileType") not in ("notebook", "", None) or not cp.get("pages") or f"{doc_id}.pdf" in z.namelist(): raise ValueError("not a notebook")
+    member = lambda pid: f"{doc_id}/{pid}.rm"; names = set(z.namelist())
+    live = [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
+    rows = rows_of(by_hand(text)); put = {}; out = {"on": None, "stroke": None, "new": [], "after": {}}
+    old = z.read(member(page["id"])) if member(page["id"]) in names else None
+    # more was written on it since it was read: left as it is, the answer takes a page of its own
+    if old is not None and hashlib.sha256(old).hexdigest() == pages.get(page["id"]):
+        ys = [q.y for b in pen().line_items(old).values() if b.item.value is not None for q in b.item.value.points]
+        if ys and max(ys) + 130 + ROW <= BOTTOM and not typed(old):
+            put[page["id"]], rows, out["stroke"] = write_rows(old, rows, max(max(ys) + 130, TOP)); out["on"] = page["id"]
+    prev = page; after = live[at + 1]["idx"]["value"] if at + 1 < len(live) else None
+    while rows:
+        if rows[0] is None: rows.pop(0); continue
+        pid = str(uuid.uuid4()); put[pid], rows, _ = write_rows(blank_page(), rows, TOP); out["new"].append(pid)
+        new = {"id": pid, "idx": {"timestamp": "1:2", "value": between(prev["idx"]["value"], after)}, "template": dict(page.get("template") or {"timestamp": "1:1", "value": "Blank"})}
+        cp["pages"].insert(cp["pages"].index(prev) + 1, new); prev = new
+    if out["new"] and "pageCount" in content: content["pageCount"] += len(out["new"])
+    out["after"] = {pid: hashlib.sha256(rm).hexdigest() for pid, rm in put.items()}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as o:
+        for info in z.infolist():
+            pid = info.filename.rsplit("/", 1)[-1][:-3] if info.filename.endswith(".rm") else None
+            o.writestr(info, put.pop(pid) if pid in put else json.dumps(content) if out["new"] and info.filename == f"{doc_id}.content" else z.read(info.filename))
+        for pid, rm in put.items(): o.writestr(member(pid), rm)
+    return buf.getvalue(), out
+
+
+def is_written(data, doc_id, w):
+    """Is the answer `w` describes in this copy of the notebook? A send that was cut may have arrived, and been written after."""
+    z = zipfile.ZipFile(io.BytesIO(data)); names = set(z.namelist())
+    if any(f"{doc_id}/{pid}.rm" in names for pid in w["new"]): return True
+    if not w["on"] or f"{doc_id}/{w['on']}.rm" not in names: return False
+    return any([i.part1, i.part2] == list(w["stroke"]) and b.item.value is not None and all(p.pressure == 130 and p.speed == 3 for p in b.item.value.points)
+               for i, b in pen().line_items(z.read(f"{doc_id}/{w['on']}.rm")).items())
+
+
+def typed(rm):
+    from rmscene import read_blocks
+    from rmscene.scene_stream import RootTextBlock
+    return any(isinstance(b, RootTextBlock) and any(isinstance(t, str) and t.strip() for t in b.value.items.values()) for b in read_blocks(io.BytesIO(rm)))
 
 
 # ---- the answer, a PDF the size of the tablet's page
@@ -331,7 +543,7 @@ def markdown(text):
 def answer_pdf(path, words, title, agent, when, read, reply):
     import pymupdf
     W, H, M = 445, 594, 40              # 3:4, the page of every reMarkable
-    css = ("body{font-family:serif;font-size:13.5px;line-height:1.4;color:#000} h1{font-family:sans-serif;font-size:17px;margin:0 0 2px 0}"
+    css = ("body{margin:0;font-family:serif;font-size:13.5px;line-height:1.4;color:#000} h1{font-family:sans-serif;font-size:17px;margin:0 0 2px 0}"
            "h2{font-family:sans-serif;font-size:14.5px;margin:12px 0 4px 0} p{margin:0 0 8px 0} li{margin:0 0 4px 0}"
            ".s{font-family:sans-serif;font-size:9.5px;color:#444;margin:0 0 10px 0}")
     seen = " ".join(read.split()); seen = seen[:280].rsplit(" ", 1)[0] + "…" if len(seen) > 280 else seen
@@ -468,19 +680,24 @@ class Channel:
         if j["step"] == "ask":
             root, name = self.root(i, tree)
             names = {a["id"]: a["name"] for a in self.s["agents"]}
-            j["reply"] = self.oc.ask(j["agent"], f"remarkable-{root}", TELL.format(name=name, when=when(j["at"]), text=j["text"]))
+            j["reply"] = self.oc.ask(j["agent"], f"remarkable-{root}", (TELL_INSIDE if j.get("inside") else TELL).format(name=name, when=when(j["at"]), text=j["text"]))
             j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"]); j["step"] = "send"; save(f, j)
-        if j["step"] == "send":
+        if j["step"] == "send" and j.get("inside") and j["tries"] < 3 and i in tree:
+            self.write(j, f, tree); log("OK answered by", j["agent"], "in the notebook", i)
+        elif j["step"] == "send":        # also when the notebook could not be written to
             new = self.put(tree, i, j["title"], j["name"], j["text"], j["reply"], j["agent"])
             log("OK answered by", j["agent"], "in", new)
         self.see(j, d)
 
     def see(self, j, d):
-        d["seen"].update(j["pages"]); d["text"].update(j.get("texts", {})); self.s["last"] = self.now(); self.s.pop("error", None); self.keep()
+        d["seen"].update(j["pages"]); d["text"].update(j.get("texts", {}))
+        for pid, h in ((j.get("wrote") or {}).get("after") or {}).items():
+            d["seen"][pid] = h; d["text"][pid] = "\n".join(t for t in (d["text"].get(pid), f"[{j['name']}: {j['reply']}]") if t)
+        self.s["last"] = self.now(); self.s.pop("error", None); self.keep()
 
     def read(self, j, tree, d):
         import pymupdf
-        i = j["doc"]; z = zipfile.ZipFile(io.BytesIO(self.cloud.fetch(path_of(tree, i), i))); names = set(z.namelist())
+        i = j["doc"]; z = zipfile.ZipFile(io.BytesIO(self.cloud.fetch(path_of(tree, i), i)[1])); names = set(z.namelist())
         pages = page_ids(json.loads(z.read(f"{i}.content")))
         base = pymupdf.open("pdf", z.read(f"{i}.pdf")) if f"{i}.pdf" in names else None
         j["pages"] = {}; images = []; earlier = []; out = tempfile.mkdtemp(prefix=j["id"], dir=self.media())
@@ -509,7 +726,28 @@ class Channel:
         said_by = (self.s["answers"].get(i) or {}).get("agent")
         j["agent"], header = route(text, self.s["agents"], said_by or d.get("agent"), self.agent_of_folder(tree, i))
         if header: d["agent"] = header
+        text, inside = tags(text, d.get("inside", False))
+        if inside != d.get("inside", False): d["inside"] = inside; self.keep()
+        if not text: return                     # a tag alone: noted
+        j["inside"] = inside and base is None    # a PDF has no room to write in: its answer is a document
         j["text"] = text; j["step"] = "ask"
+
+    def write(self, j, f, tree):
+        """The answer in the notebook itself. Never over something the owner wrote meanwhile: the notebook is fetched again, and
+        looked at once more right before it is put back."""
+        i = j["doc"]; path = path_of(tree, i); wrote = j.pop("wrote", None)
+        with open(os.path.join(HOME, ".local/share/rm-watch/redraw.lock") if os.path.isdir(os.path.join(HOME, ".local/share/rm-watch")) else os.path.join(STATE_DIR, "write.lock"), "a") as lock:
+            try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)      # shared with the other tools that write to the tablet
+            except BlockingIOError: raise Retry("another program writes to the tablet")
+            _, data = self.cloud.fetch(path, i)
+            if wrote and is_written(data, i, wrote): j["wrote"] = wrote; return
+            new, j["wrote"] = write_in(data, i, {p: j["pages"][p] for p in j["texts"]}, f"{j['name']} : {j['reply']}"); save(f, j)
+            kept = os.path.join(pen().data_dir(), "backups", datetime.datetime.fromtimestamp(self.now()).strftime("%Y-%m-%d")); os.makedirs(kept, exist_ok=True)
+            with open(os.path.join(kept, f"{i} {stamp(self.now())} {j['id']}.rmdoc"), "wb") as b: b.write(data)
+            z = zipfile.ZipFile(io.BytesIO(data)); had = {n.rsplit("/", 1)[1][:-3]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.endswith(".rm")}
+            self.cloud.replace(i, had, new)
+            now = self.cloud.tree().get(i, {}).get("pages") or {}
+            if any(now.get(p) != h for p, h in j["wrote"]["after"].items()): raise Retry("the answer did not reach the notebook")
 
     def media(self):
         """Where the agents may open an image."""

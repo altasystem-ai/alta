@@ -180,7 +180,7 @@ export const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map"
 /** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
 export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */
-export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const;
+export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk", "filevault", "users", "energy", "login-items"] as const;
 /** Chat channels a step may connect (through the bound runtime). */
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"] as const;
 /** The minds whose logins the runtime keeps several of (RFC 0039 §4). */
@@ -330,6 +330,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { pane: PANES } },
+  // Whether macOS installs its new versions by itself (RFC 0089): the administrator's password is typed in macOS's own window.
+  { id: "mac.updates", cap: "setup", os: ["macos"], hosted: false, writes: true, needs: ["gui", "sudo"], undo: "command", secret: { via: ["tool"] }, args: { versions: ["auto", "held"] } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own

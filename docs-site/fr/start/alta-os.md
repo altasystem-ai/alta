@@ -84,7 +84,7 @@ Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**
 | Notifications | Quand un message alerte. Les agents écrivent toujours dans leurs canaux ; le mode en cours dit ce qui alerte tout de suite, ce qui attend le prochain brief, et à quelles heures viennent les briefs. **Normal**, **Deep focus**, **Vacances** et **Offline** sont prêts, d'autres se composent, et une semaine peut les répartir. Ce qui compte s'écrit en mots simples, avec des règles exactes au besoin ; chaque message montre pourquoi il a alerté ou non, et peut être corrigé. Telegram et Discord reçoivent les autres sans son ; WhatsApp et Slack ne le peuvent pas. Les alertes et les briefs vont au canal d'alerte de Ce Mac : sans lui, tout alerte. Le mode en cours est toujours dans le menu, au-dessus de l'espace de travail. |
 | Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
 | Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent : à gauche, celles qui sont connectées et celles qui sont disponibles ; à droite, celle qui est choisie, avec ses comptes dans leur ordre d'utilisation. |
-| Ce Mac | La version d'Alta OS et ses mises à jour, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |
+| Ce Mac | La version d'Alta OS et ses mises à jour, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, le [redémarrage après une coupure de courant](#power-cut), et la première installation avec un lien vers ses étapes. |
 | Apps | Les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). |
 
 Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été réglée à l'installation, à la main ou apportée par un chart, et quels charts s'en servent. Une ligne qu'un chart apporte ouvre ce chart (**Gérer**), ou le tiroir qui l'ajoute (**Connecter**). **Ajouter une source** et **Ajouter un compte** listent ce que le Mac peut encore prendre, chacun avec ce qui l'ajoute.
@@ -121,6 +121,31 @@ La première ligne dit quand la machine a été lue pour la dernière fois. Si l
 | `~/alta_system/alta-os` | La copie du moteur depuis laquelle tourne chaque commande. |
 | `~/.local/share/alta` | L'état de la machine : ses releases, les charts installés depuis un dossier (`charts/local/`), l'adresse du serveur tant qu'il tourne. |
 | `~/Library/Logs/Alta OS` | Un journal par démarrage du serveur. **Help > Logs…** dans le menu de l'app ouvre le dossier. |
+
+## Redémarrer après une coupure de courant {#power-cut}
+
+Facultatif. Un Mac allumé toute la journée pour ses agents peut revenir seul après une coupure de courant. **Réglages > Ce Mac > Redémarrage après une coupure de courant** montre quatre réglages de macOS tels qu'ils sont, et ouvre le bon endroit pour changer chacun :
+
+| Réglage | Voulu | Où il se change |
+| --- | --- | --- |
+| Démarrer après une panne de courant | Activé | Réglages Système, **Énergie**. Un portable ne l'a pas : il continue sur sa batterie. |
+| FileVault | Désactivé | Réglages Système, **Confidentialité et sécurité**. Tant qu'il est activé, le Mac attend un mot de passe au démarrage, avant d'ouvrir quoi que ce soit. |
+| Ouverture de session automatique | Activée, pour le compte des agents | Réglages Système, **Utilisateurs et groupes**. macOS la propose une fois FileVault désactivé. |
+| Alta OS s'ouvre avec la session | Activé | Le bouton **Activer**, sur la page. |
+
+Les Réglages Système demandent eux-mêmes le mot de passe du Mac. Alta OS ne le demande jamais et ne le voit jamais.
+
+::: warning
+Avec FileVault désactivé, toute personne qui a le Mac en main peut lire son contenu. Avec l'ouverture de session automatique, quiconque l'allume est dans la session. À choisir pour un Mac qui reste en lieu sûr, pas pour un portable qui voyage.
+:::
+
+Aucune autre app n'a besoin de s'ouvrir avec la session : les agents tournent seuls dès que la session est ouverte. Alta OS ajoute sa page et les outils qu'elle leur donne.
+
+### Retenir les mises à jour de macOS {#macos-updates}
+
+Une nouvelle version de macOS peut s'installer seule et redémarrer le Mac à n'importe quelle heure. Juste en dessous, **Mises à jour de macOS** retient les nouvelles versions jusqu'à ce qu'une personne les installe, ou les laisse de nouveau à macOS. macOS demande le mot de passe d'un administrateur dans sa propre fenêtre. Les correctifs de sécurité restent automatiques dans les deux cas. Sur un Mac où personne n'a jamais choisi, macOS n'écrit rien à lire : la page dit **Inconnu**.
+
+Tant qu'elles sont retenues, les installer à la main de temps en temps, dans les Réglages Système, **Général > Mise à jour de logiciels**.
 
 ## Quitter et désinstaller
 

@@ -4,14 +4,14 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 import { failReasons } from "../core/runs/card";
 
 const home = mkdtempSync(join(tmpdir(), "world-base-"));
 Object.assign(process.env, sandboxEnv(home), { ALTA_SETUP_SETTLE_MS: "3000" });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
-const { ASKPASS, installer, onTerminal } = await import("../server/exec/setup-base.mjs" as any);
+const { ASKPASS, installer, onTerminal, default: setupBase } = await import("../server/exec/setup-base.mjs" as any);
 const { milestones, orDownload } = await import("../server/runs/milestones.mjs" as any);
 const { basePhaseOf } = await import("../server/exec/alta-base.mjs" as any);
 const sysdialog = await import("../server/lib/sysdialog.mjs" as any);
@@ -22,6 +22,9 @@ const engine = (over: Record<string, unknown> = {}) => createEngine({ caps, host
 const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e: any) { return e.status; } };
 
 describe("setup.base", () => {
+  // A run answers once the preflight is behind, while its install goes on: the next test waits for the end of it.
+  afterEach(() => vi.waitFor(() => expect(setupBase.probe().running).toBe(false), { timeout: 20_000, interval: 50 }), 25_000);
+
   it("in the sandbox the installer is the fake, never the real script", () => {
     expect(installer().file).toBe(join(process.cwd(), "tests", "fakes", "bin", "install-alta-os"));
   });

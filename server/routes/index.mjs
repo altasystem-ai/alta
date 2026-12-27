@@ -42,6 +42,7 @@ export const TABLE = [
   { file: "skills.mjs", paths: ["/api/skills"], lot: "C" },            // the skills made on this machine (alta-skill-0.1); read only
   { file: "agents.mjs", paths: ["/api/agents"], lot: "C" },            // an agent made by talking (alta-agent-draft-0.1): its draft, what it may name, its creation
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
+  { file: "restart.mjs", paths: ["/api/restart"], lot: "C" },          // what the Mac does by itself after a power cut: read; the app opened at login
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
   { file: "threads.mjs", paths: ["/api/threads"], lot: "C" },

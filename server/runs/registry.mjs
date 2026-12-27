@@ -29,7 +29,7 @@ const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "p
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
-const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
+const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk", "filevault", "users", "energy", "login-items"];
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"];
 const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$";
@@ -143,6 +143,7 @@ export const EXECUTORS = [
   { id: "account.remove", file: "account-remove.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
+  { id: "mac.updates", file: "mac-updates.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "B", needs: ["gui", "sudo"], undo: "command", secret: { via: ["tool"] }, args: { versions: ["auto", "held"] } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "command", progress: true, secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, owner: { kind: "text", max: 24, pattern: "^[UW][A-Z0-9]{5,20}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },

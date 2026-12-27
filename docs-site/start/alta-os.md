@@ -84,7 +84,7 @@ While the Setup is not finished, the menu holds only **Setup**. Once it is, Setu
 | Notifications | When a message alerts. The agents always write in their channels; the mode in progress says what alerts at once, what waits for the next brief, and at which hours the briefs come. **Normal**, **Deep focus**, **Holidays** and **Offline** are ready, others can be composed, and a week can hold them. What matters is written in plain words, with exact rules when needed; each message shows why it alerted or not, and can be corrected. Telegram and Discord receive the others without a sound; WhatsApp and Slack cannot. The alerts and the briefs go to the alert channel of This Mac: without one, everything alerts. The mode in progress is always in the menu, above the workspace. |
 | Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
 | Accounts | The AIs the agents think, speak and listen with: on the left, those connected and those available; on the right, the one picked, with its accounts in their order of use. |
-| This Mac | The version of Alta OS and its updates, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |
+| This Mac | The version of Alta OS and its updates, the language, how the guard repairs and where it sends alerts, what the server may do, the [restart after a power cut](#power-cut), and the first install with a link to its steps. |
 | Apps | The apps built on Alta OS, those to come, and how to [add one](#apps). |
 
 On Channels, Sources and Accounts, each row says its state, whether it was set at setup, by hand or brought by a chart, and which charts use it. A row that a chart brings opens that chart (**Manage**), or the drawer that adds it (**Connect**). **Add a source** and **Add an account** list what the Mac can still take, each with what adds it.
@@ -121,6 +121,31 @@ The first line says when the machine was last read. If the app is not running, t
 | `~/alta_system/alta-os` | The copy of the engine every command runs from. |
 | `~/.local/share/alta` | The machine's state: its releases, the charts installed from a folder (`charts/local/`), the server's address while it runs. |
 | `~/Library/Logs/Alta OS` | One log per start of the server. **Help > Logs…** in the app's menu opens the folder. |
+
+## Restart after a power cut {#power-cut}
+
+Optional. A Mac that stays on all day for its agents can come back by itself after a power cut. **Settings > This Mac > Restart after a power cut** shows four settings of macOS as they are now, and opens the right place to change each one:
+
+| Setting | Wanted | Where it is changed |
+| --- | --- | --- |
+| Start after a power failure | On | System Settings, **Energy**. A laptop does not have it: it goes on with its battery. |
+| FileVault | Off | System Settings, **Privacy & Security**. While it is on, the Mac waits for a password at startup, before anything opens. |
+| Automatic login | On, for the account of the agents | System Settings, **Users & Groups**. macOS offers it once FileVault is off. |
+| Alta OS opens at login | On | The button **Turn on**, on the page. |
+
+System Settings asks for the password of the Mac itself. Alta OS never asks for it and never sees it.
+
+::: warning
+With FileVault off, anyone who has the Mac in hand can read what it holds. With automatic login, whoever turns it on is in the session. Choose it for a Mac that stays in a safe place, not for a laptop that travels.
+:::
+
+No other app has to open at login: the agents run on their own as soon as the session is open. Alta OS adds its page and the tools it gives them.
+
+### Hold the updates of macOS {#macos-updates}
+
+A new version of macOS can install itself and restart the Mac at any hour. Just below, **Updates of macOS** holds the new versions until a person installs them, or leaves them to macOS again. macOS asks for the password of an administrator in its own window. The security fixes stay automatic either way. On a Mac where nobody ever chose, macOS writes nothing to read: the page says **Not known**.
+
+While they are held, install them by hand from time to time, in System Settings, **General > Software Update**.
 
 ## Quit and uninstall
 

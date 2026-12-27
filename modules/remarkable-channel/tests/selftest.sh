@@ -1,7 +1,7 @@
 #!/bin/zsh
 # tests/selftest.sh (module remarkable-channel): offline, temp HOME, no tablet. Exit 1 on any failure.
 #   install.sh --dry-run writes nothing; an install with a fake Python, launchctl and no network links the command and writes
-#   a LaunchAgent that runs every minute, Standard; a second run keeps everything; check.sh passes; the rounds are played by
+#   a LaunchAgent that runs every 30 seconds, Standard; a second run keeps everything; check.sh passes; the rounds are played by
 #   tests/test_channel.py against a fake cloud and fake agents when the Python of the pages is on this machine (said when not).
 set -u
 ROOT=${0:A:h:h}; f=0
@@ -18,7 +18,7 @@ out=$(go install.sh --dry-run); [[ $? == 0 && ! -e $H/Library && ! -e $H/.local/
 out=$(go install.sh) && say OK "install exit 0" || say FAIL "install: $out"
 l=$H/.local/bin/remarkable-channel; [[ -L $l && ${l:A} == $ROOT/remarkable-channel ]] && say OK "command linked" || say FAIL "command link"
 p=$H/Library/LaunchAgents/ai.altasystem.remarkable-channel.plist
-[[ -f $p && $(<$p) == *StartInterval*60*Standard* && -f $T/loaded ]] && say OK "rounds every minute, loaded" || say FAIL "LaunchAgent"
+[[ -f $p && $(<$p) == *StartInterval*30*Standard* && -f $T/loaded ]] && say OK "rounds every 30 seconds, loaded" || say FAIL "LaunchAgent"
 out=$(go install.sh); [[ $out == *"KEEP LaunchAgent"* && $out == *"KEEP rounds"* && $out != *LINK\ * ]] && say OK "second run keeps everything" || say FAIL "second run: $out"
 out=$(go check.sh) && say OK "check passes" || say FAIL "check: $out"
 if [[ -x $REAL/bin/rmc ]]; then
