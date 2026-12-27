@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "local-tts",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "displayName": {
     "en": "Local speech",
     "fr": "Synthèse vocale locale"
@@ -117,8 +117,8 @@
     },
     "ai.altasystem.store": {
       "changes": {
-        "en": "A voice that runs on after the end of its text is stopped and made again.",
-        "fr": "Une voix qui continue après la fin de son texte est arrêtée et refaite."
+        "en": "Each text is said in the language it is written in, with the right pronunciation.",
+        "fr": "Chaque texte est dit dans la langue où il est écrit, avec la bonne prononciation."
       }
     }
   }

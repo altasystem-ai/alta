@@ -8,6 +8,7 @@
 #                                                make the voice from a recording of a voice you own or may use; without
 #                                                --text the recording must say the reference sentence (local-voice sentence)
 #   local-voice sentence [--lang xx]             print the sentence to read when cloning
+#   local-voice languages                        make what the saved preset still needs to speak each language (once a preset)
 #   local-voice say "<text>" <out.wav|out.mp3> [--lang xx]   speak one line with the saved voice
 #   local-voice sample <name> "<text>" <out>     a preset saying a line, without saving anything (previews)
 #
@@ -24,7 +25,7 @@ while (( $# )); do
   case $1 in
     --lang) shift; ASKED=${1:?--lang needs a code}; LANGC=$ASKED ;;
     --text) shift; TEXT=${1:?--text needs the exact words} ;;
-    -h|--help) sed -n '2,17p' $0; exit 0 ;;
+    -h|--help) sed -n '2,18p' $0; exit 0 ;;
     *) ARGS+=($1) ;;
   esac
   shift
@@ -45,31 +46,37 @@ save_voice() {   # save_voice <mode> <detail> <new reference wav> <reference tex
   fi
   mv $ref $LV_VOICE/reference.wav
   /usr/bin/python3 -I - $LV_VOICE/voice.json "$mode" "$detail" $LV_VOICE/reference.wav "$words" $LANGC "$(lv_model_dir base)" \
-      "http://127.0.0.1:$LV_PORT/v1" $LV_LOCAL_TTS_CONFIG <<'PY'
+      "http://127.0.0.1:$LV_PORT/v1" <<'PY'
 import json, os, sys, time
-out, mode, detail, ref, words, lang, model, base, lt = sys.argv[1:]
+out, mode, detail, ref, words, lang, model, base = sys.argv[1:]
 v = {"schema": 1, "mode": mode, "detail": detail, "ref_audio": ref, "ref_text": words, "lang": lang,
      "model": model, "server": base, "made": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 tmp = out + ".tmp"; json.dump(v, open(tmp, "w"), ensure_ascii=False, indent=2); os.replace(tmp, out)
-# packages/local-tts reads its voice block from here; written only when missing or already ours (made_by local-voice)
-try: cur = json.load(open(lt))
-except Exception: cur = None
-if cur is None or cur.get("made_by") == "local-voice":
-    os.makedirs(os.path.dirname(lt), exist_ok=True)
-    blk = {"made_by": "local-voice", "baseUrl": base, "model": model,
-           "extraBody": {"ref_audio": ref, "ref_text": words, "lang_code": lang}}
-    tmp = lt + ".tmp"; json.dump(blk, open(tmp, "w"), ensure_ascii=False, indent=2); os.replace(tmp, lt)
 PY
+  lv_write_block
   print "OK voice saved ($mode${detail:+: $detail}, $LANGC): $LV_VOICE/voice.json"
 }
 
 gen() {   # gen <model name> <out prefix dir> <prefix> <text> [extra generate args...]
   local m=$1 dir=$2 pre=$3 txt=$4; shift 4
-  "$(lv_gen)" --model "$(lv_model_dir $m)" --text "$txt" --lang_code $LANGC --output_path $dir --file_prefix $pre \
+  "$(lv_gen)" --model "$(lv_model_dir $m)" --text "$txt" --lang_code $(lv_lang_name $LANGC) --output_path $dir --file_prefix $pre \
     --audio_format wav "$@" >/dev/null 2>&1 || die "the voice engine failed (model $m)"
   [[ -f $dir/${pre}_000.wav ]] || die "the voice engine wrote nothing (model $m)"
   print -r -- $dir/${pre}_000.wav
 }
+# A preset speaks every language: its reference sentence in each one, made once and kept. A voice recorded or described has
+# one reference only, in its own language.
+speak_languages() {   # speak_languages <preset> <its own language>
+  local c w dir=$LV_PRESET_REFS/$1; mkdir -p $dir
+  for c in $LV_SPOKEN; do
+    [[ $c == $2 || ( -f $dir/$c.wav && -f $dir/$c.txt ) ]] && continue
+    if LANGC=$c; w=$(gen custom $TMP lang-$c "$(lv_ref_text $c)" --voice $1); then
+      mv $w $dir/$c.wav; lv_ref_text $c > $dir/$c.txt; print "OK $1 speaks $(lv_lang_name $c)"
+    else print "WARN $1 does not speak $(lv_lang_name $c) yet: local-voice languages"; fi
+  done
+  lv_write_block
+}
+voice_field() { /usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])' $LV_VOICE/voice.json $1; }
 to_out() {   # to_out <wav> <out.wav|out.mp3>
   case ${2:e} in
     wav) mv $1 $2 ;;
@@ -91,7 +98,10 @@ case $CMD in
     (( ${LV_PRESETS[(Ie)$1]} )) || die "unknown preset $1 (${LV_PRESETS[*]})"
     need_model custom; need_model base
     words=$(lv_ref_text $LANGC); w=$(gen custom $TMP ref "$words" --voice $1)
-    save_voice preset $1 $w "$words" ;;
+    save_voice preset $1 $w "$words"; speak_languages $1 $LANGC ;;
+  languages)
+    [[ -f $LV_VOICE/voice.json ]] || die "no voice yet: local-voice preset ryan (or design, or clone)"
+    [[ $(voice_field mode) != preset ]] || { need_model custom; speak_languages $(voice_field detail) $(voice_field lang); } ;;
   design)
     (( $# )) || die 'describe the voice, for example: "a warm, calm voice, a little deep, speaking slowly"'
     need_model design " --with-design"; need_model base
@@ -107,16 +117,17 @@ case $CMD in
     (( $# == 2 )) || die 'usage: local-voice say "<text>" <out.wav|out.mp3>'
     [[ -f $LV_VOICE/voice.json ]] || die "no voice yet: local-voice preset ryan (or design, or clone)"
     need_model base
-    words=$(/usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["ref_text"])' $LV_VOICE/voice.json)
-    lang=$(/usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["lang"])' $LV_VOICE/voice.json)
+    words=$(voice_field ref_text); lang=$(voice_field lang); ref=$LV_VOICE/reference.wav
     [[ -n $ASKED ]] || LANGC=$lang   # the language of the voice, unless one is asked for
+    own=$LV_PRESET_REFS/$(voice_field detail)/$LANGC
+    if [[ $LANGC != $lang && $(voice_field mode) == preset && -f $own.wav && -f $own.txt ]]; then ref=$own.wav; words=$(<$own.txt); fi
     body=$(/usr/bin/python3 -I -c 'import json,sys;print(json.dumps({"model":sys.argv[1],"input":sys.argv[2],"voice":"default","response_format":"wav","ref_audio":sys.argv[3],"ref_text":sys.argv[4],"lang_code":sys.argv[5]}))' \
-      "$(lv_model_dir base)" "$1" $LV_VOICE/reference.wav "$words" $LANGC)
+      "$(lv_model_dir base)" "$1" $ref "$words" $(lv_lang_name $LANGC))
     # the running server first (model already loaded, about real time); else the engine directly (loads the model)
     if curl -s -f -m 300 -o $TMP/line.wav -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:$LV_PORT/v1/audio/speech 2>/dev/null && [[ -s $TMP/line.wav ]]; then
       to_out $TMP/line.wav $2
     else
-      w=$(gen base $TMP line "$1" --ref_audio $LV_VOICE/reference.wav --ref_text "$words"); to_out $w $2
+      w=$(gen base $TMP line "$1" --ref_audio $ref --ref_text "$words"); to_out $w $2
     fi
     print "OK $2" ;;
   sample)
