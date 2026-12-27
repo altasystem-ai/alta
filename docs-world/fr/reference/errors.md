@@ -120,6 +120,24 @@ This quest `uid` is already used by the game.
 
 **Réparer :** Pick another uid; prefix it with your pack's id.
 
+### `quest.requires` {#quest-requires}
+
+A quest asks for another one, or for a skill, that the game does not have: it stays locked.
+
+**Réparer :** Copy in `requires` the `uid` of a quest, or the `id` of a skill, that exists.
+
+### `quest.unknown-name` {#quest-unknown-name}
+
+A quest names a giver, an act or a skill that does not exist.
+
+**Réparer :** Give in `giver` an agent of the game (daemon, architect, operator, reviewer, guardian), in `act` the `id` of an act of the branch, in `reward.skills` the `id` of a skill.
+
+### `quest.unknown-field` {#quest-unknown-field}
+
+A quest or a step has a field the format does not know: it is ignored.
+
+**Réparer :** Check the spelling against the format, or move a note to `$comment`.
+
 ### `quest.type` {#quest-type}
 
 The quest `type` is not one the game knows.

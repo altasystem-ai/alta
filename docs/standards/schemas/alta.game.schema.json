@@ -276,6 +276,22 @@
           ],
           "description": "The processors the step is shown on (`arm64`, `x64`). Absent: all."
         },
+        "host": {
+          "anyOf": [
+            {
+              "enum": [
+                "local",
+                "hosted",
+                "hosted-free",
+                "hosted-paid"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the step exists: on the owner's machine (`local`), in a hosted world (`hosted`), or in one of its two plans. Absent: everywhere."
+        },
         "optional": {
           "type": "boolean",
           "description": "An optional step does not block the list: it is done when the required steps are.",

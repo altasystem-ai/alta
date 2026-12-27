@@ -106,7 +106,12 @@ FAIL my-pack/quests.json (quests)
        hint: the step kinds here: manual, choice, check, action, command, link, mission
        fix: Write "kind" with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
        docs: https://docs.altasystem.ai/reference/errors#step-kind
-1 checked, 1 error, 0 warnings
+     warning: quests[0].steps[0].knd: A quest or a step has a field the format does not know: it is ignored. [quest.unknown-field]
+       in: step read of core.my-pack.welcome
+       detail: unknown field knd: it is ignored
+       fix: Check the spelling against the format, or move a note to $comment.
+       docs: https://docs.altasystem.ai/world/reference/errors#quest-unknown-field
+1 checked, 1 error, 1 warning
 ```
 
 ### A branch the game does not have {#quests-branch}
@@ -165,7 +170,11 @@ FAIL my-pack/quests.json (quests)
        detail: my-pack.welcome: uid must start with the branch id core.
        fix: Write the uid as <branch>.<name>, e.g. core.my-pack.welcome.
        docs: https://docs.altasystem.ai/world/reference/errors#quest-uid-prefix
-1 checked, 1 error, 0 warnings
+     warning: quests[1].requires: A quest asks for another one, or for a skill, that the game does not have: it stays locked. [quest.requires]
+       detail: core.my-pack.round: requires core.my-pack.welcome: no quest and no skill of the game has this id, so the quest stays locked
+       fix: Copy in requires the uid of a quest, or the id of a skill, that exists.
+       docs: https://docs.altasystem.ai/world/reference/errors#quest-requires
+1 checked, 1 error, 1 warning
 ```
 
 ### A uid the game already uses {#quest-uid-taken}

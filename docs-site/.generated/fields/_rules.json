@@ -2807,6 +2807,27 @@
   "anchor": "quest-uid-taken"
  },
  {
+  "id": "quest.requires",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest asks for another one, or for a skill, that the game does not have: it stays locked.",
+  "anchor": "quest-requires"
+ },
+ {
+  "id": "quest.unknown-name",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest names a giver, an act or a skill that does not exist.",
+  "anchor": "quest-unknown-name"
+ },
+ {
+  "id": "quest.unknown-field",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest or a step has a field the format does not know: it is ignored.",
+  "anchor": "quest-unknown-field"
+ },
+ {
   "id": "quest.type",
   "standard": "quests",
   "space": "world",
