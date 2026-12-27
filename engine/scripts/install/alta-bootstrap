@@ -137,7 +137,7 @@ points elsewhere is reported (WARN) and never replaced. In an OS repo checkout t
 S5 galaxy (runs after the owner phase: it needs the alta-map link from S4 and the owner OS repo from O3/O4) renders the
 engine LaunchAgent ai.altasystem.galaxy-status (only `python3 ~/.local/bin/alta-map collect`, every 15 min, log
 ~/Library/Logs/alta-galaxy/refresh.log), runs `alta-map collect` once, checks ~/.local/share/galaxy/system-map.json,
-then loads the job; no owner drawing needed (generic page from views/galaxy/site/base.json). A loaded job is skipped;
+then loads the job. A loaded job is skipped;
 plan and check only read; a failed build is a FAIL and nothing is loaded. In an OS repo checkout without the alta-map
 link (alta-relink's job) it is a WARN.
 One apply at a time (R1-R3): apply holds ~/.local/state/alta/bootstrap/lock until it exits; a second apply is refused
