@@ -62,7 +62,9 @@ class FakeCloud(ch.Cloud):
         sha = lambda b: ch.hashlib.sha256(b).hexdigest(); rows = []; total = 0
         for i in sorted(self.docs):
             f = sorted((n, sha(b), b) for n, b in self.files(i).items()); self.blobs.update({h: b for _, h, b in f})
-            size = sum(len(x[2]) for x in f); index = (f"4\n0:{i}:{len(f)}:{size}\n" + "".join(f"{x[1]}:0:{x[0]}:0:{len(x[2])}\n" for x in f)).encode(); h = sha(index); self.blobs[h] = index
+            size = sum(len(x[2]) for x in f); index = (f"4\n0:{i}:{len(f)}:{size}\n" + "".join(f"{x[1]}:0:{x[0]}:0:{len(x[2])}\n" for x in f)).encode(); h = sha(index)
+            if self.docs[i].get("v3"): index = b"3\n" + index.split(b"\n", 2)[2]; h = sha(b"".join(bytes.fromhex(x[1]) for x in f))      # as rmapi sends a document
+            self.blobs[h] = index
             rows.append(f"{h}:0:{i}:{len(f)}:{size}\n"); total += size
         top = (f"4\n0:.:{len(rows)}:{total}\n" + "".join(rows)).encode(); self.blobs[sha(top)] = top; return sha(top)
     def http(self, method, path, body=None, name=None):
@@ -75,7 +77,7 @@ class FakeCloud(ch.Cloud):
         if r["generation"] != self.gen: raise ch.Retry("changed meanwhile")
         self.forced += 1; docs = [l.split(":") for l in self.blobs[r["hash"]].decode().split("\n")[2:] if l]; assert {d[2] for d in docs} == set(self.docs)
         for d in docs:
-            f = {l.split(":")[2]: self.blobs[l.split(":")[0]] for l in self.blobs[d[0]].decode().split("\n")[2:] if l}; i = d[2]; assert json.loads(f[i + ".metadata"])["kept"] == 1
+            f = {l.split(":")[2]: self.blobs[l.split(":")[0]] for l in (lambda t: t[2 if t[0] == "4" else 1:])(self.blobs[d[0]].decode().split("\n")) if l}; i = d[2]; self.docs[i]["v3"] = self.blobs[d[0]].startswith(b"3"); assert json.loads(f[i + ".metadata"])["kept"] == 1
             self.docs[i]["zip"] = f[i + ".content"]; self.docs[i]["meta"] = f[i + ".metadata"]; self.docs[i]["pages"] = {n.split("/")[1][:-3]: b for n, b in f.items() if n.endswith(".rm")}
         assert self.root() == r["hash"], "the lists sent are not the ones the cloud makes of the same files"
         if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
@@ -200,6 +202,14 @@ class Rounds(unittest.TestCase):
             if name == "root.docSchema": self.cloud.docs[n]["pages"]["p"] = ink(300, 400); self.cloud.meanwhile = lambda _: None
         self.cloud.meanwhile = meanwhile; self.rounds(8); self.assertTrue(self.cloud.docs[n]["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(self.answers(), [])
         self.assertFalse([c for c in self.cloud.calls if "--force" in c]); self.assertEqual(ch.crc32c(b"123456789"), 0xE3069283)
+
+    def test_a_notebook_rmapi_has_just_sent_is_written_to_and_a_list_that_does_not_read_back_is_not(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); other = self.cloud.add("Autre", self.alta, {"p": ink(10)}); self.oc.page = "#ici x"
+        for i in (n, other): self.cloud.docs[i]["v3"] = True
+        self.rounds(); self.assertGreater(len(self.cloud.docs[n]["pages"]["p"]), len(ink(300))); self.assertFalse(self.cloud.docs[n]["v3"]); self.assertEqual(self.answers(), [])
+        m = self.cloud.add("Abîmée", self.alta, {"p": ink(300)}); real = self.cloud.http; before = self.cloud.forced
+        self.cloud.http = lambda method, path, body=None, name=None: real(method, path, body, name).replace(b":0:" + m.encode() + b".content", b":1:" + m.encode() + b".content") if name == m + ".docSchema" else real(method, path, body, name)
+        self.rounds(12); self.assertEqual(self.cloud.docs[m]["pages"]["p"], ink(300)); self.assertEqual((len(self.answers()), self.cloud.forced), (1, before))
 
     def test_a_notebook_that_cannot_be_written_to_gets_a_document(self):
         n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; real = ch.write_in

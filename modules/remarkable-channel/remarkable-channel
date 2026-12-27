@@ -154,21 +154,23 @@ class Cloud:
         only when nobody changed anything since it was read. rmapi's `put --force` deletes the notebook, then sends it again: a tablet
         that syncs in between sees it deleted. `had`: its pages as they were read; other files keep what the cloud has."""
         sha = lambda b: hashlib.sha256(b).hexdigest(); blob = lambda h, name: self.http("GET", f"/sync/v3/files/{h}", name=name)
-        def entries(text):
-            lines = text.decode().split("\n"); rows = [l.split(":") for l in lines[2:] if l]
-            if lines[0] != "4" or any(len(r) != 5 for r in rows): raise ValueError("the cloud lists its documents in a way this program does not know")
-            return rows
         def listed(rows, of):
             """The text of a list and its hash, as the cloud writes them."""
             rows = sorted(rows, key=lambda x: x[2]); size = sum(int(x[4]) for x in rows)
             text = (f"4\n0:{of}:{len(rows)}:{size}\n" + "".join(":".join(x) + "\n" for x in rows)).encode(); return text, sha(text), size
+        def entries(text, of, h):
+            """The rows of a list. Its hash must come out the same when it is written again unchanged, or nothing is written at all. A
+            document rmapi has just sent has its files in the older version 3; the tablet and this program write version 4."""
+            lines = text.decode().split("\n"); rows = [l.split(":") for l in lines[2 if lines[0] == "4" else 1:] if l]
+            same = all(len(r) == 5 for r in rows) and (listed(rows, of)[1] == h if lines[0] == "4" else lines[0] == "3" and of != "." and
+                   sha(b"".join(bytes.fromhex(r[0]) for r in sorted(rows, key=lambda x: x[2]))) == h)
+            if not same: raise ValueError("the cloud lists its documents in a way this program does not know")
+            return rows
         self.run("ls", "/")
-        root = json.loads(self.http("GET", "/sync/v4/root")); docs = entries(blob(root["hash"], "root.docSchema"))
+        root = json.loads(self.http("GET", "/sync/v4/root")); docs = entries(blob(root["hash"], "root.docSchema"), ".", root["hash"])
         mine = next((d for d in docs if d[2] == doc_id), None)
         if mine is None: raise Retry("the notebook is no longer there")
-        files = {f[2]: f for f in entries(blob(mine[0], f"{doc_id}.docSchema"))}
-        # written the same way when nothing is changed, or nothing is written at all
-        if listed(docs, ".")[1] != root["hash"] or listed(files.values(), doc_id)[1] != mine[0]: raise ValueError("the cloud lists its documents in a way this program does not know")
+        files = {f[2]: f for f in entries(blob(mine[0], f"{doc_id}.docSchema"), doc_id, mine[0])}
         if {n.rsplit("/", 1)[1][:-3]: f[0] for n, f in files.items() if n.endswith(".rm")} != had: raise Retry("the notebook is being written on")
         z = zipfile.ZipFile(io.BytesIO(data)); new = {n: z.read(n) for n in z.namelist() if n.endswith((".rm", ".content"))}
         meta = json.loads(blob(files[f"{doc_id}.metadata"][0], f"{doc_id}.metadata")); meta["lastModified"] = str(int(time.time() * 1000)); new[f"{doc_id}.metadata"] = json.dumps(meta).encode()
