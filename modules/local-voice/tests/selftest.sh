@@ -50,6 +50,8 @@ t "install: the file the models share is downloaded with the first one only, and
 t "install: SOURCE.md, the command linked, LaunchAgent on 127.0.0.1 loaded" eval 'grep -q "huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit/tree/50f45ef0047cde7e84c2ef04326acb8ada2436a7" $H/.local/share/alta/models/tts/SOURCE.md && [[ -L $H/.local/bin/local-voice ]] && grep -q "<string>127.0.0.1</string>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && grep -q "<key>WorkingDirectory</key>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && [[ -d $H/.local/share/alta/voice-server ]] && [[ -f $T/loaded ]]'
 t "install: a first voice, preset ryan, in French (onboarding language)" eval 'grep -q "\"detail\": \"ryan\"" $V/voice.json && grep -q "\"lang\": \"fr\"" $V/voice.json && grep -q "voice ryan" $T/gen.log && grep -q "c.est avec cette voix" $V/voice.json'
 t "install: local-tts voice block written (it had none)" eval 'grep -q "\"made_by\": \"local-voice\"" $H/.config/local-tts/config.json'
+t "install: the models get the names of the languages, never a code; the block names them all" eval 'grep -q -- "--lang_code french" $T/gen.log && ! grep -q -- "--lang_code fr " $T/gen.log && grep -q "\"lang_code\": \"french\"" $H/.config/local-tts/config.json && grep -q "\"lang_code\": \"english\"" $H/.config/local-tts/config.json'
+t "install: the preset says its sentence in each language once, and the block has each one's reference" eval '[[ $(ls $H/.local/share/alta/voices/ryan/*.wav | wc -l) -eq 5 ]] && grep -q "I.m your Daemon" $H/.local/share/alta/voices/ryan/en.txt && grep -q "voices/ryan/en.wav" $H/.config/local-tts/config.json && n=$(wc -l < $T/gen.log) && lv languages && [[ $(wc -l < $T/gen.log) -eq $n ]]'
 : > $T/dl.log; : > $T/uv.log
 rm $H/.local/share/alta/models/tts/*Base*/.revision
 t "a model downloaded: its size, time and speed are said" eval 'out=$(inst) && [[ $out == *"downloaded the voice model base: "*" MB in "*" s ("*" MB/s)"* ]]'
@@ -69,7 +71,8 @@ t "clone: a recording becomes the voice, with the reference sentence" eval 'lv c
 t "unknown preset refused" not lv preset nobody
 t "say: no server, the engine speaks with the saved reference" eval 'lv say "Bonjour" $T/l.wav && [[ -f $T/l.wav ]] && tail -1 $T/gen.log | grep -q -- "--ref_audio $V/reference.wav"'
 lv preset ryan --lang en >/dev/null
-t "say: the language of the voice, or the one asked for, even when it is the owner's" eval 'lv say "Hello" $T/l.wav && tail -1 $T/gen.log | grep -q -- "--lang_code en" && lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--lang_code fr"'
+t "say: the language of the voice, or the one asked for, even when it is the owner's" eval 'lv say "Hello" $T/l.wav && tail -1 $T/gen.log | grep -q -- "--lang_code english" && lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--lang_code french"'
+t "say in another language: the preset's reference in that language" eval 'lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--ref_audio $H/.local/share/alta/voices/ryan/fr.wav"'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "local-voice selftest: $pass passed, $failn failed"
 (( failn == 0 ))

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "ideation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": {
     "en": "Ideation",
     "fr": "Idéation"
@@ -111,7 +111,7 @@
           },
           {
             "id": "local-voice",
-            "version": ">=0.1.16",
+            "version": ">=0.1.17",
             "when": {
               "value": "audio",
               "is": [
