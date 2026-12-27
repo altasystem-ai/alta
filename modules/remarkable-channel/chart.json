@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-channel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": {
     "en": "reMarkable notebook",
     "fr": "Carnet reMarkable"
@@ -102,8 +102,8 @@
         "module": {
           "packages": {
             "remarkable-tools": {
-              "version": ">=0.2, <0.3",
-              "via": "rmapi and its config, ~/.config/remarkable/config.json"
+              "version": ">=0.2.10, <0.3",
+              "via": "rmapi and its config, ~/.config/remarkable/config.json; the letters and strokes of ~/.local/bin/rm-append-lines.py"
             }
           },
           "files": {
@@ -174,8 +174,8 @@
         "fr": "Les idées viennent loin des écrans. Écrites à la main dans le dossier d'un agent, elles reçoivent une réponse sur la même tablette quelques minutes plus tard, et la conversation continue au stylo."
       },
       "changes": {
-        "en": "First version: a folder per agent, a name after an @, a first line that sets the agent.",
-        "fr": "Première version : un dossier par agent, un nom après un @, une première ligne qui fixe l'agent."
+        "en": "With #ici or #here on a page, the answers are written in the notebook itself, by hand, under the last line.",
+        "fr": "Avec #ici sur une page, les réponses sont écrites dans le carnet lui-même, à la main, sous la dernière ligne."
       },
       "connects": {
         "kind": "channel"

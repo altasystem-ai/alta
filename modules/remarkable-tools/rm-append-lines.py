@@ -59,7 +59,7 @@ def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bi
     return _s.which("rmapi") or (xdg if os.access(xdg, os.X_OK) else "rmapi")
 RMAPI = find_rmapi()
 RMC = os.path.expanduser("~/.local/share/rmc-venv/bin/rmc")
-FONT = os.path.expanduser("~/.local/share/rm-append/hershey.json")
+FONT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "hershey.json")   # the Hershey letters, a sibling of this file
 COLORS = {"blue": si.PenColor.BLUE, "red": si.PenColor.RED, "black": si.PenColor.BLACK,
           "green": si.PenColor.GREEN_2, "gray": si.PenColor.GRAY}
 X_RIGHT = 650.0          # page x range is about -702..702 (centred coordinates)

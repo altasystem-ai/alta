@@ -5,7 +5,7 @@
 #   1. the Python that reads and draws the pages: ~/.local/share/rmc-venv (pymupdf, rmscene, rmc), made with uv when missing
 #   2. the command: ~/.local/bin/remarkable-channel
 #   3. the channel's folder on the tablet, with one subfolder per agent (`remarkable-channel folders`)
-#   4. a LaunchAgent that runs one round every minute: it starts again on its own after a restart or a lost connection
+#   4. a LaunchAgent that runs one round every 30 seconds: it starts again on its own after a restart or a lost connection
 # Never deletes: a file in the way is archived to ~/.local/share/archive/<date>/remarkable-channel/. --dry-run writes nothing.
 # Exit 0 = installed (or nothing to do), 1 = failed, 2 = bad usage.
 set -euo pipefail
@@ -54,7 +54,7 @@ if (( SERVICE )); then
 <plist version="1.0"><dict>
   <key>Label</key><string>$RC_AGENT</string>
   <key>ProgramArguments</key><array><string>$RC_VENV/bin/python</string><string>$link</string><string>tick</string></array>
-  <key>RunAtLoad</key><true/><key>StartInterval</key><integer>60</integer><key>ProcessType</key><string>Standard</string>
+  <key>RunAtLoad</key><true/><key>StartInterval</key><integer>30</integer><key>ProcessType</key><string>Standard</string>
   <key>Umask</key><integer>63</integer>
   <key>StandardOutPath</key><string>$RC_LOG</string><key>StandardErrorPath</key><string>$RC_LOG</string>
 </dict></plist>
@@ -62,7 +62,7 @@ PLIST
 )
   if [[ -f $RC_PLIST && $(cat $RC_PLIST) == $plist ]]; then print "KEEP LaunchAgent $RC_AGENT"
   else
-    print "WRITE LaunchAgent $RC_AGENT (every minute)"
+    print "WRITE LaunchAgent $RC_AGENT (every 30 seconds)"
     if (( ! DRY )); then
       mkdir -p ${RC_PLIST:h} ${RC_LOG:h}; print -r -- $plist > $RC_PLIST.tmp && mv $RC_PLIST.tmp $RC_PLIST
       if $RC_LAUNCHCTL print gui/$UID/$RC_AGENT >/dev/null 2>&1; then
