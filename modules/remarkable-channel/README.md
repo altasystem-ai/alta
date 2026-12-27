@@ -6,7 +6,7 @@ Writing to the agents by hand on the reMarkable, and reading their answers on it
   agent goes to that agent; a page written directly in `Alta` goes to the main agent. A notebook is a conversation.
 - `@name` anywhere on the page sends that message to another agent, whatever the folder.
 - A first line `Agent: name` sets the agent of the whole notebook.
-- The answer arrives in the same folder, as a new document named `Answer <date> - <notebook>`. The end of its last page
+- The answer arrives in the same folder, as a new document named `Answer <date> - <notebook>`. Its words follow the language of the page. The end of its last page
   and two ruled pages are for writing: what is written there goes on with the same agent.
 
 Nothing outside that folder is ever downloaded. What was in it before the install is not taken for a message; ink added to it

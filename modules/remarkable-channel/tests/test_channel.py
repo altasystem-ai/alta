@@ -57,13 +57,13 @@ class FakeCloud(ch.Cloud):
 
 
 class FakeAgents:
-    def __init__(self): self.said = []; self.page = "Bonjour"; self.fail = 0; self.rows = [dict(id="main", name="Echo"), dict(id="operator", name="Operator"), dict(id="ideation", name="Idéation"), dict(id="spirit-guide-3", name="Spirit Guide")]
+    def __init__(self): self.said = []; self.page = "Bonjour"; self.lang = ""; self.fail = 0; self.rows = [dict(id="main", name="Echo"), dict(id="operator", name="Operator"), dict(id="ideation", name="Idéation"), dict(id="spirit-guide-3", name="Spirit Guide")]
     def list(self): return self.rows
     def ask(self, agent, session, text):
         if self.fail: self.fail -= 1; raise ch.Retry("the model is away")
         if session.startswith("remarkable-read-"):
             for p in [l for l in text.splitlines() if l.endswith(".png")]: assert os.path.getsize(p) > 500
-            self.read = text; return f"Voici :\n<page>{self.page}</page>"
+            self.read = text; return f"Voici :\n<page{self.lang}>{self.page}</page>"
         self.said.append((agent, session, text)); return "## Oui\n\nUne **idée** forte 🎉.\n\n- un\n- deux\n\nEt après ?"
     @property
     def answered(self): return [s[0] for s in self.said]
@@ -134,6 +134,10 @@ class Rounds(unittest.TestCase):
             if d["name"] == "Note": d["parent"] = self.alta
         two = [i for i, d in self.cloud.docs.items() if d["name"] == "Note"]; self.cloud.docs[two[1]]["name"] = "Note."; self.rounds()
         self.assertEqual(len(self.answers()), 2)
+
+    def test_the_words_around_the_answer_follow_the_language_of_the_page(self):
+        self.oc.lang = ' lang="fr"'; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
+        self.assertTrue(self.cloud.docs[a]["name"].startswith("Réponse"))
 
     def test_no_network_then_back(self):
         self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.down = True

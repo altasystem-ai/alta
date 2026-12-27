@@ -200,6 +200,7 @@ Modules and agents today:
 | people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
 | rhythms | macOS | any | - | Linux candidate, never run there |
 | remarkable | macOS | any | - | needs the package `remarkable-tools` |
+| remarkable-channel | macOS | any | - | LaunchAgent; needs the module `remarkable` and uv |
 | package `google-tools` | macOS | any | keychain | gog keeps the refresh token in the macOS Keychain |
 | package `library-tools` | macOS | any | - | the commands also run on Linux; never installed there |
 | package `local-tts` | macOS | arm64 | audio | MLX TTS server |

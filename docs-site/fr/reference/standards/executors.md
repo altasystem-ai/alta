@@ -107,7 +107,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -121,7 +121,7 @@ Downloads the files a module needs with its own `download` script, and nothing e
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -135,7 +135,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 

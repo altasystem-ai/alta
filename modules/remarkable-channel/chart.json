@@ -3,8 +3,8 @@
   "name": "remarkable-channel",
   "version": "0.1.0",
   "displayName": {
-    "en": "Write to the agents on the reMarkable",
-    "fr": "Écrire aux agents sur la reMarkable"
+    "en": "reMarkable notebook",
+    "fr": "Carnet reMarkable"
   },
   "description": {
     "en": "A page written by hand on the tablet goes to an agent, and its answer comes back on the tablet.",
@@ -49,6 +49,7 @@
               "*.cloud.remarkable.engineering"
             ],
             "phase": [
+              "install",
               "run"
             ],
             "account": "free",

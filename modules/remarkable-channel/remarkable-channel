@@ -71,11 +71,6 @@ def find_bin(name, given=None):
     return name
 
 
-def language():
-    l = str(load(os.path.join(HOME, ".config/alta/onboarding.json"), {}).get("language", "")).lower()
-    return "fr" if l.startswith("fr") else "en"
-
-
 WORDS = {
     "en": {"answer": "Answer", "read": "Read on the page", "go_on": "To go on, write below.", "late": "Not answered yet",
            "late_text": "The page was received, but the answer could not be made yet. It will be tried again on its own; nothing to do or to write again."},
@@ -286,7 +281,7 @@ Open these images, pages of a paper tablet, in this order:
 Write down, word for word, what was written by hand (or typed) on them, in its language, keeping its lines and paragraphs. Printed text is an earlier answer: leave it out, but when a handwritten note points at a printed passage, quote the passage briefly in brackets. Describe a drawing or a diagram in brackets, in enough detail to work from. A word you cannot read: your best guess followed by [?].
 Keep a line that starts with "Agent:" and every name after an @ exactly where they are. The names of the agents, for spelling only: {names}.
 {before}
-Reply with the text alone, between <page> and </page>, with nothing before or after. When there is nothing{new} to read: <page></page>."""
+Reply with the text alone, between <page> and </page>, with nothing before or after, and the language they are written in as a code: <page lang="fr">. When there is nothing{new} to read: <page></page>."""
 
 BEFORE = """
 Part of it was already read earlier. Write down only what was added since. Already read:
@@ -371,7 +366,9 @@ class Channel:
         if self.s is None:
             if os.path.exists(self.file): raise SystemExit("the state file does not read: " + self.file)
             self.s = {"docs": {}, "answers": {}, "folders": {}, "agents": [], "agents_at": 0, "started": False}
-        self.words = WORDS[language()]
+
+    @property
+    def words(self): return WORDS.get(self.s.get("lang"), WORDS["en"])      # the language of the last page read
 
     def keep(self): save(self.file, self.s)
 
@@ -502,10 +499,11 @@ class Channel:
                               before=BEFORE.format(text="\n\n".join(earlier)) if earlier else "", new=" new" if earlier else "")
             said = self.oc.ask(MAIN, f"remarkable-read-{j['id']}-{j['tries']}", ask)
         finally: shutil.rmtree(out, ignore_errors=True)
-        m = re.search(r"<page>(.*)</page>", said, re.S)
+        m = re.search(r"<page(?:\s+lang=\W?(\w\w)[^>]*)?>(.*)</page>", said, re.S)
         if not m: raise Retry("the page was not read")
-        text = m[1].strip()
+        text = m[2].strip()
         if not text: return
+        if m[1]: self.s["lang"] = m[1].lower(); self.keep()
         # each page keeps what was read of it so far, so that more ink on it is told apart later
         j["texts"] = {pid: "\n".join(t for t in (d["text"].get(pid), text) if t) for pid, _ in images}
         said_by = (self.s["answers"].get(i) or {}).get("agent")

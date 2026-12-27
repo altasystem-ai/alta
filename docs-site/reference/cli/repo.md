@@ -88,7 +88,7 @@ alta repo list
 ```
 
 ```text [Output]
-modules         29 charts  this repository: modules/
+modules         30 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
 announced        1 charts  this repository: announced/
