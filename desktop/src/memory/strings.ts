@@ -28,10 +28,10 @@ const EN = {
   "changes": "What changes",
 
   "timeline.of": "{from} to {to}", "timeline.quarter": "Q{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter}: {n}", "more": "Show more",
-  "col.page": "Page", "col.moments": "Moments", "col.when": "Period", "sort": "Sort", "sort.moments": "Most present", "sort.last": "Most recent", "sort.title": "A to Z",
+  "col.moments": "Moments", "col.when": "Period", "sort": "Sort", "sort.moments": "Most present", "sort.last": "Most recent", "sort.title": "A to Z",
   "none.kind": "No page of these kinds.", "none.found": "No page found for “{query}”.", "said.back": "Back to the page", "said.cut": "The text goes on: only its beginning is shown.",
 
-  "questions.title": "To confirm", "questions.none": "Nothing to confirm.", "questions.start": "Answer", "questions.back": "Questions",
+  "questions.none": "Nothing to confirm.", "questions.start": "Answer", "questions.back": "Questions",
   "questions.n": "{n} statements to confirm", "questions.n.one": "{n} statement to confirm", "questions.going": "Under way", "questions.held": "Answers kept, taken as soon as the engine runs again", "questions.coming": "Starts by itself in a moment", "questions.failed": "The last answers were not all written. {why}",
 
   "sources.stopped": "Reading is stopped: new sources are kept and wait.", "sources.resume": "Choose what to read",
@@ -48,7 +48,7 @@ const EN = {
   "voice.title": "Recognise my voice", "voice.lead": "No voice recorded. Three short readings, and the recordings know who speaks.", "voice.going": "Three short readings, and the recordings know who speaks.", "voice.erasing": "Erasing the voice…", "voice.erased": "Voice erased",
   "voice.take": "Reading {n} of {of}", "voice.read": "Read aloud", "voice.start": "Record", "voice.stop": "Stop", "voice.asking": "Waiting for the microphone…", "voice.sending": "Listening to the recording…",
   "voice.kept": "Reading kept", "voice.ready": "Voice recognised in the recordings", "voice.recordings": "Recognised in {n} recordings", "voice.recordings.one": "Recognised in {n} recording", "voice.more": "Add a reading", "voice.forget": "Erase the voice", "voice.forget.sure": "Erase for good", "voice.keep": "Keep",
-  "voice.level": "Level", "voice.not": "The recordings do not say yet which voice is the owner's.", "voice.add": "Add voice recognition",
+  "voice.not": "The recordings do not say yet which voice is the owner's.", "voice.add": "Add voice recognition",
   "voice.why.short": "Too short: read the whole text.", "voice.why.noise": "Too much noise around: try again in a quieter place.", "voice.why.voices": "Several voices heard: read alone.",
   "voice.why.denied": "The microphone is off for Alta OS. System Settings, Privacy & Security, Microphone.", "voice.why.no-microphone": "No microphone on this machine.",
   "voice.why.unreadable": "The recording could not be read. Try again.", "voice.why.too-short": "Too short: read the whole text.", "voice.why.cancelled": "Recording stopped.", "voice.failed": "That did not work: {error}",
@@ -80,10 +80,10 @@ const FR: Record<MemoryKey, string> = {
   "changes": "Ce qui change",
 
   "timeline.of": "{from} à {to}", "timeline.quarter": "T{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter} : {n}", "more": "Afficher plus",
-  "col.page": "Page", "col.moments": "Moments", "col.when": "Période", "sort": "Trier", "sort.moments": "Les plus présentes", "sort.last": "Les plus récentes", "sort.title": "De A à Z",
+  "col.moments": "Moments", "col.when": "Période", "sort": "Trier", "sort.moments": "Les plus présentes", "sort.last": "Les plus récentes", "sort.title": "De A à Z",
   "none.kind": "Aucune page de ces types.", "none.found": "Aucune page trouvée pour « {query} ».", "said.back": "Retour à la page", "said.cut": "Le texte continue : seul son début est montré.",
 
-  "questions.title": "À confirmer", "questions.none": "Rien à confirmer.", "questions.start": "Répondre", "questions.back": "Questions",
+  "questions.none": "Rien à confirmer.", "questions.start": "Répondre", "questions.back": "Questions",
   "questions.n": "{n} affirmations à confirmer", "questions.n.one": "{n} affirmation à confirmer", "questions.going": "En cours", "questions.held": "Réponses gardées, prises dès que le moteur tourne à nouveau", "questions.coming": "Démarre de soi-même dans un instant", "questions.failed": "Les dernières réponses n'ont pas toutes été écrites. {why}",
 
   "sources.stopped": "La lecture est arrêtée : les nouvelles sources sont gardées et attendent.", "sources.resume": "Choisir ce qui est lu",
@@ -100,7 +100,7 @@ const FR: Record<MemoryKey, string> = {
   "voice.title": "Reconnaître ma voix", "voice.lead": "Aucune voix enregistrée. Trois lectures courtes, et les enregistrements savent qui parle.", "voice.going": "Trois lectures courtes, et les enregistrements savent qui parle.", "voice.erasing": "Effacement de la voix…", "voice.erased": "Voix effacée",
   "voice.take": "Lecture {n} sur {of}", "voice.read": "À lire à voix haute", "voice.start": "Enregistrer", "voice.stop": "Arrêter", "voice.asking": "En attente du micro…", "voice.sending": "Écoute de l'enregistrement…",
   "voice.kept": "Lecture gardée", "voice.ready": "Voix reconnue dans les enregistrements", "voice.recordings": "Reconnue dans {n} enregistrements", "voice.recordings.one": "Reconnue dans {n} enregistrement", "voice.more": "Ajouter une lecture", "voice.forget": "Effacer la voix", "voice.forget.sure": "Effacer pour de bon", "voice.keep": "Garder",
-  "voice.level": "Niveau", "voice.not": "Les enregistrements ne disent pas encore quelle voix est celle du propriétaire.", "voice.add": "Ajouter la reconnaissance de la voix",
+  "voice.not": "Les enregistrements ne disent pas encore quelle voix est celle du propriétaire.", "voice.add": "Ajouter la reconnaissance de la voix",
   "voice.why.short": "Trop court : lire le texte en entier.", "voice.why.noise": "Trop de bruit autour : recommencer dans un endroit plus calme.", "voice.why.voices": "Plusieurs voix entendues : lire seul.",
   "voice.why.denied": "Le micro est coupé pour Alta OS. Réglages Système, Confidentialité et sécurité, Microphone.", "voice.why.no-microphone": "Aucun micro sur cette machine.",
   "voice.why.unreadable": "L'enregistrement n'a pas pu être lu. Recommencer.", "voice.why.too-short": "Trop court : lire le texte en entier.", "voice.why.cancelled": "Enregistrement arrêté.", "voice.failed": "Cela n'a pas marché : {error}",

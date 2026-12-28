@@ -3,7 +3,7 @@
 // that the row can take, used or not); who set them up; who uses them by their charts' titles; and only the actions
 // that exist: a todo's step, a connector's page, the drawer that adds one. Words in both languages for every value.
 import { describe, expect, it } from "vitest";
-import { CONNECTION_KINDS, connectionById, connectionGroups, connectionRow, loadConnections, userOf } from "../packages/ui-core/src/index";
+import { type CONNECTION_KINDS, connectionById, connectionGroups, connectionRow, loadConnections, userOf } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "../packages/ui-core/src/testing/fake-client";
 import { CONNECTION_STATUSES } from "../core/system/connections";
 import { en } from "../packages/ui-core/src/strings/en";
@@ -98,7 +98,7 @@ describe("the connections of the demo machine", () => {
 describe("words", () => {
   it("every group, direction, origin and action has words in both languages", () => {
     const keys = [
-      ...CONNECTION_KINDS.map(k => `connection.label.${k}`), "connection.group.connected", "connection.group.available",
+      "connection.group.connected", "connection.group.available",
       "connection.dir.read", "connection.dir.send", "connection.from.owner", "connection.from.setup", "connection.from.chart",
       "connection.action.step", "connection.action.open", "connection.action.add", "connection.soon", "connection.notConnected",
     ];

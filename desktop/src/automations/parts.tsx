@@ -2,7 +2,7 @@
 // rows of a list (the page of automations and a project's tab show the same rows), the columns of a week.
 import { useState } from "react";
 import {
-  automationFailed, minutesIn, weekCells,
+  automationFailed, weekCells,
   type AutomationRow, type AutomationsSource, type RunRow, type Week,
 } from "@altasystem/ui-core";
 import { automationsHash, spacesHash } from "../chrome/pages";
@@ -142,6 +142,3 @@ export function Runs({ runs, lang, now, zone, sessionHref }: { runs: readonly Ru
     </ol>
   );
 }
-
-/** The minutes of the day of now in a zone (for a test of the line of now). */
-export const nowMinutes = (now: number, zone: string) => minutesIn(now, zone);
