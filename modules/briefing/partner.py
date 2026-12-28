@@ -249,7 +249,13 @@ def status(_):
 
 
 def read(_):
-    pull(token())
+    try:
+        pull(token())
+    except Failed as e:
+        # Telegram is busy with another reader, or away: what is kept already is still read. Its absence is said, not hidden.
+        if e.code not in (1, 5) or not INBOX.exists():
+            raise
+        print(f"(kept before: {e}, so a message of the last hours may be missing)")
     if not load(PLACE):
         raise Failed(4, "the bot has no group yet")
     since = dt.datetime.now().timestamp() - 4 * 86400
