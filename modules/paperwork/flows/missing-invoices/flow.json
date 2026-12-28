@@ -1,0 +1,38 @@
+{
+  "$comment": "Each Monday, or when asked: the agent lists the expenses without an invoice (in Xolo, read only, or from the text given); a script looks for each invoice in the owner's mailboxes (IMAP, read only) and keeps the PDFs that name the supplier and hold the exact amount; for each expense still open, one at a time, the agent looks at what is close, opens the billing links and the supplier's site, and downloads the invoice; a script checks every file, copies it to the folder under its date, supplier and amount, and lists what is missing. Nothing is uploaded, sent or paid.",
+  "schema": "alta.flow/0.1",
+  "id": "missing-invoices",
+  "version": "0.1.0",
+  "title": { "en": "Find the missing invoices", "fr": "Retrouver les factures manquantes" },
+  "summary": {
+    "en": "Lists the expenses without an invoice, looks for each one in the mailboxes and on the suppliers' sites, files the PDFs in a folder and says what is missing.",
+    "fr": "Liste les dépenses sans facture, cherche chacune dans les boîtes mail et sur les sites des fournisseurs, range les PDF dans un dossier et dit ce qui manque."
+  },
+  "chart": "paperwork",
+  "inputs": {
+    "list": {
+      "kind": "text", "required": false,
+      "label": { "en": "Expenses without an invoice", "fr": "Dépenses sans facture" },
+      "hint": { "en": "One per line: date, supplier, amount, currency. Left empty, the list is read in Xolo.", "fr": "Une par ligne : date, fournisseur, montant, devise. Laissé vide, la liste est lue dans Xolo." }
+    }
+  },
+  "on": [{ "schedule": "0 9 * * 1" }],
+  "services": [
+    { "id": "mailboxes", "title": { "en": "The mailboxes, read only (IMAP)", "fr": "Les boîtes mail, en lecture seule (IMAP)" },
+      "hosts": ["imap.gmail.com", "imap.mail.me.com", "imap.fastmail.com", "imap.mail.yahoo.com", "ssl0.ovh.net", "imap.ionos.fr", "imap.ionos.com", "imap.zoho.eu", "imap.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+      "data": ["prompts"], "secret": "MAILBOX_PASSWORDS", "spends": "none", "limit": { "atOnce": 1 } },
+    { "id": "browser", "title": { "en": "Xolo and the suppliers' sites, in the agent's browser", "fr": "Xolo et les sites des fournisseurs, dans le navigateur de l'agent" },
+      "hosts": ["app.xolo.io", "dash.cloudflare.com"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "read", "title": { "en": "List the expenses without an invoice", "fr": "Lister les dépenses sans facture" }, "by": "agent", "agent": "paperwork", "brief": "briefs/read.md", "service": "browser",
+      "reads": ["list"], "writes": ["expenses"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "mail", "title": { "en": "Look in the mailboxes", "fr": "Chercher dans les boîtes mail" }, "by": "script", "run": "scripts/mail.py", "service": "mailboxes",
+      "after": ["read"], "reads": ["expenses"], "writes": ["mail"], "spends": "none", "timeout": "45m", "retry": { "times": 1, "wait": "10m" } },
+    { "id": "search", "title": { "en": "Look on the supplier's site", "fr": "Chercher sur le site du fournisseur" }, "by": "agent", "agent": "paperwork", "brief": "briefs/search.md", "service": "browser",
+      "after": ["mail"], "each": "mail", "reads": ["mail"], "writes": ["sites"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "20m" },
+    { "id": "file", "title": { "en": "File the invoices and list what is missing", "fr": "Ranger les factures et lister ce qui manque" }, "by": "script", "run": "scripts/file.py",
+      "after": ["search"], "partial": true, "reads": ["mail", "sites"], "writes": ["report"], "spends": "none", "timeout": "10m" }
+  ],
+  "outputs": ["report"]
+}

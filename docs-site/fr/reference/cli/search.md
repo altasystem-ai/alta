@@ -160,6 +160,18 @@ alta search --kind agent --json
     },
     {
       "repo": "modules",
+      "chart": "paperwork",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "Finds the invoices missing in the accounts: lists them in Xolo, looks in the mailboxes and on the suppliers' sites, and files the PDFs in a folder.",
+      "title": "Paperwork",
+      "locality": "cloud",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
       "chart": "sales",
       "version": "0.2.2",
       "kind": "agent",
