@@ -1,0 +1,124 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "paperwork",
+  "version": "0.1.0",
+  "displayName": { "en": "Paperwork", "fr": "Administratif" },
+  "description": {
+    "en": "Finds the invoices missing in the accounts: lists them in Xolo, looks in the mailboxes and on the suppliers' sites, and files the PDFs in a folder.",
+    "fr": "Retrouve les factures qui manquent à la comptabilité : les liste dans Xolo, cherche dans les boîtes mail et sur les sites des fournisseurs, et range les PDF dans un dossier."
+  },
+  "author": { "name": "Alta" },
+  "license": "FSL-1.1-ALv2",
+  "keywords": ["invoices", "receipts", "expenses", "accounting", "xolo", "email"],
+  "platforms": ["macos"],
+  "agent": {
+    "instructions": ["agents/paperwork/SOUL.md", "agents/paperwork/IDENTITY.md", "agents/paperwork/AGENTS.md"],
+    "displayName": { "en": "Nora", "fr": "Nora" },
+    "description": {
+      "en": "Lists the expenses without an invoice, finds each invoice and files it.",
+      "fr": "Liste les dépenses sans facture, retrouve chaque facture et la range."
+    },
+    "tools": ["fs.write", "web.browse"]
+  },
+  "needs": {
+    "model": { "features": ["tools"], "strength": "strong" }
+  },
+  "questions": {
+    "mailboxes": {
+      "ask": { "en": "Which mailboxes receive the invoices?", "fr": "Quelles boîtes mail reçoivent les factures ?" },
+      "type": "text",
+      "hint": { "en": "The addresses, separated by commas. They are only read.", "fr": "Les adresses, séparées par des virgules. Elles sont seulement lues." }
+    },
+    "company": {
+      "ask": { "en": "Which company name must the invoices carry?", "fr": "Quel nom de société les factures doivent-elles porter ?" },
+      "type": "text",
+      "hint": { "en": "An invoice in another name is filed and marked to check. Left empty, the name is not checked.", "fr": "Une facture à un autre nom est rangée et marquée à vérifier. Laissé vide, le nom n'est pas contrôlé." },
+      "optional": true
+    },
+    "folder": {
+      "ask": { "en": "In which folder do the invoices go?", "fr": "Dans quel dossier ranger les factures ?" },
+      "type": "text",
+      "default": "~/Invoices"
+    }
+  },
+  "requires": ["ai.altasystem.engine"],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [{ "os": "macos" }],
+        "notes": {
+          "macos": {
+            "en": "Tried with a test mailbox and test sites; not tried yet with a real Xolo account. Each mailbox needs an app password.",
+            "fr": "Essayé avec une boîte mail et des sites d'essai ; pas encore essayé avec un vrai compte Xolo. Chaque boîte mail demande un mot de passe d'application."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "mailboxes",
+            "name": "The mailboxes (IMAP)",
+            "purpose": {
+              "en": "Looks for the invoices in the mailboxes, read only: nothing is sent, moved, deleted or marked as read.",
+              "fr": "Cherche les factures dans les boîtes mail, en lecture seule : rien n'est envoyé, déplacé, supprimé ni marqué comme lu."
+            },
+            "homepage": "https://support.google.com/mail/answer/185833",
+            "hosts": ["imap.gmail.com", "imap.mail.me.com", "imap.fastmail.com", "imap.mail.yahoo.com", "ssl0.ovh.net", "imap.ionos.fr", "imap.ionos.com", "imap.zoho.eu", "imap.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+            "phase": ["run"],
+            "account": "free",
+            "data": ["prompts"],
+            "signin": "mailboxes"
+          }
+        ]
+      },
+      "requires": {
+        "charts": [{ "id": "alta-os", "version": ">=0.13.1" }, { "id": "flows-inngest", "version": "^0.5.0" }]
+      },
+      "needs": {
+        "browser": {
+          "why": {
+            "en": "To read the missing invoices in Xolo, and to download those that are only on a supplier's site.",
+            "fr": "Pour lire les factures manquantes dans Xolo, et télécharger celles qui ne sont que sur le site d'un fournisseur."
+          },
+          "sites": ["app.xolo.io", "dash.cloudflare.com"],
+          "features": ["downloads"],
+          "accept": ["agent-chrome"]
+        }
+      },
+      "signins": {
+        "mailboxes": {
+          "use": "flow.secret",
+          "args": { "name": "MAILBOX_PASSWORDS", "label": "App passwords of the mailboxes" },
+          "proof": { "type": "flow-secret", "name": "MAILBOX_PASSWORDS" },
+          "why": {
+            "en": "One app password for each mailbox, in the order of the addresses, separated by commas. The mail provider makes it in the account's security settings.",
+            "fr": "Un mot de passe d'application par boîte mail, dans l'ordre des adresses, séparés par des virgules. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
+          }
+        }
+      },
+      "agents": { "paperwork": { "emoji": "🗂️" } },
+      "flows": ["flows/missing-invoices"],
+      "parts": [
+        {
+          "id": "flow-missing-invoices",
+          "do": "flow.add",
+          "args": { "flow": "missing-invoices" },
+          "requires": ["agent-paperwork"],
+          "undo": "auto",
+          "proof": [{ "type": "flow", "id": "missing-invoices" }],
+          "last": true
+        }
+      ],
+      "proofs": { "ready": [{ "type": "flow", "id": "missing-invoices" }] }
+    },
+    "ai.altasystem.store": {
+      "categories": ["work", "assistant"],
+      "why": {
+        "en": "The accountant asks for the same thing every month: the invoices that are missing. They are in two mailboxes and on ten sites. Nora looks for each one, checks the supplier and the amount, files it under its date, and says which ones are left.",
+        "fr": "La comptabilité demande la même chose chaque mois : les factures qui manquent. Elles sont dans deux boîtes mail et sur dix sites. Nora cherche chacune, vérifie le fournisseur et le montant, la range à sa date, et dit celles qui restent."
+      },
+      "changes": { "en": "First version.", "fr": "Première version." }
+    }
+  }
+}
