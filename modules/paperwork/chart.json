@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "paperwork",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": { "en": "Paperwork", "fr": "Administratif" },
   "description": {
     "en": "Finds the invoices missing in the accounts: lists them in Xolo, looks in the mailboxes and on the suppliers' sites, and files the PDFs in a folder.",
@@ -81,7 +81,7 @@
             "en": "To read the missing invoices in Xolo, and to download those that are only on a supplier's site.",
             "fr": "Pour lire les factures manquantes dans Xolo, et télécharger celles qui ne sont que sur le site d'un fournisseur."
           },
-          "sites": ["app.xolo.io", "dash.cloudflare.com"],
+          "sites": ["app.xolo.io", "dash.cloudflare.com", "accounts.google.com"],
           "features": ["downloads"],
           "accept": ["agent-chrome"]
         }
@@ -118,7 +118,7 @@
         "en": "The accountant asks for the same thing every month: the invoices that are missing. They are in two mailboxes and on ten sites. Nora looks for each one, checks the supplier and the amount, files it under its date, and says which ones are left.",
         "fr": "La comptabilité demande la même chose chaque mois : les factures qui manquent. Elles sont dans deux boîtes mail et sur dix sites. Nora cherche chacune, vérifie le fournisseur et le montant, la range à sa date, et dit celles qui restent."
       },
-      "changes": { "en": "First version.", "fr": "Première version." }
+      "changes": { "en": "Knows the page where each supplier keeps its invoices, and opens the sites that sign in with Google.", "fr": "Connaît la page où chaque fournisseur garde ses factures, et ouvre les sites qui se connectent avec Google." }
     }
   }
 }

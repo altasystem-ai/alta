@@ -27,8 +27,11 @@ listed `to check`.
   `name@example.com=imap.gmail.com`, with a server of the list in `flow.json`.
 - The app passwords, in the same order, separated by commas. Google makes them at myaccount.google.com/apppasswords, with
   2-Step Verification on; the administrator of a company's account can forbid them.
-- Sign-ins in the agent's browser: Xolo and Cloudflare. Any other site that asks to sign in is listed in `missing.md` with its
-  page.
+- `suppliers.txt`, in the folder of the invoices, made at the first run: one line per supplier, with its name, the page of its
+  invoices, and the Google account of a site that signs in with Google: `Acme https://acme.com/billing name@example.com`. An
+  expense meets its supplier by its name or by the name of its site. A line not understood is listed in `missing.md`.
+- Sign-ins in the agent's browser: Xolo, Cloudflare and Google. With Google signed in, the agent opens the sites of
+  `suppliers.txt` that name an account. Any other site that asks to sign in is listed in `missing.md` with its page.
 
 ## Not there
 
