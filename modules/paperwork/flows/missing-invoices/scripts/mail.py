@@ -5,12 +5,13 @@ Around the date of each expense, the messages that name the supplier or hold the
 (`found`) when it says it is an invoice or a receipt, names the supplier, holds the exact amount, came within 12 days of the
 expense, and no other expense took it. Everything else that looks close is left as candidates, for the next step.
 
-Writes `mail`: mail.json, files/*.pdf, and items.json with the expenses still open."""
+Writes `mail`: mail.json, files/*.pdf, and items.json with the expenses still open. An open expense carries the page of invoices
+the owner gave for its supplier (`site`)."""
 import datetime, email, email.policy, email.utils, hashlib, html, imaplib, os, re, shutil, socket, ssl, subprocess, sys
 from urllib.parse import urlsplit
 sys.dont_write_bytecode = True   # the engine refuses a copy of the flow that holds a file more
 from lib import (MAX_PDF, WORDS, answer, done, expenses, fail, folder, has_amount, is_pdf, label, names, one_line, pdf_text, plain,
-                 read_json, step, write_json)
+                 read_json, site_of, step, suppliers, write_json)
 
 # The mail servers this script speaks to: the same list as the service `mailboxes` of the flow.
 HOSTS = {"imap.gmail.com": ["gmail.com", "googlemail.com"], "imap.mail.me.com": ["icloud.com", "me.com", "mac.com"],
@@ -159,6 +160,7 @@ def main():
     files = os.path.join(out, "files")
     os.makedirs(files, mode=0o700, exist_ok=True)
     rows = expenses(i["reads"]["expenses"])
+    known, unread = suppliers(folder())
     kept = (read_json(os.path.join(folder(), ".invoices.json")) or {}).get("filed", {})
     results = {x["id"]: {"state": "filed", "file": kept[x["key"]]} if is_pdf(os.path.join(folder(), kept.get(x["key"], " "))) else {"state": "open", "candidates": []} for x in rows}
     todo = [x for x in rows if results[x["id"]]["state"] == "open"]
@@ -205,7 +207,10 @@ def main():
                  "Aucune boîte mail n'a pu être lue. " + " ; ".join(f"{m['address']} : {m['why'][1]}" for m in mailboxes))
         settle(todo, pairs, results)
     left = [x for x in rows if results[x["id"]]["state"] == "open"]
-    write_json(os.path.join(out, "mail.json"), {"mailboxes": mailboxes, "expenses": [{**x, "label": label(x), **results[x["id"]]} for x in rows]})
+    for x in left:
+        site = site_of(x["supplier"], known)
+        results[x["id"]].update({"site": site} if site else {})
+    write_json(os.path.join(out, "mail.json"), {"mailboxes": mailboxes, "suppliers": unread, "expenses": [{**x, "label": label(x), **results[x["id"]]} for x in rows]})
     write_json(os.path.join(out, "items.json"), {"items": [{"id": x["id"], "title": label(x)[:120]} for x in left]})
     found = sum(r["state"] == "found" for r in results.values())
     done(f"{len(rows)} expense(s): {found} invoice(s) found in the mail, {len(left)} still open",

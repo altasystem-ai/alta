@@ -26,9 +26,9 @@ describe("the chart", () => {
     const files = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => join(e.parentPath, e.name).slice(DIR.length + 1));
     expect(checkFlow(flow, { files, agents: ["paperwork"] })).toEqual([]);
   });
-  it("its plan: the two sites, the app passwords, then the agent and its flow", () => {
+  it("its plan: the sites, the app passwords, then the agent and its flow", () => {
     const steps = installPlan(chart(), { values: { mailboxes: "a@gmail.com" } } as never).install.steps as any[];
-    expect(steps.filter(s => s.run?.do === "browser.signin").map(s => s.run.args.site)).toEqual(["app.xolo.io", "dash.cloudflare.com"]);
+    expect(steps.filter(s => s.run?.do === "browser.signin").map(s => s.run.args.site)).toEqual(["app.xolo.io", "dash.cloudflare.com", "accounts.google.com"]);
     expect(steps.some(s => s.run?.do === "flow.secret" && s.run.args.name === "MAILBOX_PASSWORDS")).toBe(true);
     const ids = steps.map(s => s.id);
     expect(ids.indexOf("part-agent-paperwork")).toBeLessThan(ids.indexOf("part-flow-missing-invoices"));
@@ -137,6 +137,17 @@ describe.runIf(reads)("mail: the invoice of each expense in the mailboxes", () =
     // The engine refuses a copy of the flow that holds a file more: Python leaves none beside the scripts.
     expect(existsSync(join(DIR, "scripts/__pycache__"))).toBe(false);
   });
+  it("an open expense carries the page and the Google account given for its supplier; a line not understood is said", () => {
+    const w = world({ mailboxes: "pro@gmail.com, me@icloud.com" }, boxes);
+    w.put("Invoices/suppliers.txt", "# a note\nHosting https://www.acme.test/billing Me@Example.com\n\nGithub https://github.com/settings/billing\nFigma http://figma.test\n");
+    const env = { MAILBOX_PASSWORDS: "aaaabbbb,ccccdddd" };
+    const m = json(join(w.run("mail.py", { expenses: w.expenses([...rows, e("2026-12-08", "VERCEL INC", "20.00")]) }, "mail", env).out, "mail.json"));
+    expect(m.expenses.map((x: any) => x.site)).toEqual([undefined, undefined, undefined, { page: "https://github.com/settings/billing" }, { page: "https://www.acme.test/billing", google: "me@example.com" }, undefined]);
+    expect(m.suppliers).toEqual(["Figma http://figma.test"]);
+    const fresh = world({ mailboxes: "pro@gmail.com, me@icloud.com" }, boxes);
+    expect(json(join(fresh.run("mail.py", { expenses: fresh.expenses(rows) }, "mail", env).out, "mail.json")).suppliers).toEqual([]);
+    expect(readFileSync(join(fresh.home, "Invoices/suppliers.txt"), "utf8")).toMatch(/^# Where the suppliers keep their invoices/);
+  });
   it("one mailbox refused is said and the other is read; none read is a failure, never an empty result", () => {
     const w = world({ mailboxes: "pro@gmail.com me@icloud.com" }, boxes);
     const r = w.run("mail.py", { expenses: w.expenses(rows) }, "mail", { MAILBOX_PASSWORDS: "wrong,ccccdddd" });
@@ -183,6 +194,12 @@ describe("file: only checked PDFs reach the folder", () => {
     const x = json(join(r.out, "report.json"));
     expect(x.filed.map((f: any) => f.id)).toEqual(["e1"]);
     expect(x.check.map((c: any) => [c.id, c.doubts[0][0]])).toEqual([["e2", "Example OÜ is not named in it"], ["e3", "the exact amount was not read in it"]]);
+  });
+  it("a missing invoice names the page given for its supplier when the search gave none", () => {
+    const w = world({ folder: "~/Invoices" });
+    const mail = dirname(w.put("mail/mail.json", JSON.stringify({ mailboxes: [], suppliers: ["Figma http://figma.test"], expenses: [{ ...open("e1", "ACME"), site: { page: "https://acme.test/billing" } }] })));
+    expect(json(join(w.run("file.py", { mail, sites: {} }, "report").out, "report.json")).missing[0]).toMatchObject({ why: "lost", where: "https://acme.test/billing" });
+    expect(readFileSync(join(w.home, "Invoices/missing.md"), "utf8")).toContain("non comprises\n\n- Figma http://figma.test");
   });
   it("a folder outside the home folder is refused", () => {
     expect(filing({ folder: "/etc" }, { e1: () => ({ state: "missing" }) }).r.last.error.en).toMatch(/must be a folder of the home folder/);

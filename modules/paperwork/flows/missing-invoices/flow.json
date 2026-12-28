@@ -2,7 +2,7 @@
   "$comment": "Each Monday, or when asked: the agent lists the expenses without an invoice (in Xolo, read only, or from the text given); a script looks for each invoice in the owner's mailboxes (IMAP, read only) and keeps the PDFs that name the supplier and hold the exact amount; for each expense still open, one at a time, the agent looks at what is close, opens the billing links and the supplier's site, and downloads the invoice; a script checks every file, copies it to the folder under its date, supplier and amount, and lists what is missing. Nothing is uploaded, sent or paid.",
   "schema": "alta.flow/0.1",
   "id": "missing-invoices",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": { "en": "Find the missing invoices", "fr": "Retrouver les factures manquantes" },
   "summary": {
     "en": "Lists the expenses without an invoice, looks for each one in the mailboxes and on the suppliers' sites, files the PDFs in a folder and says what is missing.",
@@ -22,7 +22,7 @@
       "hosts": ["imap.gmail.com", "imap.mail.me.com", "imap.fastmail.com", "imap.mail.yahoo.com", "ssl0.ovh.net", "imap.ionos.fr", "imap.ionos.com", "imap.zoho.eu", "imap.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
       "data": ["prompts"], "secret": "MAILBOX_PASSWORDS", "spends": "none", "limit": { "atOnce": 1 } },
     { "id": "browser", "title": { "en": "Xolo and the suppliers' sites, in the agent's browser", "fr": "Xolo et les sites des fournisseurs, dans le navigateur de l'agent" },
-      "hosts": ["app.xolo.io", "dash.cloudflare.com"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } }
+      "hosts": ["app.xolo.io", "dash.cloudflare.com", "accounts.google.com"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } }
   ],
   "steps": [
     { "id": "read", "title": { "en": "List the expenses without an invoice", "fr": "Lister les dépenses sans facture" }, "by": "agent", "agent": "paperwork", "brief": "briefs/read.md", "service": "browser",

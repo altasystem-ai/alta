@@ -82,7 +82,8 @@ def main():
                 path = None
         rel = keep(path, x, to) if path else None
         if not rel:
-            missing.append({**{k: x[k] for k in ("id", "label")}, "why": why, "where": where if where.startswith("https://") else ""})
+            where = where if where.startswith("https://") else (x.get("site") or {}).get("page", "")
+            missing.append({**{k: x[k] for k in ("id", "label")}, "why": why, "where": where if why != "shop" else ""})
             continue
         used.add(sha(path))
         book["filed"][x["key"]] = rel
@@ -100,6 +101,8 @@ def main():
     unread = [m for m in given["mailboxes"] if not m["ok"]]
     if unread:
         lines += ["", "# Mailboxes not read / Boîtes mail non lues", ""] + [f"- {m['address']}: {m['why'][0]} / {m['why'][1]}" for m in unread]
+    if given.get("suppliers"):
+        lines += ["", "# Lines of suppliers.txt not understood / Lignes de suppliers.txt non comprises", ""] + [f"- {s}" for s in given["suppliers"]]
     text = "\n".join(lines) + "\n"
     out = i["writes"]["report"]
     write_json(os.path.join(out, "report.json"), {"folder": to, "filed": filed, "check": check, "missing": missing, "before": before, "unread": unread})

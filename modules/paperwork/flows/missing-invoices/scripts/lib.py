@@ -108,6 +108,46 @@ def names(supplier):
     return list(dict.fromkeys(out))[:3]
 
 
+SUPPLIERS = """# Where the suppliers keep their invoices, one per line: name, page, and the Google account when the site signs in with Google.
+# Où les fournisseurs gardent leurs factures, un par ligne : nom, page, et le compte Google quand le site se connecte avec Google.
+# Acme https://acme.com/billing name@example.com
+"""
+
+
+def suppliers(to):
+    """The pages of invoices the owner wrote in <folder>/suppliers.txt, made at the first run, and the lines not understood."""
+    path = os.path.join(to, "suppliers.txt")
+    try:
+        os.makedirs(to, exist_ok=True)
+        with open(path, "x", encoding="utf-8") as f:
+            f.write(SUPPLIERS)
+    except FileExistsError:
+        pass
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        lines = [one_line(x, 600) for x in f.read(200_000).splitlines()]
+    known, unread = [], []
+    for line in lines:
+        if not line or line.startswith("#"):
+            continue
+        words = line.split(" ")
+        pages = [w for w in words if re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,24}(/\S*)?", w, re.I)]
+        accounts = [w for w in words if re.fullmatch(r"[\w.%+-]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}", w, re.I)]
+        if len(pages) != 1 or len(accounts) > 1:
+            unread.append(line[:120])
+            continue
+        # Its name, and the one its site carries: "dashboard.webshare.io" gives "webshare".
+        said = " ".join(w for w in words if w not in pages + accounts)
+        known.append({"names": {*names(said), *names(pages[0].split("/")[2].split(".")[-2])}, "page": pages[0],
+                      **({"google": accounts[0].lower()} if accounts else {})})
+    return known, unread
+
+
+def site_of(supplier, known):
+    """The page (and the Google account) of the supplier of a bank line, or None."""
+    who = set(names(supplier))
+    return next(({k: s[k] for k in ("page", "google") if k in s} for s in known if who & s["names"]), None)
+
+
 def expenses(path):
     """The expenses the first step wrote, checked: an id the flow can name, a date, a supplier, an amount."""
     given = read_json(os.path.join(path, "expenses.json"))
