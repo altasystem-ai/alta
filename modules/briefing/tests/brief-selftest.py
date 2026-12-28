@@ -209,7 +209,7 @@ class Telegram:
     """The Bot API of one bot, on the loopback: what people write to it, and what it sends."""
 
     def __init__(self):
-        self.updates, self.sent, self.topics, self.refuse = [], [], [], None
+        self.updates, self.sent, self.topics, self.refuse, self.busy = [], [], [], None, False
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -221,6 +221,8 @@ class Telegram:
                     code = 401
                 elif method == "getMe":
                     result = {"username": "a_test_bot", "first_name": "Test assistant"}
+                elif method == "getUpdates" and fake.busy:
+                    code = 409
                 elif method == "getUpdates":
                     fake.updates = [u for u in fake.updates if u["update_id"] >= body["offset"]]
                     result = fake.updates[:body["limit"]]
@@ -346,6 +348,10 @@ def partner(folder):
     api.write(7, "renamed", "Brief: the accountant comes on the 8th", topic=40)
     check("a word for the owner is marked as one, an answer is not", bot("read")[1].count("FOR THE OWNER: Brief: the accountant") == 1 and bot("read")[1].count("FOR THE OWNER") == 1)
     check("an answer is still there at the next reading", "1 yes" in bot("read")[1])
+    api.busy = True
+    code, out = bot("read")
+    check("while another reader holds the bot, what is kept is still read, and it is said", code == 0 and "FOR THE OWNER" in out and "may be missing" in out, out)
+    api.busy = False
     check("a refusal of Telegram is said without the token", (setattr(api, "refuse", 403), bot("send", str(letter)))[1][0] == 4 and TOKEN not in bot("send", str(letter))[1])
     api.refuse = None
     letter.write_text("x" * 9000)
