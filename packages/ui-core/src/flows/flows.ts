@@ -97,8 +97,6 @@ export interface AskingRow {
 }
 /** A flow read, as the routes name it: its key, `<space>--<id>` in a space other than default (flowKeyOf for a run's). */
 export const flowKeyIn = (d: { summary: Pick<FlowSummary, "id" | "key"> }): string => d.summary.key ?? d.summary.id;
-/** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
-export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {
   flow: Flow;
   files: string[];

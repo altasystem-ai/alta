@@ -7,7 +7,7 @@
 //   el.source = flowsDemo()        or flowsSource({ token }), or flowsLiveOrDemo(…)
 //   heading="Flows"                the title (default "Flows"); `noheading` leaves the title and lead out
 import {
-  askingFlow, stateWord, stepsWords, textIn, whenWords, durationWords, itemLabel,
+  flowKeyOf, stateWord, stepsWords, textIn, whenWords, durationWords, itemLabel,
   type FlowDetail, type FlowsIndex, type FlowsSource, type FlowSummary, type AskingRow,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -48,7 +48,7 @@ export class AltaFlowList extends AltaElement {
       this.state = i.flows.length ? "ready" : "empty";
       this.requestRender();
       // The item of a waiting step is said by its choice's label ("Flemish"): read from its flow.
-      for (const id of new Set(i.asking.map(askingFlow))) {
+      for (const id of new Set(i.asking.map(a => flowKeyOf(a.flow, a.space)))) {
         if (this.details.has(id)) continue;
         this._source.flow(id).then(d => { this.details.set(id, d); this.requestRender(); }, () => {});
       }
@@ -120,12 +120,12 @@ export class AltaFlowList extends AltaElement {
   private askingRow(a: AskingRow, lang: string, keep: Set<string>): HTMLElement {
     const k = (p: string) => { const key = `a:${p}:${a.run}:${a.key}`; keep.add(key); return key; };
     const li = this.node(k("li"), "li", "asking-item");
-    const b = this.button(k("b"), "asking-row", () => this.emit("alta-run-open", { run: a.run, key: a.key, flow: askingFlow(a) }));
+    const b = this.button(k("b"), "asking-row", () => this.emit("alta-run-open", { run: a.run, key: a.key, flow: flowKeyOf(a.flow, a.space) }));
     this.data("run", a.run, b); this.data("key", a.key, b);
     const icon = this.node(k("icon"), "span", "asking-mark", { "aria-hidden": "true" });
     paint(icon, MARKS.asking, "asking");
     const title = this.node(k("title"), "span", "asking-step");
-    const d = this.details.get(askingFlow(a));
+    const d = this.details.get(flowKeyOf(a.flow, a.space));
     const step = d?.flow.steps.find(s => s.id === a.step);
     const item = a.item !== undefined ? (step ? itemLabel(d!.flow, step, a.item, lang) : a.item) : "";
     this.text(title, [textIn(a.title, lang), item].filter(Boolean).join(" · "));
