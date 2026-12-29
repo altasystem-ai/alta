@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-channel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": {
     "en": "reMarkable notebook",
     "fr": "Carnet reMarkable"
@@ -174,8 +174,8 @@
         "fr": "Les idées viennent loin des écrans. Écrites à la main dans le dossier d'un agent, elles reçoivent une réponse sur la même tablette quelques minutes plus tard, et la conversation continue au stylo."
       },
       "changes": {
-        "en": "With #ici or #here on a page, the answers are written in the notebook itself, by hand, under the last line.",
-        "fr": "Avec #ici sur une page, les réponses sont écrites dans le carnet lui-même, à la main, sous la dernière ligne."
+        "en": "The answers are written in the document itself, by hand, under the last line. With #pdf on a page, they come in documents of their own.",
+        "fr": "Les réponses sont écrites dans le document lui-même, à la main, sous la dernière ligne. Avec #pdf sur une page, elles arrivent dans des documents séparés."
       },
       "connects": {
         "kind": "channel"

@@ -4,12 +4,12 @@
 One folder of the tablet is the channel (default /Alta), with one subfolder per agent. A page written in a subfolder goes
 to that agent; a page written directly in the channel's folder goes to the main agent. Nothing outside it is ever
 downloaded. `@name` on the page sends that message to another agent; a first line `Agent: name` sets the agent of the
-whole notebook. The answer comes back as a new document in the same folder, with ruled pages at its end: what is written
-there goes on with the same agent.
+whole notebook.
 
-`#ici` (or `#here`) on a page turns the notebook into a conversation: from then on the answers are written in it, in blue
-handwriting under the last line, on a new page when there is no room left. `#pdf` goes back to answers in documents of
-their own. A notebook without that tag is never written to; one that has it is saved before each writing.
+The answer is written in the document itself, in blue handwriting: under the last line of a notebook, on a new page when there
+is no room left, and on a page of its own right after the page of a PDF. What is written there goes on with the same agent. The
+document is saved before each writing. `#pdf` on a page asks for answers in documents of their own, `#ici` (or `#here`) goes back.
+A document that cannot be written to (an EPUB) gets its answer in a new one, next to it.
 
 usage: remarkable-channel tick        one round (the LaunchAgent runs it every 30 seconds): see what changed, answer
        remarkable-channel status      what is waiting, what was answered, the last error (JSON, no network, no page text)
@@ -300,6 +300,7 @@ def route(text, agents, notebook, folder):
     return header or notebook or folder, header
 
 
+# where the answers of a document go; without a tag, in the document itself
 INSIDE = re.compile(r"(?:^|(?<=\s))#\s?(?:[il1|]c[il1|]|here)(?!\w)", re.I)      # "#ici", also with an i read as an l
 APART = re.compile(r"(?:^|(?<=\s))#\s?pdf(?!\w)", re.I)
 
@@ -371,7 +372,7 @@ TELL_INSIDE = """[Page written on the reMarkable, notebook "{name}", {when}. New
 
 {text}
 
-[How to answer here: in writing. The reply is copied by hand in the notebook, right under these lines, as in a conversation on paper: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message, in plain sentences, 80 words or fewer unless more is asked for: no title, list, bold, link, table or emoji, and no word about files, tools or what you are about to do. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+[How to answer here: in writing. The reply is copied by hand in the notebook, right under these lines, as in a conversation on paper: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message, in plain sentences, 120 words or fewer unless more is asked for: no title, list, bold, link, table or emoji, and no word about files, tools or what you are about to do. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
 
 
 # ---- the answer written in the notebook
@@ -463,20 +464,28 @@ def between(a, b):
     return out + "m"
 
 
-def write_in(data, doc_id, pages, text):
-    """The notebook with the answer under the last thing written in `pages` ({page id: hash as it was read}), and what is
-    needed to know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}."""
+def write_in(data, doc_id, pages, text, ours={}):
+    """The document with the answer under the last thing written in `pages` ({page id: hash as it was read}), and what is needed to
+    know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}. `ours`: the pages of earlier answers, with
+    their hash; the ones that follow the question come before a new page, so that the answers stay in their order."""
     z = zipfile.ZipFile(io.BytesIO(data)); content = json.loads(z.read(f"{doc_id}.content")); cp = content.get("cPages") or {}
-    if content.get("fileType") not in ("notebook", "", None) or not cp.get("pages") or f"{doc_id}.pdf" in z.namelist(): raise ValueError("not a notebook")
+    if content.get("fileType") not in ("notebook", "pdf", "", None) or not cp.get("pages") or (f"{doc_id}.pdf" in z.namelist() and not any("redir" in p for p in cp["pages"])):
+        raise ValueError("this kind of document cannot be written to")      # a PDF never opened on the tablet does not say which page is which
     member = lambda pid: f"{doc_id}/{pid}.rm"; names = set(z.namelist())
     live = [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
     rows = rows_of(by_hand(text)); put = {}; out = {"on": None, "stroke": None, "new": [], "after": {}}
-    old = z.read(member(page["id"])) if member(page["id"]) in names else None
-    # more was written on it since it was read: left as it is, the answer takes a page of its own
-    if old is not None and hashlib.sha256(old).hexdigest() == pages.get(page["id"]):
+    end = at
+    while end + 1 < len(live) and live[end + 1]["id"] in ours: end += 1
+    known = {**ours, **pages}
+    for p in [live[at]] + ([live[end]] if end > at else []):
+        old = z.read(member(p["id"])) if member(p["id"]) in names else None
+        # more was written on it since it was read, or it is a page of the PDF: left as it is, the answer takes a page of its own
+        if not rows or old is None or p.get("redir") or hashlib.sha256(old).hexdigest() != known.get(p["id"]) or typed(old): continue
         ys = [q.y for b in pen().line_items(old).values() if b.item.value is not None for q in b.item.value.points]
-        if ys and max(ys) + 130 + ROW <= BOTTOM and not typed(old):
-            put[page["id"]], rows, out["stroke"] = write_rows(old, rows, max(max(ys) + 130, TOP)); out["on"] = page["id"]
+        if ys and max(ys) + 130 + ROW <= BOTTOM:
+            put[p["id"]], rows, stroke = write_rows(old, rows, max(max(ys) + 130, TOP))
+            if out["on"] is None: out["on"], out["stroke"] = p["id"], stroke
+    at = end; page = live[at]
     prev = page; after = live[at + 1]["idx"]["value"] if at + 1 < len(live) else None
     while rows:
         if rows[0] is None: rows.pop(0); continue
@@ -681,10 +690,14 @@ class Channel:
             root, name = self.root(i, tree)
             names = {a["id"]: a["name"] for a in self.s["agents"]}
             j["reply"] = self.oc.ask(j["agent"], f"remarkable-{root}", (TELL_INSIDE if j.get("inside") else TELL).format(name=name, when=when(j["at"]), text=j["text"]))
-            j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"]); j["step"] = "send"; save(f, j)
-        if j["step"] == "send" and j.get("inside") and j["tries"] < 3 and i in tree:
-            self.write(j, f, tree); log("OK answered by", j["agent"], "in the notebook", i)
-        elif j["step"] == "send":        # also when the notebook could not be written to
+            j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"]); j["step"] = "send"; j["tries"] = 0; save(f, j)
+        if j["step"] == "send" and j.get("inside") and j["tries"] < 6 and i in tree:
+            try: self.write(j, f, tree, d)
+            except ValueError as e: log("WARN", i, "is not written to:", e); j["inside"] = False; save(f, j)     # trying again would change nothing
+            else: log("OK answered by", j["agent"], "in the document", i)
+        else: j["inside"] = False
+        if j["step"] == "send" and not j["inside"]:
+            j.pop("wrote", None)        # what did not reach the document is not on its pages: noted as seen, the page would be answered again and again
             new = self.put(tree, i, j["title"], j["name"], j["text"], j["reply"], j["agent"])
             log("OK answered by", j["agent"], "in", new)
         self.see(j, d)
@@ -726,13 +739,12 @@ class Channel:
         said_by = (self.s["answers"].get(i) or {}).get("agent")
         j["agent"], header = route(text, self.s["agents"], said_by or d.get("agent"), self.agent_of_folder(tree, i))
         if header: d["agent"] = header
-        text, inside = tags(text, d.get("inside", False))
-        if inside != d.get("inside", False): d["inside"] = inside; self.keep()
+        text, inside = tags(text, d.get("inside", True))
+        if inside != d.get("inside", True): d["inside"] = inside; self.keep()
         if not text: return                     # a tag alone: noted
-        j["inside"] = inside and base is None    # a PDF has no room to write in: its answer is a document
-        j["text"] = text; j["step"] = "ask"
+        j["inside"] = inside; j["text"] = text; j["step"] = "ask"
 
-    def write(self, j, f, tree):
+    def write(self, j, f, tree, d):
         """The answer in the notebook itself. Never over something the owner wrote meanwhile: the notebook is fetched again, and
         looked at once more right before it is put back."""
         i = j["doc"]; path = path_of(tree, i); wrote = j.pop("wrote", None)
@@ -741,7 +753,8 @@ class Channel:
             except BlockingIOError: raise Retry("another program writes to the tablet")
             _, data = self.cloud.fetch(path, i)
             if wrote and is_written(data, i, wrote): j["wrote"] = wrote; return
-            new, j["wrote"] = write_in(data, i, {p: j["pages"][p] for p in j["texts"]}, f"{j['name']} : {j['reply']}"); save(f, j)
+            new, j["wrote"] = write_in(data, i, {p: j["pages"][p] for p in j["texts"]}, f"{j['name']} : {j['reply']}",
+                                       {p: d["seen"].get(p) for p, t in d["text"].items() if re.match(r"\[[^\]\n:]{1,60}: ", t)}); save(f, j)
             kept = os.path.join(pen().data_dir(), "backups", datetime.datetime.fromtimestamp(self.now()).strftime("%Y-%m-%d")); os.makedirs(kept, exist_ok=True)
             with open(os.path.join(kept, f"{i} {stamp(self.now())} {j['id']}.rmdoc"), "wb") as b: b.write(data)
             z = zipfile.ZipFile(io.BytesIO(data)); had = {n.rsplit("/", 1)[1][:-3]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.endswith(".rm")}

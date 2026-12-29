@@ -48,7 +48,7 @@ class FakeCloud(ch.Cloud):
         elif a[0] == "get":
             i = self.at(a[1]); d = self.docs[i]
             with zipfile.ZipFile(os.path.join(cwd, d["name"] + ".rmdoc"), "w") as z:
-                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
+                z.writestr(i + ".content", d["zip"] if "zip" in d and {p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]} >= set(d["pages"]) else json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
                 for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
                 if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
         elif a[0] == "put":
@@ -116,7 +116,7 @@ class Rounds(unittest.TestCase):
         self.cloud.docs[self.idea]["name"] = "Mes idées"; self.rounds(2); self.assertIsNone(self.cloud.at("/Alta/Idéation"))      # renamed: not made again
 
     def test_the_folder_gives_the_agent_and_the_answer_comes_next_to_the_page(self):
-        n = self.cloud.add("Retraite", self.idea, {"p": ink(10)}); self.rounds()
+        n = self.cloud.add("Retraite", self.idea, {"p": ink(10)}); self.oc.page = "#pdf Bonjour"; self.rounds()
         self.assertEqual(self.oc.answered, ["ideation"]); a, = self.answers(); self.assertEqual(self.cloud.docs[a]["parent"], self.idea)
         self.assertEqual(self.cloud.docs[n]["pages"], {"p": ink(10)}); self.rounds(5); self.assertEqual(len(self.oc.said), 1)
 
@@ -134,11 +134,11 @@ class Rounds(unittest.TestCase):
 
     def test_more_ink_is_a_new_message_with_only_what_is_new(self):
         n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); self.cloud.docs[n]["pages"]["p"] = ink(10, 90); self.oc.page = "Suite"; self.rounds()
-        self.assertIn("<earlier>\nBonjour\n</earlier>", self.oc.read); self.assertEqual([s[1] for s in self.oc.said], [f"remarkable-{n}"] * 2)
+        self.assertIn("<earlier>\nBonjour\n[Echo: ", self.oc.read); self.assertEqual([s[1] for s in self.oc.said], [f"remarkable-{n}"] * 2)
 
     def test_writing_on_the_answer_goes_on_with_the_same_agent_and_conversation(self):
-        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.page = "@ideation une idée"; self.rounds(); a, = self.answers()
-        self.cloud.docs[a]["pages"] = {"q": ink(40)}; self.oc.page = "D'accord"; self.rounds()
+        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.page = "#pdf @ideation une idée"; self.rounds(); a, = self.answers()
+        self.cloud.docs[a]["pages"] = {"q": ink(40)}; self.oc.page = "#pdf D'accord"; self.rounds()
         self.assertEqual([s[:2] for s in self.oc.said], [("ideation", f"remarkable-{n}")] * 2); self.assertEqual(len(self.answers()), 2)
 
     def test_the_first_line_sets_the_agent_of_the_notebook_and_a_mention_only_the_message(self):
@@ -152,12 +152,13 @@ class Rounds(unittest.TestCase):
 
     def test_a_failure_is_tried_again_and_said_once_on_the_tablet(self):
         self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.fail = 6; self.rounds(130)
-        self.assertEqual(self.oc.answered, ["main"]); self.assertEqual(len([d for d in self.cloud.docs.values() if d["name"].startswith("Not answered yet")]), 1); self.assertEqual(len(self.answers()), 1)
+        self.assertEqual(self.oc.answered, ["main"]); self.assertEqual(len([d for d in self.cloud.docs.values() if d["name"].startswith("Not answered yet")]), 1); self.assertEqual(self.answers(), []); self.assertEqual(self.cloud.forced, 1)
 
     def test_a_cut_upload_never_asks_nor_sends_twice(self):
-        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.cut_put = True; self.rounds(8); self.assertEqual(len(self.oc.said), 1); self.assertEqual(len(self.answers()), 1)
+        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.page = "#pdf x"; self.cloud.cut_put = True; self.rounds(8); self.assertEqual(len(self.oc.said), 1); self.assertEqual(len(self.answers()), 1)
 
     def test_two_answers_of_the_same_minute_have_two_names(self):
+        self.oc.page = "#pdf x"
         for _ in range(2): self.cloud.add("Note", self.alta if _ else self.idea, {"p": ink(10)})
         for d in self.cloud.docs.values():
             if d["name"] == "Note": d["parent"] = self.alta
@@ -165,17 +166,18 @@ class Rounds(unittest.TestCase):
         self.assertEqual(len(self.answers()), 2)
 
     def test_the_words_around_the_answer_follow_the_language_of_the_page(self):
-        self.oc.lang = ' lang="fr"'; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
+        self.oc.lang = ' lang="fr"'; self.oc.page = "#pdf x"; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
         self.assertTrue(self.cloud.docs[a]["name"].startswith("Réponse"))
 
     def talk(self, *heights):
-        n = self.cloud.add("Note", self.alta, {"p": ink(*heights)}); self.oc.page = "#ici Une idée"; self.rounds(); return n, self.cloud.docs[n]
+        n = self.cloud.add("Note", self.alta, {"p": ink(*heights)}); self.oc.page = "Une idée"; self.rounds(); return n, self.cloud.docs[n]
 
-    def test_the_tag_writes_the_answer_under_the_last_line_and_the_talk_goes_on(self):
+    def test_the_answer_is_written_under_the_last_line_and_the_talk_goes_on(self):
         n, d = self.talk(300); page = d["pages"]["p"]; self.assertTrue(page.startswith(ink(300)) and len(page) > len(ink(300)) + 1000); self.assertEqual(self.answers(), [])
         self.assertNotIn("#", self.oc.said[0][2].split("[How")[0]); self.rounds(6); self.assertEqual(len(self.oc.said), 1)     # its own writing is not a message
         d["pages"]["q"] = ink(200); self.oc.page = "Et encore"; self.rounds(); self.assertEqual(len(self.oc.said), 2); self.assertEqual(self.answers(), [])
         d["pages"]["r"] = ink(200); self.oc.page = "#pdf La suite"; self.rounds(); self.assertEqual(len(self.answers()), 1); self.assertEqual(self.cloud.forced, 2)
+        d["pages"]["s"] = ink(200); self.oc.page = "#ici Enfin"; self.rounds(); self.assertEqual((len(self.answers()), self.cloud.forced), (1, 3))
 
     def test_what_the_agent_wrote_is_told_apart_from_what_is_added_under_it(self):
         n, d = self.talk(300); self.cloud.docs[n]["pages"]["p"] += b""; from rmscene import read_blocks
@@ -185,6 +187,31 @@ class Rounds(unittest.TestCase):
         n = self.cloud.add("Note", self.alta, {"p": ink(1700), "z": ink()}); self.oc.page = "#ici x"; self.rounds(); d = self.cloud.docs[n]
         self.assertEqual(d["pages"]["p"], ink(1700)); order = [p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual((order[0], order[-1], len(order)), ("p", "z", 3))
         idx = [p["idx"]["value"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual(idx, sorted(idx))
+
+    def test_the_answers_of_one_page_stay_in_their_order(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(1700), "z": ink()}); self.oc.page = "Un"; self.rounds(); d = self.cloud.docs[n]
+        first = next(p for p in d["pages"] if p not in ("p", "z")); size = len(d["pages"][first]); d["pages"] = {p: d["pages"][p] for p in ("p", first, "z")}
+        d["pages"]["p"] = ink(1700, 1760); self.oc.page = "Deux"; self.rounds()      # under the first answer, on its page
+        self.assertEqual(set(d["pages"]), {"p", first, "z"}); self.assertGreater(len(d["pages"][first]), size); self.assertEqual(len(self.oc.said), 2)
+        full, _, _ = ch.write_rows(d["pages"][first], ["x"], 1700); self.c.s["docs"][n]["seen"][first] = ch.hashlib.sha256(full).hexdigest(); self.c.keep()
+        d["pages"][first] = full; d["pages"]["p"] = ink(1700, 1760, 1770); self.oc.page = "Trois"; self.rounds()
+        order = [p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]]; self.assertEqual((order[:2], order[-1], len(order)), (["p", first], "z", 4))
+
+    def test_a_pdf_gets_its_answer_on_a_page_right_after_the_one_written_on(self):
+        import pymupdf
+        b = pymupdf.open(); [b.new_page() for _ in range(2)]; at = lambda k: {"timestamp": "1:2", "value": k}
+        n = self.cloud.add("Brief", self.alta, {"p": ink(300)}, pdf=b.tobytes()); d = self.cloud.docs[n]
+        content = {"fileType": "pdf", "pageCount": 2, "cPages": {"pages": [{"id": "p", "idx": at("ba"), "redir": at(0)}, {"id": "q", "idx": at("bb"), "redir": at(1)}]}}
+        d["zip"] = json.dumps(content).encode(); self.oc.page = "Pourquoi ?"; self.rounds(6); got = json.loads(d["zip"]); rows = got["cPages"]["pages"]
+        self.assertEqual((self.answers(), len(self.oc.said), got["pageCount"], len(rows)), ([], 1, 3, 3)); self.assertEqual(d["pages"]["p"], ink(300))
+        self.assertEqual((rows[0]["id"], rows[2]["id"]), ("p", "q")); self.assertNotIn("redir", rows[1]); self.assertEqual(ch.page_ids(got), [("p", 0), (rows[1]["id"], None), ("q", 1)])
+
+    def test_a_pdf_never_opened_on_the_tablet_gets_a_document(self):
+        self.cloud.add("Brief", self.alta, {"p": ink(300)}, pdf=b"%PDF-1.4"); real = ch.draw; ch.draw = lambda rm, base, number, png: real(rm, None, None, png)
+        import pymupdf; b = pymupdf.open(); b.new_page(); next(d for d in self.cloud.docs.values() if d["name"] == "Brief")["pdf"] = b.tobytes()
+        try: self.rounds(6)
+        finally: ch.draw = real
+        self.assertEqual((len(self.answers()), self.cloud.forced), (1, 0))
 
     def test_a_cut_while_writing_in_the_notebook_never_writes_twice(self):
         self.cloud.cut_put = True; self.talk(300); self.rounds(6); self.assertEqual((self.cloud.forced, len(self.oc.said), self.answers()), (1, 1, []))
@@ -210,6 +237,13 @@ class Rounds(unittest.TestCase):
         m = self.cloud.add("Abîmée", self.alta, {"p": ink(300)}); real = self.cloud.http; before = self.cloud.forced
         self.cloud.http = lambda method, path, body=None, name=None: real(method, path, body, name).replace(b":0:" + m.encode() + b".content", b":1:" + m.encode() + b".content") if name == m + ".docSchema" else real(method, path, body, name)
         self.rounds(12); self.assertEqual(self.cloud.docs[m]["pages"]["p"], ink(300)); self.assertEqual((len(self.answers()), self.cloud.forced), (1, before))
+
+    def test_a_document_the_cloud_refuses_again_and_again_gets_one_answer_apart(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); real = self.cloud.http
+        def refuses(method, path, body=None, name=None):
+            if name == "roothash": raise ch.Retry("changed meanwhile")
+            return real(method, path, body, name)
+        self.cloud.http = refuses; self.rounds(150); self.assertEqual((len(self.answers()), len(self.oc.said)), (1, 1)); self.assertEqual(self.cloud.docs[n]["pages"]["p"], ink(300))
 
     def test_a_notebook_that_cannot_be_written_to_gets_a_document(self):
         n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; real = ch.write_in
