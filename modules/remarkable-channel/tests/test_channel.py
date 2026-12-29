@@ -224,7 +224,7 @@ class Rounds(unittest.TestCase):
     def test_the_recall_of_the_ways_of_answering_is_made_from_the_real_ones(self):
         self.round(); title = ch.guide(self.c, "fr"); i = self.cloud.at("/" + title); import pymupdf
         d = pymupdf.open("pdf", self.cloud.docs[i]["pdf"]); text = " ".join("".join(p.get_text() for p in d).split()); d[0].get_pixmap(dpi=150).save(os.environ.get("GUIDE_PNG", T + "/guide.png"))
-        for x in ("@alta vision", "@alta cto", "@alta projet", "@alta critique", "@alta journal", "@alta auto"): self.assertIn(x, text); self.assertNotEqual(ch.asked_mode(x, ch.modes(), "?")[1], "?")
+        for x in ("@alta vision", "@alta cto", "@alta projet", "@alta critique", "@alta journal", "@alta auto"): self.assertEqual(len(d), 1); self.assertIn(x, text); self.assertNotEqual(ch.asked_mode(x, ch.modes(), "?")[1], "?")
         self.rounds(4); self.assertEqual(self.oc.said, [])
 
     def test_a_cut_while_writing_in_the_notebook_never_writes_twice(self):

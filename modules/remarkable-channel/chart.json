@@ -174,8 +174,8 @@
         "fr": "Les idées viennent loin des écrans. Écrites à la main dans le dossier d'un agent, elles reçoivent une réponse sur la même tablette quelques minutes plus tard, et la conversation continue au stylo."
       },
       "changes": {
-        "en": "The answers are written in the document itself, by hand, under the last line. With #pdf on a page, they come in documents of their own.",
-        "fr": "Les réponses sont écrites dans le document lui-même, à la main, sous la dernière ligne. Avec #pdf sur une page, elles arrivent dans des documents séparés."
+        "en": "The answers are written in the document itself, by hand, under the last line. Five ways of answering: vision, CTO, project, critique and journal, picked from the page or set with @alta vision.",
+        "fr": "Les réponses sont écrites dans le document lui-même, à la main, sous la dernière ligne. Cinq modes de réponse : vision, CTO, projet, critique et journal, choisis d'après la page ou imposés avec @alta vision."
       },
       "connects": {
         "kind": "channel"

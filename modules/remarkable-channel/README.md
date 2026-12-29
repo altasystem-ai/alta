@@ -12,6 +12,20 @@ Writing to the agents by hand on the reMarkable, and reading their answers on it
 - `#pdf` on a page asks for the answers in documents of their own, named `Answer <date> - <notebook>`, with ruled pages at
   their end for writing on. `#ici` (or `#here`) goes back to answers in the document.
 
+**Ways of answering.** The agent picks the one that fits what is written, or none for a plain question, and names it at the head
+of its answer:
+
+| On the page | What it does |
+|---|---|
+| `@alta vision` | Pushes the idea higher: 5 and 10 years from now, what it changes. No search for problems. |
+| `@alta cto` | Moves the specification forward, and asks the questions that decide the design. |
+| `@alta projet` | Cuts the work into small ordered steps. |
+| `@alta critique` | Looks for what breaks, and for the first thing to check. |
+| `@alta journal` | Puts the thoughts in order. No advice, no task, no question. |
+| `@alta auto` | The way is picked again at each message. |
+
+A way asked for stays for the whole document. `remarkable-channel guide` puts a page that recalls them at the top of the tablet.
+
 Nothing outside that folder is ever downloaded. What was in it before the install is not taken for a message; ink added to it
 later is.
 
@@ -47,7 +61,13 @@ The key `channel` of `~/.config/remarkable/config.json`, all optional:
 ```
 
 `agents`: the ids of the agents that get a folder. Without it, every agent but the main one and the four that keep the
-machine (operator, reviewer, guardian, architect). A new agent gets its folder within ten minutes. A folder renamed on the
+machine (operator, reviewer, guardian, architect).
+
+`modes`: ways of answering of the owner's own, next to the ones of `modes.json`. `"modes": { "poem": { "when": "a feeling put in a
+few words", "how": "Answer with a short poem.", "words": 80 } }` is picked when it fits, or with `@alta poem`; `"journal": false`
+takes one away.
+
+A new agent gets its folder within ten minutes. A folder renamed on the
 tablet stays its agent's; one deleted there is not made again.
 
 ## Limits
