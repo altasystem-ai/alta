@@ -4,16 +4,20 @@
 One folder of the tablet is the channel (default /Alta), with one subfolder per agent. A page written in a subfolder goes
 to that agent; a page written directly in the channel's folder goes to the main agent. Nothing outside it is ever
 downloaded. `@name` on the page sends that message to another agent; a first line `Agent: name` sets the agent of the
-whole notebook. The answer comes back as a new document in the same folder, with ruled pages at its end: what is written
-there goes on with the same agent.
+whole notebook.
 
-`#ici` (or `#here`) on a page turns the notebook into a conversation: from then on the answers are written in it, in blue
-handwriting under the last line, on a new page when there is no room left. `#pdf` goes back to answers in documents of
-their own. A notebook without that tag is never written to; one that has it is saved before each writing.
+The answer is written in the document itself, in blue handwriting: under the last line of a notebook, on a new page when there
+is no room left, and on a page of its own right after the page of a PDF. What is written there goes on with the same agent. The
+document is saved before each writing. `#pdf` on a page asks for answers in documents of their own, `#ici` (or `#here`) goes back.
+A document that cannot be written to (an EPUB) gets its answer in a new one, next to it.
+
+The agent picks a way of answering that fits (modes.json: vision, cto, project, critique, journal) and names it at the head of the answer. `@alta vision`,
+`@alta cto`, `@alta projet`, `@alta critique` or `@alta journal` on a page sets it for the document, `@alta auto` lets the agent pick again.
 
 usage: remarkable-channel tick        one round (the LaunchAgent runs it every 30 seconds): see what changed, answer
        remarkable-channel status      what is waiting, what was answered, the last error (JSON, no network, no page text)
        remarkable-channel folders     create the folders on the tablet now
+       remarkable-channel guide       put a page that recalls the ways of answering at the top of the tablet
 
 When is a page finished? When nothing new has reached the cloud from its document for `quiet_seconds` (default 90): the tablet
 sends a page when the document is closed. More ink later is a new message, answered on its own.
@@ -23,9 +27,9 @@ connection or a restart goes on where it stopped, and an answer already written 
 tried again after 1, 2, 5, 10, then every 20 minutes, for as long as it takes.
 
 Config: the key "channel" of ~/.config/remarkable/config.json, all optional:
-  {"folder": "/Alta", "quiet_seconds": 90, "agents": ["ideation"]}
+  {"folder": "/Alta", "quiet_seconds": 90, "agents": ["ideation"], "modes": {"name": {"when": "...", "how": "...", "words": 200}}}
 `agents`: the agents that get a folder; without it, all of them but the main one and the four that keep the machine (operator,
-reviewer, guardian, architect). Any agent can be named with @ or the first line.
+reviewer, guardian, architect). Any agent can be named with @ or the first line. `modes`: ways of answering of the owner's own; false takes one away.
 """
 import base64, datetime, difflib, functools, fcntl, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request, uuid, zipfile
 
@@ -67,7 +71,7 @@ def config():
     c = load(CONFIG, {}); ch = c.get("channel") if isinstance(c.get("channel"), dict) else {}
     folder = "/" + str(ch.get("folder") or "Alta").strip("/")
     agents = ch.get("agents") if isinstance(ch.get("agents"), list) else None
-    return {"folder": folder, "quiet": int(ch.get("quiet_seconds", 90)), "agents": agents, "rmapi": c.get("rmapi")}
+    return {"folder": folder, "quiet": int(ch.get("quiet_seconds", 90)), "agents": agents, "modes": ch.get("modes"), "rmapi": c.get("rmapi")}
 
 
 def find_bin(name, given=None):
@@ -300,6 +304,7 @@ def route(text, agents, notebook, folder):
     return header or notebook or folder, header
 
 
+# where the answers of a document go; without a tag, in the document itself
 INSIDE = re.compile(r"(?:^|(?<=\s))#\s?(?:[il1|]c[il1|]|here)(?!\w)", re.I)      # "#ici", also with an i read as an l
 APART = re.compile(r"(?:^|(?<=\s))#\s?pdf(?!\w)", re.I)
 
@@ -311,13 +316,50 @@ def tags(text, inside):
     return re.sub(r"[ \t]{2,}", " ", APART.sub("", INSIDE.sub("", text))).strip(), inside
 
 
+# ---- the ways of answering
+
+def modes(given=None):
+    """The ways of answering {id: {names, label, when, how, words}}: the ones of modes.json, and the owner's own (`channel.modes`)."""
+    with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "modes.json"), encoding="utf-8") as f: out = json.load(f)
+    for k, m in (given if isinstance(given, dict) else {}).items():
+        if m is False: out.pop(k, None)
+        elif isinstance(m, dict) and isinstance(m.get("how"), str): out[k] = {"names": [k], "label": {}, "when": "", "words": 200, **m}
+    return out
+
+
+ASKED = re.compile(r"(?:^|(?<=[\s(]))@\s?alta\s+(?:en\s+)?(?:mode\s+)?(\w+(?:[ \t]+\w+){0,2})", re.I)
+
+
+def asked_mode(text, known, before):
+    """(the text without "@alta vision", the mode from now on or None: picked at each message). "@alta auto" goes back to None."""
+    names = {plain(n): k for k, m in known.items() for n in [k, *m["names"]]}; names["auto"] = names["automatique"] = None
+    for m in ASKED.finditer(text):
+        words = re.split(r"[ \t]+", m[1])
+        for n in range(len(words), 0, -1):
+            want = plain("".join(words[:n])); near = want if want in names else next(iter(difflib.get_close_matches(want, [x for x in names if len(x) > 4], n=1, cutoff=0.8)), None)
+            if near is None: continue
+            end = m.start(1) + re.match(r"\w+(?:[ \t]+\w+){%d}" % (n - 1), m[1]).end()
+            return (text[:m.start()] + re.sub(r"^[ \t]*[:,.][ \t]*", " ", text[end:])).strip(), names[near]
+    return text, before
+
+
+def way(known, mode):
+    """(what the agent is told of the way of answering, how long the answer may be)."""
+    if mode in known: return f"[The owner chose the way of answering, \"{mode}\". It takes the place of the usual one. {known[mode]['how']}]\n\n", f"{known[mode]['words']} words or fewer"
+    rows = "\n".join(f"- {k}: for {m['when']}. {m['how']} {m['words']} words or fewer." for k, m in known.items() if m["when"])
+    if not rows: return "", "120 words or fewer"
+    return (f"[Ways of answering. Pick the one that fits the message best, follow it in the place of the usual one, and begin the reply with <mode>its name</mode>. "
+            f"For a plain question or a fact, or when your own role already says how to receive such a page, pick none and write no <mode>.\n{rows}]\n\n"), "120 words or fewer without a way of answering"
+
+
 # ---- reading a page
 
 def page_ids(content):
     """The live pages in the order of the tablet: [(page id, its page of the PDF or None)]."""
     rows = (content.get("cPages") or {}).get("pages") or []
     if any("redir" in p for p in rows): return [(p["id"], (p.get("redir") or {}).get("value")) for p in rows if not p.get("deleted")]
-    return [(p["id"], i) for i, p in enumerate(rows) if not p.get("deleted")] or [(p, i) for i, p in enumerate(content.get("pages") or [])]
+    at = content.get("redirectionPageMap") or []      # the older form of the list, which the tablet still writes for a PDF: -1 is a page added to it
+    return [(p["id"], i) for i, p in enumerate(rows) if not p.get("deleted")] or [(p, i if i >= len(at) else at[i] if at[i] >= 0 else None) for i, p in enumerate(content.get("pages") or [])]
 
 
 def has_words(rm):
@@ -350,7 +392,7 @@ Open these images, pages of a paper tablet, in this order:
 {images}
 
 Write down, word for word, what was written by hand (or typed) on them, in its language, keeping its lines and paragraphs. Printed text is an earlier answer: leave it out, but when a handwritten note points at a printed passage, quote the passage briefly in brackets. Describe a drawing or a diagram in brackets, in enough detail to work from. A word you cannot read: your best guess followed by [?].
-Keep a line that starts with "Agent:", every name after an @ and every word after a # (#ici, #here, #pdf) exactly where they are. The names of the agents, for spelling only: {names}.
+Keep a line that starts with "Agent:", every name after an @ and every word after a # (#ici, #here, #pdf) exactly where they are, and "@alta" with the word after it (@alta vision, @alta cto, @alta projet, @alta critique, @alta journal). The names of the agents, for spelling only: {names}.
 {before}
 Reply with the text alone, between <page> and </page>, with nothing before or after, and the language they are written in as a code: <page lang="fr">. When there is nothing{new} to read: <page></page>."""
 
@@ -365,13 +407,13 @@ TELL = """[Page written on the reMarkable, notebook "{name}", {when}. New on the
 
 {text}
 
-[How to answer here: in writing. The reply is printed as it is on a page of the paper tablet, and read there, with no sound: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message with the finished text only: no word about files, tools or what you are about to do, no link to tap, no table. Headings, bold and lists in Markdown are fine. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+{way}[How to answer here: in writing. The reply is printed as it is on a page of the paper tablet, and read there, with no sound: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message with the finished text only: no word about files, tools or what you are about to do, no link to tap, no table. Headings, bold and lists in Markdown are fine. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
 
 TELL_INSIDE = """[Page written on the reMarkable, notebook "{name}", {when}. New on the page:]
 
 {text}
 
-[How to answer here: in writing. The reply is copied by hand in the notebook, right under these lines, as in a conversation on paper: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message, in plain sentences, 80 words or fewer unless more is asked for: no title, list, bold, link, table or emoji, and no word about files, tools or what you are about to do. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+{way}[How to answer here: in writing. The reply is copied by hand in the notebook, right under these lines, as in a conversation on paper: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message, in plain sentences, {words} unless more is asked for: no title, bullet, bold, link, table or emoji, and no word about files, tools or what you are about to do. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
 
 
 # ---- the answer written in the notebook
@@ -463,24 +505,38 @@ def between(a, b):
     return out + "m"
 
 
-def write_in(data, doc_id, pages, text):
-    """The notebook with the answer under the last thing written in `pages` ({page id: hash as it was read}), and what is
-    needed to know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}."""
+def write_in(data, doc_id, pages, text, ours={}):
+    """The document with the answer under the last thing written in `pages` ({page id: hash as it was read}), and what is needed to
+    know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}. `ours`: the pages of earlier answers, with
+    their hash; the ones that follow the question come before a new page, so that the answers stay in their order."""
     z = zipfile.ZipFile(io.BytesIO(data)); content = json.loads(z.read(f"{doc_id}.content")); cp = content.get("cPages") or {}
-    if content.get("fileType") not in ("notebook", "", None) or not cp.get("pages") or f"{doc_id}.pdf" in z.namelist(): raise ValueError("not a notebook")
+    pdf = f"{doc_id}.pdf" in z.namelist(); old_list = content.get("pages") or []; at_pdf = content.get("redirectionPageMap") or []
+    older = not cp.get("pages") and bool(old_list) and len(at_pdf) == (len(old_list) if pdf else len(at_pdf))
+    if content.get("fileType") not in ("notebook", "pdf", "", None) or not (older or cp.get("pages")) or (pdf and not older and not any("redir" in p for p in cp["pages"])):
+        raise ValueError("this kind of document cannot be written to")      # a PDF never opened on the tablet does not say which page is which
     member = lambda pid: f"{doc_id}/{pid}.rm"; names = set(z.namelist())
-    live = [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
+    live = [{"id": p, "redir": k < len(at_pdf) and at_pdf[k] >= 0} for k, p in enumerate(old_list)] if older else [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
     rows = rows_of(by_hand(text)); put = {}; out = {"on": None, "stroke": None, "new": [], "after": {}}
-    old = z.read(member(page["id"])) if member(page["id"]) in names else None
-    # more was written on it since it was read: left as it is, the answer takes a page of its own
-    if old is not None and hashlib.sha256(old).hexdigest() == pages.get(page["id"]):
+    end = at
+    while end + 1 < len(live) and live[end + 1]["id"] in ours: end += 1
+    known = {**ours, **pages}
+    for p in [live[at]] + ([live[end]] if end > at else []):
+        old = z.read(member(p["id"])) if member(p["id"]) in names else None
+        # more was written on it since it was read, or it is a page of the PDF: left as it is, the answer takes a page of its own
+        if not rows or old is None or p.get("redir") or hashlib.sha256(old).hexdigest() != known.get(p["id"]) or typed(old): continue
         ys = [q.y for b in pen().line_items(old).values() if b.item.value is not None for q in b.item.value.points]
-        if ys and max(ys) + 130 + ROW <= BOTTOM and not typed(old):
-            put[page["id"]], rows, out["stroke"] = write_rows(old, rows, max(max(ys) + 130, TOP)); out["on"] = page["id"]
-    prev = page; after = live[at + 1]["idx"]["value"] if at + 1 < len(live) else None
+        if ys and max(ys) + 130 + ROW <= BOTTOM:
+            put[p["id"]], rows, stroke = write_rows(old, rows, max(max(ys) + 130, TOP))
+            if out["on"] is None: out["on"], out["stroke"] = p["id"], stroke
+    at = end; page = live[at]
+    prev = page; after = live[at + 1]["idx"]["value"] if not older and at + 1 < len(live) else None
     while rows:
         if rows[0] is None: rows.pop(0); continue
         pid = str(uuid.uuid4()); put[pid], rows, _ = write_rows(blank_page(), rows, TOP); out["new"].append(pid)
+        if older:
+            k = old_list.index(prev["id"]) + 1; old_list.insert(k, pid); prev = {"id": pid}
+            if at_pdf: at_pdf.insert(k, -1)
+            continue
         new = {"id": pid, "idx": {"timestamp": "1:2", "value": between(prev["idx"]["value"], after)}, "template": dict(page.get("template") or {"timestamp": "1:1", "value": "Blank"})}
         cp["pages"].insert(cp["pages"].index(prev) + 1, new); prev = new
     if out["new"] and "pageCount" in content: content["pageCount"] += len(out["new"])
@@ -565,6 +621,40 @@ def answer_pdf(path, words, title, agent, when, read, reply):
         doc[-1].insert_text((M, last + 24), words["go_on"], fontsize=9, fontname="helv", color=(.3, .3, .3)); rules(doc[-1], last + 24)
     for _ in range(2): rules(doc.new_page(width=W, height=H), 24)
     doc.save(path)
+
+
+GUIDE = {
+    "en": {"title": "Alta - ways of answering", "intro": "The way of answering is picked at each message, from what is written. To set it, write its mention anywhere on the page. It then stays for the whole document.",
+           "write": "Write", "for": "For", "auto": "the way is picked again at each message.", "more": "Where, and to whom", "rows": [
+        "The way used shows at the head of the answer, for example: Ideation (vision).", "The answer comes in the document itself, under the last line. #pdf: in a document of its own. #ici: in the document again.",
+        "The folder in {folder} chooses the agent; @name speaks to another one.", "Close the document after writing, and open it again once the answer is there."]},
+    "fr": {"title": "Alta - modes de réponse", "intro": "Le mode est choisi à chaque message, d'après ce qui est écrit. Pour l'imposer, écrire sa mention n'importe où sur la page. Il reste alors en place pour tout le document.",
+           "write": "Écrire", "for": "Pour", "auto": "le mode est à nouveau choisi à chaque message.", "more": "Où, et à qui", "rows": [
+        "Le mode utilisé s'affiche en tête de la réponse, par exemple : Ideation (vision).", "La réponse arrive dans le document lui-même, sous la dernière ligne. #pdf : dans un document à part. #ici : à nouveau dans le document.",
+        "Le dossier dans {folder} choisit l'agent ; @nom s'adresse à un autre.", "Fermer le document après avoir écrit, et le rouvrir une fois la réponse arrivée."]}}
+
+
+def guide_html(known, lang, folder):
+    """The page that recalls the ways of answering, made from the ones the program really uses."""
+    w = GUIDE.get(lang, GUIDE["en"]); e = lambda s: html.escape(s, quote=False); say = lambda m, k: (m.get(k) or {}).get(lang) or (m.get(k) or {}).get("en") or ""
+    out = f"<h1>{e(w['title'])}</h1><p>{e(w['intro'])}</p>"
+    for k, m in known.items():
+        name = say(m, "label") or k; mention = "@alta " + name.lower()
+        out += f"<h2>{e(name[0].upper() + name[1:])} &nbsp; {e(mention)}</h2><p>{e(say(m, 'about') or m['how'])}" + (f"<br/><i>{e(w['for'])} : {e(say(m, 'for')[0].lower() + say(m, 'for')[1:])}.</i>" if say(m, "for") else "") + "</p>"
+    return out + f"<p><b>@alta auto</b> : {e(w['auto'])}</p><h2>{e(w['more'])}</h2>" + "".join(f"<p>{e(x.format(folder=folder))}</p>" for x in w["rows"])
+
+
+def guide(c, lang):
+    """The recall, at the top of the tablet (outside the channel: writing on it is no message). Made again, it takes the place of itself."""
+    import pymupdf
+    title = GUIDE.get(lang, GUIDE["en"])["title"]; W, H, M = 445, 594, 28
+    css = "body{margin:0;font-family:sans-serif;font-size:10.2px;line-height:1.28;color:#000} h1{font-size:16px;margin:0 0 4px 0} h2{font-size:11.5px;margin:7px 0 1px 0} p{margin:0 0 3px 0}"
+    with tempfile.TemporaryDirectory() as t:
+        path = os.path.join(t, title + ".pdf"); writer = pymupdf.DocumentWriter(path); story = pymupdf.Story(html=guide_html(modes(c.cfg.get("modes")), lang, c.cfg["folder"].strip("/")), user_css=css); more = 1
+        while more: dev = writer.begin_page(pymupdf.Rect(0, 0, W, H)); more, _ = story.place(pymupdf.Rect(M, M, W - M, H - M)); story.draw(dev); writer.end_page()
+        writer.close(); there = any(not d["folder"] and d["parent"] == "" and d["name"] == title for d in c.cloud.tree().values())
+        c.cloud.run("put", *(["--content-only"] if there else []), path, "/", timeout=300)
+    return title
 
 
 # ---- one round
@@ -680,11 +770,20 @@ class Channel:
         if j["step"] == "ask":
             root, name = self.root(i, tree)
             names = {a["id"]: a["name"] for a in self.s["agents"]}
-            j["reply"] = self.oc.ask(j["agent"], f"remarkable-{root}", (TELL_INSIDE if j.get("inside") else TELL).format(name=name, when=when(j["at"]), text=j["text"]))
-            j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"]); j["step"] = "send"; save(f, j)
-        if j["step"] == "send" and j.get("inside") and j["tries"] < 3 and i in tree:
-            self.write(j, f, tree); log("OK answered by", j["agent"], "in the notebook", i)
-        elif j["step"] == "send":        # also when the notebook could not be written to
+            known = modes(self.cfg.get("modes")); told, words = way(known, j.get("mode"))
+            said = self.oc.ask(j["agent"], f"remarkable-{root}", (TELL_INSIDE if j.get("inside") else TELL).format(name=name, when=when(j["at"]), text=j["text"], way=told, words=words))
+            m = re.match(r"\s*<mode>\s*([^<\n]*?)\s*</mode>\s*", said); picked = j.get("mode") or (m and plain(m[1])); j["reply"] = said[m.end():] if m else said
+            if not j["reply"].strip(): raise Retry("the agent gave no answer")
+            j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"])
+            if picked in known: j["name"] += f" ({known[picked]['label'].get(self.s.get('lang')) or known[picked]['label'].get('en') or picked})"      # the way it answered shows on the page
+            j["step"] = "send"; j["tries"] = 0; save(f, j)
+        if j["step"] == "send" and j.get("inside") and j["tries"] < 6 and i in tree:
+            try: self.write(j, f, tree, d)
+            except ValueError as e: log("WARN", i, "is not written to:", e); j["inside"] = False; save(f, j)     # trying again would change nothing
+            else: log("OK answered by", j["agent"], "in the document", i)
+        else: j["inside"] = False
+        if j["step"] == "send" and not j["inside"]:
+            j.pop("wrote", None)        # what did not reach the document is not on its pages: noted as seen, the page would be answered again and again
             new = self.put(tree, i, j["title"], j["name"], j["text"], j["reply"], j["agent"])
             log("OK answered by", j["agent"], "in", new)
         self.see(j, d)
@@ -724,15 +823,17 @@ class Channel:
         # each page keeps what was read of it so far, so that more ink on it is told apart later
         j["texts"] = {pid: "\n".join(t for t in (d["text"].get(pid), text) if t) for pid, _ in images}
         said_by = (self.s["answers"].get(i) or {}).get("agent")
+        text, mode = asked_mode(text, modes(self.cfg.get("modes")), d.get("mode"))
+        if mode != d.get("mode"): d["mode"] = mode; self.keep()
+        j["mode"] = mode
         j["agent"], header = route(text, self.s["agents"], said_by or d.get("agent"), self.agent_of_folder(tree, i))
         if header: d["agent"] = header
-        text, inside = tags(text, d.get("inside", False))
-        if inside != d.get("inside", False): d["inside"] = inside; self.keep()
+        text, inside = tags(text, d.get("inside", True))
+        if inside != d.get("inside", True): d["inside"] = inside; self.keep()
         if not text: return                     # a tag alone: noted
-        j["inside"] = inside and base is None    # a PDF has no room to write in: its answer is a document
-        j["text"] = text; j["step"] = "ask"
+        j["inside"] = inside; j["text"] = text; j["step"] = "ask"
 
-    def write(self, j, f, tree):
+    def write(self, j, f, tree, d):
         """The answer in the notebook itself. Never over something the owner wrote meanwhile: the notebook is fetched again, and
         looked at once more right before it is put back."""
         i = j["doc"]; path = path_of(tree, i); wrote = j.pop("wrote", None)
@@ -741,7 +842,8 @@ class Channel:
             except BlockingIOError: raise Retry("another program writes to the tablet")
             _, data = self.cloud.fetch(path, i)
             if wrote and is_written(data, i, wrote): j["wrote"] = wrote; return
-            new, j["wrote"] = write_in(data, i, {p: j["pages"][p] for p in j["texts"]}, f"{j['name']} : {j['reply']}"); save(f, j)
+            new, j["wrote"] = write_in(data, i, {p: j["pages"][p] for p in j["texts"]}, f"{j['name']} : {j['reply']}",
+                                       {p: d["seen"].get(p) for p, t in d["text"].items() if re.match(r"\[[^\]\n:]{1,60}: ", t)}); save(f, j)
             kept = os.path.join(pen().data_dir(), "backups", datetime.datetime.fromtimestamp(self.now()).strftime("%Y-%m-%d")); os.makedirs(kept, exist_ok=True)
             with open(os.path.join(kept, f"{i} {stamp(self.now())} {j['id']}.rmdoc"), "wb") as b: b.write(data)
             z = zipfile.ZipFile(io.BytesIO(data)); had = {n.rsplit("/", 1)[1][:-3]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.endswith(".rm")}
@@ -797,7 +899,7 @@ def status():
 
 def main(argv):
     if argv == ["status"]: print(json.dumps(status(), ensure_ascii=False, indent=1)); return 0
-    if argv not in (["tick"], ["folders"]): print(__doc__); return 0 if argv in (["-h"], ["--help"]) else 2
+    if argv not in (["tick"], ["folders"], ["guide"]): print(__doc__); return 0 if argv in (["-h"], ["--help"]) else 2
     os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
     lock = open(os.path.join(STATE_DIR, "lock"), "w")
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -805,6 +907,7 @@ def main(argv):
     try:
         c = Channel()
         if argv == ["folders"]: c.know_agents(); c.folders(c.cloud.tree()); print("OK", ", ".join(sorted(c.s["folders"])) or "(main only)")
+        elif argv == ["guide"]: print("OK", guide(c, c.s.get("lang") or "en"))
         else: c.tick()
     except Retry as e: log("WARN", e); return 1       # no network, or the cloud did not answer: the next round tries again
     return 0
