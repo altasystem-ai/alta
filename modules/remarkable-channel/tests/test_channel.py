@@ -213,6 +213,20 @@ class Rounds(unittest.TestCase):
         finally: ch.draw = real
         self.assertEqual((len(self.answers()), self.cloud.forced), (1, 0))
 
+    def test_the_way_of_answering_is_picked_or_set_and_shows_on_the_page(self):
+        say = self.oc.ask; self.oc.ask = lambda a, s, t: ("" if s.startswith("remarkable-read-") else "<mode>vision</mode>\n") + say(a, s, t)
+        n = self.cloud.add("Idées", self.idea, {"p": ink(300)}); self.oc.page = "Alta partout"; self.rounds(); text = lambda: self.c.s["docs"][n]["text"]
+        self.assertIn("[Ways of answering.", self.oc.said[0][2]); self.assertIn("[Idéation (vision): ", text()["p"]); self.assertNotIn("<mode>", text()["p"])
+        self.cloud.docs[n]["pages"]["q"] = ink(300); self.oc.page = "@alta cto\nComment ?"; self.rounds(); self.assertEqual(self.oc.answered, ["ideation"] * 2)
+        self.assertIn('chose the way of answering, "cto"', self.oc.said[1][2]); self.assertNotIn("@alta", self.oc.said[1][2]); self.assertIn("[Idéation (CTO): ", text()["q"])
+        self.cloud.docs[n]["pages"]["r"] = ink(300); self.oc.page = "Et après ?"; self.rounds(); self.assertIn('"cto"', self.oc.said[2][2]); self.assertEqual(self.answers(), [])
+
+    def test_the_recall_of_the_ways_of_answering_is_made_from_the_real_ones(self):
+        self.round(); title = ch.guide(self.c, "fr"); i = self.cloud.at("/" + title); import pymupdf
+        d = pymupdf.open("pdf", self.cloud.docs[i]["pdf"]); text = " ".join("".join(p.get_text() for p in d).split()); d[0].get_pixmap(dpi=150).save(os.environ.get("GUIDE_PNG", T + "/guide.png"))
+        for x in ("@alta vision", "@alta cto", "@alta projet", "@alta critique", "@alta journal", "@alta auto"): self.assertIn(x, text); self.assertNotEqual(ch.asked_mode(x, ch.modes(), "?")[1], "?")
+        self.rounds(4); self.assertEqual(self.oc.said, [])
+
     def test_a_cut_while_writing_in_the_notebook_never_writes_twice(self):
         self.cloud.cut_put = True; self.talk(300); self.rounds(6); self.assertEqual((self.cloud.forced, len(self.oc.said), self.answers()), (1, 1, []))
 
@@ -271,6 +285,13 @@ class Pieces(unittest.TestCase):
         r = lambda t, n=None, f="main": ch.route(t, self.A, n, f)[0]
         self.assertEqual(r("écrire à moi@doctor.com"), "main"); self.assertEqual(r("Salut @ Idéation !"), "ideation"); self.assertEqual(r("@inconnu bonjour", f="ideation"), "ideation")
         self.assertEqual(r("x", "ideation"), "ideation"); self.assertEqual(r("@altaïs x", "ideation"), "main"); self.assertEqual(r("l'agent : une idée de roman"), "main")
+    def test_modes(self):
+        k = ch.modes({"poème": {"when": "a plan to test", "how": "Look for what breaks."}, "project": False}); a = lambda t, b=None: ch.asked_mode(t, k, b)
+        self.assertEqual(sorted(k), ["critique", "cto", "journal", "poème", "vision"]); k = ch.modes()
+        self.assertEqual(a("@alta vision\nAlta partout"), ("Alta partout", "vision")); self.assertEqual([a(f"@alta {x}")[1] for x in ("critique", "journal", "projet", "Critque")], ["critique", "journal", "project", "critique"]); self.assertEqual(a("Une idée @Alta CTO"), ("Une idée", "cto")); self.assertEqual(a("@alta mode chef de projet : découper"), ("découper", "project"))
+        self.assertEqual(a("@alta visoin Alta"), ("Alta", "vision")); self.assertEqual(a("Suite", "cto"), ("Suite", "cto")); self.assertEqual(a("@alta auto Suite", "cto"), ("Suite", None))
+        self.assertEqual(a("@alta peux-tu regarder ?", "cto"), ("@alta peux-tu regarder ?", "cto")); self.assertEqual(a("la vision de alta cto"), ("la vision de alta cto", None))
+        self.assertIn("- vision: for", ch.way(k, None)[0]); self.assertNotIn("numbered", ch.way(k, "vision")[0])
     def test_tags(self):
         self.assertEqual(ch.tags("#ici Bonjour", False), ("Bonjour", True)); self.assertEqual(ch.tags("Bonjour\n# lci", False), ("Bonjour", True)); self.assertEqual(ch.tags("Le #pdf", True), ("Le", False)); self.assertEqual(ch.tags("ici, le n#icicle", True), ("ici, le n#icicle", True))
     def test_between(self):
