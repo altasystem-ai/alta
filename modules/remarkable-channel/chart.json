@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-channel",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "displayName": {
     "en": "reMarkable notebook",
     "fr": "Carnet reMarkable"
