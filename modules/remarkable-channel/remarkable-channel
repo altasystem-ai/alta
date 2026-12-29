@@ -358,7 +358,8 @@ def page_ids(content):
     """The live pages in the order of the tablet: [(page id, its page of the PDF or None)]."""
     rows = (content.get("cPages") or {}).get("pages") or []
     if any("redir" in p for p in rows): return [(p["id"], (p.get("redir") or {}).get("value")) for p in rows if not p.get("deleted")]
-    return [(p["id"], i) for i, p in enumerate(rows) if not p.get("deleted")] or [(p, i) for i, p in enumerate(content.get("pages") or [])]
+    at = content.get("redirectionPageMap") or []      # the older form of the list, which the tablet still writes for a PDF: -1 is a page added to it
+    return [(p["id"], i) for i, p in enumerate(rows) if not p.get("deleted")] or [(p, i if i >= len(at) else at[i] if at[i] >= 0 else None) for i, p in enumerate(content.get("pages") or [])]
 
 
 def has_words(rm):
@@ -509,10 +510,12 @@ def write_in(data, doc_id, pages, text, ours={}):
     know it again: {"on": page or None, "stroke": id, "new": [pages], "after": {page: hash}}. `ours`: the pages of earlier answers, with
     their hash; the ones that follow the question come before a new page, so that the answers stay in their order."""
     z = zipfile.ZipFile(io.BytesIO(data)); content = json.loads(z.read(f"{doc_id}.content")); cp = content.get("cPages") or {}
-    if content.get("fileType") not in ("notebook", "pdf", "", None) or not cp.get("pages") or (f"{doc_id}.pdf" in z.namelist() and not any("redir" in p for p in cp["pages"])):
+    pdf = f"{doc_id}.pdf" in z.namelist(); old_list = content.get("pages") or []; at_pdf = content.get("redirectionPageMap") or []
+    older = not cp.get("pages") and bool(old_list) and len(at_pdf) == (len(old_list) if pdf else len(at_pdf))
+    if content.get("fileType") not in ("notebook", "pdf", "", None) or not (older or cp.get("pages")) or (pdf and not older and not any("redir" in p for p in cp["pages"])):
         raise ValueError("this kind of document cannot be written to")      # a PDF never opened on the tablet does not say which page is which
     member = lambda pid: f"{doc_id}/{pid}.rm"; names = set(z.namelist())
-    live = [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
+    live = [{"id": p, "redir": k < len(at_pdf) and at_pdf[k] >= 0} for k, p in enumerate(old_list)] if older else [p for p in cp["pages"] if not p.get("deleted")]; at = max((k for k, p in enumerate(live) if p["id"] in pages), default=len(live) - 1); page = live[at]
     rows = rows_of(by_hand(text)); put = {}; out = {"on": None, "stroke": None, "new": [], "after": {}}
     end = at
     while end + 1 < len(live) and live[end + 1]["id"] in ours: end += 1
@@ -526,10 +529,14 @@ def write_in(data, doc_id, pages, text, ours={}):
             put[p["id"]], rows, stroke = write_rows(old, rows, max(max(ys) + 130, TOP))
             if out["on"] is None: out["on"], out["stroke"] = p["id"], stroke
     at = end; page = live[at]
-    prev = page; after = live[at + 1]["idx"]["value"] if at + 1 < len(live) else None
+    prev = page; after = live[at + 1]["idx"]["value"] if not older and at + 1 < len(live) else None
     while rows:
         if rows[0] is None: rows.pop(0); continue
         pid = str(uuid.uuid4()); put[pid], rows, _ = write_rows(blank_page(), rows, TOP); out["new"].append(pid)
+        if older:
+            k = old_list.index(prev["id"]) + 1; old_list.insert(k, pid); prev = {"id": pid}
+            if at_pdf: at_pdf.insert(k, -1)
+            continue
         new = {"id": pid, "idx": {"timestamp": "1:2", "value": between(prev["idx"]["value"], after)}, "template": dict(page.get("template") or {"timestamp": "1:1", "value": "Blank"})}
         cp["pages"].insert(cp["pages"].index(prev) + 1, new); prev = new
     if out["new"] and "pageCount" in content: content["pageCount"] += len(out["new"])

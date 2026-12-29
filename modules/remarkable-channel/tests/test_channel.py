@@ -48,7 +48,7 @@ class FakeCloud(ch.Cloud):
         elif a[0] == "get":
             i = self.at(a[1]); d = self.docs[i]
             with zipfile.ZipFile(os.path.join(cwd, d["name"] + ".rmdoc"), "w") as z:
-                z.writestr(i + ".content", d["zip"] if "zip" in d and {p["id"] for p in json.loads(d["zip"])["cPages"]["pages"]} >= set(d["pages"]) else json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
+                z.writestr(i + ".content", d["zip"] if "zip" in d and {p for p, _ in ch.page_ids(json.loads(d["zip"]))} >= set(d["pages"]) else json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
                 for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
                 if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
         elif a[0] == "put":
@@ -205,6 +205,13 @@ class Rounds(unittest.TestCase):
         d["zip"] = json.dumps(content).encode(); self.oc.page = "Pourquoi ?"; self.rounds(6); got = json.loads(d["zip"]); rows = got["cPages"]["pages"]
         self.assertEqual((self.answers(), len(self.oc.said), got["pageCount"], len(rows)), ([], 1, 3, 3)); self.assertEqual(d["pages"]["p"], ink(300))
         self.assertEqual((rows[0]["id"], rows[2]["id"]), ("p", "q")); self.assertNotIn("redir", rows[1]); self.assertEqual(ch.page_ids(got), [("p", 0), (rows[1]["id"], None), ("q", 1)])
+
+    def test_a_pdf_with_the_older_list_of_pages_gets_its_answer_the_same_way(self):
+        import pymupdf
+        b = pymupdf.open(); [b.new_page() for _ in range(2)]; n = self.cloud.add("Annoté", self.alta, {"p": ink(300)}, pdf=b.tobytes()); d = self.cloud.docs[n]
+        d["zip"] = json.dumps({"fileType": "pdf", "formatVersion": 1, "pageCount": 2, "pages": ["p", "q"], "redirectionPageMap": [0, 1]}).encode(); self.oc.page = "Pourquoi ?"; self.rounds(6); got = json.loads(d["zip"])
+        self.assertEqual((self.answers(), len(self.oc.said), got["pageCount"], got["redirectionPageMap"], got["pages"][0], got["pages"][2]), ([], 1, 3, [0, -1, 1], "p", "q"))
+        self.assertEqual(ch.page_ids(got)[1], (got["pages"][1], None)); self.assertIn(got["pages"][1], d["pages"]); self.assertEqual(d["pages"]["p"], ink(300)); self.assertNotIn("cPages", got)
 
     def test_a_pdf_never_opened_on_the_tablet_gets_a_document(self):
         self.cloud.add("Brief", self.alta, {"p": ink(300)}, pdf=b"%PDF-1.4"); real = ch.draw; ch.draw = lambda rm, base, number, png: real(rm, None, None, png)
