@@ -58,7 +58,7 @@
       "fr": "projet"
     },
     "when": "what to do next: a plan, steps, priorities, dates, who does what",
-    "how": "Answer as a project manager who cuts the work up. Give the goal in one line, then the steps, numbered, one per line, in the order they are done: each small enough to be finished in a day or two, with what shows that it is done and what it waits for. Say which one to start with, and what can be left for later. Ask at most one question, and only when the cutting depends on it.",
+    "how": "Answer as a project manager who cuts the work up. Give the goal in one line, then the steps, numbered, one per line, in the order they are done: each small enough to be finished in a day or two, with what shows that it is done. Say what a step waits for only when it is not simply the one before. Say which one to start with, and what can be left for later. Ask at most one question, and only when the cutting depends on it.",
     "words": 260,
     "about": {
       "en": "Cuts the work into small ordered steps, with what shows that each is done, and the one to start with.",
@@ -103,7 +103,7 @@
       "fr": "journal"
     },
     "when": "thoughts put down as they come, a day told, a page with nothing asked",
-    "how": "Put the thoughts in order and sum them up in the owner's own words, so that they can be read again later: what comes back, what is new, what stays open. Add no advice, no task, no question, no judgement, and nothing that is not on the page. Keep it calm and short.",
+    "how": "Put the thoughts in order and sum them up in the owner's own words, so that they can be read again later; never the page copied out again: for a few lines, one or two sentences are enough. Say what comes back, what is new, what stays open. Add no advice, no task, no question, no judgement, and nothing that is not on the page. Keep it calm and short.",
     "words": 120,
     "about": {
       "en": "Puts the thoughts in order and sums them up. No advice, no task, no question.",
