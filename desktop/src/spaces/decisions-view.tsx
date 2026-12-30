@@ -366,18 +366,17 @@ function StepAnswerView(p: Loaded & { d: Decision; run: string; flow: string; st
   return <div className="decisions-elsewhere" data-part="elsewhere"><p>{t(lang, d.ask === "files" ? "elsewhere.files" : "elsewhere.text")}</p>{runLink}</div>;
 }
 
-/** One file of the run, read on demand and shown as text. */
-function RunFile({ lang, decisions, run, path, label }: { lang: Lang; decisions: DecisionsSource; run: string; path: string; label: string }) {
-  const [open, setOpen] = useState(false);
+/** One file of the run, read on demand (or at once, `shown`) and shown as text. */
+function RunFile({ lang, decisions, run, path, label, shown = false }: { lang: Lang; decisions: DecisionsSource; run: string; path: string; label: string; shown?: boolean }) {
+  const [open, setOpen] = useState(shown);
   const [view, setView] = useState<FileView>();
   const [failed, setFailed] = useState<unknown>();
-  const toggle = () => {
-    setOpen(o => !o);
-    if (!view && failed === undefined) decisions.runFile(run, path).then(setView, setFailed);
-  };
+  useEffect(() => {
+    if (open && !view && failed === undefined) decisions.runFile(run, path).then(setView, setFailed);
+  }, [open]);
   return (
     <div className="decisions-file" data-path={path}>
-      <button type="button" className="spaces-link" aria-expanded={open} onClick={toggle}>{label}</button>
+      <button type="button" className="spaces-link" aria-expanded={open} onClick={() => setOpen(o => !o)}>{label}</button>
       {open && (failed !== undefined ? <Refused lang={lang} e={failed} />
         : !view ? <p aria-busy="true" className="spaces-hint">…</p>
         : view.binary ? <p className="spaces-hint">{t(lang, "review.binary", { size: view.size })}</p>
@@ -393,7 +392,7 @@ function ReviewFiles(p: Loaded & { run: string; stepKey: string; detail: RunDeta
     <section className="decisions-files" aria-labelledby="decisions-files" data-part="files">
       <h3 id="decisions-files" className="decisions-side-title">{t(lang, "review.files")}</h3>
       {files.length === 0 ? <p className="spaces-muted">{t(lang, "review.noFiles")}</p>
-        : files.map(f => <RunFile key={f} lang={lang} decisions={p.decisions} run={p.run} path={f} label={f.replace(/^work\//, "")} />)}
+        : files.map(f => <RunFile key={f} lang={lang} decisions={p.decisions} run={p.run} path={f} label={f.replace(/^work\//, "")} shown={files.length === 1} />)}
     </section>
   );
 }
