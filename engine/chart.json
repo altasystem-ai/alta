@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "alta-os",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "displayName": {
     "en": "Alta OS",
     "fr": "Alta OS"
