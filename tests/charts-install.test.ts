@@ -171,6 +171,11 @@ describe("the server installs a chart", () => {
       const os = join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os");
       mkdirSync(os, { recursive: true });
       writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine"), values: { name: "Nova", slug: "nova", "display-name": "Maya", language: "en", timezone: "Europe/Paris" } }));
+      // Installed, and older than the one it asks for: the upgrade is the way, never "not installed".
+      const old = await alta("install", "flows-inngest", "--server", base, "--yes");
+      expect(old.code).toBe(1);
+      expect(old.err).toMatch(/flows-inngest requires alta-os >=0\.5\.0, and 0\.1\.0 is installed here: alta upgrade alta-os, first/);
+      expect(old.err).not.toMatch(/not installed here/);
       // The runtime chart alta-os requires comes with its own part `machine`: its upgrade never asks to install it first.
       const own = await alta("upgrade", "alta-os", "--server", base);
       expect(own.err).not.toMatch(/runtime-openclaw/);
