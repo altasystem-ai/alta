@@ -4,7 +4,7 @@ Two flows do the work, and are followed from their pages in Alta OS:
 
 - `removal`, each weekday at 9:00: reads today's public list of data brokers, looks for {{owner}} on the sites that matter most, writes the
   requests of the day, and sends them by form or by email once the batch has its yes.
-- `replies`, after each form and three times a day: reads the answers in the mailbox, opens the confirmation links, and notes the results.
+- `removal-replies`, after each form and three times a day: reads the answers in the mailbox, opens the confirmation links, and notes the results.
 
 The state of every site is in `{{answers.folder}}`: `report.md` (the totals, then what is left to do by hand, with a box to tick) and `tracker.csv`.
 

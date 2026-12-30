@@ -18,7 +18,7 @@ Gets one person's details off the data brokers' sites. It installs, sets up and 
 | `fill` | the agent, one form at a time | the forms |
 | `record` | `scripts/record.py` | the results |
 
-## `replies`, two minutes after a form, and at 8:00, 13:00 and 18:00
+## `removal-replies`, two minutes after a form, and at 8:00, 13:00 and 18:00
 
 `read.py` finds the messages that answer a request (IMAP, read only), the agent opens the confirmation link when there is one, `note.py`
 writes the result. A request received is never counted as a removal.

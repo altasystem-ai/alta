@@ -18,7 +18,7 @@ const { readChartFolder } = await import("../packages/sdk/src/node");
 const MODULE = join(import.meta.dirname, "../modules/data-broker-opt-out");
 const chart = () => chartAt(join(MODULE, "chart.json"));
 const flow = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
-const FLOWS = ["removal", "replies"];
+const FLOWS = ["removal", "removal-replies"];
 
 describe("the chart", () => {
   it("passes alta lint --strict, and its flows too", () => {
@@ -38,7 +38,7 @@ describe("the chart", () => {
   it("the agent has no command and sends nothing; the password goes to two scripts only; nothing leaves before the yes", () => {
     const allow = chart().agents[0].permissions.tools.allow as string[];
     for (const t of ["shell.run", "channel.send", "agent.send", "secrets.use"]) expect(allow, t).not.toContain(t);
-    for (const [id, step] of [["removal", "send"], ["replies", "read"]]) {
+    for (const [id, step] of [["removal", "send"], ["removal-replies", "read"]]) {
       const f = flow(id), secret = f.services.filter((s: any) => s.secret).map((s: any) => s.id);
       expect(f.steps.filter((s: any) => secret.includes(s.service)).map((s: any) => [s.id, s.by])).toEqual([[step, "script"]]);
       expect(f.services.find((s: any) => s.id === "browser").limit).toEqual({ atOnce: 1 });
@@ -48,8 +48,8 @@ describe("the chart", () => {
   });
   it("the mail servers of the scripts are exactly the hosts the services name; both flows carry the same lib.py", () => {
     const lib = readFileSync(join(MODULE, "flows/removal/scripts/lib.py"), "utf8");
-    expect(readFileSync(join(MODULE, "flows/replies/scripts/lib.py"), "utf8")).toBe(lib);
-    for (const [id, kind, service] of [["removal", "smtp", "mailbox"], ["replies", "imap", "answers"]]) {
+    expect(readFileSync(join(MODULE, "flows/removal-replies/scripts/lib.py"), "utf8")).toBe(lib);
+    for (const [id, kind, service] of [["removal", "smtp", "mailbox"], ["removal-replies", "imap", "answers"]]) {
       const named = [...new Set([...lib.matchAll(new RegExp(`"${kind}": "([a-z0-9.]+)"`, "g"))].map(m => m[1]))].sort();
       expect(flow(id).services.find((s: any) => s.id === "mailbox").hosts.toSorted()).toEqual(named);
       expect(chart().external.services.find((s: any) => s.id === service).hosts.toSorted()).toEqual(named);
@@ -302,7 +302,7 @@ describe("replies: the answers in the mailbox", () => {
     return w;
   }
   function read(w: World, results: Record<string, object>) {
-    const run = w.start("replies");
+    const run = w.start("removal-replies");
     ok(run.step("read.py", [], "mail", KEY));
     const messages = json(join(run.work("mail"), "mail.json")).messages as Record<string, any>;
     for (const [k, m] of Object.entries(messages)) if (results[m.site]) run.agent("result", k, "result.json", results[m.site]);

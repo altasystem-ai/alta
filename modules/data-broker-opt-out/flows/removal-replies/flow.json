@@ -1,7 +1,7 @@
 {
   "$comment": "Two minutes after a form is sent, and three times a day: a script reads, read only, the messages that answer a request of the tracker (from the company, about it, or in reply to the email sent), with the links that may be opened; for each one the agent reads the answer, and opens the confirmation link when there is one; a script writes the result in the tracker. No email is sent from this flow.",
   "schema": "alta.flow/0.1",
-  "id": "replies",
+  "id": "removal-replies",
   "version": "0.1.0",
   "title": { "en": "Read the data brokers' answers", "fr": "Lire les réponses des data brokers" },
   "summary": {

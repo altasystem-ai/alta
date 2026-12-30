@@ -88,8 +88,8 @@
         "platforms": [{ "os": "macos" }],
         "notes": {
           "macos": {
-            "en": "Played to the end on macOS with OpenClaw and Claude, for an invented person, with test sites and a test mailbox; no real company was asked yet. The mailbox needs an app password.",
-            "fr": "Joué jusqu'au bout sur macOS avec OpenClaw et Claude, pour une personne inventée, avec des sites et une boîte mail d'essai ; aucune vraie entreprise n'a encore été sollicitée. La boîte mail demande un mot de passe d'application."
+            "en": "Played to the end on macOS with Claude, for an invented person, with test sites and a test mailbox; no real company was asked yet. The mailbox needs an app password.",
+            "fr": "Joué jusqu'au bout sur macOS avec Claude, pour une personne inventée, avec des sites et une boîte mail d'essai ; aucune vraie entreprise n'a encore été sollicitée. La boîte mail demande un mot de passe d'application."
           }
         }
       },
@@ -155,12 +155,12 @@
       "events": [
         { "name": "requests.sent", "title": { "en": "A removal form was filled in", "fr": "Un formulaire de retrait a été rempli" } }
       ],
-      "flows": ["flows/removal", "flows/replies"],
+      "flows": ["flows/removal", "flows/removal-replies"],
       "parts": [
-        { "id": "flow-replies", "do": "flow.add", "args": { "flow": "replies" }, "requires": ["agent-privacy"], "undo": "auto", "proof": [{ "type": "flow", "id": "replies" }], "last": true },
+        { "id": "flow-replies", "do": "flow.add", "args": { "flow": "removal-replies" }, "requires": ["agent-privacy"], "undo": "auto", "proof": [{ "type": "flow", "id": "removal-replies" }], "last": true },
         { "id": "flow-removal", "do": "flow.add", "args": { "flow": "removal" }, "requires": ["agent-privacy"], "undo": "auto", "proof": [{ "type": "flow", "id": "removal" }], "last": true }
       ],
-      "proofs": { "ready": [{ "type": "all", "of": [{ "type": "flow", "id": "removal" }, { "type": "flow", "id": "replies" }] }] }
+      "proofs": { "ready": [{ "type": "all", "of": [{ "type": "flow", "id": "removal" }, { "type": "flow", "id": "removal-replies" }] }] }
     },
     "ai.altasystem.store": {
       "categories": ["assistant", "home"],
