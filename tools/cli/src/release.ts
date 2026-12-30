@@ -630,8 +630,8 @@ async function installRead(arg: string, id: string, copied: string | undefined, 
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;
   if (!t.body.installable?.ok) return 1;
-  const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
-  if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
+  const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => x.check as Json);
+  if (missing.length) { io.err(`\n${id} requires ${await requiredFirst(s, missing, sp)}, first`); return 1; }
   if (!o.yes) { io.out(`\n${copied && !o.upgrade ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
   at.recorded = true;   // no answer: it may be
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
@@ -650,6 +650,18 @@ async function installRead(arg: string, id: string, copied: string | undefined, 
   // A step that did not end well leaves the release recorded, not installed: say so, and how to go on.
   if (code !== 0) io.err(`release ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded, not installed\n${resumeHint(id, sp)}`);
   return code;
+}
+
+/** The charts one requires and does not find, and the command of each: one that is installed is too old, it is upgraded. */
+async function requiredFirst(s: Server, checks: Json[], sp: { space?: string; project?: string }): Promise<string> {
+  const absent: string[] = [], old: string[] = [], todo: string[] = [];
+  for (const { id, version } of checks) {
+    const t = await s.post("/api/charts/template", { id, partial: true, ...sp }).catch(() => null);
+    const here = t?.status === 200 ? (t.body.release as Json | undefined)?.version : undefined;
+    if (here === undefined) { absent.push(String(id)); todo.push(`alta install ${id}`); }
+    else { old.push(`${id} ${version ?? ""}`.trim() + `, and ${here} is installed here`); todo.push(`alta upgrade ${id}`); }
+  }
+  return [...(absent.length ? [`${absent.join(", ")}, not installed here`] : []), ...old].join("; ") + `: ${todo.join(", then ")}`;
 }
 
 /** How to go on with a release whose steps did not all end well. */

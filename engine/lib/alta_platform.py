@@ -942,11 +942,12 @@ if NAME == "linux":
 
     def pg_service_plist(label, data, host, port):
         """The LaunchAgent-shaped description of the cluster's service (written next to the others and turned into a
-        systemd --user unit by service_bootstrap). -k: its socket in the data folder (/var/run/postgresql is root's)."""
+        systemd --user unit by service_bootstrap), started by alta-postgres (the lock files a power cut left). -k: its socket in the data folder (/var/run/postgresql is root's)."""
         b = pg_bindir() or "/usr/bin"
         logs = os.path.join(logs_dir(), "postgres")
-        return {"Label": label, "ProgramArguments": [os.path.join(b, "postgres"), "-D", data, "-h", host, "-p",
-                                                       str(port), "-k", data],
+        start = os.path.join(os.path.expanduser("~"), ".local", "bin", "alta-postgres")
+        return {"Label": label, "ProgramArguments": [start, os.path.join(b, "postgres"), "-D", data, "-h", host, "-p",
+                                                     str(port), "-k", data],
                 "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 5,
                 "StandardOutPath": os.path.join(logs, "stdout.log"), "StandardErrorPath": os.path.join(logs, "stderr.log")}
 

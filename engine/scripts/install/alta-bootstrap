@@ -4047,13 +4047,15 @@ def own_initdb(data):
 
 
 def own_service_plist(data, port, home=None, bindir=None):
-    """The service of Alta's own Postgres: the server on 127.0.0.1 only, on its port, its socket in its data folder.
-    home, bindir: the selftest's (the file a run in that home writes)."""
+    """The service of Alta's own Postgres: the server on 127.0.0.1 only, on its port, its socket in its data folder,
+    started by alta-postgres (it takes over the lock files a power cut left). home, bindir: the selftest's (the file a
+    run in that home writes)."""
     if pg_distro() and home is None:
         return P.pg_service_plist(PG_SERVICE, data, PG_HOST, port)
     logs = os.path.join(home, "Library", "Logs", "alta-postgres") if home else os.path.join(P.logs_dir(), "alta-postgres")
     prog = os.path.join(bindir, "postgres") if bindir else pg_bin("postgres")
-    return {"Label": PG_SERVICE, "ProgramArguments": [prog, "-D", data, "-h", PG_HOST, "-p", str(port), "-k", data],
+    start = os.path.join(home, ".local", "bin", "alta-postgres") if home else os.path.join(LINK_DIR, "alta-postgres")
+    return {"Label": PG_SERVICE, "ProgramArguments": [start, prog, "-D", data, "-h", PG_HOST, "-p", str(port), "-k", data],
             "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 5, "EnvironmentVariables": {"LC_ALL": "C"},
             "StandardOutPath": os.path.join(logs, "stdout.log"), "StandardErrorPath": os.path.join(logs, "stderr.log")}
 
@@ -7259,7 +7261,7 @@ def selftest(section=None):
           and not brew_other(s) and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432", out, re.M),
           out[-700:] + db_addr(h))
         t("S3 postgres: the service file of Alta's own Postgres is the server on 127.0.0.1 only, in its own data folder",
-          (lambda a: a[1:] == ["-D", own_data(h), "-h", "127.0.0.1", "-p", "5432", "-k", own_data(h)])(
+          (lambda a: a[0] == os.path.join(h, ".local", "bin", "alta-postgres") and a[2:] == ["-D", own_data(h), "-h", "127.0.0.1", "-p", "5432", "-k", own_data(h)])(
               plistlib.load(open(os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist"), "rb"))["ProgramArguments"]))
 
         # pgvector builds for newer majors than the one the cluster was made with: the cluster keeps its own server
