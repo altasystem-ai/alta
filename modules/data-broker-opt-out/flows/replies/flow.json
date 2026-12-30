@@ -1,0 +1,33 @@
+{
+  "$comment": "Two minutes after a form is sent, and three times a day: a script reads, read only, the messages that answer a request of the tracker (from the company, about it, or in reply to the email sent), with the links that may be opened; for each one the agent reads the answer, and opens the confirmation link when there is one; a script writes the result in the tracker. No email is sent from this flow.",
+  "schema": "alta.flow/0.1",
+  "id": "replies",
+  "version": "0.1.0",
+  "title": { "en": "Read the data brokers' answers", "fr": "Lire les réponses des data brokers" },
+  "summary": {
+    "en": "Reads the answers in the mailbox, opens the confirmation links, and writes in the tracker what is removed and what waits.",
+    "fr": "Lit les réponses dans la boîte mail, ouvre les liens de confirmation, et note dans le suivi ce qui est retiré et ce qui attend."
+  },
+  "chart": "data-broker-opt-out",
+  "inputs": {},
+  "on": [
+    { "event": "chart.data-broker-opt-out.requests.sent", "quiet": "2m" },
+    { "schedule": "0 8 * * *" }, { "schedule": "0 13 * * *" }, { "schedule": "0 18 * * *" }
+  ],
+  "services": [
+    { "id": "mailbox", "title": { "en": "The mailbox the answers come to (IMAP)", "fr": "La boîte mail où arrivent les réponses (IMAP)" },
+      "hosts": ["imap.gmail.com", "imap.mail.me.com", "imap.fastmail.com", "ssl0.ovh.net", "imap.ionos.fr", "imap.ionos.com", "imap.zoho.eu", "imap.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+      "data": ["prompts"], "secret": "REMOVAL_MAILBOX_PASSWORD", "spends": "none", "limit": { "atOnce": 1 } },
+    { "id": "browser", "title": { "en": "The data brokers' sites, in the agent's browser", "fr": "Les sites des data brokers, dans le navigateur de l'agent" },
+      "hosts": ["privacyportal.onetrust.com"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "read", "title": { "en": "Read the answers in the mailbox", "fr": "Lire les réponses dans la boîte mail" }, "by": "script", "run": "scripts/read.py", "service": "mailbox",
+      "writes": ["mail"], "spends": "none", "timeout": "15m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "answer", "title": { "en": "Understand the answer and confirm the request", "fr": "Comprendre la réponse et confirmer la demande" }, "by": "agent", "agent": "privacy", "brief": "briefs/answer.md", "service": "browser",
+      "after": ["read"], "each": "mail", "reads": ["mail"], "writes": ["result"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "15m" },
+    { "id": "note", "title": { "en": "Write the results in the tracker", "fr": "Noter les résultats dans le suivi" }, "by": "script", "run": "scripts/note.py",
+      "after": ["answer"], "partial": true, "reads": ["mail", "result"], "writes": ["report"], "spends": "none", "timeout": "5m" }
+  ],
+  "outputs": ["report"]
+}

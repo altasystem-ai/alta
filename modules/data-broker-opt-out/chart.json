@@ -1,0 +1,173 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "data-broker-opt-out",
+  "version": "0.1.0",
+  "displayName": { "en": "Data removal", "fr": "Retrait des données" },
+  "description": {
+    "en": "Gets a person's details off the sites that show and sell them: finds where they are, sends each removal request by form or by email, confirms it, and follows the answers.",
+    "fr": "Retire les données d'une personne des sites qui les montrent et les vendent : trouve où elles sont, envoie chaque demande de retrait par formulaire ou par email, la confirme, et suit les réponses."
+  },
+  "author": { "name": "Alta" },
+  "license": "FSL-1.1-ALv2",
+  "keywords": ["privacy", "data-brokers", "opt-out", "people-search", "removal"],
+  "platforms": ["macos"],
+  "agents": {
+    "privacy": {
+      "instructions": ["agents/privacy/SOUL.md", "agents/privacy/IDENTITY.md", "agents/privacy/AGENTS.md"],
+      "displayName": { "en": "Vera", "fr": "Vera" },
+      "description": {
+        "en": "Looks for the person on each site, reads what its opt-out page asks, fills in the forms agreed to and confirms them.",
+        "fr": "Cherche la personne sur chaque site, lit ce que demande sa page de retrait, remplit les formulaires acceptés et les confirme."
+      },
+      "tools": ["fs.write", "web.browse"]
+    }
+  },
+  "needs": {
+    "model": { "features": ["tools"], "strength": "strong" }
+  },
+  "questions": {
+    "name": {
+      "ask": { "en": "Whose details are to be removed?", "fr": "De qui faut-il retirer les données ?" },
+      "type": "text",
+      "hint": { "en": "First and last name, as a site would show them. Only one's own, or those of a person who agreed.", "fr": "Prénom et nom, comme un site les montrerait. Seulement les siens, ou ceux d'une personne qui est d'accord." }
+    },
+    "city": { "ask": { "en": "In which city?", "fr": "Dans quelle ville ?" }, "type": "text" },
+    "region": {
+      "ask": { "en": "In which state or region?", "fr": "Dans quel État ou quelle région ?" },
+      "type": "text"
+    },
+    "country": {
+      "ask": { "en": "In which country?", "fr": "Dans quel pays ?" },
+      "type": "choice",
+      "choices": {
+        "us": { "en": "United States", "fr": "États-Unis" },
+        "ca": { "en": "Canada", "fr": "Canada" },
+        "gb": { "en": "United Kingdom", "fr": "Royaume-Uni" },
+        "fr": { "en": "France", "fr": "France" },
+        "eu": { "en": "Elsewhere", "fr": "Ailleurs" }
+      },
+      "default": "us"
+    },
+    "email": {
+      "ask": { "en": "Which email address sends the requests?", "fr": "Quelle adresse email envoie les demandes ?" },
+      "type": "text",
+      "hint": { "en": "Each site receives it with the name, the city and the state. The answers and the confirmation links come to it.", "fr": "Chaque site la reçoit avec le nom, la ville et l'État. Les réponses et les liens de confirmation y arrivent." }
+    },
+    "scope": {
+      "ask": { "en": "Which sites are asked?", "fr": "Quels sites solliciter ?" },
+      "type": "choice",
+      "choices": {
+        "all": { "en": "All data brokers, marketing included", "fr": "Tous les data brokers, marketing compris" },
+        "people": { "en": "Only the sites that show people", "fr": "Seulement les sites qui montrent des personnes" }
+      },
+      "default": "all"
+    },
+    "credit": {
+      "ask": { "en": "Also credit and prescreened offers", "fr": "Aussi le crédit et les offres présélectionnées" },
+      "type": "boolean",
+      "hint": { "en": "Mostly stops marketing offers. A credit freeze, a dispute or a credit report is something else.", "fr": "Arrête surtout des offres commerciales. Un gel, une contestation ou un dossier de crédit sont autre chose." },
+      "default": false
+    },
+    "tidy": {
+      "ask": { "en": "File the answers in a mail folder", "fr": "Ranger les réponses dans un dossier de la boîte mail" },
+      "type": "boolean",
+      "hint": { "en": "Once read, they leave the inbox for the folder Data Broker Opt-Outs. Nothing is deleted.", "fr": "Une fois lues, elles quittent la boîte de réception pour le dossier Data Broker Opt-Outs. Rien n'est supprimé." },
+      "default": false
+    },
+    "folder": {
+      "ask": { "en": "In which folder does the tracker go?", "fr": "Dans quel dossier ranger le suivi ?" },
+      "type": "text",
+      "default": "~/Data removal"
+    }
+  },
+  "requires": ["ai.altasystem.engine"],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [{ "os": "macos" }],
+        "notes": {
+          "macos": {
+            "en": "Tried with an invented person, test sites and a test mailbox; no real company was asked yet. The mailbox needs an app password.",
+            "fr": "Essayé avec une personne inventée, des sites et une boîte mail d'essai ; aucune vraie entreprise n'a encore été sollicitée. La boîte mail demande un mot de passe d'application."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "list",
+            "name": "data-brokers-list (GitHub)",
+            "purpose": { "en": "The public list of data brokers and their opt-out pages, read each morning.", "fr": "La liste publique des data brokers et de leurs pages de retrait, lue chaque matin." },
+            "homepage": "https://github.com/cvs0/data-brokers-list",
+            "hosts": ["raw.githubusercontent.com"], "phase": ["run"], "account": "none", "data": []
+          },
+          {
+            "id": "brokers",
+            "name": "The data brokers' sites",
+            "purpose": {
+              "en": "Each site is searched for the name and the city, then receives the request: the name, the email address, the city and the state.",
+              "fr": "Le nom et la ville sont cherchés sur chaque site, qui reçoit ensuite la demande : le nom, l'adresse email, la ville et l'État."
+            },
+            "homepage": "https://github.com/cvs0/data-brokers-list",
+            "hosts": ["duckduckgo.com", "privacyportal.onetrust.com"], "phase": ["run"], "account": "none", "data": ["identifiers", "browsing"]
+          },
+          {
+            "id": "mailbox",
+            "name": "The mailbox, to send (SMTP)",
+            "purpose": {
+              "en": "Sends the requests to the companies that take them by email, from the address given.",
+              "fr": "Envoie les demandes aux entreprises qui les prennent par email, depuis l'adresse donnée."
+            },
+            "homepage": "https://support.google.com/mail/answer/185833",
+            "hosts": ["smtp.gmail.com", "smtp.mail.me.com", "smtp.fastmail.com", "ssl0.ovh.net", "smtp.ionos.fr", "smtp.ionos.com", "smtp.zoho.eu", "smtp.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+            "phase": ["run"], "account": "free", "data": ["messages", "identifiers"], "signin": "mailbox"
+          },
+          {
+            "id": "answers",
+            "name": "The mailbox, to read the answers (IMAP)",
+            "purpose": {
+              "en": "Reads the companies' answers and their confirmation links; only the messages about a request are kept.",
+              "fr": "Lit les réponses des entreprises et leurs liens de confirmation ; seuls les messages sur une demande sont gardés."
+            },
+            "homepage": "https://support.google.com/mail/answer/185833",
+            "hosts": ["imap.gmail.com", "imap.mail.me.com", "imap.fastmail.com", "ssl0.ovh.net", "imap.ionos.fr", "imap.ionos.com", "imap.zoho.eu", "imap.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+            "phase": ["run"], "account": "free", "data": ["prompts"], "signin": "mailbox"
+          }
+        ]
+      },
+      "requires": {
+        "charts": [{ "id": "alta-os", "version": ">=0.13.1" }, { "id": "flows-inngest", "version": "^0.5.0" }]
+      },
+      "signins": {
+        "mailbox": {
+          "use": "flow.secret",
+          "args": { "name": "REMOVAL_MAILBOX_PASSWORD", "label": "App password of the mailbox" },
+          "proof": { "type": "flow-secret", "name": "REMOVAL_MAILBOX_PASSWORD" },
+          "why": {
+            "en": "The app password of the address that sends the requests. The mail provider makes it in the account's security settings.",
+            "fr": "Le mot de passe d'application de l'adresse qui envoie les demandes. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
+          }
+        }
+      },
+      "values": { "email": { "kind": "email" } },
+      "agents": { "privacy": { "emoji": "🧹" } },
+      "events": [
+        { "name": "requests.sent", "title": { "en": "A removal form was filled in", "fr": "Un formulaire de retrait a été rempli" } }
+      ],
+      "flows": ["flows/removal", "flows/replies"],
+      "parts": [
+        { "id": "flow-replies", "do": "flow.add", "args": { "flow": "replies" }, "requires": ["agent-privacy"], "undo": "auto", "proof": [{ "type": "flow", "id": "replies" }], "last": true },
+        { "id": "flow-removal", "do": "flow.add", "args": { "flow": "removal" }, "requires": ["agent-privacy"], "undo": "auto", "proof": [{ "type": "flow", "id": "removal" }], "last": true }
+      ],
+      "proofs": { "ready": [{ "type": "all", "of": [{ "type": "flow", "id": "removal" }, { "type": "flow", "id": "replies" }] }] }
+    },
+    "ai.altasystem.store": {
+      "categories": ["assistant", "home"],
+      "why": {
+        "en": "Hundreds of sites show and sell a home address, a phone number, the names of relatives. Each one has its own form, its own email, its own confirmation link. Vera goes through them, morning after morning, and says which ones answered.",
+        "fr": "Des centaines de sites montrent et vendent une adresse, un numéro de téléphone, le nom des proches. Chacun a son formulaire, son email, son lien de confirmation. Vera les fait l'un après l'autre, matin après matin, et dit lesquels ont répondu."
+      }
+    }
+  }
+}

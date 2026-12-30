@@ -136,6 +136,18 @@ alta search --kind agent --json
     },
     {
       "repo": "modules",
+      "chart": "data-broker-opt-out",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "Gets a person's details off the sites that show and sell them: finds where they are, sends each removal request by form or by email, confirms it, and follows the answers.",
+      "title": "Data removal",
+      "locality": "cloud",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
       "chart": "doctor",
       "version": "0.1.3",
       "kind": "agent",

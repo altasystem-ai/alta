@@ -1,0 +1,48 @@
+{
+  "$comment": "Each weekday morning: a script reads today's public list of data brokers into the tracker; every 90 days the agent searches the open web for the person; a script chooses the day's batch, the sites that show the person first; for each site the agent looks for the record and reads what its opt-out page asks; a script checks that and lays every request out as it will leave; the owner says yes, or no to some; a script sends the emails and the agent fills in the forms, with the name, the email address, the city and the state only. A captcha, terms, an ID or an account is left to the owner, in report.md.",
+  "schema": "alta.flow/0.1",
+  "id": "removal",
+  "version": "0.1.0",
+  "title": { "en": "Ask data brokers to remove a person", "fr": "Demander le retrait aux data brokers" },
+  "summary": {
+    "en": "Finds the sites that show the person, writes each request, sends the ones agreed to by form or by email, and keeps the tracker.",
+    "fr": "Trouve les sites qui montrent la personne, écrit chaque demande, envoie celles qui sont acceptées par formulaire ou par email, et tient le suivi."
+  },
+  "chart": "data-broker-opt-out",
+  "inputs": {},
+  "on": [{ "schedule": "0 9 * * 1-5" }],
+  "services": [
+    { "id": "list", "title": { "en": "The public list of data brokers (GitHub)", "fr": "La liste publique des data brokers (GitHub)" }, "hosts": ["raw.githubusercontent.com"], "data": [], "spends": "none" },
+    { "id": "browser", "title": { "en": "A search engine and the data brokers' sites, in the agent's browser", "fr": "Un moteur de recherche et les sites des data brokers, dans le navigateur de l'agent" },
+      "hosts": ["duckduckgo.com"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } },
+    { "id": "mailbox", "title": { "en": "The mailbox the requests leave from (SMTP)", "fr": "La boîte mail d'où partent les demandes (SMTP)" },
+      "hosts": ["smtp.gmail.com", "smtp.mail.me.com", "smtp.fastmail.com", "ssl0.ovh.net", "smtp.ionos.fr", "smtp.ionos.com", "smtp.zoho.eu", "smtp.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+      "data": ["messages"], "secret": "REMOVAL_MAILBOX_PASSWORD", "spends": "none", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "load", "title": { "en": "Read today's list of data brokers", "fr": "Lire la liste du jour" }, "by": "script", "run": "scripts/load.py", "service": "list",
+      "writes": ["sites"], "spends": "none", "timeout": "10m", "retry": { "times": 2, "wait": "10m" } },
+    { "id": "search", "title": { "en": "Search the web for the person", "fr": "Chercher la personne sur le web" }, "by": "agent", "agent": "privacy", "brief": "briefs/search.md", "service": "browser",
+      "after": ["load"], "each": "sites", "reads": ["sites"], "writes": ["seen"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "40m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "plan", "title": { "en": "Choose the batch of the day", "fr": "Choisir le lot du jour" }, "by": "script", "run": "scripts/plan.py",
+      "after": ["search"], "reads": ["sites", "seen"], "writes": ["plan"], "spends": "none", "timeout": "5m" },
+    { "id": "prepare", "title": { "en": "Look for the record and read what the site asks", "fr": "Chercher la fiche et lire ce que le site demande" }, "by": "agent", "agent": "privacy", "brief": "briefs/prepare.md", "service": "browser",
+      "after": ["plan"], "each": "plan", "reads": ["plan"], "writes": ["request"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "15m" },
+    { "id": "gather", "title": { "en": "Check the requests", "fr": "Vérifier les demandes" }, "by": "script", "run": "scripts/gather.py",
+      "after": ["prepare"], "partial": true, "reads": ["plan", "request"], "writes": ["batch"], "spends": "none", "timeout": "5m" },
+    { "id": "lay", "title": { "en": "Lay the requests out as they will leave", "fr": "Présenter les demandes telles qu'elles partiront" }, "by": "script", "run": "scripts/lay.py",
+      "after": ["gather"], "each": "batch", "reads": ["batch"], "writes": ["requests"], "spends": "none", "timeout": "5m" },
+    { "id": "agree", "title": { "en": "Agree to the batch", "fr": "Accepter le lot" }, "by": "human", "ask": "review", "agreeable": true, "brief": "briefs/agree.md", "to": { "en": "the owner", "fr": "le propriétaire" },
+      "after": ["lay"], "each": "batch", "reads": ["requests"], "verdict": { "back": "lay", "max": 3 } },
+    { "id": "split", "title": { "en": "Hand out the forms and the emails", "fr": "Répartir les formulaires et les emails" }, "by": "script", "run": "scripts/split.py",
+      "after": ["agree"], "reads": ["requests"], "writes": ["go"], "spends": "none", "timeout": "5m" },
+    { "id": "send", "title": { "en": "Send the emails", "fr": "Envoyer les emails" }, "by": "script", "run": "scripts/send.py", "service": "mailbox",
+      "after": ["split"], "reads": ["go"], "writes": ["sent"], "spends": "none", "timeout": "20m", "retry": { "times": 1, "wait": "10m" } },
+    { "id": "fill", "title": { "en": "Fill in the form", "fr": "Remplir le formulaire" }, "by": "agent", "agent": "privacy", "brief": "briefs/fill.md", "service": "browser",
+      "after": ["split"], "each": "go", "reads": ["go"], "writes": ["result"], "tools": ["web.browse", "fs.read", "fs.write"], "spends": "model", "timeout": "15m",
+      "emits": [{ "event": "chart.data-broker-opt-out.requests.sent" }] },
+    { "id": "record", "title": { "en": "Write the results in the tracker", "fr": "Noter les résultats dans le suivi" }, "by": "script", "run": "scripts/record.py",
+      "after": ["fill"], "partial": true, "reads": ["go", "result"], "writes": ["report"], "spends": "none", "timeout": "5m" }
+  ],
+  "outputs": ["report"]
+}
