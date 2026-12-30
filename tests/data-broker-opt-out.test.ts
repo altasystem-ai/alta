@@ -346,4 +346,18 @@ describe("replies: the answers in the mailbox", () => {
     expect(say("e@x", { state: "form", page: "https://mailco.test/form" })).toMatchObject({ status: "todo", form: "https://mailco.test/form" });
     expect(json(join(prepare(w).work("plan"), "plan.json")).sites.mailco.form).toBe("https://mailco.test/form");
   });
+  it("installed from a folder, its settings are read from its release; settings that cannot be read stop the run with the reason", () => {
+    const w = world([{ id: "mailco", mails: ["privacy@mailco.test"], path: "email" }]);
+    const hook = join(MODULE, "../../engine/scripts/run/alta-hook");
+    const values = { name: "Quillon Vanderwekken", city: "Springfield", region: "Illinois", country: "us", email: "quillon@gmail.com", folder: "~/Data removal" };
+    // Alta OS of this machine carries no such chart: only the release says where it is.
+    chmodSync(w.put(".local/bin/alta-hook", `#!/bin/sh\nALTA_PACKAGES_DIR='${w.home}/none' ALTA_OS_REPO='${w.home}' exec python3 '${hook}' "$@"\n`), 0o755);
+    const load = () => spawnSync("python3", [join(MODULE, "flows/removal/scripts/load.py")], { encoding: "utf8", input: JSON.stringify({ dir: w.home, reads: {}, writes: { sites: join(w.home, "sites") } }), env: { PATH: process.env.PATH, HOME: w.home, PYTHONPATH: join(w.home, "py") } as unknown as NodeJS.ProcessEnv });
+    const lost = load();
+    expect(lost.status).toBe(1);
+    expect(lost.stdout).toContain("could not read the settings of the chart");
+    w.put(".local/state/alta/charts/data-broker-opt-out/release.json", JSON.stringify({ chart: "data-broker-opt-out", values, kept: MODULE }));
+    const r = load();
+    expect(r.stdout + r.stderr).toContain("1 data brokers in today's list");
+  });
 });

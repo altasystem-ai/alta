@@ -66,16 +66,19 @@ def write_json(path, value):
 
 
 def answer(name):
-    """What the owner answered to a question of the chart, or ""."""
+    """What the owner answered to a question of the chart, or "". Settings that cannot be read stop the step: they are not empty."""
     hook = os.path.join(HOME, ".local/bin/alta-hook")
     hook = hook if os.access(hook, os.X_OK) else shutil.which("alta-hook")
-    if not hook:
-        return ""
-    try:
-        r = subprocess.run([hook, "param", CHART, name], capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return r.stdout.strip() if r.returncode == 0 else ""
+    why = "alta-hook is not installed"
+    if hook:
+        try:
+            r = subprocess.run([hook, "param", CHART, name], capture_output=True, text=True, timeout=30)
+            if r.returncode == 0:
+                return r.stdout.strip()
+            why = (r.stderr or r.stdout).strip()
+        except (OSError, subprocess.TimeoutExpired) as e:
+            why = str(e)
+    fail(f"Alta OS could not read the settings of the chart: {why}", f"Alta OS n'a pas pu lire les réglages du chart : {why}")
 
 
 def yes(name):
