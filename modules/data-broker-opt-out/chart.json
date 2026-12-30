@@ -88,8 +88,8 @@
         "platforms": [{ "os": "macos" }],
         "notes": {
           "macos": {
-            "en": "Tried with an invented person, test sites and a test mailbox; no real company was asked yet. The mailbox needs an app password.",
-            "fr": "Essayé avec une personne inventée, des sites et une boîte mail d'essai ; aucune vraie entreprise n'a encore été sollicitée. La boîte mail demande un mot de passe d'application."
+            "en": "Played to the end on macOS with OpenClaw and Claude, for an invented person, with test sites and a test mailbox; no real company was asked yet. The mailbox needs an app password.",
+            "fr": "Joué jusqu'au bout sur macOS avec OpenClaw et Claude, pour une personne inventée, avec des sites et une boîte mail d'essai ; aucune vraie entreprise n'a encore été sollicitée. La boîte mail demande un mot de passe d'application."
           }
         }
       },

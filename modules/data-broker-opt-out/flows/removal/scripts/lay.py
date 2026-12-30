@@ -60,7 +60,8 @@ def main():
         out += ["## Left out / Laissés de côté", ""] + [f"- {r['name']}" for r in left] + [""]
     folder = i["writes"]["requests"]
     write_text(os.path.join(folder, "requests.md"), "\n".join(out))
-    write_json(os.path.join(folder, "requests.json"), {"person": who, "requests": kept, "left": [r["id"] for r in left]})
+    # A name with a dot: the page that asks shows the text to read, not the file the next steps read.
+    write_json(os.path.join(folder, ".requests.json"), {"person": who, "requests": kept, "left": [r["id"] for r in left]})
     done(f"{len(forms)} form(s) and {len(mails)} email(s) to read", f"{len(forms)} formulaire(s) et {len(mails)} email(s) à lire")
 
 

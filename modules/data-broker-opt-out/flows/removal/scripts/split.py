@@ -9,7 +9,7 @@ def main():
     forms, mails, who = [], [], {}
     with tracker(to) as t:
         for f in (i["reads"].get("requests") or {}).values():
-            given = read_json(os.path.join(f, "requests.json"))
+            given = read_json(os.path.join(f, ".requests.json"))
             who = given["person"]
             for k in given["left"]:
                 s = t["sites"].get(k) or {}
