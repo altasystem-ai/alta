@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "flows-inngest",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "displayName": {
     "en": "Flows engine",
     "fr": "Moteur des flows"
@@ -259,6 +259,7 @@
               "name": "inngest"
             },
             "every": "5m",
+            "grace": 1,
             "part": "install"
           }
         ]
@@ -305,8 +306,8 @@
     },
     "ai.altasystem.store": {
       "changes": {
-        "en": "Its file is written in the new, shorter format. What it does stays the same.",
-        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+        "en": "When its database does not answer, the state of the flows engine says so at the first reading, not at the second.",
+        "fr": "Quand sa base de données ne répond pas, l'état du moteur des flows le dit dès la première lecture, et non à la deuxième."
       }
     }
   }
