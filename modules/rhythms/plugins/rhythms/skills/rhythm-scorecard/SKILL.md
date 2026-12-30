@@ -13,7 +13,7 @@ When: about day 15 of the cycle (the automation sends `rhythm-scorecard for moon
 
 ## 1. Measure (the period `since` .. `until`: the cycle so far)
 - `~/.local/bin/alta-rhythm measure --since <since> --until <until> --json`: pulses, gaps over 2 h, failed pulses, RAM-low samples, heavy-job overlaps, Gateway down, lowest free memory and disk, build modules, anomalies by kind.
-- Backups: `~/.local/bin/alta-backup status --all` (last snapshot age, last verify and restore test).
+- Backups: `~/.local/bin/alta-backup status --all --recorded` (last snapshot age, last verify and restore test).
 - Runtime errors: `~/.local/bin/operator-act status` (skip when missing).
 - The Reviewer's view: the `reviewer-report-<date>.md` files of the period in `sources.reviewer_reports`. Their findings and counts, not their full text.
 - The Planning goals: the `rhythm:planning` cards of this cycle and their status on the board.

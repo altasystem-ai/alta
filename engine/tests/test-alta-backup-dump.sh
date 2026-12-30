@@ -5,7 +5,8 @@
 #      argument, the answer or the log; the roles are listed without their passwords;
 #   3. no address file and no Homebrew cluster: the dump says why and fails;
 #   4. a dump that fails never removes the ones of the days before; one that is made keeps the last three;
-#   5. `tick`: a night with no target ready is tried again in the evening, and a state file cut short stops nothing.
+#   5. `tick`: a night with no target ready is tried again in the evening, and a state file cut short stops nothing;
+#   6. `status --recorded` never opens a target; a target that does not answer is stopped, with what it started, and said.
 # Nothing real: no Postgres, no Keychain, no network.
 set -u
 E=${0:A:h:h}
@@ -80,6 +81,31 @@ H=$T/incomplete; S=$H/.local/share/backup/state; mkdir -p $S
 print -r '{"backup": {"ok": true, "exit": 0, "details": {"warning": "incomplete: some files could not be read (see log)"}}}' > $S/nas.json
 out=$(HOME=$H $PY -I $C/scripts/backup/alta-backup status nas); rc=$?
 [[ $rc == 0 && $out == *'"warn": "last backup incomplete: some files'* ]] && ok "status: a backup that left files out says so, however young" || ko "incomplete ($rc): $out"
+
+# The same target: each call is noted; `status` waits for ever, like a disk macOS holds, once $HOME/held exists.
+print -r -- '#!/bin/sh
+echo "$1" >> "$HOME/target.calls"
+if [ -e "$HOME/held" ]; then sleep 987 & echo $! > "$HOME/child"; wait; fi
+echo "{\"ok\": true, \"details\": {\"last_snapshot_age_h\": 2}}"' > $C/backup/connectors/nas/connector
+H=$T/recorded; S=$H/.local/share/backup/state; mkdir -p $S
+gone() { local st=$(ps -o stat= -p $(cat $H/child)); [[ -z $st || $st == Z* ]]; }   # ended (Z: ended, not collected yet)
+ab() { HOME=$H ALTA_BACKUP_TIMEOUT=${LIMIT:-60} ALTA_BACKUP_MEM_FLOOR=0 $PY -I $C/scripts/backup/alta-backup "$@" --no-hold; }
+out=$(ab status --all --recorded); rc=$?
+[[ $rc == 2 && $out == *'"last_snapshot_age_h": null'* && ! -e $H/target.calls ]] && ok "status --recorded: no backup yet, the target not opened" || ko "recorded, none ($rc): $out"
+ab backup nas >/dev/null; rm -f $H/target.calls
+out=$(ab status --all --recorded); rc=$?
+[[ $rc == 0 && $out == *'"last_snapshot_age_h": 0.0'* && ! -e $H/target.calls ]] && ok "status --recorded: the age of the last backup made, the target not opened" || ko "recorded, one ($rc): $out"
+touch $H/held
+out=$(LIMIT=2 ab status nas); rc=$?
+[[ $rc == 2 && $out == *'"reason": "no_answer"'* ]] && ok "a target that does not answer is stopped, and said" || ko "held ($rc): $out"
+sleep 1; gone && ok "what it had started is stopped with it" || ko "child still there"
+LIMIT=2 ab backup nas >/dev/null
+out=$(ab status --all --recorded); rc=$?
+[[ $rc == 0 && $out == *'"last_snapshot_age_h": 0.0'* && $out == *'"reason": "no_answer"'* ]] && ok "status --recorded: a failed run keeps the date of the good one, and the silence is said" || ko "recorded, held ($rc): $out"
+rm $H/child; HOME=$H $PY -I $C/scripts/backup/alta-backup status nas --no-hold >/dev/null & p=$!
+for i in {1..50}; do [[ -s $H/child ]] && break; sleep 0.2; done
+kill $p; wait $p; rc=$?; sleep 1
+[[ $rc == 143 && -s $H/child ]] && gone && ok "asked to stop, it stops the target's program too" || ko "TERM ($rc)"
 
 print "alta-backup dump: $pass passed, $failn failed"
 (( failn == 0 ))
