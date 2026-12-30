@@ -137,7 +137,7 @@
         ]
       },
       "requires": {
-        "charts": [{ "id": "alta-os", "version": ">=0.13.1" }, { "id": "flows-inngest", "version": "^0.5.0" }]
+        "charts": [{ "id": "alta-os", "version": ">=0.13.2" }, { "id": "flows-inngest", "version": "^0.5.0" }]
       },
       "signins": {
         "mailbox": {
