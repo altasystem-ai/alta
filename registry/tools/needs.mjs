@@ -1372,14 +1372,18 @@ function fitting(n, host, localOnly = false, enabled = [], going = {}) {
 /**
 * The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
 * installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
-* and its own proof says what is wrong. Never another provider in its place without a question.
+* and its own proof says what is wrong. The same for its resources (`kept`): they are asked of a provider before it is
+* chosen. Once it is, a disk that filled up or a smaller machine never puts another one in its place (the memory
+* indexed on this machine by an online service). Never another provider in its place without a question.
 */
 function hostHolding(host, answered) {
-	const held = Object.values(answered ?? {}).flatMap((p) => typeof p === "string" ? provider(p)?.found ?? [] : []);
-	if (!host || !held.length) return host;
+	const mine = Object.values(answered ?? {}).flatMap((p) => typeof p === "string" ? provider(p) ?? [] : []);
+	const held = mine.flatMap((p) => p.found ?? []), kept = mine.filter((p) => p.resources).map((p) => p.id);
+	if (!host || !(held.length || kept.length)) return host;
 	return {
 		...host,
-		found: [.../* @__PURE__ */ new Set([...host.found ?? [], ...held])]
+		...held.length ? { found: [.../* @__PURE__ */ new Set([...host.found ?? [], ...held])] } : {},
+		...kept.length ? { kept: [.../* @__PURE__ */ new Set([...host.kept ?? [], ...kept])] } : {}
 	};
 }
 /**
@@ -1401,7 +1405,7 @@ function hostCarries(p, host) {
 	if (p.os && !p.os.includes(host.os)) return false;
 	if (p.has && p.has.some((x) => !(host.has ?? []).includes(x))) return false;
 	if (p.found && p.found.some((x) => !(host.found ?? []).includes(x))) return false;
-	return !missing(p.resources, host).length;
+	return !!host.kept?.includes(p.id) || !missing(p.resources, host).length;
 }
 /**
 * Binds every need of a chart (pure). The first rule that applies:
