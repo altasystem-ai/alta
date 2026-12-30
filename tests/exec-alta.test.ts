@@ -444,6 +444,9 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     const b = await check({ type: "backup", maxAgeHours: 26 });
     expect(b.status).toBe("pass");
     expect(b.detail).not.toMatch(/Volumes|restic/);
+    const asked = calls(home).filter(c => c.bin === "alta-backup" && c.argv[0] === "status");
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every(c => c.argv.includes("--recorded"))).toBe(true);   // a check never opens the backup disk
     expect((await check({ type: "backup", restoreTested: true })).status).toBe("fail");
     const rt = await play("backup.restore-test", { connector: "local-disk" });
     expect(rt.run.state).toBe("ok");
@@ -472,6 +475,8 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     const row = (age: number | null, rt: [string | null, boolean | null] = [null, null]) => ({ ok: true, connector: "local-disk", verb: "status", details: { last_snapshot_age_h: age, last_restore_test: rt } });
     expect(backupCheck.verdict({}, { ok: false, verb: "status", details: { reason: "usage" } }).detail).toBe("no backup target is set up yet");
     expect(backupCheck.verdict({ maxAgeHours: 26 }, row(30)).status).toBe("fail");
+    const mute = row(30);
+    expect(backupCheck.verdict({}, { ...mute, details: { ...mute.details, reason: "no_answer" } }).detail).toMatch(/did not answer/);
     expect(backupCheck.verdict({ maxAgeHours: 26 }, { connector: "--all", details: { results: [row(30), row(2)] } }).status).toBe("pass");
     expect(backupCheck.verdict({ restoreTested: true }, row(2, ["2026-12-05", true])).status).toBe("pass");
     expect(backupCheck.verdict({ restoreTested: true }, row(2, ["2026-12-05", false])).status).toBe("fail");

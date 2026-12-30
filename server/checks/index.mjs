@@ -28,7 +28,7 @@ export const TABLE = {
   permission: "permission.mjs", // a permission of the runtime's app on this Mac
   channel: "channel.mjs",       // a chat channel has an account, or no pairing waits
   account: "account.mjs",       // an account is connected, with a scope (`alta-google status --json`)
-  backup: "backup.mjs",         // a recent backup exists, and its restore test passed (`alta-backup status --all`)
+  backup: "backup.mjs",         // a recent backup exists, and its restore test passed (`alta-backup status --all --recorded`)
   host: "host.mjs",             // the server runs in this mode (the renderer answers it when it knows the host)
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)

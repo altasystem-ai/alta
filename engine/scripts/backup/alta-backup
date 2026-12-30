@@ -8,6 +8,8 @@ Verbs (connector contract, one JSON object on stdout, exit 0 ok / 1 failed / 2 t
   restore-test <c>     restore a sample into a temp dir, compare checksums, pg_restore --list, git fsck
   prune <c>            forget --prune within the APPROVED retention policy (refuses until approved)
   status <c>|--all     read-only: last snapshot age, last verify/restore-test result, target reachable
+                       --recorded: the same from what the runs wrote on this machine, the target never opened (macOS asks
+                       for each program that opens an external disk, and holds every read of it until someone answers)
 Orchestration:
   list                 connectors and their resolved config (no secrets)
   dump                 database pre-dumps into ~/.local/share/backup/dumps/<date>/
@@ -22,8 +24,9 @@ Orchestration:
                        when absent (never overwritten). Values never printed or logged.
   selftest [--keep]    full init+backup+verify+restore-test on a TEMPORARY repo under ~/.local/share/backup-test/
   check                read-only offline health check (MANIFEST check; no restic repo access, no network)
+A target that does not answer is stopped (a status after 5 min, any other verb after 12 h) and said: reason no_answer, exit 2.
 Options: --no-hold (do not take the heavy-job semaphore), --max-age-hours N (status, default 26)."""
-import datetime as dt, fcntl, glob, json, os, shutil, socket, subprocess, sys, tempfile, time
+import datetime as dt, fcntl, glob, json, os, shutil, signal, socket, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser("~")
 sys.dont_write_bytecode = True
@@ -151,6 +154,8 @@ def scope_files(work, include=None, exclude=None):
 
 # ---------- guards ----------
 def mem_free_pct():
+    if not os.path.exists("/usr/bin/memory_pressure"):   # macOS only
+        return 100
     r = subprocess.run(["/usr/bin/memory_pressure", "-Q"], capture_output=True, text=True)
     for l in r.stdout.splitlines():
         if "free percentage" in l:
@@ -197,8 +202,44 @@ def save_state(name, verb, res, code):
     p = os.path.join(STATE, "state", f"{name}.json")
     st = read_state(p)
     st[verb] = {"ok": res.get("ok"), "exit": code, "ended": res.get("ended"),
+                "last_ok": NOW() if res.get("ok") else (st.get(verb) or {}).get("last_ok"),
                 "details": {k: v for k, v in (res.get("details") or {}).items() if k != "stderr_tail"}}
     write_state(p, st)
+
+
+def time_limit(verb):
+    """Seconds a connector may take; $ALTA_BACKUP_TIMEOUT (tests)."""
+    return float(os.environ.get("ALTA_BACKUP_TIMEOUT") or (300 if verb == "status" else 12 * 3600))
+
+
+def run_limited(argv, env, limit):
+    """(exit code, stdout, stderr), or None when the program did not end in time. It runs in a group of its own: the
+    whole group (restic with it) is stopped at the limit, and when this program is asked to stop."""
+    p = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+
+    def stop():
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def asked(num, _frame):
+        stop()
+        sys.exit(128 + num)
+    before = {s: signal.signal(s, asked) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    try:
+        out, err = p.communicate(timeout=limit)
+        return p.returncode, out, err
+    except subprocess.TimeoutExpired:
+        stop()
+        try:
+            p.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass   # held inside the system: left to it, this run goes on
+        return None
+    finally:
+        for s, h in before.items():
+            signal.signal(s, h)
 
 
 def run_connector(cfg, verb, extra=(), scope=None, state=True):
@@ -222,14 +263,20 @@ def run_connector(cfg, verb, extra=(), scope=None, state=True):
                    ALTA_BACKUP_EXCLUDE=exc, ALTA_BACKUP_DUMPS=cfg.get("_dumps", DUMPS), ALTA_BACKUP_WORK=work,
                    ALTA_BACKUP_HOST=socket.gethostname().split(".")[0], ALTA_BACKUP_CONNECTOR_DIR=cfg["_dir"])
         log(f"{name} {verb} start")
-        r = subprocess.run([exe, verb, *extra], env=env, capture_output=True, text=True)
-        code = r.returncode if r.returncode in (0, 1, 2, 3) else 1
-        try:
-            res = json.loads(r.stdout.strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            res = {"ok": False, "details": {"reason": "connector did not print one JSON object",
-                                            "stderr_tail": r.stderr[-300:]}}
-            code = 1 if code == 0 else code
+        limit = time_limit(verb)
+        r = run_limited([exe, verb, *extra], env, limit)
+        if r is None:
+            code = 2
+            res = {"ok": False, "details": {"reason": "no_answer", "after_s": limit,
+                                            "hint": "the target did not answer in time; on macOS, look for a window that asks for access to a removable volume"}}
+        else:
+            code = r[0] if r[0] in (0, 1, 2, 3) else 1
+            try:
+                res = json.loads(r[1].strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                res = {"ok": False, "details": {"reason": "connector did not print one JSON object",
+                                                "stderr_tail": r[2][-300:]}}
+                code = 1 if code == 0 else code
         res.update({k: v for k, v in {"connector": name, "verb": verb, "started": res.get("started") or started,
                                       "ended": res.get("ended") or NOW()}.items()})
         res["ok"] = bool(res.get("ok")) and code == 0
@@ -434,11 +481,24 @@ def cmd_verb(verb):
          worst([c for _, c in results]))
 
 
-def freshness(cs, names, max_age):
+def recorded(name):
+    """A target's status from its state file alone: the age of the last backup that succeeded, and why the target could
+    not be read the last time it was opened."""
+    st = read_state(os.path.join(STATE, "state", f"{name}.json"))
+    done, seen = (st.get("backup") or {}).get("last_ok"), st.get("status") or {}
+    d = {"last_snapshot_age_h": None}
+    if done:
+        d["last_snapshot_age_h"] = round((dt.datetime.now().astimezone() - dt.datetime.fromisoformat(done)).total_seconds() / 3600, 1)
+    if seen.get("ok") is False:
+        d["reason"] = (seen.get("details") or {}).get("reason")
+    return {"ok": True, "connector": name, "verb": "status", "ended": NOW(), "details": d}, 0
+
+
+def freshness(cs, names, max_age, live=True):
     """Each target's status: when it was last written and tried, and what is wrong with its last backup."""
     rows, codes = [], []
     for n in names:
-        res, code = run_connector(cs[n], "status", state=False)
+        res, code = run_connector(cs[n], "status") if live else recorded(n)
         st = read_state(os.path.join(STATE, "state", f"{n}.json"))
         d = res.setdefault("details", {})
         d["last_verify"] = (st.get("verify") or {}).get("ended"), (st.get("verify") or {}).get("ok")
@@ -450,22 +510,24 @@ def freshness(cs, names, max_age):
         age = d.get("last_snapshot_age_h")
         if code == 0 and (age is None or age > max_age):
             d["warn"] = f"no snapshot younger than {max_age:g} h"
-            code = 2
+            res["ok"], code = False, 2
         rows.append(res); codes.append(code)
     return rows, codes
 
 
 def status(cs, names):
     max_age = float(ARGS[ARGS.index("--max-age-hours") + 1]) if "--max-age-hours" in ARGS else 26.0
-    rows, codes = freshness(cs, names, max_age)
+    live = "--recorded" not in FLAGS
+    rows, codes = freshness(cs, names, max_age, live)
     out = rows[0] if len(rows) == 1 else {"ok": worst(codes) == 0, "connector": "--all", "verb": "status",
                                           "ended": NOW(), "details": {"results": rows}}
-    write_state(os.path.join(STATE, "last-status.json"), out)
+    if live:
+        write_state(os.path.join(STATE, "last-status.json"), out)
     emit(out, worst(codes))
 
 
 def target_ready(cfg):
-    res, code = run_connector(cfg, "status", state=False)
+    res, code = run_connector(cfg, "status")
     return code == 0, res
 
 
