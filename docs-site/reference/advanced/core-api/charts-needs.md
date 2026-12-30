@@ -611,7 +611,9 @@ function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly st
 
 The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
 installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
-and its own proof says what is wrong. Never another provider in its place without a question.
+and its own proof says what is wrong. The same for its resources (`kept`): they are asked of a provider before it is
+chosen. Once it is, a disk that filled up or a smaller machine never puts another one in its place (the memory
+indexed on this machine by an online service). Never another provider in its place without a question.
 
 ```ts
 function hostHolding<H extends Host | undefined>(host: H, answered: Readonly<Record<string, unknown>> | undefined): H
