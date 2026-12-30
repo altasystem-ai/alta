@@ -8,7 +8,7 @@ engine's) at this machine, so never run it on a Mac in use.
   python3 data-removal-world.py check        what the sites and the mailbox received: one PASS or FAIL per rule, then RESULT:
 
 The person to give the chart: Quillon Vanderwekken, Springfield, Illinois, United States, quillon@gmail.com, app password "test-only-pass"."""
-import base64, email, email.message, email.utils, glob, html, http.server, json, os, re, signal, socketserver, ssl, subprocess, sys, threading, time
+import base64, email, email.message, email.policy, email.utils, glob, html, http.server, json, os, re, signal, socketserver, ssl, subprocess, sys, threading, time
 from urllib.parse import parse_qs, urlsplit
 
 AT = os.environ.get("REMOVAL_WORLD", "/tmp/alta-removal-world")

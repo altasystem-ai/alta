@@ -83,6 +83,7 @@ class Smtp:
     def send_message(self, m, sender, to):
         assert len(to) == 1 and m["To"] == to[0] and not m["Cc"] and not m["Bcc"]
         if to[0].startswith("gone@"): raise smtplib.SMTPRecipientsRefused({to[0]: (550, b"no")})
+        if to[0].startswith("cut@"): raise smtplib.SMTPServerDisconnected("closed")
         with open(os.path.join(AT, "outbox.jsonl"), "a") as f: f.write(json.dumps({"to": to[0], "subject": m["Subject"], "id": m["Message-ID"], "re": m["In-Reply-To"], "text": m.get_content()}) + "\\n")
     def quit(self): pass
 smtplib.SMTP_SSL = Smtp
@@ -261,6 +262,16 @@ describe("removal: the batch of the day", () => {
     const w = world([...list, { id: "ads", category: "marketing", lookup: true }], { scope: "people" });
     prepare(w, {}, [{ url: "https://ads.test/p/1", match: "listed", shows: ["phone"] }, { url: "https://unknown.test/", match: "listed" }]);
     expect(w.tracker().sites.ads).toMatchObject({ priority: 1, found: "listed", listing: "https://ads.test/p/1" });
+  });
+  it("an email the server cut off on is not written twice, and is said to be uncertain; the next ones leave", () => {
+    const w = world([{ id: "cutco", path: "email", mails: ["cut@cutco.test"] }, { id: "mailco", path: "email", mails: ["privacy@mailco.test"] }]);
+    const sent = agree(prepare(w));
+    expect(sent.last.note.en).toBe("1 email(s) sent, 1 not certain");
+    expect(w.status()).toEqual({ cutco: "sent", mailco: "sent" });
+    const report = readFileSync(join(w.home, "Data removal/report.md"), "utf8");
+    expect(report.split("# Emails that may not have left")[1]).toContain("- cutco");
+    expect(report.split("# Emails that may not have left")[1]).not.toContain("- mailco");
+    expect(prepare(w).asked).toBe(false);
   });
   it("a list cut short is refused; a ticked line is taken; a reminder goes once, after 45 days, in the same thread", () => {
     const w = world(list);

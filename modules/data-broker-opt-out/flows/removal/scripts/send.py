@@ -56,7 +56,8 @@ def main():
                 s = t["sites"][r["id"]]
                 more = {"reminder": {"reminded": stamp()}, "declined": {"insisted": stamp()}}.get(r["kind"], {"sent": stamp(), "subject": r["subject"], "messageId": str(m["Message-ID"])})
                 # Every message sent is kept: an answer names the one it answers.
-                put(s, "sent", route="email", broken=None, ids=(s.get("ids") or [])[-4:] + [str(m["Message-ID"])], **more)
+                why = ("the mail server cut off without saying it took the email", "le serveur mail a coupé sans dire qu'il a pris l'email") if unsure else None
+                put(s, "sent", why, route="email", broken=None, unsure=unsure or None, ids=(s.get("ids") or [])[-4:] + [str(m["Message-ID"])], **more)
     except smtplib.SMTPAuthenticationError:
         fail("The mail server refused the address or its app password.", "Le serveur mail a refusé l'adresse ou son mot de passe d'application.")
     except (smtplib.SMTPException, OSError) as e:
@@ -68,7 +69,9 @@ def main():
             except (smtplib.SMTPException, OSError):
                 pass
     write_json(out, {"sent": sent, "refused": refused})
-    done(f"{len(sent)} email(s) sent" + (f", {len(refused)} refused" if refused else ""), f"{len(sent)} email(s) envoyé(s)" + (f", {len(refused)} refusé(s)" if refused else ""))
+    doubt = sum(bool(s.get("unsure")) for s in sent)
+    done(f"{len(sent) - doubt} email(s) sent" + (f", {doubt} not certain" if doubt else "") + (f", {len(refused)} refused" if refused else ""),
+         f"{len(sent) - doubt} email(s) envoyé(s)" + (f", {doubt} incertain(s)" if doubt else "") + (f", {len(refused)} refusé(s)" if refused else ""))
 
 
 if __name__ == "__main__":

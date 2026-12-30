@@ -212,6 +212,7 @@ def tracker(to):
 
 def put(s, status, why=None, **more):
     """Moves a site to a status; `why` is what people read about it, in the two languages."""
+    s.pop("unsure", None)   # whether its last email left: any news of the site settles it
     s.update({"status": status, "at": stamp(), **more})
     if why:
         s["why"] = [one_line(why[0], 240), one_line(why[1], 240)]
@@ -240,6 +241,10 @@ def report(t):
             out.append(f"- [ ] {s['name']}: {why[0]} / {why[1]} <{s.get('page') or s['url']}> `{s['id']}`")
         if len(hand) > SHOWN:
             out += ["", f"{len(hand) - SHOWN} more after these / {len(hand) - SHOWN} autres après ceux-ci"]
+    doubt = sorted((s for s in sites if s["status"] == "sent" and s.get("unsure")), key=order)
+    if doubt:
+        out += ["", "# Emails that may not have left / Emails peut-être pas partis", "", "The mail server cut off without an answer. A reminder leaves after 45 days without news. / Le serveur mail a coupé sans répondre. Un rappel part après 45 jours sans nouvelles.", ""]
+        out += [f"- {s['name']}" for s in doubt]
     shown = sorted((s for s in sites if s.get("found") == "listed"), key=order)
     if shown:
         out += ["", "# Where a record was seen / Où une fiche a été vue", ""]
