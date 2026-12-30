@@ -1,0 +1,32 @@
+#!/bin/sh
+# alta-postgres PROGRAM -D DATA [OPTION...]: starts Alta's own Postgres (the service ai.altasystem.postgres), also after
+# a machine that stopped without warning.
+#
+# Postgres leaves two lock files in its data folder, each with its process number on the first line. After a power cut
+# they are still there, and the system may have given that number to another program: Postgres then takes that program
+# for itself and refuses to start, at every try. A number that belongs to a program which is not a Postgres on this
+# data folder is replaced by the number of this process, which Postgres takes over below: it then reads its lock as
+# left behind, makes its own other checks (the shared memory of this data folder must be free) and writes a new one.
+# Nothing is deleted here. A Postgres at work on this folder keeps its lock, and this start is refused as usual.
+set -u
+[ $# -ge 3 ] && [ "$2" = -D ] || { echo "usage: alta-postgres PROGRAM -D DATA [OPTION...]" >&2; exit 2; }
+data=$3
+
+# the process $1 runs on this data folder: its command line names it
+runs_here() { case "$(ps -ww -o args= -p "$1" 2>/dev/null) " in *" -D $data "*) return 0 ;; esac; return 1; }
+
+for lock in "$data"/postmaster.pid "$data"/.s.PGSQL.*.lock; do
+  [ -f "$lock" ] && [ ! -L "$lock" ] || continue
+  pid=$(sed -n '1s/^-\{0,1\}\([0-9][0-9]*\)$/\1/p' "$lock")
+  [ -n "$pid" ] && [ "$pid" -gt 1 ] && [ "$pid" != $$ ] || continue
+  kill -0 "$pid" 2>/dev/null || continue                      # nobody has it: Postgres sees that by itself
+  [ -n "$(ps -o args= -p "$pid" 2>/dev/null)" ] || continue   # it cannot be told what it is: left as it is
+  runs_here "$pid" && continue
+  parent=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')     # a process of Postgres is named by the server it comes from
+  [ -n "$parent" ] && [ "$parent" -gt 1 ] && runs_here "$parent" && continue
+  new=$lock.alta-$$
+  if (umask 077; { echo $$; sed 1d "$lock"; } > "$new") && mv -f "$new" "$lock"; then
+    echo "alta-postgres: ${lock##*/} was left by a stop without warning (process $pid is another program now): taken over" >&2
+  else rm -f "$new"; fi
+done
+exec "$@"
