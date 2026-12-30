@@ -195,11 +195,6 @@
             {
               "type": "module",
               "id": "flows-inngest"
-            },
-            {
-              "type": "database",
-              "provider": "need:database",
-              "name": "inngest"
             }
           ],
           "requires": [
@@ -258,9 +253,12 @@
               "provider": "need:database",
               "name": "inngest"
             },
+            "title": {
+              "en": "The database of the flows",
+              "fr": "La base de données des flows"
+            },
             "every": "5m",
-            "grace": 1,
-            "part": "install"
+            "grace": 1
           }
         ]
       },
@@ -306,8 +304,8 @@
     },
     "ai.altasystem.store": {
       "changes": {
-        "en": "When its database does not answer, the state of the flows engine says so at the first reading, not at the second.",
-        "fr": "Quand sa base de données ne répond pas, l'état du moteur des flows le dit dès la première lecture, et non à la deuxième."
+        "en": "When its database does not answer, the state of the flows engine says so at the first reading, and no longer asks to install it again.",
+        "fr": "Quand sa base de données ne répond pas, l'état du moteur des flows le dit dès la première lecture, et ne demande plus de le réinstaller."
       }
     }
   }
