@@ -13,6 +13,8 @@ from urllib.parse import parse_qs, urlsplit
 
 AT = os.environ.get("REMOVAL_WORLD", "/tmp/alta-removal-world")
 MARK = "# alta-removal-world"
+# Where the world listens. A browser that refuses the addresses of the machine itself needs another one: up gives it to lo0 on macOS.
+ADDRESS = os.environ.get("REMOVAL_ADDRESS", "127.0.0.1")
 PERSON, MAIL, PASSWORD = "Quillon Vanderwekken", "quillon@gmail.com", "test-only-pass"
 GIVEN = {PERSON.lower(), "quillon", "vanderwekken", MAIL, "springfield", "illinois", "il", "united states", "us"}
 # What each site is for: the outcome the tracker must hold at the end.
@@ -274,6 +276,8 @@ def down():
     for p in ["/etc/hosts", *bundles()]:
         cut(p)
     if sys.platform == "darwin":
+        if ADDRESS != "127.0.0.1":
+            subprocess.run(["ifconfig", "lo0", "-alias", ADDRESS], capture_output=True)
         subprocess.run(["security", "delete-certificate", "-c", "alta-removal-world", "/Library/Keychains/System.keychain"], capture_output=True)
 
 
@@ -284,8 +288,10 @@ def up():
         if os.path.exists(f):
             os.remove(f)
     certificates()
+    if sys.platform == "darwin" and ADDRESS != "127.0.0.1":
+        sh("ifconfig", "lo0", "alias", ADDRESS, "255.255.255.255")
     with open("/etc/hosts", "a") as f:
-        f.write(f"\n{MARK}\n" + "".join(f"127.0.0.1 {h}\n" for h in HOSTS) + f"{MARK} end\n")
+        f.write(f"\n{MARK}\n" + "".join(f"{ADDRESS} {h}\n" for h in HOSTS) + f"{MARK} end\n")
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     context.load_cert_chain(os.path.join(AT, "web.pem"), os.path.join(AT, "web.key"))
 
@@ -300,7 +306,7 @@ def up():
                 pass
 
     for port, handler in ((443, Web), (465, Smtp), (993, Imap)):
-        threading.Thread(target=Tls(("127.0.0.1", port), handler).serve_forever, daemon=True).start()
+        threading.Thread(target=Tls((ADDRESS, port), handler).serve_forever, daemon=True).start()
     print(f"the invented world is up; its journal is {AT}/journal.jsonl", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:

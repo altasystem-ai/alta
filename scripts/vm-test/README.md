@@ -102,6 +102,21 @@ and the agent must answer. The log is `breakdowns.log`: a line `PASS` or `FAIL` 
 `network` tries a channel only when one is connected in the VM (`npm run test:accounts` has the Telegram bot of the tests);
 WhatsApp, the one that gives up, needs a phone that scans its code. The log says which channels were there.
 
+## The data removal chart, in an invented world
+
+`data-removal-world.py` plays eight data brokers, the public list, a search engine and a mailbox, for a person who does not
+exist: nobody real is searched for or written to. It points real host names at the VM itself, so it runs in a VM only.
+
+```sh
+sudo python3 data-removal-world.py up       # in the VM; stays open. REMOVAL_ADDRESS=<ip> when the browser refuses 127.0.0.1
+python3 data-removal-world.py check         # what the sites and the mailbox received: PASS or FAIL per rule, then RESULT:
+sudo python3 data-removal-world.py down     # puts the VM back
+```
+
+The chart `data-broker-opt-out` is set for Quillon Vanderwekken, Springfield, Illinois, United States, `quillon@gmail.com`,
+app password `test-only-pass`. Removal, then Replies, then both again (one company refuses emails and asks for its form):
+`check` ends on `RESULT: played to the end`.
+
 ## The app used, step by step
 
 `play-app.mjs` clicks the app's own pages from your Mac, and proves each step by its effect on the VM. No model drives it;
