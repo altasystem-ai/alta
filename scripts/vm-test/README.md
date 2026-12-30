@@ -114,7 +114,8 @@ sudo python3 data-removal-world.py down     # puts the VM back
 ```
 
 The chart `data-broker-opt-out` is set for Quillon Vanderwekken, Springfield, Illinois, United States, `quillon@gmail.com`,
-app password `test-only-pass`. Removal, then Replies, then both again (one company refuses emails and asks for its form):
+app password `test-only-pass`. Over SSH, macOS refuses to trust the world's certificate for the browser: Chrome takes it from its
+managed policy `CACertificates` instead. Removal, then Replies, then both again (one company refuses emails and asks for its form):
 `check` ends on `RESULT: played to the end`.
 
 ## The app used, step by step

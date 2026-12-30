@@ -142,11 +142,11 @@
       "signins": {
         "mailbox": {
           "use": "flow.secret",
-          "args": { "name": "REMOVAL_MAILBOX_PASSWORD", "label": "App password of the mailbox" },
+          "args": { "name": "REMOVAL_MAILBOX_PASSWORD", "label": "Email (SMTP, IMAP)" },
           "proof": { "type": "flow-secret", "name": "REMOVAL_MAILBOX_PASSWORD" },
           "why": {
-            "en": "The app password of the address that sends the requests. The mail provider makes it in the account's security settings.",
-            "fr": "Le mot de passe d'application de l'adresse qui envoie les demandes. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
+            "en": "The app password of the address that sends the requests, not the usual password of the account. Gmail: myaccount.google.com/apppasswords. iCloud: account.apple.com, App-Specific Passwords. Elsewhere: the security settings of the account.",
+            "fr": "Le mot de passe d'application de l'adresse qui envoie les demandes, pas le mot de passe habituel du compte. Gmail : myaccount.google.com/apppasswords. iCloud : account.apple.com, Mots de passe pour application. Ailleurs : les réglages de sécurité du compte."
           }
         }
       },
