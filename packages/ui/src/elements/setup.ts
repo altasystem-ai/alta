@@ -25,7 +25,7 @@ import { NO_PROVIDER } from "../../../../core/charts/needs";
 import { checkKey } from "../../../../core/steps/checks";
 import {
   aheadOf, answersOf, broughtBy, cardOf, planOf, supposedPart, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, todoLeft, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
+  providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, shortOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AheadS, type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type Settle, type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -1240,11 +1240,13 @@ export class AltaSetup extends AltaElement {
     const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t(asks.length ? "setup.asked.rest" : "setup.asked.alone"));
     const talks = this._talks !== undefined ? this.node("asked-talks", "p", "asked-line") : null; if (talks) this.text(talks, this.t("setup.asked.talks", { agent: this._talks || this.t("setup.card.agent") }));
     this.kids(box, [ah, ...asks.map(r => { const p = this.node(`a:${r.row.id}`, "p", "asked-line"); this.text(p, textOf(r.row.asks, lang)); return p; }), rest, talks]);
-    const bad = this.sendFailed ? this.node("refused", "p", "refused", { role: "alert" }) : null;
-    if (bad) this.text(bad, this.t("setup.refused"));
+    // What the machine lacks is said here, before the install starts and stops on it; read again on demand.
+    const short = this.sendFailed ? [] : shortOf(rows);
+    const bad = this.sendFailed || short.length ? this.node("refused", "p", "refused", { role: "alert" }) : null;
+    if (bad) this.text(bad, this.sendFailed ? this.t("setup.refused") : [...short.map(x => textOf(x, lang)), this.t("setup.short")].join(" "));
     const some = rows.some(r => r.on && r.state === "done" && !r.account && r.row.id !== rows[0]?.row.id);
-    const go = this.button("install", "install", () => (this.sendFailed ? this.resend() : this.install()));
-    this.text(go, this.t(this.sendFailed ? "setup.again" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
+    const go = this.button("install", "install", () => (this.sendFailed ? this.resend() : shortOf(this.rows).length ? this.reread() : this.install()));
+    this.text(go, this.t(this.sendFailed ? "setup.again" : short.length ? "setup.check" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
     this.data("variant", "primary", go); this.attr(go, "aria-disabled", this.sending ? "true" : null);
     const note = this.node("weight", "p", "weight"), w = weightOf(rows, this.holds), time = this.guide?.time;
     const size = this.sizeOf(w.mb);

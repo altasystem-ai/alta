@@ -308,6 +308,8 @@ export const fr: Record<StringKey, string> = {
   "setup.resume": "Continuer l'installation",
   "setup.preparing": "Préparation…",
   "setup.again": "Réessayer",
+  "setup.short": "Rien ne s'installe tant que la place manque.",
+  "setup.check": "Vérifier à nouveau",
   "setup.refused": "Une réponse n'a pas pu être gardée. Rien n'a été installé.",
   "setup.size.gb": "Environ {n} Go",
   "setup.size.mb": "Environ {n} Mo",
