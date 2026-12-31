@@ -208,3 +208,57 @@ describe("the origin", () => {
     } finally { await s.stop(); }
   });
 });
+
+describe("the access, opened from the page (devices.access)", () => {
+  const T = "http://127.0.0.1:8790", H = "mac.example.ts.net";
+  it("knows who holds the address", async () => {
+    const { holder } = await import("../server/exec/devices-access.mjs" as string);
+    const web = (h: object) => ({ TCP: { 443: { HTTPS: true } }, Web: { [`${H}:443`]: { Handlers: h } } });
+    expect(holder({}, H, T)).toBe("free");
+    expect(holder({ TCP: { 8443: {} }, Web: { [`${H}:8443`]: { Handlers: { "/": { Proxy: T } } } } }, H, T)).toBe("free");
+    expect(holder(web({ "/": { Proxy: T } }), H, T)).toBe("ours");
+    expect(holder(web({ "/": { Proxy: "http://127.0.0.1:3000" } }), H, T)).toBe("taken");
+    expect(holder(web({ "/": { Proxy: T }, "/x": { Path: "/tmp" } }), H, T)).toBe("taken");
+    expect(holder({ TCP: { 443: { TCPForward: "127.0.0.1:1" } } }, H, T)).toBe("taken");
+    expect(holder({ ...web({ "/": { Proxy: T } }), AllowFunnel: { [`${H}:443`]: true } }, H, T)).toBe("public");
+  });
+
+  const other = { TCP: { 8443: { HTTPS: true } }, Web: { [`${H}:8443`]: { Handlers: { "/": { Proxy: "http://127.0.0.1:3000" } } } } };
+  const live = async (fake: object) => {
+    const env = sandboxEnv(), home = env.ALTA_USER_HOME, file = join(home, ".fake-tailscale.json");
+    writeFileSync(file, JSON.stringify(fake));
+    const s = await launchServer(["--allow-setup"], { env, home });
+    const api = async (m: string, p: string, b?: object) => { const r = await fetch(s.base + p, { method: m, headers: { "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" }, body: b && JSON.stringify(b) }); return { code: r.status, body: await r.json() as any }; };
+    const plan = async (state: string) => (await api("POST", "/api/runs/plan", { executor: "devices.access", args: { state } })).body;
+    const turn = async (state: string) => {
+      const p = await plan(state);
+      let r = (await api("POST", "/api/runs/run", { planId: p.planId, agree: true, executor: "devices.access" })).body;
+      for (let i = 0; r.state === "running" && i < 100; i++) { await new Promise(ok => setTimeout(ok, 50)); r = (await api("GET", `/api/runs/${r.id}`)).body; }
+      return r.state;
+    };
+    return { s, api, plan, turn, table: () => JSON.parse(readFileSync(file, "utf8")).table };
+  };
+
+  it("opens and closes its own address, and leaves the others", async () => {
+    const { s, api, turn, table } = await live({ table: other });
+    try {
+      expect((await api("GET", "/api/devices")).body).toEqual({ origin: null, canSet: true, devices: [] });
+      expect(await turn("on")).toBe("ok");
+      expect(table().Web[`${H}:443`].Handlers["/"].Proxy).toBe(s.base);
+      expect((await api("GET", "/api/devices")).body.origin).toBe(`https://${H}`);
+      expect((await api("POST", "/api/devices/pairings", {})).code).toBe(201);
+      expect(await turn("off")).toBe("ok");
+      expect(table()).toEqual(other);
+      expect((await api("GET", "/api/devices")).body.origin).toBeNull();
+      expect((await api("POST", "/api/devices/pairings", {})).code).toBe(409);
+    } finally { await s.stop(); }
+  });
+
+  it("refuses an address that serves something else, or is open to the internet, and Tailscale away", async () => {
+    const taken = { TCP: { 443: { HTTPS: true } }, Web: { [`${H}:443`]: { Handlers: { "/": { Proxy: "http://127.0.0.1:3000" } } } } };
+    for (const [fake, word] of [[{ table: taken }, "something else"], [{ table: { AllowFunnel: { [`${H}:443`]: true } } }, "internet"], [{ state: "Stopped" }, "not connected"], [{ certs: false }, "certificates"]] as const) {
+      const { s, plan } = await live(fake);
+      try { expect(JSON.stringify(await plan("on")), word).toContain(word); } finally { await s.stop(); }
+    }
+  }, 20000);
+});

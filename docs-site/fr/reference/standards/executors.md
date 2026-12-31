@@ -47,6 +47,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it (a sign-in of another program: that program signs out); the other accounts stay. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`mac.updates`](#mac-updates) | Whether macOS installs its new versions by itself (`versions: auto`), or they wait for a person (`versions: held`), so that the Mac never restarts alone for one. Security fixes stay automatic. The password of an administrator is typed in macOS's own window. | carte de plan | macos | non |
+| [`devices.access`](#devices-access) | Whether the devices paired with this Mac can reach it (`state: on`, `off`): an HTTPS address in the owner's Tailscale network that leads to Alta OS. Nothing is open to the internet; an address that already serves something else is refused. | carte de plan | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
@@ -629,6 +630,20 @@ Whether macOS installs its new versions by itself (`versions: auto`), or they wa
 
 ```json
 "run":  { "do": "mac.updates", "args": { "versions": "auto" }}
+```
+
+## `devices.access` {#devices-access}
+
+Whether the devices paired with this Mac can reach it (`state: on`, `off`): an HTTPS address in the owner's Tailscale network that leads to Alta OS. Nothing is open to the internet; an address that already serves something else is refused.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `state` | choice | `on`, `off` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui
+
+```json
+"run":  { "do": "devices.access", "args": { "state": "on" }}
 ```
 
 ## `app.open` {#app-open}

@@ -18,7 +18,8 @@ import { profileEnvs, runtimeBins } from "../runtimes/manifests.mjs";
 // ~/.bun/bin: gbrain (the memory part installs it with Bun).
 // A program a desktop app brings with it, in /Applications or ~/Applications, searched last: Codex comes with the
 // ChatGPT app (ChatGPT.app/Contents/Resources/codex-cli/bin/codex), and a Mac that has the app has Codex.
-export const APP_BINS = ["/Applications", join(HOME, "Applications")].map(d => join(d, "ChatGPT.app/Contents/Resources/codex-cli/bin"));
+// Tailscale's app is its own command line (Tailscale.app/Contents/MacOS/Tailscale; a Mac's disk tells no case apart).
+export const APP_BINS = ["/Applications", join(HOME, "Applications")].flatMap(d => [join(d, "ChatGPT.app/Contents/Resources/codex-cli/bin"), join(d, "Tailscale.app/Contents/MacOS")]);
 export const EXTRA = [...new Set([...runtimeBins(HOME), join(HOME, ".local/bin"), join(HOME, ".bun/bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", ...APP_BINS])];
 const split = s => String(s ?? "").split(delimiter).filter(Boolean);
 

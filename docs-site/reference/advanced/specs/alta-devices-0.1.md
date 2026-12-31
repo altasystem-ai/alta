@@ -15,18 +15,25 @@ Status: **alpha**. Code: [`server/devices/store.mjs`](https://github.com/altasys
 
 `--device-origin <https origin>` (or `ALTA_DEVICE_ORIGIN`) names the address devices come through: a proxy of the
 owner's private network that ends TLS and passes requests to the loopback with their `Host`. A malformed value stops
-the start. Without one, no device can pair. A demo server and a hosted one ignore it.
+the start. A demo server and a hosted one ignore it.
+
+When none is given, the owner opens the access from the page: the executor `devices.access { state: "on" | "off" }`
+([runs-routes-checks](runs-routes-checks)) puts one address in Tailscale's table and keeps it with the port it leads
+to, in `~/.local/state/alta/device-access.json` (mode 600). It holds for a server on that port only. With no address,
+no device can pair and none gets an answer.
 
 On that host only the paths of section 3 answer.
 
 ## 2. The owner's side
 
 ```
-GET  /api/devices              200 { origin: string | null, devices: Device[] }
+GET  /api/devices              200 { origin: string | null, canSet: boolean, devices: Device[] }
 POST /api/devices/pairings     201 { origin, code, expiresAt }     409 { error: "unsupported" } without an origin
 POST /api/devices/<id>/revoke  200 { ok: true }                    404
 Device { id, name, platform: "android" | "ios" | "web" | "desktop", at: ISO date }
 ```
+
+`canSet`: the page can open and close the access here (`devices.access`).
 
 A code works once, for five minutes, and is forgotten when the server stops. Five wait at most; 32 devices at most.
 

@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+// A fake `tailscale` for the tests: its status and its table of what it serves, in $ALTA_USER_HOME/.fake-tailscale.json
+// ({ state?, dns?, certs?, table? }). Never the real one.
+//   tailscale status --json | serve status --json | serve --bg --https=443 http://127.0.0.1:<port> | serve --https=443 off
+// Anything else is refused (exit 2): `serve reset` above all.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2), file = join(process.env.ALTA_USER_HOME ?? "/tmp", ".fake-tailscale.json");
+logCall("tailscale", argv);
+const s = { state: "Running", dns: "mac.example.ts.net", certs: true, table: {}, ...(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) };
+const line = argv.join(" "), at = `${s.dns}:443`;
+const save = () => writeFileSync(file, JSON.stringify(s));
+if (line === "status --json") console.log(JSON.stringify({ BackendState: s.state, Self: { DNSName: `${s.dns}.` }, CertDomains: s.certs ? [s.dns] : null }));
+else if (line === "serve status --json") console.log(JSON.stringify(s.table));
+else if (/^serve --bg --https=443 http:\/\/127\.0\.0\.1:\d+$/.test(line)) {
+  s.table = { ...s.table, TCP: { ...s.table.TCP, 443: { HTTPS: true } }, Web: { ...s.table.Web, [at]: { Handlers: { "/": { Proxy: argv[3] } } } } };
+  save();
+} else if (line === "serve --https=443 off") { delete s.table.TCP?.["443"]; delete s.table.Web?.[at]; save(); }
+else { console.error("fake tailscale: not a call of the server"); process.exit(2); }
