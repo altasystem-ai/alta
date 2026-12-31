@@ -699,7 +699,9 @@ only, so nothing leaves it and no service is generated.
 
 What was found counts when the owner chooses. An installed chart keeps the provider its release records: a Postgres that
 is stopped, or too busy to answer when the machine is read, is still its database, never replaced by the other one
-without a question; its proof says that it does not answer.
+without a question; its proof says that it does not answer. The same for a provider's `resources`: they are asked when
+it is chosen. A disk that filled up since, or a machine with less memory, never moves an installed chart to another
+provider (a memory indexed on the machine to an online service).
 
 With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
 the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their

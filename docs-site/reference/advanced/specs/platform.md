@@ -23,6 +23,7 @@ interface Host { os: OS; arch: Arch; version?: string; mode: "local" | "hosted";
   arm?: string; item?: string;   // hosted only: the experiment arm, the store item the machine opens on
   found?: Found[];           // what was found on this machine (closed list, `FOUND`)
   facts?: Partial<Record<Found, FoundFacts>>;   // the port, the version and the origin of each thing found
+  kept?: string[];           // the providers an installed chart goes with already: their resources are not asked again
   holds?: string[];          // the programs and local models already there: not downloaded again
   machine?: Measured }       // what the server measured: cores, memory, free disk, GPU (resources.md)
 type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
