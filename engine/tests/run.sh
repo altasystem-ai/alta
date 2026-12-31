@@ -155,6 +155,7 @@ run "test-alta-backup-dump.sh"                     zsh $E/tests/test-alta-backup
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E
 run "test_target.py (the server names the machine)"     $PY -I $E/tests/test_target.py $E
 run "alta-instructions selftest (the main agent's rules, checked and put back)" $PY -I $E/scripts/run/alta-instructions selftest
+run "test-alta-postgres.sh (Postgres starts after a power cut)" zsh $E/tests/test-alta-postgres.sh
 run "test_service_files.py (an installed service takes the settings of the version)" $PY -I $E/tests/test_service_files.py $E
 run "test_allow_repair.py (automatic repair on at install)"    $PY -I $E/tests/test_allow_repair.py $E
 run "test_agent_keys.py (one line per key, topics of the group)"    $PY -I $E/tests/test_agent_keys.py $E

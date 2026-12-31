@@ -783,7 +783,9 @@ function partChanges(before, c, folder, values, bindings = {}) {
  * The parts a revision had that `c` no longer has (generated parts included: an MCP server's `mcp-<id>`, the instance's
  * Alta server), with that revision's arguments (its values resolved), read from the revision's kept copy: what an
  * upgrade (or a rollback) takes away with its steps `retire-<id>` (core/charts/plan.ts `retired`). `rec`: the history
- * record or the release of that revision; empty when its files are not kept here.
+ * record or the release of that revision; empty when its files are not kept here. A part still there that makes another
+ * object now (a flow renamed, same part id) left its first one behind: that one is taken away too, as a part of its own
+ * id, `<part id>-was-<object id>`, so that several renames in a row each keep their step.
  */
 function retiredParts(rec, c) {
   const folder = [rec?.kept, rec?.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")) && (!rec.digest || digest(f) === rec.digest));
@@ -792,9 +794,11 @@ function retiredParts(rec, c) {
   const now = new Set(B.withMainPart(c).map(p => p.id));
   const chosen = V.withDefaults(old.values, rec.values ?? {});
   // What a part of the new chart makes too, under another id, stays: only the part was renamed.
-  const made = objectsOf(c, V.withDefaults(c.values, rec.values ?? {}));
+  const made = objectsOf(c, V.withDefaults(c.values, rec.values ?? {})), makes = new Map(B.withMainPart(c).map(p => [p.id, p.do]));
+  const another = p => { const o = OWN.ownedByPart(p, p.args, old); return o && makes.get(p.id) === p.do ? [{ ...p, id: `${p.id}-was-${o.id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(0, 64).replace(/-+$/, "") }] : []; };
   return B.withMainPart(old).map(p => ({ ...p, args: V.resolveRefs(p.args ?? {}, chosen) }))
-    .filter(p => !now.has(p.id) && V.holds(p.when, chosen) && !made.has(objectOf(p, old)));
+    .filter(p => V.holds(p.when, chosen) && !made.has(objectOf(p, old)))
+    .flatMap(p => (now.has(p.id) ? another(p) : [p]));
 }
 /** The object a part makes, `<kind>:<id>` (core/charts/owners.ts), or undefined; those the parts of a chart make. */
 const objectOf = (p, c) => { const o = OWN.ownedByPart(p, p.args, c); return o && OWN.ownedKey(o); };

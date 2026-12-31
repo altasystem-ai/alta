@@ -309,6 +309,27 @@ def workflows_checkout():
     return os.path.expanduser(v) if isinstance(v, str) and v.strip() else None
 
 
+def release_dir(tool):
+    """The chart folder the installed release of a chart was made from: the copy kept with it, else the folder itself
+    (`kept`, `folder` of the record, alta-chart-extensions-0.2 section 14). None without a release that has one. A chart
+    installed from a folder or a repository is read here: it is in no folder Alta OS carries."""
+    try:
+        r = load_json(values_path(tool))
+    except (HookError, OSError):
+        return None
+    for d in (r.get("kept"), r.get("folder")) if isinstance(r, dict) else ():
+        if isinstance(d, str) and os.path.isfile(os.path.join(d, alta_chart.CHART)):
+            return d
+    return None
+
+
+def _places(dirs, tool):
+    """The folders a tool's chart is looked for in: those of `dirs`, its installed release, then the modules of Alta OS."""
+    of = lambda d: os.path.join(os.path.expanduser(d), tool)  # noqa: E731
+    mine = release_dir(tool)
+    return [of(d) for d in dirs] + ([mine] if mine else []) + [of(os.environ.get("ALTA_PACKAGES_DIR") or PACKAGES_DIR)]
+
+
 def tool_dir(tool):
     if not NAME_RE.match(tool or ""):
         raise HookError(f"bad tool name {tool!r}")
@@ -316,12 +337,11 @@ def tool_dir(tool):
     dirs += [os.path.join(root, sub) for root in (core_repo(), engine_root()) for sub in TOOL_SUBDIRS]
     if workflows_checkout():
         dirs.append(workflows_checkout())
-    dirs.append(os.environ.get("ALTA_PACKAGES_DIR") or PACKAGES_DIR)
-    for d in dirs:
-        p = os.path.join(os.path.expanduser(d), tool)
+    places = _places(dirs, tool)
+    for p in places:
         if os.path.isfile(os.path.join(p, alta_chart.CHART)):
             return p
-    raise HookError(f"tool {tool}: no chart.json in " + ", ".join(dirs))
+    raise HookError(f"tool {tool}: no chart.json in " + ", ".join(os.path.dirname(p) for p in places))
 
 
 REGISTRY = "hooks.json"   # the owner's hook commands (overlays/<tool>/, agents/<id>/)
@@ -995,9 +1015,8 @@ def _lenient_decl(tool, point):
             pass
     if workflows_checkout():
         dirs.append(workflows_checkout())
-    dirs.append(os.environ.get("ALTA_PACKAGES_DIR") or PACKAGES_DIR)
-    for d in dirs:
-        p = os.path.join(os.path.expanduser(d), tool, alta_chart.CHART)
+    for d in _places(dirs, tool):
+        p = os.path.join(d, alta_chart.CHART)
         if not os.path.isfile(p):
             continue
         try:

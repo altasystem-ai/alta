@@ -1,9 +1,10 @@
 // The Postgres an installed chart keeps its data in stays its provider when the machine is read while that Postgres is
 // stopped or says nothing (RFC 0015): an update is planned and its steps run with it, never with a new, empty one.
+// The same for a provider the machine has no longer the room for: the memory stays indexed where it was.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { installPlan } from "../core/charts/plan";
 import { chartAt } from "./helpers/charts";
@@ -48,4 +49,25 @@ describe("a Postgres that does not answer when the machine is read", () => {
     expect(hostHolding(host, { database: "postgres-own" })).toBe(host);
     expect(bind(chart, {}, host).database).toMatchObject({ provider: "postgres-own", candidates: ["postgres-own"] });
   });
+});
+
+describe("a machine that has less room than the provider asks for", () => {
+  const args = () => memoryArgs()[0];
+  beforeEach(() => holds(["postgres"]));
+  afterEach(() => { delete process.env.ALTA_HOST_MACHINE; });
+  for (const [what, machine] of [["8 GB of memory", "memory:8Gi,disk:200Gi"], ["a disk nearly full", "memory:32Gi,disk:3Gi"]] as const) {
+    it(`${what}: the memory indexed by Ollama stays indexed by Ollama`, () => {
+      release(BOUND);
+      process.env.ALTA_HOST_MACHINE = machine;
+      expect(args()).toMatchObject({ embeddings: "ollama" });
+      const p = R.updatePlan({ id: "alta-os" }, describeHost());
+      expect(p.refused).toBeUndefined();
+      expect(JSON.stringify(p.asks)).not.toContain("OpenAI API");
+    });
+    it(`${what}: nothing chosen yet, Ollama is still not proposed`, () => {
+      process.env.ALTA_HOST_MACHINE = machine;
+      expect(bind(chart, {}, describeHost()).embeddings.candidates).not.toContain("ollama");
+      expect(bind(chart, {}, hostHolding(describeHost(), { database: "postgres-existing" })).embeddings.candidates).not.toContain("ollama");
+    });
+  }
 });

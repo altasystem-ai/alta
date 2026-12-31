@@ -262,7 +262,9 @@ test.describe("on a machine of its own", () => {
     const reviewRow = page.locator(`[data-part="waiting"] li[data-decision="step:${run}:review"]`);
     await expect(reviewRow.locator('[data-part="agreeable"]')).toBeVisible();
     await reviewRow.locator("a").click();
-    await page.locator('[data-part="files"] .decisions-file button', { hasText: "posts/posts.md" }).click();
+    // The only file to read shows its text at once, and its name closes it.
+    const only = page.locator('[data-part="files"] .decisions-file button', { hasText: "posts/posts.md" });
+    await expect(only).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator('[data-part="files"] [data-part="file-text"]')).toHaveText("# Spring collection\n# Behind the scenes");
     await page.locator('[data-part="later-box"] button[data-days="3"]').click();
     await expect(page.locator('[data-part="later-done"]')).toContainText("Put aside until");

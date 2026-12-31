@@ -259,7 +259,7 @@ t("postgres: installed major from postgres --version; initdb as the owner in ~/.
           for x in calls()), calls())
 t("postgres: its systemd --user unit runs postgres on 127.0.0.1:5432 only, socket in the data folder, restarts, logs "
   "under ~/.local/state/alta/logs/postgres",
-  f"ExecStart={PGROOT}/16/bin/postgres -D {data} -h 127.0.0.1 -p 5432 -k {data}" in svc and "Restart=always" in svc
+  f"ExecStart={os.environ['HOME']}/.local/bin/alta-postgres {PGROOT}/16/bin/postgres -D {data} -h 127.0.0.1 -p 5432 -k {data}" in svc and "Restart=always" in svc
   and os.path.join(os.environ["HOME"], ".local", "state", "alta", "logs", "postgres", "stderr.log") in svc, svc)
 reset(FAKE_SS="LISTEN 0 244 127.0.0.1:5432 0.0.0.0:*\nLISTEN 0 244 [::1]:5432 [::]:*\nLISTEN 0 244 *:5432 *:*\n")
 t("listeners: ss -Hltn addresses (127.0.0.1, [::1], *)", P.tcp_listen_addrs(5432) == ["127.0.0.1", "[::1]", "*"]

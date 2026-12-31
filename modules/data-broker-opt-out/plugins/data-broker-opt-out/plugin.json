@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "data-broker-opt-out",
+  "version": "1.0.0",
+  "description": "Finds where a person's own information is exposed on data broker and people-search sites, then gets it removed.",
+  "author": { "name": "data-broker-opt-out contributors" },
+  "homepage": "https://github.com/ghostayame/data-broker-opt-out-skill",
+  "license": "MIT",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "data-broker-opt-out": { "title": { "en": "Removal from data brokers", "fr": "Retrait des data brokers" } }
+      }
+    }
+  }
+}

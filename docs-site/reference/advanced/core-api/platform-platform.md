@@ -128,6 +128,8 @@ interface Host {
   facts?: Partial<Record<Found, FoundFacts>>;
   /** The programs and local AI models an install line may name that are there already (`HOLDS`): not downloaded again. Absent: unknown. */
   holds?: string[];
+  /** The providers something installed here goes with already (`hostHolding`, core/charts/needs.ts): their `resources` are not asked again. */
+  kept?: string[];
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */
