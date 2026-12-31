@@ -98,7 +98,28 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
   if (!SIGNS.test(String(executor))) return;
   const p = signedProofOf(executor, args), at = new Date(now).toISOString();
   const d = readJson(signinsPath(home)) ?? {};
-  try { keep(d.readings ?? {}, home, { signed: { ...(d.signed ?? {}), ...(p ? { [signedKey(p)]: at } : {}) }, changed: at }); } catch { /* said again by the next sign-in */ }
+  const refused = { ...(d.refused ?? {}) };
+  if (p) delete refused[signedKey(p)];
+  try { keep(d.readings ?? {}, home, { signed: { ...(d.signed ?? {}), ...(p ? { [signedKey(p)]: at } : {}) }, changed: at, refused }); } catch { /* said again by the next sign-in */ }
+}
+
+/**
+ * The accounts their provider refuses (`refused`, by the tool that keeps them): since when, and when it was last asked.
+ * A tool's own status goes on saying "signed in" for an account whose token was revoked: once the provider refused it,
+ * the check `signin` fails until it answers again or the owner signs in again (server/checks/signin.mjs).
+ * @returns {{ at: string, askedAt: string } | null}
+ */
+export function refusedOf(tool, home = HOME) {
+  const r = storedRefused(home)[`signin:${tool}`];
+  return r && typeof r.at === "string" && typeof r.askedAt === "string" ? r : null;
+}
+/** Keeps what the provider just said of the account a tool keeps: refused, or not. */
+export function noteRefused(tool, refused, { now = Date.now(), home = HOME } = {}) {
+  const before = refusedOf(tool, home);
+  if (!refused && !before) return;
+  const at = new Date(now).toISOString(), all = { ...storedRefused(home) };
+  if (refused) all[`signin:${tool}`] = { at: before?.at ?? at, askedAt: at }; else delete all[`signin:${tool}`];
+  try { keep(storedReadings(home), home, { refused: all }); } catch { /* asked again at the next reading */ }
 }
 /**
  * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
@@ -122,6 +143,7 @@ export function signinsOfRun(executor, args) {
   return tg => (channel ? tg.space === "machine" && !tg.chart && tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
 }
 const storedSigned = home => { const d = readJson(signinsPath(home)); return d?.signed && typeof d.signed === "object" ? d.signed : {}; };
+const storedRefused = home => { const d = readJson(signinsPath(home)); return d?.refused && typeof d.refused === "object" ? d.refused : {}; };
 const storedChanged = home => { const d = readJson(signinsPath(home)); return typeof d?.changed === "string" ? d.changed : undefined; };
 
 export function storedReadings(home = HOME) {
@@ -129,11 +151,11 @@ export function storedReadings(home = HOME) {
   return d && typeof d === "object" && d.readings && typeof d.readings === "object" ? d.readings : {};
 }
 
-function keep(readings, home, { signed = storedSigned(home), changed = storedChanged(home) } = {}) {
+function keep(readings, home, { signed = storedSigned(home), changed = storedChanged(home), refused = storedRefused(home) } = {}) {
   const path = signinsPath(home);
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
-  writeFileSync(tmp, JSON.stringify({ readings, ...(Object.keys(signed).length ? { signed } : {}), ...(changed ? { changed } : {}) }) + "\n", { mode: 0o600 });
+  writeFileSync(tmp, JSON.stringify({ readings, ...(Object.keys(signed).length ? { signed } : {}), ...(changed ? { changed } : {}), ...(Object.keys(refused).length ? { refused } : {}) }) + "\n", { mode: 0o600 });
   renameSync(tmp, path);
 }
 

@@ -16,6 +16,7 @@ import { core } from "../lib/core.mjs";
 import { signinProgram } from "../lib/signin-program.mjs";
 import { ANSWER_MS, ask, askLive } from "../lib/signin-live.mjs";
 import { runCheck } from "../checks/index.mjs";
+import { kept } from "../checks/signin.mjs";
 
 const S = await core("runs/signin.ts");
 const named = v => (typeof v === "string" && v ? { account: v.slice(0, 120) } : {});
@@ -44,7 +45,8 @@ export async function trySignin(proof) {
   const check = proofOf(proof), env = { home: HOME, map: null, bridges: null };
   // A site's sign-in is read in the browser of its own space, which the step's proof just did: it has no name to give.
   if (check.type === "browser") return { signedIn: true };
-  if ((await runCheck(check, env)).status !== "pass") return { signedIn: false };
+  // A tool's account its provider refused is there all the same: it is shown, and asked again below.
+  if ((await (check.type === "signin" ? kept(check) : runCheck(check, env))).status !== "pass") return { signedIn: false };
   if (check.type === "account") return tryGoogle(proof.scope);
   if (check.type === "channel") {
     const live = (await runCheck({ ...check, live: true }, env)).status;

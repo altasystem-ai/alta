@@ -282,6 +282,7 @@ describe("the server's listener", () => {
   const T = "2026-12-21T10:00:00.000Z";
   function machine(o: { answers?: string[] } = {}) {
     const log: any[] = [], said: any[] = [], journal: any[] = [];
+    const reasons: boolean[] = [];
     let kept: any[] = [], accounts = 0, now = Date.parse(T);
     const stateFile = join(mkdtempSync(join(tmpdir(), "world-listener-")), "s.json");
     const make = () => createListener({
@@ -289,9 +290,9 @@ describe("the server's listener", () => {
         call: (_: string, v: string, input: any) => { log.push([v, input]); return v === "events" ? { events: kept.filter(e => e.seq > input.after).slice(0, 2), last: kept.filter(e => e.seq > input.after).slice(0, 2).at(-1)?.seq ?? input.after } : {}; } },
       directory: () => ({ of: (a: string) => ({ space: "default", ref: { chart: "alta-os", agent: a } }), all: () => [{ name: "main", space: "default", ref: { chart: "alta-os", agent: "main" } }] }),
       emit: (name: string, data: any, opts: any) => { said.push([name, opts.id]); journal.push({ schema: "alta.event/0.1", name, data, ...opts }); return { ok: true }; },
-      journal: () => journal, settings: () => ({ perAgent: 5 }), zone: () => "UTC", accountChanged: () => { accounts++; }, stateFile, now: () => new Date(now),
+      journal: () => journal, settings: () => ({ perAgent: 5 }), zone: () => "UTC", accountChanged: (why: any) => { accounts++; reasons.push(why.signedOut); }, stateFile, now: () => new Date(now),
     });
-    return { make, log, said, add: (...e: any[]) => { kept = [...kept, ...e.map(x => ({ at: T, agent: "main", ...x }))]; }, accounts: () => accounts, later: (ms: number) => { now += ms; } };
+    return { make, log, said, add: (...e: any[]) => { kept = [...kept, ...e.map(x => ({ at: T, agent: "main", ...x }))]; }, accounts: () => accounts, reasons, later: (ms: number) => { now += ms; } };
   }
   it("says each fact once, across pages and restarts, and gives the count back when it changed", async () => {
     const m = machine(), l = m.make();
@@ -311,6 +312,8 @@ describe("the server's listener", () => {
     m.add({ seq: 3, name: "turn.failed", reason: "signed-out" }); await l.listen(); expect(m.accounts()).toBe(1);
     m.later(61_000);
     m.add({ seq: 4, name: "turn.failed", reason: "signed-out" }); await l.listen(); expect(m.accounts()).toBe(2);
+    // Its provider is asked only for a sign-in that ended.
+    expect(m.reasons).toEqual([false, true]);
   });
   it("a session waits between its two facts, one hour at most", async () => {
     const m = machine(), l = m.make();

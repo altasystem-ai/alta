@@ -69,7 +69,7 @@ import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
 import { cleanLine } from "../exec/proc.mjs";
-import { noteSignedIn } from "../system/signins.mjs";
+import { noteSignedIn, refusedOf } from "../system/signins.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -410,7 +410,10 @@ async function round({ caps = {}, now = Date.now(), run: repairNow = runRepair, 
       // A proof that could not be read (the network was down) is read again at the next round, not a period later: for a
       // day, then at its own period (what cannot be read for a day will not be at the next round either).
       const unread = Number.isFinite(ps.unreadableSince) && now - ps.unreadableSince < UNREADABLE_AFTER_MS;
-      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident && !unread) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
+      // An account its provider refused since the last reading is read now, not a period later.
+      const no = proof.check?.type === "signin" ? refusedOf(proof.check.tool ?? proof.check.mind) : null;
+      const said = !!no && Date.parse(no.at) > ps.lastAt;
+      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident && !unread && !said) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
       // An agent that is the machine's main agent (RFC 0032, the release's `main`) is read as `main`.
       const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check, ic.release.values));
       const asked = Date.now();
