@@ -1,7 +1,7 @@
 // The worker's choice of flows to serve (runners/inngest/serving.mjs) and the settings the module flows-inngest writes
 // (server/flows/inngest.mjs): which flows are served, when the worker must register again, where Inngest's address and
 // keys come from, and which engine a run starts on when none is asked.
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -105,5 +105,21 @@ describe("what Inngest was told of", () => {
     expect([r.pending(), r.ids()]).toEqual([true, ["b"]]);
     r.told(r.ticket());
     expect(r.pending()).toBe(false);
+  });
+});
+
+describe("its state when the machine's Postgres does not answer", () => {
+  it("the first reading that fails says it does not work: never \"Works\" for a grace period", async () => {
+    const { proofHealth } = await import("../server/system/document.mjs" as any);
+    const chart = JSON.parse(readFileSync(join(import.meta.dirname, "..", "modules", "flows-inngest", "chart.json"), "utf8"));
+    const alive = chart.extensions["ai.altasystem.engine"].proofs.alive, store = alive.find((x: { id: string }) => x.id === "store-up");
+    const first = { lastAt: Date.now(), failures: 1, incident: { failures: 1 } };
+    expect(proofHealth(store, first, { status: "fail" })).toMatchObject({ status: "degraded", reason: "ProofFails" });
+    // Installing it again does not start a Postgres: no part is offered for it, and a Postgres that is stopped is no
+    // difference of the part. The machine's own chart starts it again.
+    expect(store.part).toBeUndefined();
+    const parts = chart.extensions["ai.altasystem.engine"].parts;
+    expect(parts.flatMap((x: { proof?: { type: string }[] }) => x.proof ?? []).some((x: { type: string }) => x.type === "database")).toBe(false);
+    expect(proofHealth(store, { lastAt: Date.now(), failures: 0, incident: null }, { status: "pass" })).toMatchObject({ status: "healthy" });
   });
 });
