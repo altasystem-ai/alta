@@ -185,6 +185,7 @@
           "fr": "Tout de suite : le mot de passe du Mac, dans une fenêtre macOS."
         },
         "size": 900,
+        "disk": 2300,
         "saves": [
           {"has": "brew", "size": 550},
           {"has": "node", "size": 100},
@@ -215,6 +216,7 @@
           ]
         },
         "size": 400,
+        "disk": 1500,
         "minutes": 3
       },
       {
@@ -339,6 +341,7 @@
           "team/part-tools"
         ],
         "size": 1000,
+        "disk": 2400,
         "saves": [
           {"has": "ollama", "size": 150},
           {"has": "ffmpeg", "size": 250},
@@ -447,6 +450,7 @@
           ]
         },
         "size": 800,
+        "disk": 2000,
         "saves": [
           {"has": "qwen3-embedding:0.6b", "size": 640}
         ],

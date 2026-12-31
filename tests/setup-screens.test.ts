@@ -191,6 +191,15 @@ describe("the lines of the install and the card", () => {
     // Every machine the setup proposes itself to is short of nothing but room.
     for (const m of [8, 16]) expect(of(200, m).short(), `${m} GB`).toEqual([]);
   });
+  it("the room on the disk is said beside the download, which is smaller, and what the machine has counts in neither", () => {
+    const all = weightOf(lines({}, { voice: false, apps: false }));
+    // Measured in a VM: 14 GB less on the disk, for a memory kept on the Mac.
+    expect(Math.round(all.mb / 1000)).toBe(8);
+    expect(Math.round(all.disk / 1000)).toBe(14);
+    const held = weightOf(lines({}, { voice: false, apps: false }), ["qwen3:8b"]);
+    expect([all.mb - held.mb, all.disk - held.disk]).toEqual([5200, 5200]);
+    expect(planOf({ size: 100 } as never)).toMatchObject({ mb: 100, disk: 100 });
+  });
   it("a line left out weighs nothing", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));
     expect(all.mb - less.mb).toBe(550);
@@ -245,7 +254,7 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.install[0].saves = [{ has: "rm", size: 10 }]; })).toContainEqual(expect.stringMatching(/rm is not one of/));
     expect(problems(s => { s.install[0].saves = [{ has: "brew", size: 9000 }]; })).toContainEqual(expect.stringMatching(/saves more than its size/));
     const row = (id: string) => G.install.find(r => r.id === id)!;
-    expect(planOf(row("upkeep"), [])).toEqual({ mb: 5200, minutes: 10 });
+    expect(planOf(row("upkeep"), [])).toEqual({ mb: 5200, disk: 5200, minutes: 10 });
     expect(planOf(row("upkeep"), ["qwen3:8b"]).mb).toBe(0);
     expect(planOf(row("upkeep"), ["qwen3:8b"]).minutes).toBeLessThan(2);
     // A Mac with Homebrew, FFmpeg and Ollama, on a slow network from the start: the rest of the time is what is missing.

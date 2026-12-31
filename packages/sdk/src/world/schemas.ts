@@ -109,7 +109,7 @@ const ONB_DEFS: Record<string, Schema> = {
       id: SCREEN_ID(), icon: str(), title: ref("textRequired"), why: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }),
       when: obj({ step: STEP_REF(), is: arr(str(), { minItems: 1 }) }, ["step", "is"]),
       asks: ref("textRequired"), optional: obj({ on: { type: "boolean" }, answer: STEP_REF() }, ["on"]),
-      size: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
+      size: { type: "number", minimum: 0 }, disk: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
       saves: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
       models: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 }, memory: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
       there: obj({ title: ref("textRequired"), why: ref("textRequired") }, ["title"]),

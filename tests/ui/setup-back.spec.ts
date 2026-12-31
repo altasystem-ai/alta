@@ -88,3 +88,8 @@ test("too little free disk is said on the list, before the install starts; room 
   await expect(part("refused")).toHaveCount(0);
   await expect(part("install")).toHaveText("Install");
 });
+
+test("the list says what is downloaded, then the room it takes on the disk", async ({ page }) => {
+  await toTheList(page);
+  await expect(partOf(page)("weight")).toHaveText(/^About \d+ GB to download, \d+ GB on the disk, /);
+});

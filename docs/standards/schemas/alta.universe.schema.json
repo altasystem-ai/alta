@@ -1801,6 +1801,11 @@
                 "minimum": 0,
                 "description": "Its download, in megabytes (an estimate)."
               },
+              "disk": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The room it takes on the disk once installed, in megabytes (an estimate); left out, its `size`."
+              },
               "minutes": {
                 "type": "number",
                 "minimum": 0,

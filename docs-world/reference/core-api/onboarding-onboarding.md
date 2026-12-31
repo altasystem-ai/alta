@@ -147,6 +147,8 @@ interface InstallRow {
   optional?: { on: boolean; answer?: StepRef };
   /** Its download in megabytes and its time in minutes, both estimates. */
   size?: number; minutes?: number;
+  /** RFC 0099: the room it takes on the disk once installed, in megabytes, an estimate; left out, its `size`. */
+  disk?: number;
   /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
   saves?: { has: string; size: number }[];
   /** RFC 0067: the local AI model this line downloads, by the machine's memory: the first one whose `memory` (GB) the machine has. In place of `size` and `saves`. */

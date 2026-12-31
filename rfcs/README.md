@@ -133,3 +133,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0096](0096-what-a-step-says-in-both-languages.md) | What a step says, in both languages: its note, its refusal and why it failed (`Said`); the block a step waits for, the count of a pick and the step that failed have their own fields | `alta.flow/0.1`, `alta.run/0.1` | accepted |
 | [0097](0097-a-backup-every-night.md) | A backup every night, turned on with the disk chosen, on or off by itself (`backup.schedule`) | the closed table of executors | accepted |
 | [0098](0098-paired-devices.md) | A phone or another device paired with the server: a code shown once, a token per device, a host of its own that serves a closed list of paths | new `alta.devices/0.1` | draft |
+| [0099](0099-the-room-an-install-takes.md) | The room a line of the install takes on the disk, beside what it downloads (`disk`) | `alta.onboarding/0.3` | accepted |

@@ -2205,6 +2205,15 @@
      "bounds": "at least 0"
     },
     {
+     "name": "install.disk",
+     "anchor": "screens-install-disk",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "The room it takes on the disk once installed, in megabytes (an estimate); left out, its `size`.",
+     "bounds": "at least 0"
+    },
+    {
      "name": "install.minutes",
      "anchor": "screens-install-minutes",
      "depth": 1,

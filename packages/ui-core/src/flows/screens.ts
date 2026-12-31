@@ -8,7 +8,7 @@
 //   onMachine(rows, memory, holds)      the same lines on this machine: its model, nothing downloaded twice
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
 //   readyOf(guide, view, rows, answers) whether only lines in the background are left (`background`): the app can be opened
-//   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
+//   weightOf(guide, view, rows, answers) the megabytes to download and on the disk, and the minutes still to go (estimates)
 //   shortOf(rows)                       what the machine lacks for a line to install, said before anything starts
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
@@ -189,7 +189,7 @@ export function onMachine(rows: readonly RowView[], memory?: number, holds: read
     if (row.saves) {
       const own = row.saves, twice = own.filter(x => brought.has(x.has)), size = twice.reduce((n, x) => n + x.size, 0);
       if (row.there && own.every(x => brought.has(x.has) || holds.includes(x.has))) row = { ...row, title: row.there.title, why: row.there.why };
-      if (twice.length) row = { ...row, size: (row.size ?? 0) - size, saves: own.filter(x => !twice.includes(x)), minutes: Math.max(0.5, (row.minutes ?? 1) - size / PLANNED_SPEED) };
+      if (twice.length) row = { ...row, size: (row.size ?? 0) - size, ...(row.disk === undefined ? {} : { disk: Math.max(0, row.disk - size) }), saves: own.filter(x => !twice.includes(x)), minutes: Math.max(0.5, (row.minutes ?? 1) - size / PLANNED_SPEED) };
       if (r.on) for (const x of own) brought.add(x.has);
     }
     return row === r.row ? r : { ...r, row };
@@ -198,20 +198,20 @@ export function onMachine(rows: readonly RowView[], memory?: number, holds: read
 
 /** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for,
  * nor is the part of it already downloaded before its turn (`ahead`, 0 to 1). */
-export function planOf(row: InstallRow, holds: readonly string[] = [], ahead = 0): { mb: number; minutes: number } {
+export function planOf(row: InstallRow, holds: readonly string[] = [], ahead = 0): { mb: number; disk: number; minutes: number } {
   const mb = row.size ?? 0, there = Math.min(mb, (row.saves ?? []).filter(x => holds.includes(x.has)).reduce((n, x) => n + x.size, 0)), saved = there + (mb - there) * ahead;
-  return { mb: mb - saved, minutes: Math.max(0.5, (row.minutes ?? 1) - saved / PLANNED_SPEED) };
+  return { mb: mb - saved, disk: Math.max(0, (row.disk ?? mb) - there), minutes: Math.max(0.5, (row.minutes ?? 1) - saved / PLANNED_SPEED) };
 }
-/** What is left to download and to wait, from the lines on and not done (the guide's estimates). */
-export function weightOf(rows: readonly RowView[], holds: readonly string[] = []): { mb: number; minutes: number; total: number } {
-  let mb = 0, minutes = 0, total = 0;
+/** What is left to download, the room it takes on the disk, and what is left to wait, from the lines on and not done (the guide's estimates). */
+export function weightOf(rows: readonly RowView[], holds: readonly string[] = []): { mb: number; disk: number; minutes: number; total: number } {
+  let mb = 0, disk = 0, minutes = 0, total = 0;
   for (const r of rows) if (r.on) {
     const plan = planOf(r.row, holds);
     total += plan.minutes;
     if (r.state === "done") continue;
-    mb += plan.mb; minutes += plan.minutes;
+    mb += plan.mb; disk += plan.disk; minutes += plan.minutes;
   }
-  return { mb, minutes, total };
+  return { mb, disk, minutes, total };
 }
 
 /** What this machine lacks for the lines on and not done (their steps' own `short`): each said once, in the lines' order. */
