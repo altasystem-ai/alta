@@ -6,6 +6,8 @@
 //           launchd no longer holds it (it was unloaded, an update of macOS dropped it): its own file,
 //           ~/Library/LaunchAgents/<label>.plist, is loaded again (launchctl bootstrap gui/<uid> <file>), then started;
 //           never one the owner paused (launchctl disable)
+//           a frozen program does not stop when asked: launchd kills it after a while, longer than the command is
+//           waited for. The restart goes on without it, and is done once the service runs under another process
 //   Linux   systemctl --user restart <unit>
 //
 // The label comes from the registry, never from the arguments: only a registered service is restarted. Nothing to undo.
@@ -29,6 +31,24 @@ export function restartArgv(label, os = platform()) {
   if (os === "darwin") return { program: "launchctl", args: ["kickstart", "-k", `gui/${uid()}/${label}`] };
   if (os === "linux") return { program: "systemctl", args: ["--user", "restart", label] };
   return null;
+}
+
+/** How long a restart is waited for: the command itself, then the new process when launchd still stops the old one. */
+export const WAIT = { commandMs: 60_000, processMs: 90_000, everyMs: 2000 };
+
+/** What launchd says of `label`: held or not, and the process that runs it now. */
+async function held(label, signal) {
+  const r = await runProgram(bin("launchctl"), ["print", `gui/${uid()}/${label}`], { signal, timeoutMs: 10_000 });
+  return { held: r.code === 0, pid: r.code === 0 ? /^\s*pid = (\d+)/m.exec(r.stdout)?.[1] : undefined };
+}
+/** Whether the service runs under another process than `before`, waited for. */
+async function replaced(label, before, signal) {
+  for (const end = Date.now() + WAIT.processMs; !signal?.aborted; await new Promise(r => setTimeout(r, WAIT.everyMs))) {
+    const { pid } = await held(label, signal);
+    if (pid && pid !== before) return true;
+    if (Date.now() >= end) break;
+  }
+  return false;
 }
 
 /** launchd does not hold `label`: loads its own file again and starts it; { ok, error? }. */
@@ -76,8 +96,15 @@ export default {
   async run(a, { signal, log } = {}) {
     const t = target(a);
     if (t.error) return { ok: false, error: t.error };
-    const r = await runProgram(bin(t.cmd.program), t.cmd.args, { signal, timeoutMs: 60000 });
-    if (r.code !== 0 && t.cmd.program === "launchctl") {
+    const mac = t.cmd.program === "launchctl", before = mac ? (await held(t.label, signal)).pid : undefined;
+    const r = await runProgram(bin(t.cmd.program), t.cmd.args, { signal, timeoutMs: WAIT.commandMs });
+    if (mac && r.timedOut) {
+      const ok = await replaced(t.label, before, signal);
+      log?.(ok ? `service ${a.id} restarted, its old process ended by the system` : `restart of ${a.id} failed`);
+      return ok ? { ok: true } : { ok: false, error: `${t.label} did not start again in time` };
+    }
+    // One launchd still holds has its own error: loading it a second time would only hide it.
+    if (r.code !== 0 && mac && !(await held(t.label, signal)).held) {
       const l = await load(t.label, signal);
       log?.(l.ok ? `service ${a.id} loaded again and started` : `restart of ${a.id} failed`);
       return l;
