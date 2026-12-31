@@ -110,15 +110,17 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
  * @returns {{ at: string, askedAt: string } | null}
  */
 export function refusedOf(tool, home = HOME) {
-  const r = storedRefused(home)[`signin:${tool}`];
+  const r = storedRefused(home)[refusedKey(tool)];
   return r && typeof r.at === "string" && typeof r.askedAt === "string" ? r : null;
 }
+/** How an account is named there: by the tool that keeps it, or as its check names it ("account:google"). */
+const refusedKey = tool => (tool.includes(":") ? tool : `signin:${tool}`);
 /** Keeps what the provider just said of the account a tool keeps: refused, or not. */
 export function noteRefused(tool, refused, { now = Date.now(), home = HOME } = {}) {
   const before = refusedOf(tool, home);
   if (!refused && !before) return;
   const at = new Date(now).toISOString(), all = { ...storedRefused(home) };
-  if (refused) all[`signin:${tool}`] = { at: before?.at ?? at, askedAt: at }; else delete all[`signin:${tool}`];
+  if (refused) all[refusedKey(tool)] = { at: before?.at ?? at, askedAt: at }; else delete all[refusedKey(tool)];
   try { keep(storedReadings(home), home, { refused: all }); } catch { /* asked again at the next reading */ }
 }
 /**

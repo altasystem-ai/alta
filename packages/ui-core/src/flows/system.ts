@@ -83,8 +83,8 @@ export interface SystemSource {
   bindingPlan?(kind: string, provider: string): Promise<BindingPlan>;
   /** The owner agrees to that plan (POST /api/system/binding): the default written, each instance that follows changed. */
   bind?(kind: string, provider: string, revisions: Record<string, number>): Promise<BindingResult>;
-  /** Every sign-in's proof read again now (POST /api/system/signins/check, read only), then the document written again. */
-  checkSignins?(): Promise<{ read: number; written: boolean }>;
+  /** Every sign-in's proof read again now (POST /api/system/signins/check, read only), then the document written again. `ask`: each account is first asked to its provider, which alone knows a token it revoked. */
+  checkSignins?(opts?: { ask?: boolean }): Promise<{ read: number; written: boolean }>;
   /** The runtime's logins of each account read again now (POST /api/system/accounts/check), then the document written again. */
   checkAccounts?(): Promise<{ written: boolean }>;
 }
@@ -269,7 +269,7 @@ export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "t
     charts: () => call<{ charts?: ListedChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),
     bindingPlan: (kind, provider) => call<BindingPlan>("POST", "/api/system/binding/plan", { kind, provider }),
     bind: (kind, provider, revisions) => call<BindingResult>("POST", "/api/system/binding", { kind, provider, revisions }),
-    checkSignins: () => call<{ read: number; written: boolean }>("POST", "/api/system/signins/check", {}),
+    checkSignins: opts => call<{ read: number; written: boolean }>("POST", "/api/system/signins/check", opts?.ask ? { ask: true } : {}),
     checkAccounts: () => call<{ written: boolean }>("POST", "/api/system/accounts/check", {}),
   };
 }
@@ -303,7 +303,7 @@ export function liveOrDemo(live: SystemSource, demo: SystemSource, said: (mode: 
     bindingPlan: async (kind, provider) => { if (!mode) await reading; const s = mode === "demo" ? demo : live; if (!s.bindingPlan) throw new Error("no plan"); return s.bindingPlan(kind, provider); },
     bind: async (kind, provider, revisions) => { if (!mode) await reading; const s = mode === "demo" ? demo : live; if (!s.bind) throw new Error("no agreement"); return s.bind(kind, provider, revisions); },
     // The demo reads nothing of a machine: its sign-ins stay as its document says them.
-    checkSignins: async () => { if (!mode) await reading; return mode === "demo" ? { read: 0, written: false } : live.checkSignins ? live.checkSignins() : { read: 0, written: false }; },
+    checkSignins: async opts => { if (!mode) await reading; return mode === "demo" ? { read: 0, written: false } : live.checkSignins ? live.checkSignins(opts) : { read: 0, written: false }; },
     checkAccounts: async () => { if (!mode) await reading; return mode === "demo" ? { written: false } : live.checkAccounts ? live.checkAccounts() : { written: false }; },
     mode: () => mode,
   };
