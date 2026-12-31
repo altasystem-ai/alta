@@ -859,7 +859,7 @@ The server (`server/runtimes/listen.mjs`, `core/runtimes/listen.ts`, `core/activ
 of the guard when no server runs. It keeps the last `seq` per runtime in `~/.local/state/alta/runtime-events.json`, says
 each fact once as an event of the machine ([alta-event-0.1](alta-event-0.1.md) §2, source `runtime`, id
 `<runtime>.<seq>`; a `skill.changed` is kept in the store first, §3.8), gives `limits.set` when something in it changed, reads the accounts again (§3.4) after a `limit` or a
-`signed-out`, and shows a session of the list `waiting` between its `approval.asked` and its `approval.closed` (one hour
+`signed-out` (first asking their provider, for a `signed-out`, whether it still accepts the accounts the machine's minds are signed in to: the check `signin` with `live`, an account that answered not asked again for 30 minutes), and shows a session of the list `waiting` between its `approval.asked` and its `approval.closed` (one hour
 at most). A fact of an agent whose space is gone is dropped.
 
 **The link.** What writes the facts down inside the runtime is the adapter's own. The check

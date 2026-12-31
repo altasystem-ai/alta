@@ -7,7 +7,8 @@
 //   2. the owner's caps and today's count go to the runtime (`limits.set`), which holds them between agents;
 //   3. a skill an agent learned on its own is kept in the store (server/skills/learned.mjs), and once all those learned
 //      before Alta listened;
-//   4. an account at its limit, or signed out, has the accounts read again now, not at the next start.
+//   4. an account at its limit, or signed out, has the accounts read again now, not at the next start; signed out, the
+//      accounts of the machine's minds are first asked to their provider (server/system/signin-refused.mjs).
 //
 // ~/.local/state/alta/runtime-events.json (mode 600) keeps the number of the last fact read, per runtime, and that its earlier
 // skills were read (`<runtime>.skills`). A runtime
@@ -35,7 +36,7 @@ const WAIT_MS = 3600000;
  *   emit: (name: string, data: object, opts: object) => any,
  *   journal: () => any[], settings: () => object, zone: () => string,
  *   skills?: { keep: (id: string, dir: any, one?: object) => Promise<boolean>, gone: (agent: string, skill: string) => void },
- *   accountChanged?: () => any, stateFile: string, now?: () => Date,
+ *   accountChanged?: (why: { signedOut: boolean }) => any, stateFile: string, now?: () => Date,
  * }} deps
  */
 export function createListener({ runtime, directory, emit, journal, settings, zone, skills, accountChanged = () => {}, stateFile, now = () => new Date() }) {
@@ -57,7 +58,7 @@ export function createListener({ runtime, directory, emit, journal, settings, zo
     if (!id || !runtime.answers(id, "events") || !runtime.answers(id, "limits.set")) return { events: 0 };
     const dir = directory(id);
     const who = name => { const w = dir.of(name); return w ? { space: w.space, chart: w.ref.chart, agent: w.ref.agent } : null; };
-    let seq = readSeq(id), said = 0, account = false;
+    let seq = readSeq(id), said = 0, account = false, signedOut = false;
     const changed = new Map();   // the skills that changed, each one time: the last fact of it counts
     for (let page = 0; page < MAX_PAGES; page++) {
       const r = await runtime.call(id, "events", { after: seq });
@@ -67,7 +68,7 @@ export function createListener({ runtime, directory, emit, journal, settings, zo
         if (!e) continue;
         if (e.name === "approval.asked" && e.session) waits.set(e.approval, { session: e.session, at: Date.parse(e.at) });
         if (e.name === "approval.closed") waits.delete(e.approval);
-        if (e.name === "turn.failed" && e.reason !== "error") account = true;
+        if (e.name === "turn.failed" && e.reason !== "error") { account = true; signedOut ||= e.reason === "signed-out"; }
         if (e.name === "skill.changed") changed.set(`${e.agent}/${e.skill}`, e);
         const ev = A.toEvent(id, e, who);
         if (ev && emit(ev.name, ev.data, { source: "runtime", id: ev.id, at: ev.at, space: ev.space })?.ok) said++;
@@ -86,7 +87,7 @@ export function createListener({ runtime, directory, emit, journal, settings, zo
     const limits = A.limitsFor(journal(), agents, { runtime: id, now: now().toISOString(), tz: zone(), settings: settings(), seq });
     const key = JSON.stringify([id, limits]);
     if (key !== sent && !(await runtime.call(id, "limits.set", { limits }))?.error) sent = key;
-    if (account && now().getTime() - accountsAt > ACCOUNTS_MS) { accountsAt = now().getTime(); await accountChanged(); }
+    if (account && now().getTime() - accountsAt > ACCOUNTS_MS) { accountsAt = now().getTime(); await accountChanged({ signedOut }); }
     return { events: said };
   }
 
@@ -109,7 +110,10 @@ export async function machineListener() {
     directory: id => agentDirectory(sessionSpaces, id),
     emit, skills: createLearned({ call: (id, v, input) => R.call(id, v, input, "apply"), emit, log: line => console.error(line) }),
     journal: activity.journalEvents, settings: () => activity.readCap().settings, zone: activity.ownerTz,
-    accountChanged: () => import("../system/document.mjs").then(m => m.readAccountsAtStart()),
+    accountChanged: async ({ signedOut }) => {
+      if (signedOut) await import("../system/signin-refused.mjs").then(m => m.askSignedOut());
+      return (await import("../system/document.mjs")).readAccountsAtStart();
+    },
     stateFile: join(HOME, ".local/state/alta/runtime-events.json"),
   });
 }
