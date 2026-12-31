@@ -45,12 +45,24 @@ describe("service.restart: a service launchd no longer holds", () => {
     launchd({}); plist(L);
     expect(await run()).toEqual({ ok: true });
     expect(loaded()).toEqual([L]);
-    expect(calls(HOME).map(c => c.argv[0])).toEqual(["kickstart", "print-disabled", "bootstrap", "kickstart"]);
+    expect(calls(HOME).map(c => c.argv[0])).toEqual(["print", "kickstart", "print", "print-disabled", "bootstrap", "kickstart"]);
   });
   it("held by launchd: only restarted", async () => {
     launchd({ loaded: [L] });
     expect(await run()).toEqual({ ok: true });
-    expect(calls(HOME).map(c => c.argv[0])).toEqual(["kickstart"]);
+    expect(calls(HOME).map(c => c.argv[0])).toEqual(["print", "kickstart"]);
+  });
+  it("frozen, restarted by launchd after the command was given up: done, never loaded a second time", async () => {
+    const { WAIT } = await import("../server/exec/service-restart.mjs" as any), was = { ...WAIT };
+    Object.assign(WAIT, { commandMs: 700, processMs: 8000, everyMs: 50 });
+    try {
+      launchd({ loaded: [L], slowMs: 3000 }); plist(L);
+      expect(await run()).toEqual({ ok: true });
+      expect(calls(HOME).map(c => c.argv[0])).not.toContain("bootstrap");
+      Object.assign(WAIT, { processMs: 300 });
+      launchd({ loaded: [L], slowMs: 3000, stuck: true });
+      expect(await run()).toEqual({ ok: false, error: `${L} did not start again in time` });
+    } finally { Object.assign(WAIT, was); }
   });
   it("paused by its owner: left as it is", async () => {
     launchd({ disabled: [L] }); plist(L);
