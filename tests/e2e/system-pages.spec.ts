@@ -351,16 +351,24 @@ test("the switch of a chart's automatic updates: what the newer version waits fo
 
 test("machine: a device is paired with a code on the page, then withdrawn after a second press", async ({ page }) => {
   const origin = "https://mac.example.ts.net", fold = { id: "d-0123456789abcdef", name: "Fold", platform: "android", at: "2026-12-31T06:00:00Z" };
-  let devices: object[] = [], on: string | null = null;
+  let devices: object[] = [], on: string | null = null, can = false;
   const posted: string[] = [];
-  await page.route("**/api/devices**", r => r.fulfill({ json: { origin: on, devices } }));
+  await page.route("**/api/devices**", r => r.fulfill({ json: { origin: on, canSet: can, devices } }));
   await page.route("**/api/devices/pairings", r => { posted.push("pair"); return r.fulfill({ status: 201, json: { origin, code: "c".repeat(32), expiresAt: new Date(Date.now() + 300_000).toISOString() } }); });
   await page.route("**/api/devices/*/revoke", r => { posted.push("revoke"); devices = []; return r.fulfill({ json: { ok: true } }); });
+  await page.route("**/api/runs/plan", r => { posted.push(JSON.stringify(r.request().postDataJSON())); return r.fulfill({ json: { planId: "d1", executor: "devices.access", card: { summary: "Open", title: { en: "Let paired devices reach this Mac", fr: "Laisser" }, lead: { en: "Nothing is open to the internet.", fr: "Rien n'est ouvert à internet." }, writes: [] } } }); });
   await open(page, "#system/machine");
   const part = page.locator('[data-part="devices"]');
   await expect(part).toContainText("No device can reach this Mac");
-  on = origin;
+  // The access is opened behind its card; the list is read again when the card closes.
+  can = true;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await part.getByRole("button", { name: "Open the access" }).click();
+  await expect(page.getByRole("dialog", { name: "Open the access" }).getByText("Nothing is open to the internet.")).toBeVisible();
+  expect(JSON.parse(posted.pop()!)).toMatchObject({ executor: "devices.access", args: { state: "on" } });
+  on = origin;
+  await page.keyboard.press("Escape");
+  await expect(part.getByRole("button", { name: "Close the access" })).toBeVisible();
   await part.getByRole("button", { name: "Pair a device" }).click();
   await expect(part.getByRole("img", { name: "Pairing code" })).toBeVisible();
   await expect(part).toContainText("ends in 4:5");

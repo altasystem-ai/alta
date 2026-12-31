@@ -66,11 +66,15 @@ export default {
     return {
       summary: on ? "Let paired devices reach this Mac through Tailscale" : "Stop paired devices from reaching this Mac",
       title: on ? say("Let paired devices reach this Mac", "Laisser les appareils appairés joindre ce Mac") : say("Close the access of the devices", "Fermer l'accès des appareils"),
+      lead: on
+        ? say("Only the devices of the owner's Tailscale network can reach this Mac, and only a paired one gets an answer. Nothing is open to the internet.",
+          "Seuls les appareils du réseau Tailscale du propriétaire peuvent joindre ce Mac, et seul un appareil appairé reçoit une réponse. Rien n'est ouvert à internet.")
+        : say("No device reaches this Mac any more. The paired devices stay in the list.", "Plus aucun appareil ne joint ce Mac. Les appareils appairés restent dans la liste."),
       body: on
-        ? say("Tailscale gives this Mac an HTTPS address in the private network, which leads to Alta OS. Nothing is open to the internet. At that address, only a paired device gets an answer. What Tailscale already serves elsewhere does not change.",
-          "Tailscale donne à ce Mac une adresse HTTPS dans le réseau privé, qui mène à Alta OS. Rien n'est ouvert à internet. À cette adresse, seul un appareil appairé reçoit une réponse. Ce que Tailscale sert déjà ailleurs ne change pas.")
-        : say("The HTTPS address no longer leads to Alta OS. The paired devices stay in the list, and come back when the access is opened again.",
-          "L'adresse HTTPS ne mène plus à Alta OS. Les appareils appairés restent dans la liste, et reviennent quand l'accès est rouvert."),
+        ? say("Tailscale gives this Mac an HTTPS address in the private network, which leads to Alta OS. What Tailscale already serves elsewhere does not change.",
+          "Tailscale donne à ce Mac une adresse HTTPS dans le réseau privé, qui mène à Alta OS. Ce que Tailscale sert déjà ailleurs ne change pas.")
+        : say("The HTTPS address no longer leads to Alta OS. The paired devices come back when the access is opened again.",
+          "L'adresse HTTPS ne mène plus à Alta OS. Les appareils appairés reviennent quand l'accès est rouvert."),
       cta: on ? say("Open the access", "Ouvrir l'accès") : say("Close the access", "Fermer l'accès"),
       undo: { how: "command", text: on ? say("To go back: Close the access, in the same place.", "Pour revenir en arrière : Fermer l'accès, au même endroit.") : say("To go back: Open the access, in the same place.", "Pour revenir en arrière : Ouvrir l'accès, au même endroit.") },
       command: ["tailscale", ...(on ? ON() : OFF)].join(" "),
