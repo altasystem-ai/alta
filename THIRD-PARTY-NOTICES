@@ -37,7 +37,16 @@ not by any of these licences.
    those of Telegram and PostgreSQL from Simple Icons (CC0-1.0). The marks are trademarks of their owners: they only
    name the product a choice stands for.
 
-6. npm dependencies (summary)
+6. The skill data-broker-opt-out (vendored)
+
+   modules/data-broker-opt-out/plugins/data-broker-opt-out/skills/: the skill of
+   https://github.com/ghostayame/data-broker-opt-out-skill at 49c5d88bd4df0e4bacc684add8b2eced01d14f06, copied unchanged.
+   Copyright (c) 2026 data-broker-opt-out contributors. Licence: MIT, in the plugin's LICENSE. The chart's requests use
+   its wording. The list of data brokers it works from (https://github.com/cvs0/data-brokers-list, MIT, Copyright (c)
+   2026 cvs0, with data of PersProtect under CC BY 4.0 and of The Markup and CalMatters under Apache-2.0, see its
+   NOTICE) is read online and not copied here.
+
+7. npm dependencies (summary)
 
    From package-lock.json: 478 packages, all build-time or development dependencies of this repository (the root
    package.json has no runtime dependencies; the published packages' own dependencies are listed in their
