@@ -50,7 +50,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
   const check = useCallback(() => {
     if (!source.checkSignins) return;
     setChecking("busy");
-    source.checkSignins().then(() => { setChecking({ at: new Date() }); reload(); }, () => setChecking("failed"));
+    source.checkSignins({ ask: true }).then(() => { setChecking({ at: new Date() }); reload(); }, () => setChecking("failed"));
   }, [source, reload]);
   const action = (
     <span className="sys-actions">

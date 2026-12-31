@@ -448,7 +448,8 @@ runtime (`runtime.link`, `runtime.update`, …) ended well, the owner's or a rep
 reading made before it is read again at the next document, whatever its age; while it cannot be read, at each document. A sign-in run that ended
 well (`signin.cli`, `llm.signin`, `connector.connect`) is noted there too: the next reading of that account that passes
 dates from it (`at`), so a renewal shows its own date even when the account was already signed in. `POST
-/api/system/signins/check` reads them all again and writes the document.
+/api/system/signins/check` reads them all again and writes the document; the button that checks the sign-ins has each
+account asked to its provider first (`ask: true`), since a tool still says "signed in" for a token its provider revoked.
 
 A todo about a connection says which (`connection`, section 6). Every problem is `system.connection`; a value outside
 a closed list is `system.status`, an unknown key `system.key`.

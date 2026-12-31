@@ -4,9 +4,13 @@
 // (`services.gmail`, `services.calendar`). The result never carries the address, a token or an account name: only
 // the state word of the package (missing, ok, revoked, offline, no_gog). A pass says what the account allowed
 // (`grants`: read, send), which is what the machine's document shows its connection used for.
+// An account Google is known to refuse fails without `live` too, asked again every 10 minutes until it answers.
 
 import { bin } from "../lib/bins.mjs";
+import { noteRefused, refusedOf } from "../system/signins.mjs";
 import { run } from "./run.mjs";
+
+const GOOGLE = "account:google", ASK_AGAIN_MS = 10 * 60 * 1000;
 
 /** What the services allowed let the agents do, in the words of a connection's directions (core/charts/needs.ts DIRECTIONS). */
 const grantsOf = (s = {}) => [
@@ -32,9 +36,14 @@ export default async function account(k, env, via = "") {
   const p = bin("alta-google");
   if (!p.includes("/")) return { status: "fail", detail: `the Google module is not installed${via}` };
   // Exit 3 means "not connected": the JSON is on standard output all the same.
-  const r = await run(p, k.live === true ? ["status", "--live", "--json"] : ["status", "--json"], 70000);
-  let j = null;
-  try { j = JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch { /* not JSON: no answer */ }
-  const v = verdict(k, j);
+  const status = async live => {
+    const r = await run(p, live ? ["status", "--live", "--json"] : ["status", "--json"], 70000);
+    try { return JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch { return null; }   // not JSON: no answer
+  };
+  // The connection kept says "connected" for a token Google revoked: what Google said last is kept beside it.
+  const no = refusedOf(GOOGLE), ask = k.live === true || (!!no && Date.now() - Date.parse(no.askedAt) >= ASK_AGAIN_MS);
+  const j = await status(ask);
+  if (ask && ["ok", "missing", "revoked"].includes(j?.state)) noteRefused(GOOGLE, j.state === "revoked");
+  const v = refusedOf(GOOGLE) && k.live !== true ? verdict(k, { connected: false, state: "revoked" }) : verdict(k, j);
   return { ...v, detail: v.detail + via };
 }

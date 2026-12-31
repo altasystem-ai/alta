@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A fake `alta-google` (modules/google-tools/alta-google) for the tests, same JSON shapes and exit codes:
-//   status [--json]           {connected, email, state, services{gmail, gmail_drafts, calendar, calendar_write}, …}; exit 0, or 3 when not connected
+//   status [--live] [--json]           {connected, email, state, services{gmail, gmail_drafts, calendar, calendar_write}, …}; exit 0, or 3 when not connected
 //   connect [--email A] [--send] --json  (the address saved when left out; --send adds gmail_send)  {"event":"open","url":…} then {"event":"connected", …} (the "consent" is given at once)
 //   client --json             {"ready": true, "from": "gog"}, or {"ready": false} when $ALTA_USER_HOME/.fake-google-no-client exists
 //   disconnect --json         {"event":"disconnected", …}
@@ -23,6 +23,8 @@ if (cmd === "status") {
   const s = st();
   const o = s ? { connected: true, email: s.email, state: "ok", services: s.services, backend: "gog", store: "keychain (gog)", checked_at: null }
     : { connected: false, email: null, state: "missing", services: none, backend: "gog", store: "keychain (gog)", checked_at: null };
+  // As the real one: only Google, asked with --live, says that the saved token no longer holds (.fake-google-revoked).
+  if (s && argv.includes("--live") && existsSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-google-revoked"))) Object.assign(o, { connected: false, state: "revoked", error: "invalid_grant" });
   out(o);
   process.exit(o.connected ? 0 : 3);
 }

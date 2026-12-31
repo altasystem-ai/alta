@@ -15,7 +15,7 @@ const CLAUDE = { type: "signin", tool: "claude" };
 const mark = (f: string, on = true) => (on ? writeFileSync(join(HOME, f), "x\n") : rmSync(join(HOME, f), { force: true }));
 const FILE = join(HOME, ".local/state/alta/signins.json");
 const file = () => JSON.parse(readFileSync(FILE, "utf8"));
-let S: any, R: any, D: any, check: any, guard: any, live: any;
+let S: any, R: any, D: any, check: any, account: any, guard: any, live: any;
 beforeAll(async () => {
   const d = join(HOME, ".local/state/alta/charts/alta-os");
   mkdirSync(d, { recursive: true });
@@ -24,6 +24,7 @@ beforeAll(async () => {
   R = await import("../server/system/signin-refused.mjs" as any);
   D = await import("../server/system/document.mjs" as any);
   live = await import("../server/lib/signin-live.mjs" as any);
+  account = (await import("../server/checks/account.mjs" as any)).default;
   guard = await import("../server/charts/guard.mjs" as any);
   check = (await import("../server/checks/signin.mjs" as any)).default;
 });
@@ -65,8 +66,32 @@ it("an account that answers is not asked at each turn that fails", async () => {
 
 it("a limit is no refusal, a provider's no is", () => {
   const { isRefusal } = live;
-  for (const t of ["API Error: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"Invalid bearer token\"}}", "OAuth token revoked · Please run /login", "Invalid API key · Please run /login", "Your organization's subscription payment is past due", "gh: Bad credentials (HTTP 401)"]) expect(isRefusal(t), t).toBe(true);
+  for (const t of ["API Error: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"Invalid bearer token\"}}", "401 OAuth access token is invalid.", "OAuth token revoked · Please run /login", "Invalid API key · Please run /login", "Your organization's subscription payment is past due", "gh: Bad credentials (HTTP 401)"]) expect(isRefusal(t), t).toBe(true);
   for (const t of ["You've hit your session limit · resets 3am", "API Error: 429 rate_limit_error", "API Error: 529 Overloaded", "API Error: 500 Internal server error", "Reached max turns (1)"]) expect(isRefusal(t), t).toBe(false);
+});
+
+it("the button that checks the sign-ins asks each account signed in, even one that answered a moment ago", async () => {
+  const pass = async () => ({ status: "pass" });
+  await R.askSignedOut({ releases: D.installedReleases(), now: Date.now(), check: pass });
+  mark(".fake-claude-refused");
+  writeFileSync(join(HOME, ".fake-google.json"), JSON.stringify({ email: "a@example.com", services: { gmail: true } }));
+  mark(".fake-google-revoked");
+  const google = { type: "account", service: "google" };
+  const sign = { chart: "mail", version: "1.0.0", signins: { google: { use: "connector.connect", args: { id: "google" }, proof: google } } };
+  const releases = [...D.installedReleases(), { record: { chart: "mail", bindings: {} }, raw: sign, chart: sign }];
+  // Before it: the tools still say "signed in".
+  let r = await S.readSignins(D.installedReleases(), { force: true });
+  expect(r[accountSigninKey("claude", "signin-need-claude")]).toMatchObject({ status: "pass" });
+  await R.askAccounts({ releases });
+  r = await S.readSignins(D.installedReleases(), { force: true });
+  expect(r[accountSigninKey("claude", "signin-need-claude")]).toMatchObject({ status: "fail" });
+  expect(await account(google)).toMatchObject({ status: "fail", detail: "no Google account connected (revoked)" });
+  expect(Object.keys(file().refused).sort()).toEqual(["account:google", "signin:claude"]);
+  // They answer again: said at the next press, not ten minutes later.
+  mark(".fake-claude-refused", false); mark(".fake-google-revoked", false);
+  await R.askAccounts({ releases });
+  expect(await check(CLAUDE)).toMatchObject({ status: "pass" });
+  expect(await account(google)).toMatchObject({ status: "pass" });
 });
 
 it("the guard reads it at its next round, not a period later, and asks for the sign-in", async () => {
