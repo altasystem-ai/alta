@@ -171,10 +171,16 @@ export function exclusive(f) {
 /** A build now, after the one running. */
 export const buildNow = (now) => exclusive(() => buildOnce(deps, now ?? new Date().toISOString()).catch(e => { console.error(`decisions: ${e?.message ?? e}`); return null; }));
 
-let timer = null;
-/** A build once for a burst: calls within `ms` of the first make one. Never in the command line's process. */
+let timer = null, due = 0;
+/**
+ * A build once for a burst: calls within `ms` of the first make one, and a call that wants it sooner (an answer) brings
+ * it forward. Never in the command line's process.
+ */
 export function queueSoon(ms = 1000) {
-  if (!started || timer) return;
+  const at = Date.now() + ms;
+  if (!started || (timer && due <= at)) return;
+  clearTimeout(timer);
+  due = at;
   timer = setTimeout(() => { timer = null; void buildNow(); }, ms);
   timer.unref?.();
 }
