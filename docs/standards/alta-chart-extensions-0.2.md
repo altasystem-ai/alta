@@ -699,7 +699,9 @@ only, so nothing leaves it and no service is generated.
 
 What was found counts when the owner chooses. An installed chart keeps the provider its release records: a Postgres that
 is stopped, or too busy to answer when the machine is read, is still its database, never replaced by the other one
-without a question; its proof says that it does not answer.
+without a question; its proof says that it does not answer. The same for a provider's `resources`: they are asked when
+it is chosen. A disk that filled up since, or a machine with less memory, never moves an installed chart to another
+provider (a memory indexed on the machine to an online service).
 
 With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
 the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their
@@ -2813,7 +2815,8 @@ order above), with its own plan card and the owner's yes, run with the arguments
 kept copy; an MCP server's input is resolved from that copy's `mcp`, and a server that copy declares
 `from: { alta: … }`, the way Alta's own charts registered theirs before RFC 0020, is the runtime's `alta`). The
 inverse removes only what the chart registered (an MCP server another chart or the owner registered under the name
-stays, and the card says so). A part that only changed its id takes
+stays, and the card says so). A part that keeps its id and makes another object (its flow renamed) takes the first one
+away the same way, with the step `retire-<part id>-was-<object id>`. A part that only changed its id takes
 nothing away, nor does one whose object another installed chart declares now. A step `retire-` that did not run before the next revision
 comes again with it, and uninstalling takes away what is left (`undo-<part id>`). A removed part with no inverse, or whose revision's files are not kept here, stays: the
 machine's document lists an object of it that carries the chart's label as no longer wanted (`ObjectExtra`);
