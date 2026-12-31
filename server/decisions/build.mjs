@@ -146,6 +146,7 @@ async function buildWith(taken, deps, now, home) {
   const problems = Q.checkDecisions(queue);
   if (problems.length) { console.error(`decisions: the queue was not written: ${problems.slice(0, 3).join("; ")}`); return null; }
   writePrivate(queuePath(home), queue);
+  if (first.events.length || second.events.length) { try { deps.changed?.(); } catch { /* a device hears of it at the next change */ } }
   // An answer whose item is still open (an engine elsewhere has not taken it yet) waits for the next build, a day at most.
   const open = new Set(second.queue.open.map(d => d.id));
   keepAnswered(taken.filter(t => open.has(t.id) && Date.parse(now) - Date.parse(t.at) < 86_400_000), home);
