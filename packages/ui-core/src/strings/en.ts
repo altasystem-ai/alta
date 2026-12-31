@@ -320,6 +320,8 @@ export const en = {
   "setup.resume": "Continue the install",
   "setup.preparing": "Preparing…",
   "setup.again": "Try again",
+  "setup.short": "Nothing is installed until there is room.",
+  "setup.check": "Check again",
   "setup.refused": "An answer could not be kept. Nothing was installed.",
   "setup.size.gb": "About {n} GB",
   "setup.size.mb": "About {n} MB",

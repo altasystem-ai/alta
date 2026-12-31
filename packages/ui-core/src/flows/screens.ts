@@ -9,6 +9,7 @@
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
 //   readyOf(guide, view, rows, answers) whether only lines in the background are left (`background`): the app can be opened
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
+//   shortOf(rows)                       what the machine lacks for a line to install, said before anything starts
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
 import type { Choice } from "../../../../core/quests/standard";
@@ -211,6 +212,13 @@ export function weightOf(rows: readonly RowView[], holds: readonly string[] = []
     mb += plan.mb; minutes += plan.minutes;
   }
   return { mb, minutes, total };
+}
+
+/** What this machine lacks for the lines on and not done (their steps' own `short`): each said once, in the lines' order. */
+export function shortOf(rows: readonly RowView[]): Text[] {
+  const said = new Map<string, Text>();
+  for (const r of rows) if (r.on && r.state !== "done") for (const s of r.steps) if (s.short && s.state !== "done") said.set(JSON.stringify(s.short), s.short);
+  return [...said.values()];
 }
 
 /** Where a run was when its pace began to be read (at each of its phases again), and when (ms). */

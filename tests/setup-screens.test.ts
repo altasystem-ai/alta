@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, supposedPart, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, shortOf, installClock, networkSeen, networkText, runMinutesLeft, supposedPart, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 import { readJson } from "./helpers/charts";
 
@@ -178,6 +178,18 @@ describe("the lines of the install and the card", () => {
     const rows = lines({}), last = rows.at(-1)!;
     expect(last.row).toMatchObject({ id: "upkeep", size: 5200, steps: ["upkeep/part-upkeep"] });
     expect(rows.find(r => r.row.id === "memory")!.row.size).toBeLessThan(1000);
+  });
+  it("what the machine lacks is known before the install: the disk the tools ask for, once, and only while they are to install", () => {
+    const of = (gb: number, memory = 64) => {
+      const base = mac(memory), host = { ...base, machine: { ...base.machine, disk: gb * 2 ** 30 } } as Host, v = view(host);
+      return { v, short: (w = v) => shortOf(rowsOf(G, w, answers(host, w))) };
+    };
+    expect(of(200).short()).toEqual([]);
+    const { v, short } = of(16);
+    expect(short().map(x => (x as { en: string }).en)).toEqual([expect.stringMatching(/20 GB of free disk \(this machine: 16 GB\)/)]);
+    expect(short({ ...v, steps: v.steps.map(x => ({ ...x, state: "done" as const })) })).toEqual([]);
+    // Every machine the setup proposes itself to is short of nothing but room.
+    for (const m of [8, 16]) expect(of(200, m).short(), `${m} GB`).toEqual([]);
   });
   it("a line left out weighs nothing", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));

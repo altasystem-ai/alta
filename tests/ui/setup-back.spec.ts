@@ -7,16 +7,16 @@ import { expect, test, type Page } from "@playwright/test";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
 
 /** The add of the agent, up to its list. `window.kept`: what the machine keeps, by need. */
-async function toTheList(page: Page) {
+async function toTheList(page: Page, disk = 500) {
   await page.route("**/__guide.json", r => r.fulfill({ path: join(ROOT, "desktop/setup/journey.json"), contentType: "application/json" }));
   await page.goto("/?page=tokens&fonts=off");
   await expect(page.locator("html[data-ready]")).toHaveCount(1);
-  await page.evaluate(async root => {
+  await page.evaluate(async ({ root, disk }) => {
     const load = (p: string) => import(/* @vite-ignore */ `/@fs${root}/${p}`);
     const wake = await load("packages/ui/harness/wake.ts"), { REF_HOSTS } = await load("core/platform/platform.ts"), { checkKey } = await load("core/steps/checks.ts");
     const guide = await (await fetch("/__guide.json")).json();
     const ok = { status: "pass", detail: "ok" }, release = { picked: {} as Record<string, string>, values: {} as Record<string, string> };
-    const host = { ...REF_HOSTS.local, machine: { cores: 10, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } };
+    const host = { ...REF_HOSTS.local, machine: { cores: 10, memory: 64 * 2 ** 30, disk: disk * 2 ** 30 } };
     const checks = () => Object.fromEntries([
       ...["claude", "codex"].map(tool => ({ type: "signin", tool })),
       ...Object.keys(release.picked).map(need => ({ type: "chart", id: "alta-os", need })), ...Object.keys(release.values).map(value => ({ type: "chart", id: "alta-os", value })),
@@ -29,8 +29,8 @@ async function toTheList(page: Page) {
     const s = Object.assign(document.createElement("alta-setup"), { client, lang: "en", shipped: ["alta-os"], adding: true, onboarding: guide }) as HTMLElement & { begin(): void };
     s.addEventListener("alta-setup-change", e => { if ((e as CustomEvent).detail.phase === "start") s.begin(); });
     document.body.replaceChildren(s);
-    Object.assign(window, { kept: release.picked });
-  }, ROOT);
+    Object.assign(window, { kept: release.picked, free: (gb: number) => { host.machine.disk = gb * 2 ** 30; } });
+  }, { root: ROOT, disk });
   const part = partOf(page);
   for (let i = 0; i < 12 && !(await part("install").count()); i++) {
     await page.waitForTimeout(250);
@@ -74,4 +74,17 @@ test("Back from the sign-in a changed answer brought: the answer before is kept 
   await expect(part("install")).toBeVisible();
   expect(await memory.innerText()).toBe(said);
   await expect.poll(kept).toBe(before);
+});
+
+test("too little free disk is said on the list, before the install starts; room made, it installs", async ({ page }) => {
+  await toTheList(page, 16);
+  const part = partOf(page);
+  await expect(part("refused")).toHaveText("Needs 20 GB of free disk (this machine: 16 GB). Nothing is installed until there is room.");
+  await expect(part("install")).toHaveText("Check again");
+  await part("install").click();
+  await expect(part("refused")).toBeVisible();
+  await page.evaluate(() => (window as unknown as { free(gb: number): void }).free(60));
+  await part("install").click();
+  await expect(part("refused")).toHaveCount(0);
+  await expect(part("install")).toHaveText("Install");
 });
