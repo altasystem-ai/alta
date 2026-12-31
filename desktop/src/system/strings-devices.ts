@@ -1,0 +1,51 @@
+// The words of the paired devices (DevicesSection.tsx, a section of Settings › This Mac), in English and French with the
+// same keys, nobody addressed (spaces/words.ts).
+import { wordsOf } from "../spaces/words";
+
+const EN = {
+  "title": "Paired devices",
+  "lead": "A phone paired with this Mac reads the decisions that wait and answers the reviews. Each device has its own key, which can be withdrawn alone.",
+  "off": "No device can reach this Mac: it was started without an address for them.",
+  "none": "No device paired yet.",
+  "pair": "Pair a device",
+  "scan": "Scan this code with the Alta app on the phone. The phone must be on the same Tailscale network as this Mac.",
+  "code": "Pairing code",
+  "left": "This code works once and ends in {time}.",
+  "over": "This code has ended.",
+  "new": "Make another code",
+  "cancel": "Close",
+  "paired": "{name} is paired.",
+  "since": "Paired on {date}",
+  "withdraw": "Withdraw",
+  "withdrawLabel": "Withdraw {name}",
+  "sure": "Withdraw {name}? It loses its access at once, and has to be paired again to come back.",
+  "keep": "Keep it",
+  "failed": "The devices could not be read.",
+  "refused": "This could not be done.",
+  "again": "Try again",
+  "loading": "Reading the devices…",
+};
+const FR: Record<keyof typeof EN, string> = {
+  "title": "Appareils appairés",
+  "lead": "Un téléphone appairé avec ce Mac lit les décisions en attente et répond aux relectures. Chaque appareil a sa propre clé, qui peut être retirée seule.",
+  "off": "Aucun appareil ne peut joindre ce Mac : il a démarré sans adresse pour eux.",
+  "none": "Aucun appareil appairé pour l'instant.",
+  "pair": "Appairer un appareil",
+  "scan": "Scanner ce code avec l'app Alta sur le téléphone. Le téléphone doit être sur le même réseau Tailscale que ce Mac.",
+  "code": "Code d'appairage",
+  "left": "Ce code sert une fois et expire dans {time}.",
+  "over": "Ce code a expiré.",
+  "new": "Créer un autre code",
+  "cancel": "Fermer",
+  "paired": "{name} est appairé.",
+  "since": "Appairé le {date}",
+  "withdraw": "Retirer",
+  "withdrawLabel": "Retirer {name}",
+  "sure": "Retirer {name} ? Il perd son accès tout de suite, et doit être appairé de nouveau pour revenir.",
+  "keep": "Le garder",
+  "failed": "Les appareils n'ont pas pu être lus.",
+  "refused": "L'action n'a pas pu être faite.",
+  "again": "Réessayer",
+  "loading": "Lecture des appareils…",
+};
+export const devicesWords = wordsOf(EN, FR);

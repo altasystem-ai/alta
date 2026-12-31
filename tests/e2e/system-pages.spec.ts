@@ -349,6 +349,33 @@ test("the switch of a chart's automatic updates: what the newer version waits fo
   await expect(newer.getByRole("button")).toBeVisible();
 });
 
+test("machine: a device is paired with a code on the page, then withdrawn after a second press", async ({ page }) => {
+  const origin = "https://mac.example.ts.net", fold = { id: "d-0123456789abcdef", name: "Fold", platform: "android", at: "2026-12-31T06:00:00Z" };
+  let devices: object[] = [], on: string | null = null;
+  const posted: string[] = [];
+  await page.route("**/api/devices**", r => r.fulfill({ json: { origin: on, devices } }));
+  await page.route("**/api/devices/pairings", r => { posted.push("pair"); return r.fulfill({ status: 201, json: { origin, code: "c".repeat(32), expiresAt: new Date(Date.now() + 300_000).toISOString() } }); });
+  await page.route("**/api/devices/*/revoke", r => { posted.push("revoke"); devices = []; return r.fulfill({ json: { ok: true } }); });
+  await open(page, "#system/machine");
+  const part = page.locator('[data-part="devices"]');
+  await expect(part).toContainText("No device can reach this Mac");
+  on = origin;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await part.getByRole("button", { name: "Pair a device" }).click();
+  await expect(part.getByRole("img", { name: "Pairing code" })).toBeVisible();
+  await expect(part).toContainText("ends in 4:5");
+  expect(await part.innerHTML()).not.toContain("c".repeat(32));
+  devices = [fold];
+  await expect(part.getByRole("status")).toHaveText("Fold is paired.");
+  await expect(part.getByRole("img")).toHaveCount(0);
+  await part.getByRole("button", { name: "Withdraw Fold" }).click();
+  expect(posted).toEqual(["pair"]);
+  await expect(part).toContainText("It loses its access at once");
+  await part.getByRole("button", { name: "Withdraw Fold" }).click();
+  await expect(part).toContainText("No device paired yet.");
+  expect(posted).toEqual(["pair", "revoke"]);
+});
+
 test("machine: the backup proposes the disks plugged in, then says its age, its night and its restore test, each with its card", async ({ page }) => {
   const errors = errorsOf(page), planned: unknown[] = [];
   let state: Record<string, unknown> = { supported: true, installed: true, night: false, targets: [], disks: ["My Book"] };

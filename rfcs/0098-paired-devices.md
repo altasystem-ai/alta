@@ -42,7 +42,8 @@ Additive. Without `--device-origin` no device can pair and nothing changes.
 
 ## How it is shown
 
-Not in this change: the page that shows the QR code and the list of devices.
+Settings › This Mac lists the devices, withdraws one after a second press, and shows a QR code that says
+`alta://pair?origin=<origin>&code=<code>`. The code is on that page only, for its five minutes.
 
 ## Alternatives
 
