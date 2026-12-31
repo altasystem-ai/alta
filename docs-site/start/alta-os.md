@@ -84,7 +84,7 @@ While the Setup is not finished, the menu holds only **Setup**. Once it is, Setu
 | Notifications | When a message alerts. The agents always write in their channels; the mode in progress says what alerts at once, what waits for the next brief, and at which hours the briefs come. **Normal**, **Deep focus**, **Holidays** and **Offline** are ready, others can be composed, and a week can hold them. What matters is written in plain words, with exact rules when needed; each message shows why it alerted or not, and can be corrected. When no model can judge a message, it alerts, and the page says so. A mode can name who takes first what matters, one after the other: an agent, then a person in a Telegram group, who answers with a button and only gets what may be passed on to them. Settled in time, it waits for the brief with what was done; if not, it alerts. Telegram and Discord receive the others without a sound; WhatsApp and Slack cannot. The alerts and the briefs go to the alert channel of This Mac: without one, everything alerts. The mode in progress is always in the menu, above the workspace. |
 | Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
 | Accounts | The AIs the agents think, speak and listen with: on the left, those connected and those available; on the right, the one picked, with its accounts in their order of use. |
-| This Mac | The version of Alta OS and its updates, the language, how the guard repairs and where it sends alerts, what the server may do, the [restart after a power cut](#power-cut), and the first install with a link to its steps. |
+| This Mac | The version of Alta OS and its updates, the language, how the guard repairs and where it sends alerts, what the server may do, the [backup](#backup), the [restart after a power cut](#power-cut), and the first install with a link to its steps. |
 | Apps | The apps built on Alta OS, those to come, and how to [add one](#apps). |
 
 On Channels, Sources and Accounts, each row says its state, whether it was set at setup, by hand or brought by a chart, and which charts use it. A row that a chart brings opens that chart (**Manage**), or the drawer that adds it (**Connect**). **Add a source** and **Add an account** list what the Mac can still take, each with what adds it.
@@ -121,6 +121,14 @@ The first line says when the machine was last read. If the app is not running, t
 | `~/alta_system/alta-os` | The copy of the engine every command runs from. |
 | `~/.local/share/alta` | The machine's state: its releases, the charts installed from a folder (`charts/local/`), the server's address while it runs. |
 | `~/Library/Logs/Alta OS` | One log per start of the server. **Help > Logs…** in the app's menu opens the folder. |
+
+## Backup {#backup}
+
+A disk plugged into the Mac is enough. **Settings > This Mac > Backup** lists the disks that can hold it: **Use** one, and Alta OS makes a password in the Mac's Keychain, creates one folder on the disk, and backs up every night at 1 am. Nothing on the disk is erased.
+
+The backup holds the memory, the settings and the databases of Alta OS, encrypted. The section says how old the last one is, whether the disk is plugged in, and whether a restore was tested, which happens each Friday. **Back up now** and **Test now** do either at once, and **Turn off** stops the one of every night.
+
+The password is the only way to read the backup: a copy belongs in a password manager, away from this Mac. In the Keychain Access app, it is named `alta-backup-restic`.
 
 ## Restart after a power cut {#power-cut}
 

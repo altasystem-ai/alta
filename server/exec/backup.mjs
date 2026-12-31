@@ -1,11 +1,13 @@
-// Executors backup.init, backup.run and backup.restore-test { connector }: the engine's backup module
+// Executors backup.init, backup.run and backup.restore-test { connector }, backup.schedule { state }: the engine's backup module
 // (engine/scripts/backup/alta-backup, restic underneath; targets in engine/backup/connectors):
 //
 //   backup.init          alta-backup password-init      the restic password, made in the macOS Keychain, never shown
 //                        (local-disk) ~/.config/alta/backup/local-disk.yaml  the disk's volume name, from `target`
 //                        alta-backup init <connector>   the repository (a dedicated folder on the disk; idempotent)
+//                        alta-backup schedule on        a target prepared is written every night
 //   backup.run           alta-backup dump, then alta-backup backup <connector>
 //   backup.restore-test  alta-backup restore-test <connector>   a sample restored in a temporary folder and compared
+//   backup.schedule      alta-backup schedule on|off    the job of the night, put in place or taken away
 //
 // Where each target reads its place and keys (P-5, read in the engine): local-disk reads `target.volume_name` (or
 // `volume_uuid`) from its connector.yaml merged with the machine override above, and the password from the Keychain
@@ -41,7 +43,7 @@ const OURS = "# Written by Alta (backup.init): the disk that holds the backup.\n
 export const localDiskYaml = volume => `${OURS}target:\n  volume_name: ${JSON.stringify(volume)}\n`;
 
 /** The local disk's override on this machine: { volume } as Alta wrote it, { volume: null } written by hand, or null. */
-function diskKept() {
+export function diskKept() {
   let text;
   try { text = readFileSync(join(OVERRIDES(), "local-disk.yaml"), "utf8"); } catch { return null; }
   const name = text.startsWith(OURS) ? /^ {2}volume_name: (".*")$/m.exec(text)?.[1] : undefined;
@@ -71,6 +73,7 @@ export function r2KeyLines(ctx) {
 
 function validate(id, a) {
   const p = argsProblems(id, a);
+  if (id === "backup.schedule") return p;
   if (p.length) return p;
   if (!!a.endpoint !== !!a.bucket) p.push("endpoint and bucket go together");
   if ((a.endpoint || a.bucket) && a.connector !== "r2") p.push("endpoint and bucket are for the r2 connector");
@@ -92,9 +95,19 @@ async function ab(args, { signal, log, timeoutMs = HEAVY_MS, stdin = null } = {}
   const r = await runProgram(p, args, { signal, timeoutMs, stdin, onLine: l => log?.(l) });
   const j = lastJson(r.stdout);
   const reason = j?.details?.reason ? String(j.details.reason).slice(0, 200) : null;
+  if (args[0] === "schedule" && r.code === 0) return { ok: true, verb: "schedule", on: j?.details?.on === true };
   // Only the verdict and the reason words: never a repository path, a bucket or a key.
   return r.code === 0 && j?.ok !== false ? { ok: true, verb: args[0] } : { ok: false, verb: args[0], error: reason ?? r.stderrTail.at(-1) ?? `alta-backup ${args[0]} failed` };
 }
+
+/** Whether the job of the night is in place: true, false, or null when it cannot be told. */
+export async function scheduled() {
+  const r = await ab(["schedule"], { timeoutMs: 30_000 });
+  return r.ok && "on" in r ? r.on : null;
+}
+
+const NIGHT = t("Then a backup is made every night at 1 am, and a restore is tested each Friday.", "Ensuite, une sauvegarde se fait chaque nuit à 1 h, et une récupération est vérifiée chaque vendredi.");
+const after = (body, more) => ({ en: `${body.en} ${more.en}`, fr: `${body.fr} ${more.fr}` });
 
 const CARDS = {
   "backup.init": a => ({
@@ -104,19 +117,34 @@ const CARDS = {
       ? { en: `A password for the backups is made in this Mac's Keychain (never shown here; a copy belongs in a password manager). Then a folder for the encrypted backups is created on the disk ${volumeOf(a.target) ?? ""}. Nothing on the disk is erased.`,
         fr: `Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici ; une copie a sa place dans un gestionnaire de mots de passe). Puis un dossier pour les sauvegardes chiffrées est créé sur le disque ${volumeOf(a.target) ?? ""}. Rien n'est effacé sur le disque.` }
       : { en: "A password for the backups is made in this Mac's Keychain (never shown here), then the encrypted repository is created in the bucket.", fr: "Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici), puis le dépôt chiffré est créé dans le bucket." },
-    command: `alta-backup password-init && alta-backup init ${a.connector}`,
-    writes: ["a Keychain item (alta-backup-restic)", a.connector === "local-disk" ? "~/.config/alta/backup/local-disk.yaml and a folder alta-backup-restic on the disk" : "the repository in the bucket"],
+    command: `alta-backup password-init && alta-backup init ${a.connector} && alta-backup schedule on`,
+    writes: ["the job of the night (~/Library/LaunchAgents/ai.altasystem.backup.plist)", "a Keychain item (alta-backup-restic)", a.connector === "local-disk" ? "~/.config/alta/backup/local-disk.yaml and a folder alta-backup-restic on the disk" : "the repository in the bucket"],
     reversible: false,
     undo: { how: "none", text: t("Nothing is erased by Alta; the backup folder stays on the disk.", "Alta n'efface rien ; le dossier de sauvegarde reste sur le disque.") },
   }),
   "backup.run": a => ({
     summary: `Back up now to ${a.connector}`,
-    title: t("Make the first backup", "Faire la première sauvegarde"),
+    title: t("Back up now", "Sauvegarder maintenant"),
     body: { en: "The databases are dumped, then the Alta folders are backed up, encrypted. It can take a while the first time.", fr: "Les bases de données sont exportées, puis les dossiers d'Alta sont sauvegardés, chiffrés. La première fois peut prendre du temps." },
     command: `alta-backup dump && alta-backup backup ${a.connector}`,
     writes: ["a new encrypted snapshot on the target"],
     reversible: false,
     undo: { how: "none", text: t("A snapshot is only added, never replaces anything.", "Un instantané est seulement ajouté, il ne remplace rien.") },
+  }),
+  "backup.schedule": a => (a.state === "on" ? {
+    summary: "Back up every night",
+    title: t("Back up every night", "Sauvegarder chaque nuit"),
+    body: t("Every night at 1 am, the databases and the Alta folders are backed up, encrypted, and a restore is tested each Friday. A night missed, the Mac asleep or the disk away, is caught up the same day at 6 pm.", "Chaque nuit à 1 h, les bases de données et les dossiers d'Alta sont sauvegardés, chiffrés, et une récupération est vérifiée chaque vendredi. Une nuit manquée, Mac en veille ou disque absent, est rattrapée le jour même à 18 h."),
+    command: "alta-backup schedule on",
+    writes: ["~/Library/LaunchAgents/ai.altasystem.backup.plist"],
+    undo: { how: "command", text: t("To go back: Turn off, in the same place.", "Pour revenir en arrière : Désactiver, au même endroit.") },
+  } : {
+    summary: "Stop the backup of every night",
+    title: t("Stop the backup of every night", "Arrêter la sauvegarde de chaque nuit"),
+    body: t("No backup is made by itself any more. Those already made stay on the disk, and one can still be made by hand.", "Plus aucune sauvegarde ne se fait toute seule. Celles déjà faites restent sur le disque, et il reste possible d'en faire une à la main."),
+    command: "alta-backup schedule off",
+    writes: ["~/Library/LaunchAgents/ai.altasystem.backup.plist (to the archive)"],
+    undo: { how: "command", text: t("To go back: Turn on, in the same place.", "Pour revenir en arrière : Activer, au même endroit.") },
   }),
   "backup.restore-test": a => ({
     summary: `Test a restore from ${a.connector}`,
@@ -129,10 +157,19 @@ const CARDS = {
   }),
 };
 
+/** What a card says before the agreement, nothing folded away (`lead`): what is made, where, and what is never touched. */
+const LEADS = {
+  "backup.init": a => { const d = volumeOf(a.target), en = d ? `the disk ${d}` : "the backup's place", fr = d ? `le disque ${d}` : "l'emplacement de la sauvegarde"; return t(`One folder is created on ${en}, nothing on it is erased. A password is made in this Mac's Keychain. Then a backup is made every night at 1 am.`, `Un dossier est créé sur ${fr}, rien n'y est effacé. Un mot de passe est créé dans le Trousseau de ce Mac. Ensuite, une sauvegarde se fait chaque nuit à 1 h.`); },
+  "backup.run": () => t("The memory, the settings and the databases are backed up, encrypted. The first time can take a while.", "La mémoire, les réglages et les bases de données sont sauvegardés, chiffrés. La première fois peut prendre du temps."),
+  "backup.restore-test": () => t("A sample of the backup is brought back to a temporary folder and compared. No file is touched.", "Un échantillon de la sauvegarde est récupéré dans un dossier temporaire et comparé. Aucun fichier n'est touché."),
+  "backup.schedule": a => (a.state === "on" ? t("A backup is made every night at 1 am, and a restore is tested each Friday.", "Une sauvegarde se fait chaque nuit à 1 h, et une récupération est vérifiée chaque vendredi.") : t("No backup is made by itself any more. Those already made stay on the disk.", "Plus aucune sauvegarde ne se fait toute seule. Celles déjà faites restent sur le disque.")),
+};
+
 const make = id => ({
   id,
   validate(a) { return validate(id, a ?? {}); },
-  probe(a) {
+  async probe(a) {
+    if (id === "backup.schedule") return { installed: !!program(), on: program() ? await scheduled() : null };
     const restic = bin("restic").includes("/");
     return {
       installed: !!program(),
@@ -143,12 +180,13 @@ const make = id => ({
     };
   },
   plan(a, probe) {
-    const card = CARDS[id](a);
+    const card = { ...CARDS[id](a), lead: LEADS[id](a) };
     if (!probe.installed) card.blocked = t("The backup module is not on this machine yet: the agents have to come in first.", "Le module de sauvegarde n'est pas encore sur cette machine : les agents doivent d'abord venir.");
+    else if (id === "backup.schedule") { if (probe.on === (a.state === "on")) card.already = true; }
     else if (id === "backup.init" && a.connector === "r2" && !probe.override && a.endpoint) {
       Object.assign(card, {
         ways: ["page"], secret: { input: "key_id", inputs: ["key_id", "key"], via: "stdin" },
-        command: `alta-backup r2-init --endpoint ${a.endpoint} --bucket ${a.bucket} && alta-backup password-init && alta-backup init r2`,
+        command: `alta-backup r2-init --endpoint ${a.endpoint} --bucket ${a.bucket} && alta-backup password-init && alta-backup init r2 && alta-backup schedule on`,
         writes: ["two Keychain items (alta-backup-r2: access-key-id, secret-access-key)", "~/.config/alta/backup/r2.yaml (endpoint, bucket)", "a Keychain item (alta-backup-restic)", "the repository in the bucket"],
         note: t("The two keys of the R2 token go here (Access Key ID, then Secret Access Key). They go from this page to the owner's own server, then into this Mac's Keychain through the standard input of the backup module. Alta never shows them, logs them or keeps them.",
           "Les deux clés du jeton R2 se collent ici (Access Key ID, puis Secret Access Key). Elles vont de cette page au serveur du propriétaire, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Alta ne les affiche pas, ne les note pas et ne les garde pas."),
@@ -161,13 +199,16 @@ const make = id => ({
         // Written by hand: the disk it names is the one used, never the one asked.
         card.body = t("A password for the backups is made in this Mac's Keychain (never shown here). Then a folder for the encrypted backups is created on the disk that local-disk.yaml names. Nothing on the disk is erased.",
           "Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici). Puis un dossier pour les sauvegardes chiffrées est créé sur le disque que nomme local-disk.yaml. Rien n'est effacé sur le disque.");
+        card.lead = LEADS[id]({});
         card.note = t("~/.config/alta/backup/local-disk.yaml was written by hand: the disk it names is kept.", "~/.config/alta/backup/local-disk.yaml a été écrit à la main : le disque qu'il nomme est gardé.");
       } else if (now !== next) card.note = t(`The backups go to the disk ${next} from now on. Those already on ${now} stay there.`, `Les sauvegardes vont désormais sur le disque ${next}. Celles déjà faites sur ${now} y restent.`);
     }
+    if (id === "backup.init") card.body = after(card.body, NIGHT);
     return card;
   },
   async run(a, ctx) {
     const { signal, log, progress } = ctx;
+    if (id === "backup.schedule") return ab(["schedule", a.state], { signal, log, timeoutMs: 10 * 60_000 });
     if (id === "backup.init") {
       if (a.connector === "r2" && a.endpoint && !existsSync(join(OVERRIDES(), "r2.yaml"))) {
         const k = r2KeyLines(ctx);
@@ -193,7 +234,8 @@ const make = id => ({
           log?.("the backup disk is recorded");
         }
       }
-      return ab(["init", a.connector], { signal, log });
+      const made = await ab(["init", a.connector], { signal, log });
+      return made.ok ? ab(["schedule", "on"], { signal, log, timeoutMs: 10 * 60_000 }) : made;
     }
     if (id === "backup.run") {
       progress?.("dump");
@@ -207,7 +249,8 @@ const make = id => ({
   },
 });
 
+const IDS = ["backup.init", "backup.run", "backup.restore-test", "backup.schedule"];
 export default {
-  ids: ["backup.init", "backup.run", "backup.restore-test"],
-  byId: Object.fromEntries(["backup.init", "backup.run", "backup.restore-test"].map(id => [id, make(id)])),
+  ids: IDS,
+  byId: Object.fromEntries(IDS.map(id => [id, make(id)])),
 };

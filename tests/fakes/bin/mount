@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// The fake `mount` (server/lib/backup-state.mjs), read only: $ALTA_USER_HOME/.fake-mount, or a Mac with no other disk.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2), file = join(process.env.ALTA_USER_HOME ?? "", ".fake-mount");
+logCall("mount", argv);
+if (argv.length) { process.stderr.write("fake mount: refused\n"); process.exit(64); }
+process.stdout.write(existsSync(file) ? readFileSync(file, "utf8") : "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n");
