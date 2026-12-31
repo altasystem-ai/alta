@@ -207,7 +207,7 @@ Screens {
                when?: { step: StepRef, is: string[] },  shown only for these answers
                asks?: Text,                             what it asks of the person, said beforehand
                optional?: { on: boolean, answer?: StepRef },
-               size?: number (MB), minutes?: number,
+               size?: number (MB), disk?: number (MB), minutes?: number,
                saves?: { has: string, size: number }[],  what of `size` a machine that has it does not download
                models?: { has: string, size: number, memory?: number (GB) }[],  the AI it downloads, by memory (RFC 0067)
                there?: { title: Text, why?: Text },      its words when nothing is left to download (RFC 0067)
@@ -233,7 +233,8 @@ StepRef = "<beat id>/<step id>"
 - `off` greys a choice while an earlier answer is one of `is`, with its reason (RFC 0065): it is neither picked nor
   proposed, and an answer given before no longer counts.
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
-  estimates, used for the total and the progress.
+  estimates, used for the total and the progress. `size` is what is downloaded; `disk` (optional, RFC 0099) the room it
+  takes on the disk once installed, when it is more. Both totals are said before the install.
 - `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without
   `answer`, a no leaves the line's steps out.
 - `card` is what is being made, drawn beside the questions and filled in by the answers.

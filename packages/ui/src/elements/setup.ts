@@ -1249,8 +1249,8 @@ export class AltaSetup extends AltaElement {
     this.text(go, this.t(this.sendFailed ? "setup.again" : short.length ? "setup.check" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
     this.data("variant", "primary", go); this.attr(go, "aria-disabled", this.sending ? "true" : null);
     const note = this.node("weight", "p", "weight"), w = weightOf(rows, this.holds), time = this.guide?.time;
-    const size = this.sizeOf(w.mb);
-    this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
+    const size = this.sizeOf(w.mb), disk = this.sizeOf(w.disk);
+    this.text(note, [size && this.t("setup.size.download", { size }), size && disk && this.t("setup.size.disk", { size: disk }), time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
     const uses = this.usesBox(accounts), chosen = this.answersBox(), ih = uses || chosen ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
     return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [chosen, uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
   }

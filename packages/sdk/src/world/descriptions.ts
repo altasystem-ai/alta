@@ -161,6 +161,7 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "screens.install.optional.on": "Whether it is proposed on.",
   "screens.install.optional.answer": "The yes or no step of the chart that keeps the answer.",
   "screens.install.size": "Its download, in megabytes (an estimate).",
+  "screens.install.disk": "The room it takes on the disk once installed, in megabytes (an estimate); left out, its `size`.",
   "screens.install.minutes": "Its time, in minutes (an estimate).",
   "screens.install.saves": "What of `size` is not downloaded when the machine has it already.",
   "screens.install.saves.has": "A program or a local AI model, by name (a closed list).",

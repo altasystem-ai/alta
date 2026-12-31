@@ -115,6 +115,8 @@ export interface InstallRow {
   optional?: { on: boolean; answer?: StepRef };
   /** Its download in megabytes and its time in minutes, both estimates. */
   size?: number; minutes?: number;
+  /** RFC 0099: the room it takes on the disk once installed, in megabytes, an estimate; left out, its `size`. */
+  disk?: number;
   /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
   saves?: { has: string; size: number }[];
   /** RFC 0067: the local AI model this line downloads, by the machine's memory: the first one whose `memory` (GB) the machine has. In place of `size` and `saves`. */
@@ -385,7 +387,7 @@ export function screensProblems(o: Onboarding): string[] {
     else r.steps.forEach(x => ref(at, x));
     if (r?.when !== undefined) { ref(`${at}: when`, r.when?.step); if (!Array.isArray(r.when?.is) || !r.when.is.length) p.push(`${at}: when lists at least one answer`); }
     if (r?.optional !== undefined) { if (typeof r.optional?.on !== "boolean") p.push(`${at}: optional says on, true or false`); if (r.optional?.answer !== undefined) ref(`${at}: optional`, r.optional.answer); }
-    for (const k of ["size", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
+    for (const k of ["size", "disk", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
     if (r?.saves !== undefined) {
       if (!Array.isArray(r.saves) || !r.saves.length) p.push(`${at}: saves lists at least one program`);
       else {
