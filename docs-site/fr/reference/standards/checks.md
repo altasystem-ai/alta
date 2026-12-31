@@ -431,6 +431,7 @@ Passe quand : that Postgres answers and lets Alta in (Alta's own: on the loopbac
 | `provider` | the provider of the need `database`: `postgres-own` (Alta's own Postgres) or `postgres-existing` (the one already on the machine) | oui |
 | `feature` | what it must offer: `vector` | non |
 | `name` | a database it must hold | non |
+| `answers` | `true`, alone: only whether that Postgres answers, whatever it lets Alta do | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

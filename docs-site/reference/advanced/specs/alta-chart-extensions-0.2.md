@@ -2370,7 +2370,8 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
 stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`, `when` the embeddings need is bound to `ollama`; `ollama-up-mind` the
 same for a local mind) is the proof that fails and runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
-its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. Alta's own Postgres that does not answer fails (`database { provider: postgres-own }`) and is restarted; the owner's own, which Alta does not run, stays `unverifiable`. After 24 hours of `unverifiable` readings in a row (the guard keeps
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. Alta's own Postgres that does not answer fails (`database { provider: postgres-own }`) and is restarted; the owner's own, which Alta does not run, stays `unverifiable`, and the system chart's `postgres-up`
+(`database { answers: true }`, `when` the database need is bound to it) is the proof that fails: it has no repair, so the owner is told. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 

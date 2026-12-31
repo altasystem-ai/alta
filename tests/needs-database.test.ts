@@ -105,14 +105,26 @@ describe("the check database { provider, feature?, name? }", () => {
     expect(CHEAP_CHECKS).toContain("database");
     expect(checkProblems("x", { type: "database", provider: "postgres-own" })).toEqual([]);
     expect(checkProblems("x", { type: "database", provider: "postgres-existing", feature: "vector", name: "gbrain" })).toEqual([]);
-    for (const bad of [{}, { provider: "mysql" }, { provider: "postgres-own", feature: "gis" }, { provider: "postgres-own", name: "Robert'); DROP" }])
-      expect(checkProblems("x", { type: "database", ...bad } as never)).toEqual(["x: database check needs provider postgres-own, postgres-existing, and when given a feature (vector) and a database name"]);
+    for (const bad of [{}, { provider: "mysql" }, { provider: "postgres-own", feature: "gis" }, { provider: "postgres-own", name: "Robert'); DROP" }, { provider: "postgres-own", answers: false }, { provider: "postgres-own", answers: true, name: "gbrain" }])
+      expect(checkProblems("x", { type: "database", ...bad } as never)).toEqual(["x: database check needs provider postgres-own, postgres-existing, and when given a feature (vector) and a database name, or answers: true alone"]);
   });
 
   it("passes when it answers and holds what is asked; one read-only command, constant arguments", async () => {
     expect(await check({ type: "database", provider: "postgres-own" })).toMatchObject({ status: "pass" });
     expect(await check({ type: "database", provider: "postgres-own", feature: "vector", name: "gbrain" })).toMatchObject({ status: "pass" });
     expect(calls(HOME).filter(c => c.bin === "alta-database").map(c => c.argv)).toEqual([["check", "own"], ["check", "own", "--feature", "vector", "--name", "gbrain"]]);
+  });
+
+  it("answers: only whether it answers, told for the owner's Postgres too", async () => {
+    const read = async (provider: string) => (await check({ type: "database", provider, answers: true })).status;
+    expect(checkProblems("x", { type: "database", provider: "postgres-existing", answers: true })).toEqual([]);
+    state({ provider: "existing", access: false });
+    expect(await read("postgres-existing")).toBe("pass");
+    state({ provider: "existing", answers: false });
+    expect(await read("postgres-existing")).toBe("fail");
+    expect((await check({ type: "database", provider: "postgres-existing" })).status).toBe("unverifiable");
+    state({ provider: "own" });
+    expect(await read("postgres-existing")).toBe("fail");
   });
 
   it("fails with the part that does not hold, and never says a password", async () => {

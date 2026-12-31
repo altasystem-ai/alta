@@ -339,7 +339,7 @@
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",
-  "summary": "A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.",
+  "summary": "A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name; `answers`, when given, is `true`, with neither of them.",
   "anchor": "check-database"
  },
  {

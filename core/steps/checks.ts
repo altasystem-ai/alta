@@ -400,7 +400,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "memory" && ((c.provider !== undefined && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) || (c.upkeep !== undefined && c.upkeep !== true))) p.push(`${at}: memory check takes provider (${EMBEDDINGS_PROVIDERS.join(", ")}) and upkeep: true, both optional`);
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
     || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))
-    || (c.name !== undefined && !DATABASE_NAME.test(String(c.name))))) p.push(`${at}: database check needs provider ${DATABASE_PROVIDERS.join(", ")}, and when given a feature (${DATABASE_FEATURES.join(", ")}) and a database name`);
+    || (c.name !== undefined && !DATABASE_NAME.test(String(c.name)))
+    || (c.answers !== undefined && (c.answers !== true || c.feature !== undefined || c.name !== undefined)))) p.push(`${at}: database check needs provider ${DATABASE_PROVIDERS.join(", ")}, and when given a feature (${DATABASE_FEATURES.join(", ")}) and a database name, or answers: true alone`);
   if (c.type === "browser" && (typeof c.site !== "string" || !BROWSER_SITE.test(c.site) || Object.keys(c).some(k => k !== "type" && k !== "site"))) p.push(`${at}: browser check needs site: one host name, such as www.instagram.com`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
   if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
