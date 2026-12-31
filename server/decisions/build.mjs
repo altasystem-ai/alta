@@ -5,19 +5,21 @@
 //
 // When it is built: at the server's start, when a source moves in this process (a run saved, the machine's document
 // written, an answer, an agreement given or taken back, the budget changed: `queueSoon`, once per burst within a
-// second), and every minute (a run another process saved, a digest whose time came). One build at a time.
+// second; a run the worker saved: `watchRuns`), and every minute (a digest whose time came). One build at a time.
 //
 // Sources: the people asked by flows (the runs of the flows home, `askingRows`), the todos of the machine's document
 // (alta-system-1 §6), and the profile blocks that wait for the owner, given by `blocks()` (the knowledge store: a
 // parameter, empty until it is wired). An agent never closes an item: only an answer, a todo's own cause, or the owner's
 // gesture on a block.
 
+import { mkdirSync, watch } from "node:fs";
+import { basename, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { emit } from "../events/emit.mjs";
 import { pickItemsOf, R } from "../flows/execute.mjs";
-import { heldAnswers, listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
+import { flowsHome, heldAnswers, listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
 import { askingRows } from "../flows/views.mjs";
 import { systemPath } from "../system/document.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
@@ -169,20 +171,41 @@ export function exclusive(f) {
 /** A build now, after the one running. */
 export const buildNow = (now) => exclusive(() => buildOnce(deps, now ?? new Date().toISOString()).catch(e => { console.error(`decisions: ${e?.message ?? e}`); return null; }));
 
-let timer = null;
-/** A build once for a burst: calls within `ms` of the first make one. Never in the command line's process. */
+let timer = null, due = 0;
+/**
+ * A build once for a burst: calls within `ms` of the first make one, and a call that wants it sooner (an answer) brings
+ * it forward. Never in the command line's process.
+ */
 export function queueSoon(ms = 1000) {
-  if (!started || timer) return;
+  const at = Date.now() + ms;
+  if (!started || (timer && due <= at)) return;
+  clearTimeout(timer);
+  due = at;
   timer = setTimeout(() => { timer = null; void buildNow(); }, ms);
   timer.unref?.();
 }
 
 let started = false;
+/**
+ * Calls `f` when the run record of any run is written, by whichever process: the worker saves the runs it plays, and a
+ * step it asks would wait for the minute's build. Where the system cannot watch a folder, the minute's build stands.
+ * @param {() => void} f @returns {() => void} stops watching
+ */
+export function watchRuns(f) {
+  try {
+    const dir = join(flowsHome(), "ledger");
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const w = watch(dir, { recursive: true, persistent: false }, (_, name) => { if (!name || basename(String(name)).startsWith("run.json")) f(); });
+    w.on("error", () => { /* the minute's build stands */ });
+    return () => w.close();
+  } catch { return () => {}; }
+}
 /** Starts the server's builds (once it listens): one now, then every minute and when a source moves. */
 export function startDecisions(given = {}) {
   deps = given;
   started = true;
   onRunSaved(() => queueSoon());
+  watchRuns(() => queueSoon(2000));
   void buildNow();
   const every = setInterval(() => void buildNow(), 60_000);
   every.unref?.();

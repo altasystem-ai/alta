@@ -246,7 +246,8 @@ export async function readPartsNow(id, scope, { check } = {}) {
  * installer applied it, or it is not applied yet) is read at every round: every check passes, it is there, `Ready`;
  * otherwise its reading is kept (a check that fails is a drift, with its todo, unless an install runs on the machine:
  * then it is read again at the next round) and no condition is written. A part `Ready` (or `Drifted`)
- * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
+ * is read on the default period, and at every round while its last reading is a drift, so that its todo closes at the
+ * first round that finds it right; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
  * every round, then is `unknown`, still read at every round. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
@@ -267,7 +268,7 @@ async function readParts(st, now, read) {
       if (UNDER_WAY.includes(cond?.state)) continue;
       const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
-      if (!settling && old?.lastAt && old.status !== "unknown" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
+      if (!settling && old?.lastAt && old.status === "ok" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const { checks, detail: why } = await readProofs(p, record, scope, read);
       // A run may have written this part while its proofs were read: they say nothing of what it did.
       if (JSON.stringify(installedChart(record.chart, scope)?.release?.conditions?.[step]) !== JSON.stringify(cond)) { if (old) kept[key] = old; continue; }
