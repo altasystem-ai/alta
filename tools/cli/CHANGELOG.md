@@ -1,5 +1,18 @@
 # @altasystem/cli
 
+## 0.19.0
+
+### Minor Changes
+
+- e1d09d7: An alert mode can name who takes first what matters, one after the other (`before`): an agent, then a person in a Telegram group, who answers with a button. Taken care of in time, the message waits for the brief with what was done; if not, it alerts. Only what the owner's words allow is passed on to a person: in doubt, nothing leaves. `alta alerts` says who has a message and what became of it.
+- e1d09d7: Alert modes: the agents always write in their channels, and the owner's mode decides what alerts at once, what waits for the next brief and at which hours the briefs come. `alta alerts` shows the mode, changes it and gives the brief now; a runtime answers three verbs, `alerts.set`, `alerts` and `judge`.
+- 5ae0e5a: Alert modes: a message no model could judge alerts and says so, instead of waiting for the brief, and `alta alerts` tells when the model does not answer. `Why` has `unjudged` in place of `unsure`.
+
+### Patch Changes
+
+- 1838e23: `alta install <folder>` on a machine whose app is older than the chart's format says so, with the app's version and what to do, instead of "no chart here".
+- a2478da: `alta install` of a chart that requires a newer version of an installed one says which version is there and gives `alta upgrade`, not `alta install`.
+
 ## 0.18.0
 
 ### Minor Changes
