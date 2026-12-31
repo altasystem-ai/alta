@@ -31,7 +31,7 @@ describe("executor table", () => {
   });
   it("the executors present in this build include those of every lot merged so far", () => {
     const present = engine().list().filter((e: any) => e.present).map((e: any) => e.id);
-    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "runtime.bind", "agent.render-main", "llm.signin", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "runtime.recover", "transcription.connect"]));
+    expect(present).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "setup.base", "automation.enable", "automation.disable", "skill.install", "runtime.bind", "agent.render-main", "llm.signin", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "backup.schedule", "tablet.pair", "memory.import", "agent.create", "agent.archive", "service.restart", "model.pull", "signin.refresh", "runtime.recover", "transcription.connect"]));
   });
   it("support is decided from the table", () => {
     const am = EXECUTORS.find((e: any) => e.id === "agent.message");
@@ -389,7 +389,7 @@ describe("a plan on a busy machine", () => {
 
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
-    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "alerts.mjs", "skills.mjs", "agents.mjs", "apps.mjs", "restart.mjs", "update.mjs", "knowledge.mjs", "threads.mjs", "activity.mjs", "sessions.mjs", "dashboards.mjs", "automations.mjs", "memory.mjs"]);
+    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "alerts.mjs", "skills.mjs", "agents.mjs", "apps.mjs", "backup.mjs", "restart.mjs", "update.mjs", "knowledge.mjs", "threads.mjs", "activity.mjs", "sessions.mjs", "dashboards.mjs", "automations.mjs", "memory.mjs"]);
   });
 });
 

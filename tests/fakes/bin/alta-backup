@@ -2,7 +2,7 @@
 // A fake `alta-backup` (engine/scripts/backup/alta-backup) for the tests: same verbs, one JSON object on stdout, the
 // same exit codes (0 ok, 1 failed, 2 target unavailable or too old, 3 misconfigured). State: $ALTA_USER_HOME/.fake-backup.json
 // (a fake Keychain password flag, and per target: initialized, snapshots, last restore test).
-//   r2-init --endpoint E --bucket B (keys on stdin) | password-init | init <c> | dump | backup <c> | restore-test <c> | status <c>|--all [--max-age-hours N] | list
+//   r2-init --endpoint E --bucket B (keys on stdin) | password-init | init <c> | dump | backup <c> | restore-test <c> | status <c>|--all [--max-age-hours N] | schedule [on|off] | list
 // local-disk needs ~/.config/alta/backup/local-disk.yaml (the disk); r2 needs ~/.config/alta/backup/r2.yaml.
 // FAKE_BACKUP_AGE_H: age in hours of every snapshot (default 0). FAKE_ALTA_BACKUP_FAIL=<verb>: that verb fails.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,6 +44,10 @@ if (cmd === "r2-init") {
   emit({ ok: true, verb: cmd, details: { keychain: ["alta-backup-r2/access-key-id", "alta-backup-r2/secret-access-key"], override_created: created } }, 0);
 }
 if (cmd === "password-init") { const created = !st.password; st.password = true; save(); emit({ ok: true, verb: cmd, details: { created, keychain: "alta-backup-restic/restic" } }, 0); }
+if (cmd === "schedule") {
+  if (argv[1] === "on" || argv[1] === "off") { st.night = argv[1] === "on"; save(); }
+  emit({ ok: true, verb: cmd, details: { on: st.night === true } }, 0);
+}
 if (cmd === "list") emit({ ok: true, verb: "list", details: { connectors: KNOWN.map(name => ({ name })) } }, 0);
 if (cmd === "dump") { process.stderr.write("dumping the databases\n"); emit({ ok: true, verb: "dump", ended: now(), details: { results: [] } }, 0); }
 const need = () => { if (!KNOWN.includes(c)) emit({ ok: false, verb: cmd, details: { reason: `unknown connector ${c}`, connectors: KNOWN } }, 3); };

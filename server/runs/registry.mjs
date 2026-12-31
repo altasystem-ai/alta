@@ -180,6 +180,7 @@ export const EXECUTORS = [
       key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
   { id: "backup.run", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
   { id: "backup.restore-test", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.schedule", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["gui"], undo: "command", args: { state: ["on", "off"] } },
   { id: "tablet.pair", file: "tablet-pair.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "tablet" }, lot: "E", undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
   { id: "voice.hear", file: "voice-hear.mjs", cap: "ask", os: ["macos"], hosted: false, writes: false, lock: { only: "voice" }, lot: "V", needs: ["audio"], capture: "audio", args: {} },

@@ -1,12 +1,13 @@
 // The restart after a power cut (server/lib/restart.mjs, GET /api/restart): what each command says, read as macOS
 // prints it, and the server started as the Mac app starts it, with this test as the app at the other end of the IPC.
 import { fork, type ChildProcess } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
 
+const { localDiskYaml } = await import("../server/exec/backup.mjs" as any);
 const { updatesOf } = await import("../server/lib/mac-updates.mjs" as any);
 const { autologinOf, filevaultOf, powerOf, summed } = await import("../server/lib/restart.mjs" as any);
 const said = (out: string, code: number | null = 0, err = "") => ({ code, out, err });
@@ -125,9 +126,22 @@ describe("GET /api/restart, POST /api/restart/app", { timeout: 20_000 }, () => {
     expect((await call("GET", "/api/restart")).body.settings.app).toBe("absent");
     expect(await call("POST", "/api/restart/app", { on: true })).toMatchObject({ status: 409, body: { reason: "NoApp" } });
   });
+  it("GET /api/backup: the disks that can hold it, then the one chosen, its age, its night; its disk is never opened", async () => {
+    const { home, call } = await server(["--allow-setup"]);
+    const NONE = { supported: true, installed: true, night: false, targets: [], disks: [] };
+    expect(await call("GET", "/api/backup")).toEqual({ status: 200, body: NONE });
+    writeFileSync(join(home, ".fake-mount"), "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk5s2 on /Volumes/My Book (apfs, local, nodev, nosuid, journaled, noowners)\n/dev/disk6s1 on /Volumes/Alta OS (hfs, local, nodev, nosuid, read-only, noowners, quarantine)\n//me@nas/share on /Volumes/share (smbfs, nodev, nosuid)\n");
+    expect((await call("GET", "/api/backup")).body).toEqual({ ...NONE, disks: ["My Book"] });
+    mkdirSync(join(home, ".config/alta/backup"), { recursive: true });
+    writeFileSync(join(home, ".config/alta/backup/local-disk.yaml"), localDiskYaml("My Book"));
+    writeFileSync(join(home, ".fake-backup.json"), JSON.stringify({ password: true, night: true, repos: { "local-disk": { snapshots: ["2026-12-30T18:00:00Z"], restore: ["2026-12-26T19:00:00Z", true] } } }));
+    expect((await call("GET", "/api/backup")).body).toEqual({ ...NONE, night: true, disks: ["My Book"], targets: [{ connector: "local-disk", disk: "My Book", here: true, ageHours: 0, fresh: true, restore: "passed", restoreAt: "2026-12-26T19:00:00Z" }] });
+    expect(calls(home).filter(c => c.bin === "alta-backup" && c.argv[0] === "status").every(c => c.argv.includes("--recorded"))).toBe(true);
+  });
   it("elsewhere than on a Mac there is nothing to set", async () => {
     const { call } = await server([], { ALTA_HOST_OS: "linux" });
     expect((await call("GET", "/api/restart")).body).toEqual({ supported: false });
+    expect((await call("GET", "/api/backup")).body).toEqual({ supported: false });
   });
   it("the demo reads nothing and changes nothing", async () => {
     const { home, call } = await server(["--demo"]);

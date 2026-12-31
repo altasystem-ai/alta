@@ -131,3 +131,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0090](0090-a-version-left-stays-left.md) | A version the owner went back from is not installed again by itself (`left` in the release record) | `alta.chart/0.2` | accepted |
 | [0095](0095-alert-modes.md) | Alert modes: agents always write, and the owner's mode decides what alerts now, what waits for the next brief and what is only there to be read | `alta.alerts/0.1`, `alta.runtime/0.1` | draft |
 | [0096](0096-what-a-step-says-in-both-languages.md) | What a step says, in both languages: its note, its refusal and why it failed (`Said`); the block a step waits for, the count of a pick and the step that failed have their own fields | `alta.flow/0.1`, `alta.run/0.1` | accepted |
+| [0097](0097-a-backup-every-night.md) | A backup every night, turned on with the disk chosen, on or off by itself (`backup.schedule`) | the closed table of executors | accepted |

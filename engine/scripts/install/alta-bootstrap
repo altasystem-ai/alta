@@ -36,7 +36,8 @@ Modes
             live job with `automations edit` (same id, enabled state kept), after the exec
             entries its core agent lacks are added to the approvals (step 4: none removed, the floor unchanged);
             owner or main only, never run automatically
-  workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
+  workflow-launchagent apply|plan|check|remove [external-drive-ingest|backup] [--no-load]   install, check or take away one
+            job: the external drive's mount (default) or the nightly backup (`alta-backup schedule on|off`)
   automations check|allowed|repair --json   the engine's own jobs against their templates: check reads, repair applies a newer
             template to the jobs nobody changed; a core agent that lacks an exec entry waits for the owner's apply
   automation-check   the step-6 and M3 template check alone, read-only (run by alta-os-check --live)
@@ -3046,18 +3047,24 @@ def render_plist(path):
     return text, problems
 
 
+WORKFLOW_JOBS = ("external-drive-ingest", "backup")   # the jobs workflow-launchagent handles, one at a time
+WORKFLOW_LOGS = {"backup": "alta-backup"}               # the log folder of a job whose template names another one
+
+
 def workflow_launchagent(argv):
     """Scoped workflow installer using the bootstrap renderer and S5 install/load path.
 
     An installed one that is not the template's is replaced as S2 does (its old file archived). --no-load stages only (tests/offline
-    deployment); normal installation verifies launchd registration.
+    deployment); normal installation verifies launchd registration. `remove` stops the job and archives its file.
     """
-    label = "ai.altasystem.external-drive-ingest"
-    if not argv or argv[0] not in ("apply", "plan", "check") or any(
-            x != "--no-load" for x in argv[1:]):
-        print("usage: alta-bootstrap workflow-launchagent apply|plan|check [--no-load]")
+    names = [x for x in argv[1:] if x != "--no-load"]
+    if not argv or argv[0] not in ("apply", "plan", "check", "remove") or len(names) > 1 or any(x not in WORKFLOW_JOBS for x in names):
+        print("usage: alta-bootstrap workflow-launchagent apply|plan|check|remove [" + "|".join(WORKFLOW_JOBS) + "] [--no-load]")
         return 64
-    mode, no_load = argv[0], "--no-load" in argv
+    mode, no_load, job = argv[0], "--no-load" in argv, (names or WORKFLOW_JOBS)[0]
+    label = "ai.altasystem." + job
+    if mode == "remove":
+        return service_remove(job, label)
     text, problems = render_plist(os.path.join(ENGINE, "launchagents", label + ".plist"))
     if problems:
         print("FAIL " + "; ".join(problems))
@@ -3071,7 +3078,7 @@ def workflow_launchagent(argv):
             if mode != "apply" or no_load:
                 print("DIFF replace " + dst)
                 return int(mode != "plan")
-            if service_replace("external-drive-ingest", label, dst, text) == "fail":
+            if service_replace(job, label, dst, text) == "fail":
                 return 1
     elif mode != "apply":
         print("DIFF install " + dst)
@@ -3081,9 +3088,9 @@ def workflow_launchagent(argv):
         with open(dst, "x", encoding="utf-8") as f:
             f.write(text)
     if mode == "apply":
-        os.makedirs(os.path.join(P.logs_dir(), "external-drive-ingest"), exist_ok=True)
+        os.makedirs(os.path.join(P.logs_dir(), WORKFLOW_LOGS.get(job, job)), exist_ok=True)
     if no_load:
-        print("OK external-drive-ingest LaunchAgent rendered/linted (not loaded)")
+        print(f"OK {job} LaunchAgent rendered/linted (not loaded)")
         return 0
     target = f"gui/{os.getuid()}/{label}"
     if not svc_loaded(target):
@@ -3094,7 +3101,37 @@ def workflow_launchagent(argv):
         if not svc_loaded(target):
             print(f"FAIL {label} not loaded: {rc} {(err or out).strip()[:160]}")
             return 1
-    print("OK external-drive-ingest LaunchAgent installed and loaded")
+    print(f"OK {job} LaunchAgent installed and loaded")
+    return 0
+
+
+def service_archive(label, dst):
+    """Copy an installed service's file to the archive of the day: (path)."""
+    arch = os.path.join(HOME, ".local", "share", "archive", time.strftime("%Y-%m-%d"), "services",
+                        f"{label}.{time.strftime('%H%M%S')}.plist")
+    os.makedirs(os.path.dirname(arch), exist_ok=True)
+    shutil.copyfile(dst, arch)
+    os.chmod(arch, 0o600)
+    return arch
+
+
+def service_remove(job, label):
+    """Stop a job and take its file away (archived): it no longer starts by itself. Already away: nothing to do."""
+    dst = os.path.join(LA_DIR, label + ".plist")
+    if os.path.islink(dst):
+        print("FAIL " + dst + " is a link: preserved; reconcile owner changes before it is taken away")
+        return 1
+    if P.service_status(label):
+        P.service_unload(label)
+        if P.service_status(label):
+            print(f"FAIL {label} did not stop: it still runs")
+            return 1
+    if os.path.exists(dst):
+        arch = service_archive(label, dst)
+        os.unlink(dst)
+        print(f"OK {job} LaunchAgent taken away; its file is in {short(arch)}")
+    else:
+        print(f"OK {job} LaunchAgent is not installed")
     return 0
 
 
@@ -3155,11 +3192,7 @@ def service_replace(w, label, dst, text):
             R.line("WARN", w, f"{label} keeps its old settings for now: {why}; run this again later")
             return "ok"
         time.sleep(min(5, max(0.1, deadline - time.time())))
-    arch = os.path.join(HOME, ".local", "share", "archive", time.strftime("%Y-%m-%d"), "services",
-                        f"{label}.{time.strftime('%H%M%S')}.plist")
-    os.makedirs(os.path.dirname(arch), exist_ok=True)
-    shutil.copyfile(dst, arch)
-    os.chmod(arch, 0o600)
+    arch = service_archive(label, dst)
     if loaded:
         P.service_unload(label)
         if P.service_status(label):

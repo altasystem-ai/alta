@@ -349,6 +349,37 @@ test("the switch of a chart's automatic updates: what the newer version waits fo
   await expect(newer.getByRole("button")).toBeVisible();
 });
 
+test("machine: the backup proposes the disks plugged in, then says its age, its night and its restore test, each with its card", async ({ page }) => {
+  const errors = errorsOf(page), planned: unknown[] = [];
+  let state: Record<string, unknown> = { supported: true, installed: true, night: false, targets: [], disks: ["My Book"] };
+  await page.route("**/api/backup", r => r.fulfill({ json: state }));
+  await page.route("**/api/runs/plan", r => { planned.push(r.request().postDataJSON()); return r.fulfill({ json: { planId: "b1", executor: "backup.init", card: { summary: "Backup", title: { en: "Prepare the encrypted backup", fr: "Préparer" }, lead: { en: "Nothing on the disk is erased.", fr: "Rien n'est effacé." }, body: { en: "More.", fr: "Plus." }, writes: [] } } }); });
+  await open(page, "#system/machine");
+  const part = page.locator('[data-part="backup"]'), row = (k: string) => part.locator(`[data-setting="${k}"]`);
+  await expect(part.getByRole("status")).toContainText("No backup yet");
+  await part.getByRole("button", { name: "Use My Book" }).click();
+  const drawer = page.getByRole("dialog", { name: "Use My Book" });
+  await expect(drawer.getByText("Nothing on the disk is erased.")).toBeVisible();
+  expect(planned[0]).toMatchObject({ executor: "backup.init", args: { connector: "local-disk", target: "/Volumes/My Book" } });
+  state = { ...state, night: true, targets: [{ connector: "local-disk", disk: "My Book", here: true, ageHours: 7.1, fresh: true, restore: "passed" }] };
+  await page.keyboard.press("Escape");
+  await expect(part.getByRole("status")).toContainText("Backed up: every night");
+  await expect(row("local-disk-last")).toContainText("7 h ago");
+  await row("night").getByRole("button", { name: "Turn off" }).click();
+  await expect.poll(() => planned.at(-1)).toMatchObject({ executor: "backup.schedule", args: { state: "off" } });
+  await page.keyboard.press("Escape");
+  // Late, and its disk away: said, with nothing offered that cannot run.
+  state = { ...state, disks: [], targets: [{ connector: "local-disk", disk: "My Book", here: false, ageHours: 96, fresh: false, restore: "none" }] };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(part.getByRole("status")).toContainText("needs attention");
+  await expect(row("local-disk-place")).toContainText("My Book, not plugged in");
+  await expect(row("local-disk-last")).toContainText("4 days ago");
+  await expect(row("local-disk-last").getByRole("button")).toHaveCount(0);
+  await speak(page, "fr");
+  await expect(part.getByRole("status")).toContainText("La sauvegarde demande de l'attention");
+  expect(errors).toEqual([]);
+});
+
 test("machine: the restart after a power cut says each setting, opens the others in System Settings, turns on the app's own", async ({ page }) => {
   const errors = errorsOf(page);
   let settings = { power: "on", filevault: "on", autologin: "off", app: "off" };

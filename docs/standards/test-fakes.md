@@ -25,6 +25,8 @@ The settings of a restart after a power cut (`tests/fakes/bin/pmset`, `fdesetup`
 automatic login). `defaults` also reads the software update settings, which the fake `osascript` writes when
 `mac.updates` runs (`.fake-software-update.json`; `{ "cancel": true }` in `.fake-osascript.json`: the window closed). They only read, and refuse any other argument than the ones the server gives.
 
+The disks of `GET /api/backup` (`tests/fakes/bin/mount`): what the test wrote in `$ALTA_USER_HOME/.fake-mount`, else a Mac with no other disk.
+
 The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a real account):
 
 - `claude auth login`: with `$BROWSER` set (the page flow of `signin.cli`) it plays Claude Code 2.1: "Opening browser

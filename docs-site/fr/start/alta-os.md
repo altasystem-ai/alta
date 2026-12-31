@@ -84,7 +84,7 @@ Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**
 | Notifications | Quand un message alerte. Les agents écrivent toujours dans leurs canaux ; le mode en cours dit ce qui alerte tout de suite, ce qui attend le prochain brief, et à quelles heures viennent les briefs. **Normal**, **Deep focus**, **Vacances** et **Offline** sont prêts, d'autres se composent, et une semaine peut les répartir. Ce qui compte s'écrit en mots simples, avec des règles exactes au besoin ; chaque message montre pourquoi il a alerté ou non, et peut être corrigé. Quand aucun modèle ne peut juger un message, il alerte, et la page le dit. Un mode peut désigner qui prend d'abord ce qui compte, l'un après l'autre : un agent, puis une personne dans un groupe Telegram, qui répond d'un bouton et ne reçoit que ce qui peut lui être transmis. Réglé à temps, le message attend le brief avec ce qui a été fait ; sinon, il alerte. Telegram et Discord reçoivent les autres sans son ; WhatsApp et Slack ne le peuvent pas. Les alertes et les briefs vont au canal d'alerte de Ce Mac : sans lui, tout alerte. Le mode en cours est toujours dans le menu, au-dessus de l'espace de travail. |
 | Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
 | Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent : à gauche, celles qui sont connectées et celles qui sont disponibles ; à droite, celle qui est choisie, avec ses comptes dans leur ordre d'utilisation. |
-| Ce Mac | La version d'Alta OS et ses mises à jour, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, le [redémarrage après une coupure de courant](#power-cut), et la première installation avec un lien vers ses étapes. |
+| Ce Mac | La version d'Alta OS et ses mises à jour, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, la [sauvegarde](#backup), le [redémarrage après une coupure de courant](#power-cut), et la première installation avec un lien vers ses étapes. |
 | Apps | Les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). |
 
 Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été réglée à l'installation, à la main ou apportée par un chart, et quels charts s'en servent. Une ligne qu'un chart apporte ouvre ce chart (**Gérer**), ou le tiroir qui l'ajoute (**Connecter**). **Ajouter une source** et **Ajouter un compte** listent ce que le Mac peut encore prendre, chacun avec ce qui l'ajoute.
@@ -121,6 +121,14 @@ La première ligne dit quand la machine a été lue pour la dernière fois. Si l
 | `~/alta_system/alta-os` | La copie du moteur depuis laquelle tourne chaque commande. |
 | `~/.local/share/alta` | L'état de la machine : ses releases, les charts installés depuis un dossier (`charts/local/`), l'adresse du serveur tant qu'il tourne. |
 | `~/Library/Logs/Alta OS` | Un journal par démarrage du serveur. **Help > Logs…** dans le menu de l'app ouvre le dossier. |
+
+## Sauvegarde {#backup}
+
+Un disque branché au Mac suffit. **Réglages > Ce Mac > Sauvegarde** liste les disques qui peuvent l'accueillir : **Utiliser** l'un d'eux, et Alta OS crée un mot de passe dans le Trousseau du Mac, un dossier sur le disque, puis sauvegarde chaque nuit à 1 h. Rien n'est effacé sur le disque.
+
+La sauvegarde contient la mémoire, les réglages et les bases de données d'Alta OS, chiffrés. La section dit l'âge de la dernière, si le disque est branché, et si une récupération a été vérifiée, ce qui se fait chaque vendredi. **Sauvegarder maintenant** et **Vérifier maintenant** font l'un ou l'autre tout de suite, et **Désactiver** arrête celle de chaque nuit.
+
+Le mot de passe est le seul moyen de lire la sauvegarde : une copie a sa place dans un gestionnaire de mots de passe, ailleurs que sur ce Mac. Dans l'app Trousseaux d'accès, il s'appelle `alta-backup-restic`.
 
 ## Redémarrer après une coupure de courant {#power-cut}
 

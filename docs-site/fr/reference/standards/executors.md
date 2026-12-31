@@ -60,9 +60,10 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | carte de plan | macos | non |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | carte de plan | macos, linux | oui |
 | [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | carte de plan | macos, linux | oui |
-| [`backup.init`](#backup-init) | Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown. | carte de plan | macos | non |
+| [`backup.init`](#backup-init) | Prepares backups to a disk or a bucket, then turns on the backup of every night; the password is made in the Keychain, never shown. | carte de plan | macos | non |
 | [`backup.run`](#backup-run) | Makes a backup now, with progress. | carte de plan | macos | non |
 | [`backup.restore-test`](#backup-restore-test) | Restores the last backup to a temporary place to prove it can be restored. | carte de plan | macos | non |
+| [`backup.schedule`](#backup-schedule) | Turns the backup of every night on or off (`state`): 1 am, and each Friday a restore is tested. | carte de plan | macos | non |
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | carte de plan | macos | non |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | carte de plan | macos | non |
 | [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | carte de plan | macos | non |
@@ -837,7 +838,7 @@ Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unset
 
 ## `backup.init` {#backup-init}
 
-Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown.
+Prepares backups to a disk or a bucket, then turns on the backup of every night; the password is made in the Keychain, never shown.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -880,6 +881,20 @@ Restores the last backup to a temporary place to prove it can be restored.
 
 ```json
 "run":  { "do": "backup.restore-test", "args": { "connector": "local-disk" }}
+```
+
+## `backup.schedule` {#backup-schedule}
+
+Turns the backup of every night on or off (`state`): 1 am, and each Friday a restore is tested.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `state` | choice | `on`, `off` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui
+
+```json
+"run":  { "do": "backup.schedule", "args": { "state": "on" }}
 ```
 
 ## `tablet.pair` {#tablet-pair}

@@ -453,12 +453,20 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     expect(JSON.stringify(rt.run.result)).not.toMatch(/Volumes/);
     expect((await check({ type: "backup", restoreTested: true })).status).toBe("pass");
     expect(calls(home).filter(c => c.bin === "alta-backup").map(c => c.argv.join(" "))).toEqual(expect.arrayContaining(["password-init", "init local-disk", "dump", "backup local-disk", "restore-test local-disk"]));
+    // Prepared, it is written every night; turned off, then on again.
+    expect(calls(home).some(c => c.bin === "alta-backup" && c.argv.join(" ") === "schedule on")).toBe(true);
+    const night = async () => (await engine.plan("backup.schedule", { state: "on" })).card.already === true;
+    expect(await night()).toBe(true);
+    expect((await play("backup.schedule", { state: "off" })).run).toMatchObject({ state: "ok", result: { on: false } });
+    expect(await night()).toBe(false);
+    expect((await play("backup.schedule", { state: "on" })).run.state).toBe("ok");
   });
   it("another disk chosen: the backups go there, and the card says it; an override written by hand is kept, and said", async () => {
     const yaml = join(home, ".config", "alta", "backup", "local-disk.yaml"), a = { connector: "local-disk", target: `/Volumes/${volume}` };
     writeFileSync(yaml, localDiskYaml("Old Disk"));
     const card = (await engine.plan("backup.init", a)).card;
     expect(card.body.en).toContain(volume);
+    expect(card.lead.en).toContain(volume);
     expect(card.note.en).toContain("Old Disk");
     expect((await play("backup.init", a)).run.state).toBe("ok");
     expect(readFileSync(yaml, "utf8")).toBe(localDiskYaml(volume));
@@ -467,6 +475,7 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     writeFileSync(yaml, own);
     const hand = (await engine.plan("backup.init", a)).card;
     expect(hand.body.en).not.toContain(volume);
+    expect(hand.lead.en).not.toContain(volume);
     expect(hand.note.en).toContain("by hand");
     await play("backup.init", a);
     expect(readFileSync(yaml, "utf8")).toBe(own);

@@ -393,6 +393,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `alta-prefs set <tool>.<key> <json>`.
   { id: "prefs.set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "prefs" }, undo: "auto",
     args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },
+  // Then `alta-backup schedule on`: a target prepared is written every night.
   // `alta-backup password-init | init <c> | backup <c> | restore-test <c>`: the password is made in the Keychain, never shown.
   { id: "backup.init", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
     args: { connector: ["local-disk", "r2"], target: { kind: "path", required: false },
@@ -401,6 +402,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
   { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, phases: BACKUP_PHASES, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
   { id: "backup.restore-test", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  // `alta-backup schedule on|off`: the job of the night (01:00, a restore tested each Friday), put in place or taken away.
+  { id: "backup.schedule", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, needs: ["gui"], undo: "command", args: { state: ["on", "off"] } },
   // reMarkable: `rmapi` asks a one-time code of my.remarkable.com (typed in the card or in a Terminal window); iPad: a workflow.
   { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "tablet" }, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },

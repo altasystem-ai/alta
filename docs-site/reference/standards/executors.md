@@ -59,9 +59,10 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | plan card | macos, linux | yes |
 | [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | plan card | macos, linux | yes |
-| [`backup.init`](#backup-init) | Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown. | plan card | macos | no |
+| [`backup.init`](#backup-init) | Prepares backups to a disk or a bucket, then turns on the backup of every night; the password is made in the Keychain, never shown. | plan card | macos | no |
 | [`backup.run`](#backup-run) | Makes a backup now, with progress. | plan card | macos | no |
 | [`backup.restore-test`](#backup-restore-test) | Restores the last backup to a temporary place to prove it can be restored. | plan card | macos | no |
+| [`backup.schedule`](#backup-schedule) | Turns the backup of every night on or off (`state`): 1 am, and each Friday a restore is tested. | plan card | macos | no |
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | plan card | macos | no |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | plan card | macos | no |
 | [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | plan card | macos | no |
@@ -836,7 +837,7 @@ Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unset
 
 ## `backup.init` {#backup-init}
 
-Prepares backups to a disk or a bucket; the password is made in the Keychain, never shown.
+Prepares backups to a disk or a bucket, then turns on the backup of every night; the password is made in the Keychain, never shown.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -879,6 +880,20 @@ Restores the last backup to a temporary place to prove it can be restored.
 
 ```json
 "run":  { "do": "backup.restore-test", "args": { "connector": "local-disk" }}
+```
+
+## `backup.schedule` {#backup-schedule}
+
+Turns the backup of every night on or off (`state`): 1 am, and each Friday a restore is tested.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `state` | choice | `on`, `off` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui
+
+```json
+"run":  { "do": "backup.schedule", "args": { "state": "on" }}
 ```
 
 ## `tablet.pair` {#tablet-pair}

@@ -4,7 +4,7 @@
 // macOS asks for the password itself. Below it, whether macOS installs its new versions by itself (`mac.updates`), behind
 // its plan card, in a drawer. Read again each time the window is back in front.
 import { useCallback, useEffect, useState } from "react";
-import { UpdatesDrawer } from "./UpdatesDrawer";
+import { RunDrawer } from "./RunDrawer";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import { restartWords as t } from "./strings-restart";
@@ -113,7 +113,7 @@ export function RestartSection({ lang, session }: { lang: Lang; session: Session
         </dl>
       </section>
     )}
-    {updating && <UpdatesDrawer versions={updating} lang={lang} client={client} onClose={() => { setUpdating(undefined); read(); }} />}
+    {updating && <RunDrawer name="updates" run={{ executor: "mac.updates", args: { versions: updating } }} title={t(lang, "updates")} crumb={t(lang, "crumb")} close={t(lang, "close")} lang={lang} client={client} onClose={() => { setUpdating(undefined); read(); }} />}
     </>
   );
 }

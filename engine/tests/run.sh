@@ -170,6 +170,7 @@ for x in state-act intake-act; do run "$x selftest"  $WITH_OWNER $PY -I $E/tools
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh
 run "test-sort-data-collection.sh"                 zsh $E/tests/test-sort-data-collection.sh
 run "test-alta-backup-r2.sh"                       zsh $E/tests/test-alta-backup-r2.sh
+run "test-alta-backup-schedule.sh"                 zsh $E/tests/test-alta-backup-schedule.sh
 run "improve selftest"                             zsh $E/tests/improve/selftest.sh
 run "alta-map tests (views/galaxy/tests)"          $PY -I $E/views/galaxy/tests/test_alta_map.py
 run "modules: index + selftests"                   env ALTA_ENGINE=$E zsh $ROOT/modules/tests/run.sh
