@@ -47,7 +47,7 @@ connection takes its health from its provider's alive proof, which its chart car
 (kind `system`) does. An alive proof that has read `unverifiable` at every reading for 24 hours is `unknown` with
 the reason `Unreadable` and a `message` that says since when (`unreadable since <ISO date>`; alta-chart §13, "The
 decision"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
-list, read only, every 15 minutes) and keeps the reading in its state (`parts`); a reading that answers `unverifiable`
+list, read only, every 15 minutes, and at every round while its last reading is a drift) and keeps the reading in its state (`parts`); a reading that answers `unverifiable`
 leaves the last one in place for an hour, tried again at every round, then the part is `unknown`. Done means the part's step ran: its
 condition is there and no longer under way. A part with no condition (its step never ran through the run engine) is read
 at every round, when this install applies it here (its `when` holds and its executor runs on this machine's system):

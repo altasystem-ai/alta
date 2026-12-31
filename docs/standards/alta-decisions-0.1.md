@@ -269,9 +269,9 @@ Two names of the catalog ([alta-event-0.1](alta-event-0.1.md) §2), computed by 
 
 ## 6. On the machine
 
-`server/decisions/build.mjs` builds the queue at the server's start, when a source moves in its process (a run saved,
+`server/decisions/build.mjs` builds the queue at the server's start, when a source moves (a run saved, by this process or by the worker,
 the machine's document written, an answer, an agreement given or taken back, the budget changed; once per burst within
-a second) and every minute (a run saved by another process, a digest whose time came), one build at a time. Each build:
+a second) and every minute (a digest whose time came, a system that cannot watch the runs' folder), one build at a time. Each build:
 
 1. reads the sources: the `asking` instances of the runs that have not ended (with the run's `space`, the flow's
    `chart`, a pick's `count` from its `items.json`), the `todo` of the machine's document, the profile blocks that wait

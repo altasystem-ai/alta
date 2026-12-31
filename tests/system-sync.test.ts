@@ -216,6 +216,24 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("a part whose check fails is read again at every round, not after 15 minutes: its todo closes at the first that finds it right", async () => {
+    let read = 0;
+    const next = async (status: string) => {
+      now += 5 * 60_000;
+      await guard.guardOnce({ caps: {}, now, run, check: async (c: any) => { if (c.type === "automation") read++; return { status: c.type === "automation" ? status : "pass" }; } });
+      return doc().todo.some((t: any) => t.chart === "clock" && t.step === "part-auto-daily");
+    };
+    now += 3600_000;
+    expect(await next("fail")).toBe(true);
+    expect(await next("fail")).toBe(true);
+    expect(await next("pass")).toBe(false);
+    // Right again: the reading is kept for 15 minutes.
+    read = 0;
+    expect(await next("fail")).toBe(false);
+    expect(read).toBe(0);
+    await round();
+  });
+
   it("a part no run of the engine applied (an installer did) whose check fails: a drift with its todo, never 'not observed'", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
     const { "part-auto-daily": _, ...rest } = rec.conditions;
