@@ -55,6 +55,6 @@ Not in this change: the page that shows the QR code and the list of devices.
 
 ## Open questions
 
-Files that are not text (a picture, a video) shown on a device, so that a review of them can be answered there.
+Videos, and files given at the start of a run, shown on a device, so that a review of them can be answered there.
 
 ## Changes during comment

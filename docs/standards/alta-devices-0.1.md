@@ -60,15 +60,21 @@ at most: a fifth ends the oldest. A withdrawn device's streams end at once.
 
 ```
 GET  /device/decisions                 200 { at, open: Decision[], waiting }     alta-decisions-0.1 §1
-GET  /device/decisions/item?id=<id>    200 { decision, shows: Shown[], whole, seen }   404
+GET  /device/decisions/item?id=<id>    200 { decision, shows: Shown[], whole, seen, unlock }   404
+GET  /device/decisions/picture?id=<id>&path=<path>&seen=<seen>    200 the picture   404   409 Changed
 POST /device/actions { key, action, input }
-Shown { name, text } | { name, path, size, text, truncated? } | { name, path, size?, binary: true }
+Shown { name, text } | { name, path, size, text, truncated? } | { name, path, size?, binary: true, image? }
 ```
 
 A device answers the reviews of flows (`ask: "review"`); every other decision is read there and answered on the page.
 
 - `shows` is what the review's step reads: the texts given at the start of the run and the files, 20 at most. `whole`
-  is false when a part is not text, is cut, or is left out.
+  is false when a part is neither text nor a picture, is cut, or is left out.
+- `image` is the type of a picture (PNG, JPEG or WebP, 8 MB at most, known by its first bytes): the device gets it at
+  `/device/decisions/picture`.
+- `unlock` is `each` when the run goes on, before the next person, into a step that may send something out or spend, or
+  that does not say: the device then asks for its owner again (a fingerprint, the phone's code) before a yes. Else
+  `open`: what opened the app is enough. The device holds this rule, not the server.
 - `seen` is a digest of all of it. The answer sends it back, so that a yes is given to what was read.
 
 `decision.review`, input `{ id, decision: "yes" | "no", seen, comment? }`, needs the capability `flows`. It answers

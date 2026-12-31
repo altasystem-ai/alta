@@ -63,7 +63,7 @@ describe("a review, from a device", () => {
 import { join } from "node:path";
 const step = JSON.parse(readFileSync(0, "utf8"));
 writeFileSync(join(step.writes.post, "post.md"), "About " + step.inputs.subject);
-if (step.inputs.picture) writeFileSync(join(step.writes.post, "p.png"), Buffer.from([137, 80, 0, 1]));
+if (step.inputs.picture) writeFileSync(join(step.writes.post, "p.png"), step.inputs.picture === "good" ? Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 1]) : Buffer.from([137, 80, 0, 1]));
 console.log(JSON.stringify({ note: "draft" }));
 `;
   const call = (method: string, path: string, headers: Record<string, string>, body?: unknown) => new Promise<{ code: number; body: any }>((done, fail) => {
@@ -128,6 +128,36 @@ console.log(JSON.stringify({ note: "draft" }));
     expect((await answer("g", { id: b.id, decision: "yes", seen: v.seen })).body.reason).toBe("Unseen");
     expect((await answer("h", { id: b.id, decision: "no", comment: "No picture", seen: v.seen })).code).toBe(200);
   }, 30000);
+
+  it("gives a picture by its bytes, only the one shown, and takes a yes to it", async () => {
+    const { id } = await start({ subject: "snow", picture: "good" });
+    const v = (await item(id)).body;
+    expect(v).toMatchObject({ whole: true, unlock: "open" });
+    const path = "work/post/p.png";
+    expect(v.shows.find((x: any) => x.path === path)).toMatchObject({ binary: true, image: "image/png" });
+    const get = (p: string, seen = v.seen) => new Promise<{ code: number; type?: string; size: number }>((done, fail) => {
+      const r = request({ host: "127.0.0.1", port: s.port, path: `/device/decisions/picture?${new URLSearchParams({ id, path: p, seen })}`, headers: { Host: HOST, Authorization: `Bearer ${token}` } }, res => {
+        let size = 0; res.on("data", c => { size += c.length; }); res.on("end", () => done({ code: res.statusCode!, type: res.headers["content-type"], size }));
+      });
+      r.on("error", fail); r.end();
+    });
+    expect(await get(path)).toEqual({ code: 200, type: "image/png", size: 10 });
+    expect((await get("work/post/post.md")).code).toBe(404);
+    expect((await get("../run.json")).code).toBe(404);
+    expect((await get(path, "old")).code).toBe(409);
+    expect((await answer("k", { id, decision: "yes", seen: v.seen })).code).toBe(200);
+  }, 20000);
+
+  it("asks for the owner again when the run then sends, spends, or does not say", async () => {
+    const { unlockFor } = await import("../server/devices/decisions.mjs" as string);
+    const after = (s: object, between: object[] = []) => unlockFor({ steps: [{ id: "review", by: "human", ask: "review" }, ...between, { id: "next", by: "script", after: ["review"], ...s }] }, "review");
+    expect(after({})).toBe("open");
+    expect(after({ service: "crm" })).toBe("each");
+    expect(after({ spends: "service" })).toBe("each");
+    expect(after({ by: "agent" })).toBe("each");
+    expect(after({ by: "agent", tools: ["channel.send"] })).toBe("each");
+    expect(after({ by: "agent", tools: [] })).toBe("open");
+  });
 
   it("only the closed list, only with a device's token", async () => {
     expect((await dev("POST", "/device/actions", { key: key("i"), action: "setup.base", input: {} })).code).toBe(400);

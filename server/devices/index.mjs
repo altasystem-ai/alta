@@ -6,14 +6,15 @@
 //   POST /device/pair   { code, name, platform }   201 { device, token }
 //   GET  /device/me     Authorization: Bearer …    200 { device }
 //   GET  /device/decisions                         200 { at, open, waiting }
-//   GET  /device/decisions/item?id=<id>            200 { decision, shows, whole, seen }
+//   GET  /device/decisions/item?id=<id>            200 { decision, shows, whole, seen, unlock }
+//   GET  /device/decisions/picture?id=&path=&seen= 200 the picture
 //   POST /device/actions  { key, action, input }   what the action answers, once per key
 //   GET  /device/events Authorization: Bearer …    200 text/event-stream, from Last-Event-ID
 
 import { DEMO, opt } from "../lib/args.mjs";
 import { HOSTED } from "../lib/mode.mjs";
 import { actionLedger } from "./actions.mjs";
-import { answerReview, listDecisions, showDecision } from "./decisions.mjs";
+import { answerReview, decisionPicture, listDecisions, showDecision } from "./decisions.mjs";
 import { eventLog, eventStreams } from "./events.mjs";
 import { deviceStore } from "./store.mjs";
 
@@ -72,9 +73,11 @@ export async function deviceRequest(req, res, { send, readBody }) {
     if (!device) return send(res, 401, { error: "device" });
     if (path === "/device/me" && req.method === "GET") return send(res, 200, { device });
     if (path === "/device/events" && req.method === "GET") return streams.open(req, res, device.id, req.headers["last-event-id"]);
-    const reply = r => send(res, r.status, r.body);
+    const reply = r => send(res, r.status, r.body, r.type);
+    const query = new URL(path + (String(req.url).includes("?") ? String(req.url).slice(String(req.url).indexOf("?")) : ""), DEVICE_ORIGIN).searchParams;
     if (path === "/device/decisions" && req.method === "GET") return reply(await listDecisions());
-    if (path === "/device/decisions/item" && req.method === "GET") return reply(await showDecision(new URL(req.url, DEVICE_ORIGIN).searchParams.get("id")));
+    if (path === "/device/decisions/item" && req.method === "GET") return reply(await showDecision(query.get("id")));
+    if (path === "/device/decisions/picture" && req.method === "GET") return reply(await decisionPicture(query.get("id"), query.get("path"), query.get("seen")));
     if (path === "/device/actions" && req.method === "POST") {
       if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
       return reply(await act(device, await readBody(req)));
