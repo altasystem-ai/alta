@@ -1,5 +1,20 @@
 # @altasystem/ui-core
 
+## 0.12.0
+
+### Minor Changes
+
+- e1d09d7: Alert modes: the agents always write in their channels, and the owner's mode decides what alerts at once, what waits for the next brief and at which hours the briefs come. `alta alerts` shows the mode, changes it and gives the brief now; a runtime answers three verbs, `alerts.set`, `alerts` and `judge`.
+- 5ae0e5a: Alert modes: a message no model could judge alerts and says so, instead of waiting for the brief, and `alta alerts` tells when the model does not answer. `Why` has `unjudged` in place of `unsure`.
+- f537b61: `checkSignins({ ask: true })` has each account signed in asked to its provider before its sign-in is read again.
+- caf0c84: `askingFlow` is gone: `flowKeyOf(row.flow, row.space)` gives the same key.
+- f611ad9: A line of the install can say the room it takes on the disk (`disk`), and the setup shows it beside what is downloaded.
+
+### Patch Changes
+
+- 2462c28: An installed chart keeps the provider it goes with when the machine has less memory or less free disk than that provider asks for: an update no longer moves a memory indexed on the machine to an online service.
+- 993b013: The setup says what the machine lacks (free disk, memory) on the list of what is installed, before the install starts, and reads the machine again on demand.
+
 ## 0.11.1
 
 ### Patch Changes

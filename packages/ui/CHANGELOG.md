@@ -1,5 +1,23 @@
 # @altasystem/ui
 
+## 0.12.0
+
+### Minor Changes
+
+- f611ad9: A line of the install can say the room it takes on the disk (`disk`), and the setup shows it beside what is downloaded.
+
+### Patch Changes
+
+- 993b013: The setup says what the machine lacks (free disk, memory) on the list of what is installed, before the install starts, and reads the machine again on demand.
+- Updated dependencies [e1d09d7]
+- Updated dependencies [5ae0e5a]
+- Updated dependencies [f537b61]
+- Updated dependencies [2462c28]
+- Updated dependencies [caf0c84]
+- Updated dependencies [993b013]
+- Updated dependencies [f611ad9]
+  - @altasystem/ui-core@0.12.0
+
 ## 0.11.1
 
 ### Patch Changes

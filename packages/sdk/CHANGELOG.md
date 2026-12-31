@@ -1,5 +1,20 @@
 # @altasystem/sdk
 
+## 0.19.0
+
+### Minor Changes
+
+- e1d09d7: An alert mode can name who takes first what matters, one after the other (`before`): an agent, then a person in a Telegram group, who answers with a button. Taken care of in time, the message waits for the brief with what was done; if not, it alerts. Only what the owner's words allow is passed on to a person: in doubt, nothing leaves. `alta alerts` says who has a message and what became of it.
+- e1d09d7: Alert modes: the agents always write in their channels, and the owner's mode decides what alerts at once, what waits for the next brief and at which hours the briefs come. `alta alerts` shows the mode, changes it and gives the brief now; a runtime answers three verbs, `alerts.set`, `alerts` and `judge`.
+- 0307dd9: A new action, `devices.access`, opens and closes the address through which the devices paired with a Mac reach it, in the owner's Tailscale network.
+- f611ad9: A line of the install can say the room it takes on the disk (`disk`), and the setup shows it beside what is downloaded.
+
+### Patch Changes
+
+- 1fae7d1: A new action, `backup.schedule`, turns the backup of every night on or off, and `backup.init` turns it on for the disk it prepares.
+- 4e8c582: The check `database` takes `answers: true`: it passes when the Postgres answers, whatever it lets Alta do, and fails when it does not, also for a Postgres that was on the machine before Alta.
+- 2462c28: An installed chart keeps the provider it goes with when the machine has less memory or less free disk than that provider asks for: an update no longer moves a memory indexed on the machine to an online service.
+
 ## 0.18.0
 
 ### Minor Changes

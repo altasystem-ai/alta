@@ -8,6 +8,24 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.19.0
+
+### Added and changed
+
+- An alert mode can name who takes first what matters, one after the other (`before`): an agent, then a person in a Telegram group, who answers with a button. Taken care of in time, the message waits for the brief with what was done; if not, it alerts. Only what the owner's words allow is passed on to a person: in doubt, nothing leaves. `alta alerts` says who has a message and what became of it.
+- Alert modes: the agents always write in their channels, and the owner's mode decides what alerts at once, what waits for the next brief and at which hours the briefs come. `alta alerts` shows the mode, changes it and gives the brief now; a runtime answers three verbs, `alerts.set`, `alerts` and `judge`.
+- Alert modes: a message no model could judge alerts and says so, instead of waiting for the brief, and `alta alerts` tells when the model does not answer. `Why` has `unjudged` in place of `unsure`.
+- A new action, `devices.access`, opens and closes the address through which the devices paired with a Mac reach it, in the owner's Tailscale network.
+- A line of the install can say the room it takes on the disk (`disk`), and the setup shows it beside what is downloaded.
+
+### Fixed
+
+- `alta install <folder>` on a machine whose app is older than the chart's format says so, with the app's version and what to do, instead of "no chart here".
+- `alta install` of a chart that requires a newer version of an installed one says which version is there and gives `alta upgrade`, not `alta install`.
+- A new action, `backup.schedule`, turns the backup of every night on or off, and `backup.init` turns it on for the disk it prepares.
+- The check `database` takes `answers: true`: it passes when the Postgres answers, whatever it lets Alta do, and fails when it does not, also for a Postgres that was on the machine before Alta.
+- An installed chart keeps the provider it goes with when the machine has less memory or less free disk than that provider asks for: an update no longer moves a memory indexed on the machine to an online service.
+
 ## 0.18.0
 
 ### Fixed
