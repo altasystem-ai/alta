@@ -1,0 +1,53 @@
+# RFC 0098: Paired devices (`alta.devices/0.1`)
+
+| | |
+|---|---|
+| State | draft |
+| Format | new `alta.devices/0.1`; the server's option `--device-origin`; the routes `/api/devices` and the paths `/device/` |
+| Issue | none |
+| Authors | the maintainers |
+
+## Problem
+
+The server listens on the loopback and knows one token, the page's, which opens every route. A phone cannot reach it,
+and giving a phone that token would give it the whole machine, with no way to withdraw one phone alone.
+
+## Proposal
+
+[alta-devices-0.1](../docs/standards/alta-devices-0.1.md): the owner gives the server one https origin, held by a proxy
+of their private network (Tailscale Serve); the page shows a code once; the device exchanges it for a token of its own.
+
+## Rules
+
+None for `alta lint`: nothing here is written by an author.
+
+## Compatibility
+
+Additive. Without `--device-origin` no device can pair and nothing changes.
+
+## Security and privacy
+
+- The server still listens on 127.0.0.1 only.
+- On the devices' host only `/device/` answers. The page's token opens nothing there, and a device's token opens
+  nothing on the page's host.
+- The file keeps a digest of each token. A code is 24 random bytes, works once, and ends after five minutes.
+- A withdrawn device is refused from its next request.
+
+## How it is shown
+
+Not in this change: the page that shows the QR code and the list of devices.
+
+## Alternatives
+
+- The page's token on the phone: no limit, and no way to withdraw one device.
+- Listening on every interface: an open port on each network the machine joins.
+
+## Implementation and examples
+
+`server/devices/`, `server/routes/devices.mjs`, `tests/devices.test.ts`.
+
+## Open questions
+
+The stream of events with its resume point, and actions that carry a key so that none runs twice: the next changes.
+
+## Changes during comment

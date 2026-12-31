@@ -19,6 +19,7 @@ import { MCP_PATH, mcpHandler } from "./alta-mcp/server.mjs";
 import { core } from "./lib/core.mjs";
 import { FRAME_PATH } from "./dashboards/store.mjs";
 import { dashboards } from "./dashboards/index.mjs";
+import { deviceRequest, isDeviceHost } from "./devices/index.mjs";
 
 const { DASHBOARD_CSP } = await core("dashboards/dashboard.ts");
 
@@ -95,6 +96,9 @@ export function handler(routes) {
   const altaMcp = mcpHandler();
   return async (req, res) => {
     try {
+      // A paired device (alta-devices-0.1): its own host, its own closed list of paths, its own token; first, so that
+      // nothing below, the MCP server included, answers there.
+      if (isDeviceHost(req.headers.host)) return await deviceRequest(req, res, { send, readBody });
       // Alta's own MCP server (RFC 0020 §6): the runtime's agents, on the loopback, with an instance's token; its own
       // checks (alta-mcp/server.mjs), never the page's token. A demo server serves none.
       if (String(req.url ?? "").split("?")[0] === MCP_PATH) return DEMO ? send(res, 403, { error: "demo" }) : await altaMcp(req, res);

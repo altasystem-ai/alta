@@ -30,6 +30,7 @@ import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { refreshFound } from "./lib/found.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
+import { deviceProblems } from "./devices/index.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
 import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
@@ -84,7 +85,7 @@ if (main) {
   delete process.env.ELECTRON_RUN_AS_NODE;
   // The app is our parent: when it goes (even after a crash), so does the server.
   if (process.send) process.on("disconnect", () => process.exit(0));
-  const problems = modeProblems();
+  const problems = [...modeProblems(), ...deviceProblems()];
   if (problems.length) { console.error(problems.join("\n")); process.exit(2); }
   assertSandbox({ home: HOME });
   // This machine's name (RFC 0004 §8): written once when system.toml has none (never in --demo); the guard round
