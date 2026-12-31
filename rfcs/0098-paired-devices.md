@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | new `alta.devices/0.1`; the server's option `--device-origin`; the routes `/api/devices` and the paths `/device/` |
+| Format | new `alta.devices/0.1`; the server's option `--device-origin`; the closed table of executors (`devices.access`); the routes `/api/devices` and the paths `/device/` |
 | Issue | none |
 | Authors | the maintainers |
 
@@ -15,7 +15,7 @@ and giving a phone that token would give it the whole machine, with no way to wi
 ## Proposal
 
 [alta-devices-0.1](../docs/standards/alta-devices-0.1.md): the owner gives the server one https origin, held by a proxy
-of their private network (Tailscale Serve); the page shows a code once; the device exchanges it for a token of its own.
+of their private network (Tailscale Serve), or opens it from the page (the executor `devices.access`, a plan card); the page shows a code once; the device exchanges it for a token of its own.
 
 A device follows a stream of numbered events and takes up where it stopped, for 30 days; past that, or when the server
 cannot tell, it is told to read everything again (`reset`) and never left with a silent gap.

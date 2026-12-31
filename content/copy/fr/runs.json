@@ -3,6 +3,7 @@
  "run.open": "Ouvre-le",
  "run.do.mac.open-pane": "Ouvre le réglage",
   "run.do.mac.updates": "Change les mises à jour de macOS",
+ "run.do.devices.access": "Change l'accès des appareils",
  "run.do.app.open": "Ouvre l'app",
  "run.do.app.open.openclaw": "Ouvre OpenClaw",
  "run.do.app.open.alta": "Ouvre Alta",

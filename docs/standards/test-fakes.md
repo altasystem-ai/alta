@@ -72,6 +72,8 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   --abbrev-ref HEAD`, `symbolic-ref`, `rev-parse --verify`, `merge-base` and `diff` answer from `<dir>/.git/fake-branch`,
   `fake-default`, `fake-numstat` (lines `added<TAB>removed<TAB>path`) and `fake-patch-<path, every other character
   as _>`.
+- `tailscale` (`tests/fakes/bin/tailscale`, RFC 0098): its status and its table, in `.fake-tailscale.json`; it refuses
+  any call the server does not make.
 - `adb` (`tests/fakes/bin/adb`, RFC 0036 §7): `devices` (by default `fake-serial-1` and `192.168.1.20:37211`, both
   `device`), `-s <serial> push <file> <path>`, `-s <serial> shell am broadcast … -d file://<path>` (a pushed file goes
   in the gallery of the fake phone, where its app lists it as `video-<n>`) and `-s <serial> shell rm -f <path>`; state

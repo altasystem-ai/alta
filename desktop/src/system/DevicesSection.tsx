@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { qrMatrix, qrSvgPath } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
+import { RunDrawer } from "./RunDrawer";
 import { devicesWords as t } from "./strings-devices";
 
 export interface Device { id: string; name: string; platform: string; at: string }
-export interface Devices { origin: string | null; devices: Device[] }
+export interface Devices { origin: string | null; canSet?: boolean; devices: Device[] }
 export interface Pairing { origin: string; code: string; expiresAt: string }
 
 /** What the QR code says to the app: where this Mac is, and the code. */
@@ -38,10 +39,11 @@ function Code({ link, label }: { link: string; label: string }) {
 }
 
 export function DevicesSection({ lang, session }: { lang: Lang; session: Session }) {
-  const { token } = session;
+  const { token, client } = session;
   const [state, setState] = useState<Devices | "failed">();
   const [pairing, setPairing] = useState<Pairing & { known: string[] }>();
   const [now, setNow] = useState(() => Date.now());
+  const [access, setAccess] = useState<"on" | "off">();
   const [asked, setAsked] = useState<string>();
   const [said, setSaid] = useState<{ ok: boolean; text: string }>();
   const read = useCallback(async () => { if (token) setState((await call<Devices>(token, "/api/devices")) ?? "failed"); }, [token]);
@@ -86,7 +88,9 @@ export function DevicesSection({ lang, session }: { lang: Lang; session: Session
       <p className="system-quiet">{t(lang, "lead")}</p>
       {state === "failed" ? <p className="notice" role="alert">{t(lang, "failed")} {link("devices-again", t(lang, "again"), () => void read())}</p>
       : !list ? <p className="system-quiet system-note">{t(lang, "loading")}</p>
-      : !list.origin ? <p className="system-quiet system-note">{t(lang, "off")}</p> : (
+      : !list.origin ? (
+        <p className="system-quiet system-note">{t(lang, list.canSet ? "closed" : "off")} {list.canSet && link("devices-open", t(lang, "open"), () => setAccess("on"))}</p>
+      ) : (
         <>
           {!list.devices.length && !pairing && <p className="system-quiet system-note">{t(lang, "none")}</p>}
           {!!list.devices.length && (
@@ -110,10 +114,11 @@ export function DevicesSection({ lang, session }: { lang: Lang; session: Session
                 : <p role="status">{t(lang, "over")} {link("pair-new", t(lang, "new"), () => void pair())}</p>}
               {link("pair-close", t(lang, "cancel"), () => setPairing(undefined))}
             </div>
-          ) : link("pair", t(lang, "pair"), () => void pair())}
+          ) : <p>{link("pair", t(lang, "pair"), () => void pair())} {list.canSet && link("devices-close", t(lang, "shut"), () => setAccess("off"))}</p>}
           {said && <p role={said.ok ? "status" : "alert"} className={said.ok ? "system-quiet" : "notice"}>{said.text}</p>}
         </>
       )}
+      {access && <RunDrawer name="devices" run={{ executor: "devices.access", args: { state: access } }} title={t(lang, access === "on" ? "open" : "shut")} crumb={t(lang, "title")} close={t(lang, "cancel")} lang={lang} client={client} onClose={() => { setAccess(undefined); setPairing(undefined); void read(); }} />}
     </section>
   );
 }
