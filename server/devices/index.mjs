@@ -5,10 +5,15 @@
 //
 //   POST /device/pair   { code, name, platform }   201 { device, token }
 //   GET  /device/me     Authorization: Bearer …    200 { device }
+//   GET  /device/decisions                         200 { at, open, waiting }
+//   GET  /device/decisions/item?id=<id>            200 { decision, shows, whole, seen }
+//   POST /device/actions  { key, action, input }   what the action answers, once per key
 //   GET  /device/events Authorization: Bearer …    200 text/event-stream, from Last-Event-ID
 
 import { DEMO, opt } from "../lib/args.mjs";
 import { HOSTED } from "../lib/mode.mjs";
+import { actionLedger } from "./actions.mjs";
+import { answerReview, listDecisions, showDecision } from "./decisions.mjs";
 import { eventLog, eventStreams } from "./events.mjs";
 import { deviceStore } from "./store.mjs";
 
@@ -30,6 +35,17 @@ export const isDeviceHost = host => DEVICE_HOST !== null && String(host ?? "").t
 export const store = deviceStore();
 export const events = eventLog();
 const streams = eventStreams(events);
+const ledger = actionLedger();
+/** What a device may ask for: a closed list. */
+const ACTIONS = Object.freeze({ "decision.review": answerReview });
+/** The owner's queue of decisions changed: the devices read it again. */
+export const decisionsChanged = () => { if (DEVICE_ORIGIN) events.say("decisions.changed"); };
+
+async function act(device, body) {
+  const { key, action, input, ...rest } = body;
+  if (Object.keys(rest).length || typeof action !== "string" || !Object.hasOwn(ACTIONS, action)) return { status: 400, body: { error: `action: ${Object.keys(ACTIONS).join(", ")}` } };
+  return ledger.once(device.id, key, { action, input }, () => ACTIONS[action](input));
+}
 
 /** Withdraws a device: its token first, then its open streams, then the event the others read. */
 export function revoke(id) {
@@ -56,6 +72,13 @@ export async function deviceRequest(req, res, { send, readBody }) {
     if (!device) return send(res, 401, { error: "device" });
     if (path === "/device/me" && req.method === "GET") return send(res, 200, { device });
     if (path === "/device/events" && req.method === "GET") return streams.open(req, res, device.id, req.headers["last-event-id"]);
+    const reply = r => send(res, r.status, r.body);
+    if (path === "/device/decisions" && req.method === "GET") return reply(await listDecisions());
+    if (path === "/device/decisions/item" && req.method === "GET") return reply(await showDecision(new URL(req.url, DEVICE_ORIGIN).searchParams.get("id")));
+    if (path === "/device/actions" && req.method === "POST") {
+      if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
+      return reply(await act(device, await readBody(req)));
+    }
     return send(res, 404, { error: "not found" });
   } catch (e) {
     if (res.headersSent) return res.destroy();

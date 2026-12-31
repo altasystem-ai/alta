@@ -15,7 +15,7 @@ import { HOME } from "../lib/paths.mjs";
 
 export const KEPT_MS = 30 * 24 * 3600_000;
 export const MAX_EVENTS = 10_000;
-export const TYPES = Object.freeze(["device.paired", "device.revoked"]);
+export const TYPES = Object.freeze(["device.paired", "device.revoked", "decisions.changed"]);
 export const eventsPath = (home = HOME) => join(home, ".local/state/alta/device-events.jsonl");
 
 export function eventLog({ home = HOME, now = Date.now, max = MAX_EVENTS } = {}) {

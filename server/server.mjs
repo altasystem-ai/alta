@@ -30,7 +30,7 @@ import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { refreshFound } from "./lib/found.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
-import { deviceProblems } from "./devices/index.mjs";
+import { decisionsChanged, deviceProblems } from "./devices/index.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
 import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
@@ -182,7 +182,7 @@ function listening() {
   // gesture on a block, through the profile's route or `alta knowledge confirm`, closes its item at the next build.
   if (!DEMO) {
     onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
-    startDecisions({ answer: answerStep, send: alertSender("decisions"), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+    startDecisions({ changed: decisionsChanged, answer: answerStep, send: alertSender("decisions"), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
   }
   // What the runtime does on its own becomes events, and it holds the owner's caps between agents (alta-runtime §3.7).
   if (!DEMO) void import("./runtimes/listen.mjs").then(async m => {

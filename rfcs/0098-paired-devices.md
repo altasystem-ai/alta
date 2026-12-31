@@ -20,6 +20,10 @@ of their private network (Tailscale Serve); the page shows a code once; the devi
 A device follows a stream of numbered events and takes up where it stopped, for 30 days; past that, or when the server
 cannot tell, it is told to read everything again (`reset`) and never left with a silent gap.
 
+A device reads the owner's decisions and answers the reviews of flows. An answer names what was seen: files changed
+since, or a part the device could not show, refuse it. Each press carries a key kept by the machine before it acts, so
+that a request sent again after a cut never acts twice.
+
 ## Rules
 
 None for `alta lint`: nothing here is written by an author.
@@ -51,6 +55,6 @@ Not in this change: the page that shows the QR code and the list of devices.
 
 ## Open questions
 
-Actions that carry a key so that none runs twice: the next change.
+Files that are not text (a picture, a video) shown on a device, so that a review of them can be answered there.
 
 ## Changes during comment
