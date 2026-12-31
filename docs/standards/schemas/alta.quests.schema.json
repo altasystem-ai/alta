@@ -926,6 +926,10 @@
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
                         "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`)."
+                      },
+                      "answers": {
+                        "const": true,
+                        "description": "Only whether the database answers (`database`), whatever it lets Alta do."
                       }
                     }
                   }

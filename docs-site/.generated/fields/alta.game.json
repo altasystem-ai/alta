@@ -654,6 +654,15 @@
      "when": "when `type` is `database`"
     },
     {
+     "name": "check.answers",
+     "anchor": "step-check-answers",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "Only whether the database answers (`database`), whatever it lets Alta do.",
+     "when": "when `type` is `database`"
+    },
+    {
      "name": "check.local",
      "anchor": "step-check-local",
      "depth": 1,

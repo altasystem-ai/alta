@@ -317,7 +317,7 @@ An `automations` check must say what it reads: `state`, `current` or `allowed`.
 
 ### `check.database` {#check-database}
 
-A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.
+A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name; `answers`, when given, is `true`, with neither of them.
 
 **Fix:** Write `"check": { "type": "database", "provider": "postgres-own" }`, or add `"feature": "vector"` or `"name": "gbrain"`.
 

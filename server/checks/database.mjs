@@ -5,13 +5,14 @@
 //   database { provider: "postgres-existing" }                 the Postgres already on the machine lets Alta in
 //   database { provider: …, feature: "vector" }                and the extension `vector` can be created there
 //   database { provider: …, name: "gbrain" }                   and it holds that database
+//   database { provider: …, answers: true }                    and only that: it answers, whatever it lets Alta do
 //
 // The Engine command `alta-database` answers (the program of the sign-in tool `postgres`, core/runs/signin.ts): it
 // reads the address file, never a password aloud. `alta-database check <own|existing> [--feature F] [--name N]`:
 // exit 0 it holds, else one line on standard output says which part does not: a word of REASONS, or `no-answer` when
 // the Postgres does not answer at all. Alta runs its own (`postgres-own`): one that does not answer is down, it fails and its
 // service is restarted. The owner's (`postgres-existing`) may be stopped on purpose, and whether the rest holds cannot be
-// told then: unverifiable.
+// told then: unverifiable. Asked only whether it answers (`answers`), the reading is told as it is, for both: `fail`.
 // Read only: one command, 10 s. The password is never read, printed or returned; of the command's output only a known
 // word is kept.
 
@@ -43,7 +44,8 @@ export default async function database(k, env, via = "") {
   const what = `${row.label.en}${k.name !== undefined ? `, database ${k.name}` : ""}${k.feature !== undefined ? `, with ${k.feature}` : ""}`;
   if (r.ok) return { status: "pass", detail: `${what}: it answers${via}` };
   const words = String(r.out ?? "").split("\n").map(l => l.trim());
-  if (words.includes("no-answer")) return { status: row.id === "postgres-own" ? "fail" : "unverifiable", detail: `${what}: Postgres does not answer${via}` };
+  if (words.includes("no-answer")) return { status: row.id === "postgres-own" || k.answers === true ? "fail" : "unverifiable", detail: `${what}: Postgres does not answer${via}` };
+  if (k.answers === true && words.some(l => l !== "other-provider" && Object.hasOwn(REASONS, l))) return { status: "pass", detail: `${what}: it answers${via}` };
   const word = words.find(l => Object.hasOwn(REASONS, l));
   return { status: "fail", detail: `${what}: ${word ? REASONS[word] : "it does not hold"}${via}` };
 }

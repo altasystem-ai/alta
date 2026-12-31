@@ -430,6 +430,7 @@ Passes when: that Postgres answers and lets Alta in (Alta's own: on the loopback
 | `provider` | the provider of the need `database`: `postgres-own` (Alta's own Postgres) or `postgres-existing` (the one already on the machine) | yes |
 | `feature` | what it must offer: `vector` | no |
 | `name` | a database it must hold | no |
+| `answers` | `true`, alone: only whether that Postgres answers, whatever it lets Alta do | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

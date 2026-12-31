@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "alta-os",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "displayName": {
     "en": "Alta OS",
     "fr": "Alta OS"
@@ -908,6 +908,25 @@
               "clean-disk"
             ],
             "part": "machine"
+          },
+          {
+            "id": "postgres-up",
+            "title": {
+              "en": "The Postgres already on this machine",
+              "fr": "Le Postgres déjà présent sur cette machine"
+            },
+            "when": {
+              "need": "database",
+              "is": [
+                "postgres-existing"
+              ]
+            },
+            "check": {
+              "type": "database",
+              "provider": "postgres-existing",
+              "answers": true
+            },
+            "every": "5m"
           },
           {
             "id": "ollama-up",

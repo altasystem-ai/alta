@@ -142,6 +142,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.local": "`true`: voice notes are transcribed on the machine (the only form of a `transcription` check today).",
   "step.check.provider": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`).",
   "step.check.upkeep": "`true`: the model of the memory's upkeep must be there too (`memory`).",
+  "step.check.answers": "Only whether the database answers (`database`), whatever it lets Alta do.",
   "step.check.feature": "What the database must offer (`database`): `vector`, the extension can be created there.",
   "step.check.of": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",
   "step.check.kit": "The kit that must be in place in the project's folder (`project-kit`), from the closed list (`alta-architecture`): its marker is there with a version and its own check passes.",

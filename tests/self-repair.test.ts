@@ -132,6 +132,25 @@ describe("the guard's round", () => {
     await rounds(3, () => false, { check: async (c: any) => { if (c.type === "database") n.push(1); return { status: "pass" }; } });
     expect(n).toHaveLength(3);
   });
+  it("a Postgres that was on the machine before Alta and stops answering: nothing runs, the owner is told, never asked for a password", async () => {
+    const f = join(HOME, ".local/state/alta/charts/alta-os/release.json"), text = readFileSync(f, "utf8"), rec = JSON.parse(text);
+    writeFileSync(f, JSON.stringify({ ...rec, bindings: { ...rec.bindings, database: "postgres-existing" } }));
+    try {
+      // As the machine answers: the check that asks for more than an answer cannot be told.
+      const check = async (c: any) => ({ status: c.type !== "database" && !(c.type === "signin" && c.tool === "postgres") ? "pass" : c.answers ? "fail" : "unverifiable" });
+      const { ran, rows } = await rounds(2, () => false, { check });
+      expect(ran).toEqual([]);
+      expect(rows[1].filter(r => r.status === "fail").map(r => [r.proof, r.decision])).toEqual([["postgres-up", "ask"]]);
+      const { tellRound, tellPath } = await import("../server/charts/tell.mjs" as any);
+      rmSync(tellPath(), { force: true });
+      const sent: string[] = [];
+      await tellRound({ now: T + 6 * M, guard: JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8")), lang: "fr", zone: "UTC", send: async (t: string) => { sent.push(t); return { ok: true, where: "ntfy" }; } });
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatch(/Le Postgres déjà présent sur cette machine échoue .*à faire à la main/);
+      const todo = JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8")).todo;
+      expect(todo.filter((t: any) => /postgres|database/.test(t.step))).toEqual([]);
+    } finally { writeFileSync(f, text); }
+  });
   it("OpenClaw down with broken settings: the settings first; settings that are read: the restart", async () => {
     put(CONFIG, "{"); put(`${CONFIG}.last-good`, GOOD);
     expect((await rounds(2, openclaw)).ran).toEqual(["settings-openclaw"]);
