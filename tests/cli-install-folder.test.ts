@@ -3,6 +3,8 @@
 // upgrade from the folder copies the new version again; the copy is read in place of any chart
 // of that id until `alta chart drop`, except a module where the server runs a checkout; `local` is a reserved repository name; `alta install <id>`
 // with a folder of that name here says how to install it.
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { releaseFile } from "./helpers/releases";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -79,6 +81,17 @@ describe("alta install <folder>, through the server", () => {
     expect(existsSync(local)).toBe(false);
   });
 
+  it("an app older than the chart's format: said with its version and what to do, and the copy taken back", async () => {
+    const old = createServer((q, r) => { const at = q.url === "/api/update"; r.writeHead(at ? 200 : 404, { "Content-Type": "application/json" }); r.end(JSON.stringify(at ? { current: "0.2.24" } : { error: "no chart morning-brief here" })); });
+    await new Promise<void>(ok => old.listen(0, "127.0.0.1", ok));
+    try {
+      const r = await alta("install", "./morning-brief", "--server", `http://127.0.0.1:${(old.address() as AddressInfo).port}`);
+      expect(r.code).toBe(1);
+      expect(r.err).toMatch(/the app of this machine \(0\.2\.24\) does not read this chart, written in alta\.chart\/0\.\d+/);
+      expect(r.err).toContain("Update the app (Settings › This Mac), then run `alta install ./morning-brief` again");
+      expect(existsSync(join(local, "morning-brief"))).toBe(false);
+    } finally { old.close(); }
+  });
   it("lints, copies, plans; with --yes installs; the template says it comes from local", async () => {
     const plan = await alta("install", "./morning-brief", "--server", base);
     expect(plan.code, plan.out + plan.err).toBe(0);
