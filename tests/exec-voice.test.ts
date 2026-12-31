@@ -199,6 +199,15 @@ describe("voice.hear", () => {
     expect(existsSync(c.file)).toBe(false);
     expect(files().filter(f => f.startsWith("rec-"))).toEqual([]);
   });
+  it("a plan agreed to after it expired: refused, its recording deleted", async () => {
+    const e = engine();
+    const p = await e.plan("voice.hear", {});
+    const c = await recorded();
+    await e.attach(p.planId, c);
+    clock += 6 * 60 * 1000;
+    await expect(e.run(p.planId, { agree: true, wait: true })).rejects.toMatchObject({ status: 410 });
+    expect(existsSync(c.file)).toBe(false);
+  });
 
   it("a plan that records nothing takes no recording, and the file is deleted", async () => {
     const e = engine();
