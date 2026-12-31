@@ -94,7 +94,7 @@ alta search --locality local
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 cto                      0.3.1      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
 external-drive-ingest    0.2.9      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
-flows-inngest            0.5.4      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
+flows-inngest            0.5.5      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.2.0      module      local           modules        Voice notes and videos turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.8      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.18     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
@@ -131,6 +131,18 @@ alta search --kind agent --json
       "tier": "official",
       "installable": true,
       "installableVersion": "0.3.1"
+    },
+    {
+      "repo": "modules",
+      "chart": "data-broker-opt-out",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "Gets a person's details off the sites that show and sell them: finds where they are, sends each removal request by form or by email, confirms it, and follows the answers.",
+      "title": "Data removal",
+      "locality": "cloud",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
     },
     {
       "repo": "modules",

@@ -305,9 +305,11 @@ export function createEngine(env) {
     if (problems.length) throw err(400, "bad arguments", { problems });
   }
 
-  /** Forgets expired plans, and deletes the recordings they hold. */
-  function sweep() {
-    for (const [k, p] of plans) if (now() > p.expiresAt) { plans.delete(k); void discard(p.capture); }
+  /** Forgets expired plans, and deletes the recordings they hold: they are gone when it returns. */
+  async function sweep() {
+    const old = [...plans].filter(([, p]) => now() > p.expiresAt);
+    for (const [k] of old) plans.delete(k);
+    await Promise.all(old.map(([, p]) => discard(p.capture)));
   }
 
   /**
@@ -315,7 +317,7 @@ export function createEngine(env) {
    * agreement. A second recording replaces the first, whose file is deleted. On a refusal the file is deleted too.
    */
   async function attach(planId, capture) {
-    sweep();
+    await sweep();
     const p = plans.get(String(planId));
     try {
       if (!p) throw err(404, "unknown plan");
@@ -339,7 +341,7 @@ export function createEngine(env) {
    * @param {{ secretInputs?: any, tag?: any, since?: number | null }} [opts]
    */
   async function plan(id, args = {}, extra = {}, { secretInputs = null, tag = null, since = null } = {}) {
-    sweep();
+    await sweep();
     const { info, ex } = await admit(id, args);
     checkArgs(info, ex, args);
     const probe = ex.probe ? await ex.probe(args, env) : null;
@@ -545,7 +547,7 @@ export function createEngine(env) {
     const p = plans.get(String(planId));
     if (!p) throw err(404, "unknown plan");
     if (p.used) throw err(409, "plan already used");
-    if (now() > p.expiresAt) { plans.delete(planId); throw err(410, "plan expired"); }
+    if (now() > p.expiresAt) { plans.delete(String(planId)); await discard(p.capture); throw err(410, "plan expired"); }
     if (executor !== undefined && executor !== p.id) throw err(409, "plan of another executor");
     if (agree !== true) throw err(400, "the agreement is required");
     if (digest(p.id, p.args) !== p.digest) throw err(409, "plan changed");
