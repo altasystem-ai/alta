@@ -19,6 +19,10 @@ part of this process.
    statement, and gets its git tag (`@altasystem/cli@<version>`) and its GitHub release. A package that failed (a
    transient error) is published by a re-run of the job, which skips what is already on npm.
 
+**The app first, then the command.** `alta` writes the newest format of a chart, and the Mac app reads the formats it was
+built with. When a format changes, the release of the app that reads it is published before the "Version packages" pull
+request is merged: otherwise `npx @altasystem/cli` writes charts that no installed app can read.
+
 No npm token exists anywhere: the job proves its identity to npm with a short-lived OIDC token (`id-token: write`),
 and npm accepts it because each package names this repository and the workflow `release.yml` as its trusted
 publisher. Pull requests opened with `GITHUB_TOKEN` do not start other workflows, so CI on the "Version packages"

@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
+import { CHART_SCHEMA } from "../../../core/charts/short";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
 import { compare as compareVersions } from "../../../core/charts/semver";
 import { installability, installPlan, networkLines, planConsent, type InstallPlan, type PlanConsent } from "../../../core/charts/plan";
@@ -580,6 +581,13 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   return code;
 }
 
+/** What to say of a chart this command copied and the server does not see: the app is older than the format. */
+async function unreadBy(s: Server, id: string, verb: string, arg: string): Promise<string> {
+  let version = "";
+  try { const u = await s.get("/api/update"); if (u.status === 200 && typeof u.body.current === "string") version = ` (${u.body.current})`; } catch { /* its version is not known */ }
+  return `${id}: the app of this machine${version} does not read this chart, written in ${CHART_SCHEMA}: it is probably older than this command. Update the app (Settings › This Mac), then run \`alta ${verb} ${arg}\` again`;
+}
+
 type InstallOptions = Omit<Parameters<typeof install>[1], "values"> & { verb: "install" | "upgrade"; values: Json };
 /** The install or the upgrade of a chart the server reads; `at.recorded` once the server was asked to record it. `arg`: what the owner typed. */
 async function installRead(arg: string, id: string, copied: string | undefined, o: InstallOptions, s: Server, sp: { space?: string; project?: string }, at: { recorded: boolean }, io: ChartIO): Promise<number> {
@@ -587,7 +595,9 @@ async function installRead(arg: string, id: string, copied: string | undefined, 
   let t;
   // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
   try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
-  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
+  // Copied and checked by this command, yet no chart for the server: it does not read what this command writes.
+  if (t.status === 404 && copied) { io.err(await unreadBy(s, id, verb, arg)); return 1; }
+  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   if (o.agent !== undefined && !Object.hasOwn(t.body.values ?? {}, GUEST_VALUE)) { io.err(`${id}: --agent is for a plugin installed alone; this chart brings its own agents, or gives its plugins to the main one`); return 2; }
   const rel = t.body.release as Json | undefined;
