@@ -17,6 +17,9 @@ and giving a phone that token would give it the whole machine, with no way to wi
 [alta-devices-0.1](../docs/standards/alta-devices-0.1.md): the owner gives the server one https origin, held by a proxy
 of their private network (Tailscale Serve); the page shows a code once; the device exchanges it for a token of its own.
 
+A device follows a stream of numbered events and takes up where it stopped, for 30 days; past that, or when the server
+cannot tell, it is told to read everything again (`reset`) and never left with a silent gap.
+
 ## Rules
 
 None for `alta lint`: nothing here is written by an author.
@@ -48,6 +51,6 @@ Not in this change: the page that shows the QR code and the list of devices.
 
 ## Open questions
 
-The stream of events with its resume point, and actions that carry a key so that none runs twice: the next changes.
+Actions that carry a key so that none runs twice: the next change.
 
 ## Changes during comment

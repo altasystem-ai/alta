@@ -5,7 +5,7 @@
 //   POST /api/devices/:id/revoke   200 { ok: true }, or 404
 
 import { send } from "../http.mjs";
-import { DEVICE_ORIGIN, store } from "../devices/index.mjs";
+import { DEVICE_ORIGIN, revoke, store } from "../devices/index.mjs";
 
 const answer = fn => async (req, res, url, params) => {
   try { return fn(res, params); } catch (e) { return send(res, e?.status ?? 500, { error: e?.status ? e.message : "server error" }); }
@@ -14,5 +14,5 @@ const answer = fn => async (req, res, url, params) => {
 export default [
   { method: "GET", path: "/api/devices", handler: answer(res => send(res, 200, { origin: DEVICE_ORIGIN, devices: DEVICE_ORIGIN ? store.list() : [] })) },
   { method: "POST", path: "/api/devices/pairings", handler: answer(res => (DEVICE_ORIGIN ? send(res, 201, { origin: DEVICE_ORIGIN, ...store.open() }) : send(res, 409, { error: "unsupported" }))) },
-  { method: "POST", path: "/api/devices/:id/revoke", handler: answer((res, p) => (DEVICE_ORIGIN && store.revoke(p.id) ? send(res, 200, { ok: true }) : send(res, 404, { error: "not found" }))) },
+  { method: "POST", path: "/api/devices/:id/revoke", handler: answer((res, p) => (DEVICE_ORIGIN && revoke(p.id) ? send(res, 200, { ok: true }) : send(res, 404, { error: "not found" }))) },
 ];

@@ -1,6 +1,7 @@
 # alta.devices/0.1: the devices paired with a server
 
-Status: **alpha**. Code: `server/devices/store.mjs`, `server/devices/index.mjs`, `server/routes/devices.mjs`. Tests:
+Status: **alpha**. Code: `server/devices/store.mjs`, `server/devices/events.mjs`,
+`server/devices/index.mjs`, `server/routes/devices.mjs`. Tests:
 `tests/devices.test.ts`. Proposal: RFC 0098 (`rfcs/0098-paired-devices.md`).
 
 ## 1. The origin
@@ -27,6 +28,7 @@ A code works once, for five minutes, and is forgotten when the server stops. Fiv
 ```
 POST /device/pair   { code, name, platform }          201 { device, token }   403 { error: "code" }
 GET  /device/me     Authorization: Bearer <token>     200 { device }          401 { error: "device" }
+GET  /device/events Authorization: Bearer <token>     200 text/event-stream (section 5)
 ```
 
 The token is given once. The device keeps it in its system's secure store.
@@ -35,3 +37,19 @@ The token is given once. The device keeps it in its system's secure store.
 
 `~/.local/state/alta/devices.json`, mode 600: each device and the SHA-256 of its token, never the token. A file that
 cannot be read refuses every device and is never replaced.
+
+## 5. The events
+
+A stream of Server-Sent Events. Each one has an id, `<log>-<n>`, whose number goes up by one. The device keeps the id of
+the last event it has dealt with and sends it back as `Last-Event-ID`: it receives what it missed, in order, then what
+happens.
+
+| Event | Data | Says |
+|---|---|---|
+| `reset` | `{}` | the server cannot tell what was missed (no id given, or one too old): read everything again, then take up from this event's id |
+| `device.paired`, `device.revoked` | `{ at, device }` | the list of devices changed |
+
+The list of events is closed. An event names what changed and carries no content of it: the device reads it with its
+own request. An event may arrive twice, never with another id. Events are kept 30 days, 10,000 at most, in
+`~/.local/state/alta/device-events.jsonl` (mode 600). A comment line goes out every 25 seconds. Four streams per device
+at most: a fifth ends the oldest. A withdrawn device's streams end at once.

@@ -1,6 +1,6 @@
 // Paired devices (alta-devices-0.1, RFC 0098): the store over a temporary home, and the server: a code works once, a
 // token opens the devices' host only, the page's token opens nothing there, a withdrawn device is out at once.
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +58,58 @@ describe("the store", () => {
   });
 });
 
+describe("the log of events", () => {
+  let mod: any;
+  beforeAll(async () => { mod = await import("../server/devices/events.mjs" as string); });
+  const home = () => mkdtempSync(join(tmpdir(), "alta-dev-"));
+
+  it("gives what was missed, in order, after a restart too", () => {
+    const h = home(), a = mod.eventLog({ home: h });
+    const start = a.here();
+    const one = a.say("device.paired", { device: "d-1" }), two = a.say("device.revoked", { device: "d-1" });
+    expect(a.after(start)).toEqual([one, two]);
+    const b = mod.eventLog({ home: h });
+    expect(b.after(one.id)).toEqual([two]);
+    expect(b.after(two.id)).toEqual([]);
+    expect(b.here()).toBe(two.id);
+    expect(() => b.say("made.up")).toThrow("no event");
+  });
+
+  it("says when there is a gap: no id, another log, too old, not reached", () => {
+    let t = Date.parse("2026-01-01T00:00:00Z");
+    const h = home(), s = mod.eventLog({ home: h, now: () => t });
+    const one = s.say("device.paired"), log = one.id.split("-")[0];
+    for (const bad of [undefined, "", "x", "000000000000-1", `${log}-9`]) expect(s.after(bad), String(bad)).toBeNull();
+    t += mod.KEPT_MS + 1;
+    s.say("device.paired");
+    expect(s.after(`${log}-0`)).toBeNull();
+    expect(s.after(one.id)).toHaveLength(1);
+    // Everything too old: the numbers go on after a restart, none is given twice.
+    t += mod.KEPT_MS + 1;
+    expect(s.after(`${log}-2`)).toEqual([]);
+    expect(mod.eventLog({ home: h, now: () => t }).say("device.paired").id).toBe(`${log}-3`);
+  });
+
+  it("keeps no more than its limit", () => {
+    const s = mod.eventLog({ home: home(), max: 10 });
+    const first = s.say("device.paired");
+    for (let i = 0; i < 10; i++) s.say("device.paired");
+    expect(s.after(first.id)).toBeNull();
+    expect(s.after(s.here())).toEqual([]);
+  });
+
+  it("a line cut by a crash: the log takes a new name, every device reads again", () => {
+    const h = home(), a = mod.eventLog({ home: h });
+    const one = a.say("device.paired");
+    appendFileSync(mod.eventsPath(h), '{"n":2,"at":');
+    const b = mod.eventLog({ home: h });
+    expect(b.after(one.id)).toBeNull();
+    expect(b.here()).toMatch(/-1$/);
+    const two = b.say("device.paired");
+    expect(mod.eventLog({ home: h }).here()).toBe(two.id);
+  });
+});
+
 describe("the server", () => {
   let s: Running;
   beforeAll(async () => { s = await launchServer(["--device-origin", `https://${HOST}`], { env: sandboxEnv() }); });
@@ -89,6 +141,47 @@ describe("the server", () => {
     expect((await call("GET", "/api/devices", { Authorization: `Bearer ${token}` })).code).toBe(403);
     expect((await call("POST", `/api/devices/${device.id}/revoke`, page(), {})).code).toBe(200);
     expect((await call("GET", "/device/me", dev(token))).code).toBe(401);
+  });
+
+  it("a device follows the events, takes up where it stopped, and is cut once withdrawn", async () => {
+    const pair = async () => (await call("POST", "/device/pair", dev(), { code: (await call("POST", "/api/devices/pairings", page(), {})).body.code, ...phone })).body;
+    const follow = (token: string, last?: string) => {
+      const got: { id: string; event: string; data: any }[] = [];
+      let ended!: () => void;
+      const end = new Promise<void>(r => { ended = r; });
+      const r = request({ host: "127.0.0.1", port: s.port, path: "/device/events", headers: { ...dev(token), ...(last ? { "Last-Event-ID": last } : {}) } }, res => {
+        let text = "";
+        res.on("data", c => {
+          text += c;
+          for (let i; (i = text.indexOf("\n\n")) >= 0; text = text.slice(i + 2)) {
+            const f = Object.fromEntries(text.slice(0, i).split("\n").map(l => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 2)]));
+            if (f.event) got.push({ id: f.id, event: f.event, data: JSON.parse(f.data) });
+          }
+        });
+        res.on("close", ended);
+      });
+      r.on("error", ended); r.end();
+      return { got, end, stop: () => r.destroy() };
+    };
+    const seen = (f: { got: unknown[] }, n: number) => expect.poll(() => f.got.length, { timeout: 4000 }).toBe(n);
+
+    const a = await pair(), one = follow(a.token);
+    await seen(one, 1);
+    expect(one.got[0].event).toBe("reset");
+    const b = await pair();
+    await seen(one, 2);
+    expect(one.got[1]).toMatchObject({ event: "device.paired", data: { device: b.device.id } });
+    one.stop();
+    // Away while a device comes and another goes.
+    const c = await pair();
+    await call("POST", `/api/devices/${b.device.id}/revoke`, page(), {});
+    const back = follow(a.token, one.got[1].id);
+    await seen(back, 2);
+    expect(back.got.map(e => [e.event, e.data.device])).toEqual([["device.paired", c.device.id], ["device.revoked", b.device.id]]);
+    await call("POST", `/api/devices/${a.device.id}/revoke`, page(), {});
+    await back.end;
+    expect(back.got).toHaveLength(2);
+    expect((await call("GET", "/device/events", dev(a.token))).code).toBe(401);
   });
 
   it("the devices' host serves nothing else, whatever the token", async () => {
